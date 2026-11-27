@@ -475,7 +475,8 @@ const MAIN: QuestDef[] = [
         ],
       },
     ],
-    rewards: { xp: 600, marks: 220, items: [{ item: 'tonic_major', count: 2 }] },
+    // enough that a hero who fought only what the story asked, and met no rare foes, still faces Vane at 11
+    rewards: { xp: 750, marks: 220, items: [{ item: 'tonic_major', count: 2 }] },
     pacing: { kills: 20, level: 10, bosses: [{ defId: 'boss_grask', level: 10 }] },
   },
   {
