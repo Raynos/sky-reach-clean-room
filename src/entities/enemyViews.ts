@@ -172,6 +172,23 @@ class HumanView implements EnemyView {
         }
       }
     }
+    // a marksman's sight line: beads of light march down it, and it burns bright once the aim locks (time to move)
+    const aim = e.fx.aim ?? 0;
+    if (aim > 0) {
+      const s = this.root.scale.x;
+      const ox = e.pos.x + Math.sin(e.yaw) * 0.7 * s, oy = e.pos.y + 1.25 * s, oz = e.pos.z + Math.cos(e.yaw) * 0.7 * s;
+      const tx = e.fx.ax ?? ox, ty = e.fx.ay ?? oy, tz = e.fx.az ?? oz;
+      const locked = aim >= 0.8;
+      const g = this.fx.parts.glow;
+      const c = COL.danger;
+      const n = 14;
+      const ph = (performance.now() * 0.003) % 1;
+      for (let i = 0; i < n; i++) {
+        const f = (i + ph) / n;
+        g.emit({ x: ox + (tx - ox) * f, y: oy + (ty - oy) * f, z: oz + (tz - oz) * f, life: 0.05, size: locked ? 0.26 : 0.13, r: c[0], g: c[1], b: c[2], a: 0.3 + 0.7 * aim, fogless: 1 });
+      }
+      g.emit({ x: ox, y: oy, z: oz, life: 0.06, size: 0.3 + 0.7 * aim, r: c[0], g: c[1], b: c[2], a: 0.9, kind: P.star, fogless: 1 });
+    }
     if (e.kind === 'vane') {
       // dashes leave an after-image of wind
       if (e.fx.dash) {

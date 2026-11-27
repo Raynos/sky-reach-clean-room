@@ -170,6 +170,12 @@ export function windupStep(sim: Sim, m: Mob, dt: number): void {
     if (atk.telegraph === 'aim') m.fx.aim = clamp(u, 0, 1);
     // aim tracks until 80 % of the windup, then locks (dodge window)
     if (u < 0.8) chest(sim, m.lock);
+    if (atk.telegraph === 'aim') {
+      // where the sight line ends, for the view
+      m.fx.ax = m.lock.x;
+      m.fx.ay = m.lock.y;
+      m.fx.az = m.lock.z;
+    }
   }
   if (m.stateTime >= m.stateDur) beginActive(sim, m);
 }
