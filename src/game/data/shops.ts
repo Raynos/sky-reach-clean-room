@@ -1,0 +1,100 @@
+/** Shops. Stock lines unlock by player level, completed quests and flags. */
+import type { ItemKind } from './items';
+
+export interface ShopEntry {
+  /** Item sold (price = item.buy × shop.priceMult unless `price`). */
+  item?: string;
+  /** Or a service the world acts on (bought → `serviceBought` event). */
+  service?: string;
+  label?: string;
+  price?: number;
+  minLevel?: number;
+  /** Quest that must be completed. */
+  quest?: string;
+  flag?: string;
+}
+
+export interface ShopDef {
+  id: string;
+  npc: string;
+  title: string;
+  entries: ShopEntry[];
+  priceMult?: number;
+  /** Pays more for these item kinds when the player sells here. */
+  sellBonus?: { kinds: ItemKind[]; mult: number };
+  /** Only open while this happening runs. */
+  happening?: string;
+}
+
+export const SHOPS: Readonly<Record<string, ShopDef>> = {
+  ilse: {
+    id: 'ilse', npc: 'ilse', title: 'Fennick Fans',
+    entries: [
+      { item: 'fan_paper' },
+      { item: 'glaive_pruning' },
+      { item: 'glaive_drift', minLevel: 3 },
+      { item: 'fan_hornrib', minLevel: 4, quest: 'mq04' },
+      { item: 'fan_lantern', minLevel: 5 },
+      { item: 'glaive_lamplighter', minLevel: 5 },
+      { item: 'fan_mossleaf', minLevel: 6, quest: 'mq05' },
+      { item: 'glaive_gloamreed', minLevel: 7 },
+      { item: 'fan_storm', minLevel: 8 },
+      { item: 'glaive_heights', minLevel: 9, quest: 'mq08' },
+      { item: 'fan_heights', minLevel: 11, quest: 'mq09' },
+    ],
+  },
+  tam: {
+    id: 'tam', npc: 'tam', title: 'Barrow\'s Boards',
+    entries: [
+      { item: 'board_swift', minLevel: 4, quest: 'mq02' },
+      { item: 'board_kite', minLevel: 7, quest: 'mq06' },
+      { item: 'board_gale', minLevel: 9, quest: 'mq07' },
+    ],
+  },
+  corwin: {
+    id: 'corwin', npc: 'corwin', title: 'Kitewick Sky Dock',
+    entries: [
+      { service: 'skiff', label: 'Hire a sky skiff', price: 15, quest: 'mq02' },
+      { item: 'xbow_reed', quest: 'mq04' },
+      { item: 'xbow_dock', minLevel: 5, quest: 'mq04' },
+      { item: 'pistol_spark', minLevel: 6, quest: 'mq05' },
+      { item: 'xbow_thunder', minLevel: 8, quest: 'mq07' },
+    ],
+  },
+  ora: {
+    id: 'ora', npc: 'ora', title: 'Pell\'s General Goods',
+    entries: [
+      { item: 'tonic_minor' },
+      { item: 'gustberry' },
+      { item: 'charm_acorn' },
+      { item: 'tonic', minLevel: 4 },
+      { item: 'tonic_major', minLevel: 8 },
+    ],
+  },
+  quill: {
+    id: 'quill', npc: 'jory', title: 'The Hollow Exchange',
+    priceMult: 1.15,
+    sellBonus: { kinds: ['material'], mult: 1.5 },
+    entries: [
+      { item: 'charm_compass' },
+      { item: 'charm_gloomdust', minLevel: 6 },
+      { item: 'charm_rope', minLevel: 7 },
+      { item: 'pistol_spark', minLevel: 6 },
+      { item: 'charm_mossback', minLevel: 9, flag: 'quill_friend' },
+      { item: 'pistol_deadeye', minLevel: 9, flag: 'quill_friend' },
+    ],
+  },
+  balloon: {
+    id: 'balloon', npc: 'bartleby', title: 'Gusset\'s Flying Emporium', happening: 'merchant_balloon',
+    priceMult: 1.3,
+    entries: [
+      { item: 'tonic_major' },
+      { item: 'board_kite', minLevel: 6 },
+      { item: 'fan_moonmoth', minLevel: 8 },
+      { item: 'hawk_silkwing', minLevel: 8 },
+      { item: 'charm_mossback', minLevel: 8 },
+      { item: 'maul_thunder', minLevel: 10 },
+      { item: 'xbow_galebreaker', minLevel: 10 },
+    ],
+  },
+};

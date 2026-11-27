@@ -1,0 +1,466 @@
+/**
+ * RPG facade: progression, vitals, inventory/equipment, loot, quests, dialog,
+ * shops, bounties, happenings, collectibles, shrines and save/load.
+ *
+ *   const rpg = createRpg();
+ *   // each frame: rpg.update(dt)
+ *
+ * Inputs come from the bus (npcTalked, locationReached, interacted, questFlag,
+ * encounterCleared, playerFell, enemyKilled) and the methods below.
+ */
+import type { Vector3 } from 'three';
+import type { Emitter, GameEvents } from '../../core/events';
+import type { Enemy, WeaponClass } from '../contracts';
+import { ITEMS, type EquipSlot } from '../data/items';
+import { COLLECTIBLES, type CollectibleDef } from '../data/quests';
+import { BountyBoard } from './bounties';
+import { RpgCore, type Rng } from './core';
+import { DialogEngine } from './dialog';
+import type { CollectKind } from './events';
+import { Happenings } from './happenings';
+import { EQUIP_SLOTS, itemView, type InvSlotView, type ItemView, type Result } from './inventory';
+import { LootManager, rollCache, rollLoot } from './loot';
+import {
+  mobXp, rangedCrit, xpForKill, xpForLevel, xpToNext, MAX_LEVEL, type RpgCombatStats,
+} from './progression';
+import { QuestEngine, type NpcMarker, type QuestLogEntry, type TrackedQuestView } from './quests';
+import { defaultStorage, deserialize, SAVE_KEY, serialize, type StorageLike } from './save';
+import { Shops } from './shops';
+import { Vitals } from './vitals';
+
+export type { StorageLike } from './save';
+export type { RpgCombatStats } from './progression';
+export type { TrackedQuestView, QuestLogEntry, ObjectiveView, NpcMarker } from './quests';
+export type { InvSlotView, ItemView, Result } from './inventory';
+export type { DialogView, DialogChoice, LootEntry, CollectKind, ToastKind } from './events';
+export type { ShopView, ShopItemView } from './shops';
+export type { BountyView } from './bounties';
+export type { HappeningView } from './happenings';
+
+/** Payload combat emits; typed locally so this module does not depend on its declaration. */
+export interface EnemyKilledPayload {
+  enemy: Pick<Enemy, 'defId' | 'kind' | 'rank' | 'level'> & { spawnId?: string };
+  pos: Vector3;
+  knockedOff: boolean;
+  byPlayer: boolean;
+}
+
+export interface RpgOptions {
+  storage?: StorageLike;
+  now?: () => number;
+  rng?: Rng;
+  /** Defaults to the global bus. */
+  bus?: Emitter<GameEvents>;
+  /** Load an existing save on creation (default true). */
+  autoload?: boolean;
+  /** Seconds after a meaningful change before autosaving (default 2). */
+  autosaveDelay?: number;
+}
+
+export interface WeaponView extends ItemView {
+  weaponClass: WeaponClass;
+  power: number;
+  speed: number;
+  critChance: number;
+  critMult: number;
+  maxPumps: number;
+  hawkCount: number;
+  magazine: number;
+}
+
+export interface CollectibleSummary {
+  kind: CollectKind;
+  name: string;
+  have: number;
+  total: number;
+  found: readonly string[];
+  nextMilestone: number | null;
+}
+
+export class Rpg {
+  readonly core: RpgCore;
+  readonly vitals: Vitals;
+  readonly loot: LootManager;
+  readonly quests: QuestEngine;
+  readonly bounties: BountyBoard;
+  readonly happenings: Happenings;
+  readonly shop: Shops;
+  readonly dialog: DialogEngine;
+  private storage: StorageLike;
+  private offs: (() => void)[] = [];
+  private saveTimer = 0;
+  private autosaveDelay: number;
+  private eqCache: { v: number; eq: Record<EquipSlot, ItemView | null> } | null = null;
+
+  constructor(opts: RpgOptions = {}) {
+    this.core = new RpgCore({ bus: opts.bus, rng: opts.rng, now: opts.now });
+    this.storage = opts.storage ?? defaultStorage();
+    this.autosaveDelay = opts.autosaveDelay ?? 2;
+    this.vitals = new Vitals(this.core);
+    this.loot = new LootManager(this.core);
+    this.quests = new QuestEngine(this.core);
+    this.bounties = new BountyBoard(this.core);
+    this.happenings = new Happenings(this.core);
+    this.shop = new Shops(this.core, this.quests, this.happenings);
+    this.dialog = new DialogEngine(this.core, this.quests, this.bounties, this.shop);
+    this.subscribe();
+    if (opts.autoload === false || !this.load()) this.newGame();
+  }
+
+  // ───────────────────────── wiring ─────────────────────────
+  private subscribe(): void {
+    const bus = this.core.bus;
+    const on = <K extends keyof GameEvents>(k: K, fn: (p: GameEvents[K]) => void) => this.offs.push(bus.on(k, fn));
+    on('npcTalked', (p) => this.dialog.onTalk(p.npcId));
+    on('locationReached', (p) => {
+      this.quests.onReach(p.id);
+      this.happenings.onReach(p.id);
+    });
+    on('interacted', (p) => {
+      this.quests.onInteract(p.id);
+      this.happenings.onInteract(p.id);
+    });
+    on('questFlag', (p) => this.flagEvent(p.flag, p.count ?? 1));
+    on('encounterCleared', (p) => {
+      this.core.setFlag(`encounter:${p.id}`);
+      this.quests.onEncounterCleared(p.id);
+    });
+    on('playerFell', () => this.vitals.onCloudCatch());
+    on('itemAdded', () => this.quests.onInventory());
+    on('itemRemoved', () => this.quests.onInventory());
+    on('levelUp', () => this.bounties.refresh());
+    // enemyKilled is declared by the combat layer; subscribe through a local type.
+    const anyBus = bus as unknown as Emitter<{ enemyKilled: EnemyKilledPayload }>;
+    this.offs.push(anyBus.on('enemyKilled', (p) => this.onEnemyKilled(p)));
+  }
+
+  private flagEvent(flag: string, n: number): void {
+    this.core.addFlag(flag, n);
+    this.quests.onFlag(flag, n);
+    this.happenings.onFlag(flag, n);
+  }
+
+  onEnemyKilled(p: EnemyKilledPayload): void {
+    const e = p.enemy;
+    if (e.rank === 'boss') this.core.setFlag(`boss_defeated:${e.kind}`);
+    if (p.byPlayer || e.rank === 'boss') this.quests.onKill(e);
+    if (!p.byPlayer && e.rank !== 'boss') return;
+    this.bounties.onKill(e);
+    this.happenings.onKill(e);
+    this.core.addXp(xpForKill(e.level, e.rank, this.core.state.level, p.knockedOff), 'kill');
+    const roll = rollLoot(e, {
+      rng: this.core.rng,
+      markFind: this.core.combatStats().markFind,
+      questWants: (id) => this.quests.questWants(id),
+    });
+    this.loot.spawn(p.pos, roll);
+  }
+
+  /** Remove bus subscriptions (tests, hot reload). */
+  dispose(): void {
+    for (const off of this.offs) off();
+    this.offs.length = 0;
+  }
+
+  // ───────────────────────── progression ─────────────────────────
+  get level(): number {
+    return this.core.state.level;
+  }
+  get xp(): number {
+    return this.core.state.xp;
+  }
+  /** Xp earned inside the current level, and needed for the next (0 at max). */
+  get xpIntoLevel(): number {
+    return this.core.state.xp - xpForLevel(this.core.state.level);
+  }
+  get xpToNext(): number {
+    return xpToNext(this.core.state.level);
+  }
+  get marks(): number {
+    return this.core.state.marks;
+  }
+  combatStats(): RpgCombatStats {
+    return this.core.combatStats();
+  }
+
+  // ───────────────────────── vitals ─────────────────────────
+  get hp(): number {
+    return this.core.state.hp;
+  }
+  get maxHp(): number {
+    return this.vitals.maxHp;
+  }
+  get dead(): boolean {
+    return this.vitals.dead;
+  }
+  get inCombat(): boolean {
+    return this.vitals.inCombat;
+  }
+  takeDamage(raw: number, source?: unknown): number {
+    return this.vitals.takeDamage(raw, source);
+  }
+  heal(amount: number): number {
+    return this.vitals.heal(amount);
+  }
+  onCloudCatch(): void {
+    this.vitals.onCloudCatch();
+  }
+  respawn(): void {
+    this.vitals.respawn();
+  }
+
+  // ───────────────────────── inventory & equipment ─────────────────────────
+  readonly inventory = {
+    list: (): InvSlotView[] => this.core.inventory.list(),
+    count: (itemId: string): number => this.core.inventory.count(itemId),
+    capacity: (): number => this.core.inventory.capacity,
+    used: (): number => this.core.inventory.used,
+    /** Drink / eat a consumable. */
+    use: (itemId: string): Result => this.vitals.use(itemId),
+    /** The "use" button: quick-slot tonic, or the best fit for missing hp. */
+    useTonic: (): Result => this.vitals.useTonic(),
+    /** Which tonic the use button would drink right now. */
+    nextTonic: (): string | null => this.vitals.pickTonic(),
+    quickSlot: (): string | null => this.core.state.quickSlot,
+    setQuickSlot: (itemId: string | null): void => {
+      this.core.state.quickSlot = itemId && ITEMS[itemId]?.heal ? itemId : null;
+      this.core.markDirty();
+    },
+    tonicCooldown: (): number => this.vitals.tonicCooldown,
+    berryCooldown: (): number => this.vitals.berryCooldown,
+    /** Bumps on every change; cheap dirty-check for the HUD. */
+    version: (): number => this.core.inventory.version,
+  };
+
+  get equipped(): Readonly<Record<EquipSlot, ItemView | null>> {
+    const v = this.core.inventory.version;
+    if (this.eqCache && this.eqCache.v === v) return this.eqCache.eq;
+    const s = this.core.state.equipped;
+    const eq = {} as Record<EquipSlot, ItemView | null>;
+    for (const k of EQUIP_SLOTS) eq[k] = itemView(s[k]);
+    this.eqCache = { v, eq };
+    return eq;
+  }
+  equip(ref: string | number): Result {
+    return this.core.inventory.equip(ref);
+  }
+  unequip(slot: EquipSlot): Result {
+    return this.core.inventory.unequip(slot);
+  }
+  weapon(slot: 'melee' | 'ranged'): WeaponView | null {
+    const v = this.equipped[slot];
+    if (!v || !v.def.weaponClass) return null;
+    const st = this.core.combatStats();
+    const rc = rangedCrit(this.level, this.core.state.equipped);
+    const s = v.def.stats;
+    return {
+      ...v,
+      weaponClass: v.def.weaponClass,
+      power: slot === 'melee' ? st.meleePower : st.rangedPower,
+      speed: s.speed ?? 1,
+      critChance: slot === 'melee' ? st.critChance : rc.critChance,
+      critMult: slot === 'melee' ? st.critMult : rc.critMult,
+      maxPumps: s.maxPumps ?? 0,
+      hawkCount: s.hawkCount ?? 0,
+      magazine: s.magazine ?? 0,
+    };
+  }
+  /** In bag or equipped. */
+  has(itemId: string, n = 1): boolean {
+    return this.core.inventory.owned(itemId) >= n;
+  }
+
+  // ───────────────────────── loot ─────────────────────────
+  /** The view finished flying a drop to the player. */
+  collectLoot(dropId: number): boolean {
+    return this.loot.collect(dropId);
+  }
+
+  // ───────────────────────── quests ─────────────────────────
+  get trackedQuest(): TrackedQuestView | null {
+    return this.quests.tracked;
+  }
+  get questLog(): QuestLogEntry[] {
+    return this.quests.log;
+  }
+  npcMarker(npcId: string): NpcMarker {
+    const m = this.quests.npcMarker(npcId);
+    if (npcId !== 'wick' || m === 'turnin') return m;
+    if (this.bounties.hasTurnIn) return 'turnin';
+    return m ?? (this.bounties.hasOffer ? 'available' : null);
+  }
+  /** Encounters active quest steps are waiting on (re-request after loading). */
+  get pendingEncounters(): string[] {
+    return this.quests.pendingEncounters();
+  }
+
+  // ───────────────────────── flags & unlocks ─────────────────────────
+  get flags(): Readonly<Record<string, number>> {
+    return this.core.state.flags;
+  }
+  flag(name: string): number {
+    return this.core.flag(name);
+  }
+  unlocked(id: string): boolean {
+    return this.core.isUnlocked(id);
+  }
+
+  // ───────────────────────── collectibles & shrines ─────────────────────────
+  hasCollected(kind: CollectKind, id: string): boolean {
+    return this.core.state.collectibles[kind].includes(id);
+  }
+  /** Player found a chime / vista / cache. Caches roll loot (at `pos` if given). Returns false if already found. */
+  collect(kind: CollectKind, id: string, pos?: Vector3): boolean {
+    const list = this.core.state.collectibles[kind];
+    if (!list || list.includes(id)) return false;
+    const def: CollectibleDef = COLLECTIBLES[kind];
+    list.push(id);
+    this.core.markDirty();
+    this.core.emit('collectibleFound', { kind, id, have: list.length, total: def.total });
+    this.core.toast(`${def.name}: ${list.length}/${def.total}`, 'discovery');
+    this.core.addXp(def.xpKills * mobXp(this.level), 'collect');
+    this.flagEvent(`${kind}_found`, 1);
+    if (kind === 'cache') {
+      const roll = rollCache(this.level, { rng: this.core.rng, markFind: this.core.combatStats().markFind });
+      if (pos) this.loot.spawn(pos, roll);
+      else this.loot.grant(roll.drops, roll.marks);
+    }
+    for (const m of def.milestones) {
+      if (m.at !== list.length) continue;
+      this.core.toast(m.text, 'reward');
+      if (m.marks) this.core.addMarks(m.marks);
+      for (const it of m.items ?? []) this.core.inventory.add(it.item, it.count ?? 1);
+    }
+    return true;
+  }
+  get collectibles(): Record<CollectKind, CollectibleSummary> {
+    const out = {} as Record<CollectKind, CollectibleSummary>;
+    for (const kind of ['chime', 'vista', 'cache'] as const) {
+      const def = COLLECTIBLES[kind];
+      const found = this.core.state.collectibles[kind];
+      out[kind] = {
+        kind, name: def.name, have: found.length, total: def.total, found,
+        nextMilestone: def.milestones.find((m) => m.at > found.length)?.at ?? null,
+      };
+    }
+    return out;
+  }
+
+  /** Attune to a wind shrine: it becomes the respawn point. */
+  unlockShrine(id: string): void {
+    const s = this.core.state;
+    if (!s.shrines.includes(id)) {
+      s.shrines.push(id);
+      this.core.emit('shrineUnlocked', { id });
+      this.core.toast('Wind shrine attuned. You will return here if you fall.', 'discovery');
+    }
+    s.lastShrine = id;
+    this.core.markDirty();
+  }
+  get lastShrine(): string {
+    return this.core.state.lastShrine;
+  }
+  get shrines(): readonly string[] {
+    return this.core.state.shrines;
+  }
+
+  // ───────────────────────── frame ─────────────────────────
+  update(dt: number): void {
+    if (dt <= 0) return;
+    if (dt > 0.25) dt = 0.25;
+    this.vitals.update(dt);
+    this.loot.update(dt);
+    this.quests.update(dt);
+    this.happenings.update(dt);
+    if (this.core.dirty) {
+      this.saveTimer += dt;
+      if (this.saveTimer >= this.autosaveDelay) this.save();
+    }
+  }
+
+  // ───────────────────────── save / load ─────────────────────────
+  save(): void {
+    const state = { ...this.core.state, uncollected: this.loot.snapshot() };
+    try {
+      this.storage.setItem(SAVE_KEY, serialize(state));
+    } catch {
+      // storage full / unavailable: keep playing
+    }
+    this.core.dirty = false;
+    this.saveTimer = 0;
+  }
+
+  load(): boolean {
+    let json: string | null = null;
+    try {
+      json = this.storage.getItem(SAVE_KEY);
+    } catch {
+      return false;
+    }
+    const s = deserialize(json);
+    if (!s) return false;
+    const uncollected = s.uncollected;
+    s.uncollected = { items: [], marks: 0 };
+    this.core.state = s;
+    this.core.inventory.bump();
+    this.core.invalidateStats();
+    this.loot.clear();
+    this.happenings.clear();
+    this.vitals.respawn();
+    this.core.state.hp = Math.min(this.core.state.hp, this.vitals.maxHp);
+    this.loot.grant(uncollected.items, uncollected.marks);
+    this.quests.bump();
+    this.quests.checkAutoStart();
+    this.quests.settle();
+    this.bounties.refresh();
+    this.core.dirty = false;
+    return true;
+  }
+
+  private newGame(): void {
+    this.core.resetState();
+    this.loot.clear();
+    this.happenings.clear();
+    this.vitals.respawn();
+    this.core.inventory.add('tonic_minor', 2, { silent: true });
+    this.bounties.refresh();
+    this.quests.bump();
+    this.quests.checkAutoStart();
+    this.core.markDirty();
+  }
+
+  /** Wipe the save and start a new game (mq01 auto-starts). */
+  reset(): void {
+    try {
+      this.storage.removeItem(SAVE_KEY);
+    } catch {
+      // ignore
+    }
+    this.newGame();
+    this.save();
+  }
+
+  // ───────────────────────── dev helpers ─────────────────────────
+  readonly dev = {
+    setLevel: (n: number): void => {
+      n = Math.max(1, Math.min(MAX_LEVEL, Math.floor(n)));
+      this.core.state.xp = xpForLevel(n);
+      this.core.applyLevel(n, n > this.core.state.level);
+      this.bounties.refresh();
+    },
+    give: (itemId: string, n = 1): number => this.core.inventory.add(itemId, n),
+    addXp: (n: number): void => this.core.addXp(n, 'dev'),
+    addMarks: (n: number): void => this.core.addMarks(n),
+    /** Complete the current step of a quest (default: the tracked one). */
+    completeStep: (questId?: string): boolean => this.quests.devCompleteStep(questId),
+    /** Complete every remaining step of a quest. */
+    completeQuest: (questId: string): void => {
+      for (let i = 0; i < 20 && this.quests.isActive(questId); i++) this.quests.devCompleteStep(questId);
+    },
+    setFlag: (flag: string, value = 1): void => this.core.setFlag(flag, value),
+  };
+}
+
+export function createRpg(opts?: RpgOptions): Rpg {
+  return new Rpg(opts);
+}

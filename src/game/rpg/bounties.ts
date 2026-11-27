@@ -1,0 +1,151 @@
+/** Wick's bounty board: 3 offered at a time, the turned-in slot re-rolls. */
+import { BOUNTIES, type BountyDef } from '../data/quests';
+import type { RpgCore } from './core';
+import { mobXp } from './progression';
+import { killMatches, type KillLike } from './quests';
+import type { Result } from './inventory';
+
+export const BOARD_SIZE = 3;
+
+export interface BountyView {
+  id: string;
+  title: string;
+  desc: string;
+  have: number;
+  need: number;
+  accepted: boolean;
+  done: boolean;
+  elite: boolean;
+  location: string | null;
+  rewardXp: number;
+  rewardMarks: number;
+}
+
+const BY_ID: Record<string, BountyDef> = Object.fromEntries(BOUNTIES.map((b) => [b.id, b]));
+
+export class BountyBoard {
+  version = 0;
+  private cache: { v: number; list: BountyView[] } | null = null;
+
+  constructor(private core: RpgCore) {}
+
+  private get board() {
+    return this.core.state.bounties.board;
+  }
+
+  eligible(level: number): BountyDef[] {
+    return BOUNTIES.filter((b) => level >= b.minLevel && level <= b.maxLevel);
+  }
+
+  /** Fill empty slots and drop unaccepted offers that fell out of the level band. */
+  refresh(): void {
+    const lvl = this.core.state.level;
+    let changed = false;
+    for (let i = this.board.length - 1; i >= 0; i--) {
+      const s = this.board[i];
+      const def = BY_ID[s.id];
+      if (!def || (!s.accepted && (lvl > def.maxLevel || lvl < def.minLevel))) {
+        this.board.splice(i, 1);
+        changed = true;
+      }
+    }
+    while (this.board.length < BOARD_SIZE) {
+      const id = this.roll();
+      if (!id) break;
+      this.board.push({ id, accepted: false, have: 0 });
+      changed = true;
+    }
+    if (changed) this.changed();
+  }
+
+  private roll(): string | null {
+    const taken = new Set(this.board.map((b) => b.id));
+    const pool = this.eligible(this.core.state.level).filter((b) => !taken.has(b.id));
+    if (!pool.length) return null;
+    // elites are rarer on the board than culls
+    let total = 0;
+    for (const b of pool) total += b.elite ? 1 : 2;
+    let r = this.core.rng() * total;
+    for (const b of pool) {
+      r -= b.elite ? 1 : 2;
+      if (r < 0) return b.id;
+    }
+    return pool[pool.length - 1].id;
+  }
+
+  private changed(): void {
+    this.version++;
+    this.core.markDirty();
+    this.core.emit('bountiesChanged', {});
+  }
+
+  rewardXp(def: BountyDef): number {
+    return def.xpKills * mobXp(this.core.state.level);
+  }
+
+  list(): BountyView[] {
+    const v = this.version * 16 + this.core.state.level;
+    if (this.cache && this.cache.v === v) return this.cache.list;
+    const list = this.board.map((s): BountyView => {
+      const def = BY_ID[s.id];
+      return {
+        id: s.id, title: def.title, desc: def.desc, have: Math.min(s.have, def.count), need: def.count,
+        accepted: s.accepted, done: s.accepted && s.have >= def.count, elite: !!def.elite,
+        location: def.location ?? null, rewardXp: this.rewardXp(def), rewardMarks: def.marks,
+      };
+    });
+    this.cache = { v, list };
+    return list;
+  }
+
+  get hasTurnIn(): boolean {
+    return this.board.some((s) => s.accepted && s.have >= (BY_ID[s.id]?.count ?? 1));
+  }
+  get hasOffer(): boolean {
+    return this.board.some((s) => !s.accepted);
+  }
+
+  accept(id: string): Result {
+    const s = this.board.find((b) => b.id === id);
+    if (!s) return { ok: false, reason: 'Not on the board.' };
+    if (s.accepted) return { ok: false, reason: 'Already taken.' };
+    s.accepted = true;
+    s.have = 0;
+    this.core.toast(`Bounty taken: ${BY_ID[id].title}`, 'quest');
+    this.changed();
+    return { ok: true };
+  }
+
+  turnIn(id: string): Result {
+    const i = this.board.findIndex((b) => b.id === id);
+    const s = this.board[i];
+    const def = BY_ID[id];
+    if (!s || !def) return { ok: false, reason: 'Not on the board.' };
+    if (!s.accepted || s.have < def.count) return { ok: false, reason: 'Not done yet.' };
+    this.board.splice(i, 1);
+    this.core.state.bounties.turnedIn++;
+    this.core.toast(`Bounty paid: ${def.title}`, 'reward');
+    this.core.addMarks(def.marks);
+    this.core.addXp(this.rewardXp(def), 'bounty');
+    // re-roll the freed slot, in place
+    const next = this.roll();
+    if (next) this.board.splice(i, 0, { id: next, accepted: false, have: 0 });
+    this.changed();
+    return { ok: true };
+  }
+
+  onKill(e: KillLike): void {
+    let changed = false;
+    for (const s of this.board) {
+      if (!s.accepted) continue;
+      const def = BY_ID[s.id];
+      if (!def || s.have >= def.count) continue;
+      if (killMatches(def, e)) {
+        s.have++;
+        changed = true;
+        if (s.have >= def.count) this.core.toast(`Bounty complete: ${def.title}. See Wick.`, 'quest');
+      }
+    }
+    if (changed) this.changed();
+  }
+}
