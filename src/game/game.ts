@@ -22,6 +22,8 @@ import { clamp, damp } from '../util/noise';
 import { GameFx } from '../fx/gameFx';
 import { EnemyViews } from '../entities/enemyViews';
 import { bindAudio, MoodDirector } from './audioBindings';
+import { createDirector, type Director } from './director';
+import { Hud } from '../hud/hud';
 
 export class Game {
   readonly engine: Engine;
@@ -37,6 +39,8 @@ export class Game {
   readonly combat: Combat;
   readonly fx: GameFx;
   readonly enemyViews: EnemyViews;
+  readonly director: Director;
+  readonly hud: Hud;
   readonly moods = new MoodDirector();
   /** Set by the world/director: what the music should know. */
   readonly moodCtx = { inCombat: false, bossActive: false, tier: 'road' as 'low' | 'road' | 'high' | 'crown', inVillage: false, inDungeon: false, flying: false, title: false, victory: false };
@@ -94,6 +98,15 @@ export class Game {
     this.rig.snapBehind(Math.PI / 2, -0.1);
     physics.step(1 / 60);
 
+    // every island is a place the director can know about
+    for (const isl of this.world.islands) {
+      const d = isl.def;
+      this.sites.set(d.id, new Vector3(d.x, isl.topY(d.x, d.z) ?? d.y, d.z), { radius: d.r, halfHeight: 34, yaw: Math.PI / 2 });
+    }
+    this.director = createDirector({ rpg: this.rpg, combat: this.combat, sites: this.sites, player: this.player, input: this.input, islands: this.world.byId, world: physics });
+    this.hud = new Hud({ root: root.querySelector('#hud') as HTMLElement, input: this.input, rpg: this.rpg, player: this.player, rig: this.rig, combat: this.combat, world: this.world, sites: this.sites });
+    this.hud.director = this.director;
+
     // feel: hit-stop and slow motion requests
     bus.on('enemyHit', (e) => {
       if (!e.fromPlayer) return;
@@ -145,8 +158,10 @@ export class Game {
       for (const f of this.onUpdate) f(dt);
       this.physics.step(dt);
       this.player.update(dt);
+      this.sites.update();
       this.combat.update(dt);
       this.rpg.update(dt);
+      this.director.update(dt);
     }
     const p = this.player;
     this.rig.fpTarget = p.firstPerson ? 1 : 0;
@@ -155,10 +170,10 @@ export class Game {
     const kick = p.mode === 'board' ? clamp((hs - 8) * 1.0, 0, 20) + (p.boostT > 0 ? 6 : 0) : p.mode === 'dive' ? clamp(-p.vel.y * 0.5, 0, 22) : clamp((hs - 6.5) * 2.2, 0, 6);
     this.rig.fovKick = damp(this.rig.fovKick, kick, 4, real);
     this.rig.update(real, { pos: p.pos, vel: p.vel, yaw: p.yaw, eye: EYE }, Math.hypot(this.input.move.x, this.input.move.y));
-    this.sites.update();
     this.enemyViews.update(dt, this.engine.camera.position, real);
     this.fx.update(dt, real);
     for (const f of this.onLate) f(dt);
+    this.hud.update(real);
 
     // post
     const post = this.engine.post;
@@ -183,6 +198,7 @@ export class Game {
     }
     const mc = this.moodCtx;
     mc.inCombat = this.combat.inCombat();
+    mc.bossActive = !!this.director.boss;
     mc.flying = p.mode === 'board' || p.mode === 'dive' || p.mode === 'vehicle';
     mc.tier = p.pos.y > 440 ? 'crown' : p.pos.y > 300 ? 'high' : p.pos.y < 205 ? 'low' : 'road';
     if (audio.ready) audio.setMood(this.moods.update(real, mc));

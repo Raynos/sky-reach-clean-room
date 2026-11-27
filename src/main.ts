@@ -12,6 +12,9 @@ async function boot() {
   const unlock = () => audio.unlock();
   addEventListener('pointerup', unlock);
   addEventListener('keydown', unlock);
+  const params = new URLSearchParams(location.search);
+  if (params.has('fresh')) game.director.reset();
+  else game.director.load();
   game.start();
 
   // automation / debugging surface
