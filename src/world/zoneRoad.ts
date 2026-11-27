@@ -21,11 +21,12 @@ export function buildRoadTier(z: Zone): void {
     z.kiteTarget(V(dock.x + 30 + Math.cos(a) * 9 + (i % 2) * 6, dock.y + 5 + (i % 3) * 3.2, dock.z + Math.sin(a) * 24), c1, c2);
   });
 
-  // glow bridge: Kitewick → Anchorhold, a low arc of light north of the dock
+  // glow bridge: Kitewick → Anchorhold, a low arc of light south of the dock,
+  // well clear of the pier and the ferry's berth and crossing
   {
     const an = z.isl('anchorhold').def;
-    const a = z.rim('kitewick', an.x, an.z - 26, 0.93);
-    const b = z.rim('anchorhold', kw.x, kw.z - 22, 0.93);
+    const a = z.rim('kitewick', an.x, an.z + 54, 0.93);
+    const b = z.rim('anchorhold', kw.x, kw.z + 70, 0.93);
     a.y += 0.25;
     b.y += 0.25;
     const m = a.clone().lerp(b, 0.5);
