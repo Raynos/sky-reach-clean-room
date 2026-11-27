@@ -1,0 +1,61 @@
+/** Public audio types. Everything here is plain data (no WebAudio). */
+
+export type MusicMood =
+  | 'none'
+  | 'title'
+  | 'village'
+  | 'explore'
+  | 'underglow'
+  | 'heights'
+  | 'flight'
+  | 'combat'
+  | 'dungeon'
+  | 'boss'
+  | 'victory';
+
+export type StingKind = 'discover' | 'questComplete' | 'levelUp' | 'bossIntro' | 'death' | 'victory' | 'vista';
+
+export interface PlayOpts {
+  volume?: number;
+  pitch?: number;
+  /** world position for panning/attenuation */
+  pos?: { x: number; y: number; z: number };
+  /** 0..1 generic intensity (charge level, impact strength) */
+  power?: number;
+}
+
+export interface AudioSettings {
+  master: number;
+  music: number;
+  sfx: number;
+  muted: boolean;
+}
+
+export const SFX_NAMES = [
+  // movement
+  'step_grass', 'step_wood', 'step_stone', 'jump', 'air_jump', 'land', 'land_hard', 'dodge',
+  // board / flight
+  'board_mount', 'board_dismount', 'board_boost', 'glow_enter', 'windriver_enter', 'updraft',
+  'dive_start', 'catch', 'cloud_catch',
+  // melee
+  'fan_swing1', 'fan_swing2', 'fan_swing3', 'fan_swing4', 'fan_hit', 'gust', 'glaive_swing',
+  'glaive_hit', 'whirl', 'maul_swing', 'maul_slam', 'hit_crit', 'hit_stone', 'knock_off',
+  // ranged
+  'xbow_pump', 'xbow_fire', 'bolt_hit', 'hawk_launch', 'hawk_cry', 'hawk_hit', 'spark_fire',
+  'reload', 'draw', 'holster',
+  // player
+  'hurt', 'death', 'tonic', 'respawn',
+  // enemies
+  'goat_bleat', 'goat_charge', 'wisp_chime', 'wisp_puff', 'pirate_shout', 'kite_flap', 'gun_fire',
+  'bomb_fuse', 'explosion', 'bat_squeak', 'root_burst', 'golem_step', 'golem_slam', 'crow_caw',
+  'thunder', 'ray_whoosh', 'enemy_die', 'elite_roar', 'boss_roar', 'boss_slam', 'chain_break',
+  'eel_cry',
+  // world
+  'bell_toll', 'shrine_light', 'chime_collect', 'chest_open', 'ferry_horn', 'whale_song',
+  'bridge_creak', 'door_stone', 'lightning',
+  // rpg / ui
+  'xp', 'level_up', 'loot', 'loot_rare', 'coin', 'quest_accept', 'quest_update', 'quest_complete',
+  'ui_click', 'ui_open', 'ui_close', 'ui_equip', 'ui_error', 'talk_blip', 'discover',
+] as const;
+
+export type SfxName = (typeof SFX_NAMES)[number];
