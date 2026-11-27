@@ -1,0 +1,165 @@
+import { describe, expect, it } from 'vitest';
+import { DIALOG } from '../../src/game/data/dialog';
+import { ITEMS } from '../../src/game/data/items';
+import { KIND_DROPS, RARE_DROPS, SIGNATURE_DROPS } from '../../src/game/data/loot';
+import { NPCS } from '../../src/game/data/npcs';
+import { HAPPENINGS, QUEST_LIST, SIDE_QUEST_IDS } from '../../src/game/data/quests';
+import { SHOPS } from '../../src/game/data/shops';
+import { makeHarness } from './helpers';
+
+describe('content integrity', () => {
+  it('every referenced item and npc exists', () => {
+    const items = new Set(Object.keys(ITEMS));
+    for (const q of QUEST_LIST) {
+      if (q.giver) expect(NPCS[q.giver], q.id).toBeDefined();
+      for (const it of q.rewards.items ?? []) expect(items.has(it.item), `${q.id} ${it.item}`).toBe(true);
+      for (const s of q.steps) {
+        for (const a of [...(s.onStart ?? []), ...(s.onComplete ?? []), ...(s.onFail ?? [])]) {
+          if (a.do === 'giveItem' || a.do === 'takeItem') expect(items.has(a.item), `${q.id} ${a.item}`).toBe(true);
+        }
+        for (const o of s.objectives) {
+          if (o.type === 'talk') expect(NPCS[o.npc], `${q.id} ${o.npc}`).toBeDefined();
+          if (o.type === 'collect') expect(items.has(o.item)).toBe(true);
+        }
+      }
+    }
+    for (const t of [...Object.values(KIND_DROPS), ...Object.values(RARE_DROPS), ...Object.values(SIGNATURE_DROPS)]) {
+      for (const d of t ?? []) expect(items.has(d.item), d.item).toBe(true);
+    }
+    for (const s of Object.values(SHOPS)) {
+      expect(NPCS[s.npc]).toBeDefined();
+      for (const e of s.entries) if (e.item) expect(items.has(e.item), e.item).toBe(true);
+    }
+    for (const n of Object.values(NPCS)) {
+      expect(DIALOG[n.id], n.id).toBeDefined();
+      expect(n.barks.length).toBeGreaterThan(1);
+    }
+    expect(SIDE_QUEST_IDS.length).toBeGreaterThanOrEqual(10);
+  });
+});
+
+describe('dialog & side quests', () => {
+  it('offers, accepts and turns in a side quest through dialog', () => {
+    const h = makeHarness({ seed: 2 });
+    const { rpg, bus } = h;
+    rpg.dev.completeQuest('mq01');
+    expect(rpg.npcMarker('dell')).toBe('available');
+    bus.emit('npcTalked', { npcId: 'dell' });
+    const v = rpg.dialog.current!;
+    expect(v.speaker).toBe('Dell Hobb');
+    expect(v.lines[0]).toMatch(/catch a goat/);
+    const accept = v.choices.find((c) => c.kind === 'accept')!;
+    expect(accept.id).toBe('accept:sq_goats');
+    rpg.dialog.choose(accept.id);
+    expect(rpg.quests.isActive('sq_goats')).toBe(true);
+    expect(rpg.trackedQuest?.id).toBe('sq_goats');
+    expect(rpg.npcMarker('dell')).toBe('progress');
+    for (let i = 0; i < 80 && !rpg.has('goat_bell', 3); i++) h.kill('goat', 'goat', 2);
+    expect(rpg.inventory.count('goat_bell')).toBe(3); // stops dropping once enough
+    expect(rpg.npcMarker('dell')).toBe('turnin');
+    bus.emit('npcTalked', { npcId: 'dell' });
+    expect(rpg.dialog.current!.lines[0]).toMatch(/Biscuit/);
+    expect(rpg.quests.isComplete('sq_goats')).toBe(true);
+    expect(rpg.has('maul_mallet')).toBe(true);
+    expect(rpg.has('goat_bell')).toBe(false);
+    expect(rpg.dialog.choose('bye')).toBeNull();
+    rpg.dispose();
+  });
+
+  it('shop and chatter choices', () => {
+    const h = makeHarness();
+    const v = h.rpg.dialog.open('ora')!;
+    expect(v.choices.map((c) => c.kind)).toContain('shop');
+    const chat = h.rpg.dialog.choose('chat')!;
+    expect(chat.lines.length).toBeGreaterThan(0);
+    expect(h.rpg.dialog.choose('shop:ora')).toBeNull();
+    h.rpg.dispose();
+  });
+
+  it('timed courier run fails back to the giver when the clock runs out', () => {
+    const h = makeHarness();
+    const { rpg, bus } = h;
+    rpg.dev.completeQuest('mq01');
+    rpg.dev.completeQuest('mq02');
+    rpg.dev.setLevel(5);
+    expect(rpg.quests.accept('sq_courier')).toBe(true);
+    expect(rpg.has('courier_satchel')).toBe(true);
+    expect(rpg.trackedQuest?.timeLeft).toBe(90);
+    for (let i = 0; i < 91 * 4; i++) rpg.update(0.25);
+    expect(rpg.quests.isActive('sq_courier')).toBe(false);
+    expect(rpg.has('courier_satchel')).toBe(false);
+    expect(rpg.npcMarker('brisa')).toBe('available');
+    // second try, made in time
+    rpg.quests.accept('sq_courier');
+    rpg.update(10);
+    bus.emit('locationReached', { id: 'kitewick_dock' });
+    bus.emit('npcTalked', { npcId: 'corwin' });
+    bus.emit('npcTalked', { npcId: 'brisa' });
+    expect(rpg.quests.isComplete('sq_courier')).toBe(true);
+    rpg.dispose();
+  });
+
+  it('interact objectives need each distinct id', () => {
+    const h = makeHarness();
+    const { rpg, bus } = h;
+    rpg.dev.completeQuest('mq01');
+    rpg.dev.completeQuest('mq02');
+    rpg.dev.setLevel(4);
+    rpg.quests.accept('sq_lanterns');
+    rpg.dev.give('lamp_oil', 5);
+    expect(rpg.trackedQuest?.stepTitle).toBe('Light the lamps');
+    bus.emit('interacted', { id: 'lantern_1' });
+    bus.emit('interacted', { id: 'lantern_1' });
+    expect(rpg.trackedQuest?.objectives[0].have).toBe(1);
+    for (let i = 2; i <= 5; i++) bus.emit('interacted', { id: `lantern_${i}` });
+    expect(rpg.trackedQuest?.stepTitle).toBe('Glow again');
+    rpg.dispose();
+  });
+});
+
+describe('happenings', () => {
+  it('kite raid: kills within the timer, tiered reward', () => {
+    const h = makeHarness();
+    const { rpg } = h;
+    expect(rpg.happenings.start('kite_raid')).toBe(true);
+    expect(rpg.happenings.start('kite_raid')).toBe(false);
+    for (let i = 0; i < 5; i++) h.kill('kite_raider', 'kiteRaider', 4);
+    expect(rpg.happenings.active[0]).toMatchObject({ have: 5, need: 12, tier: 0 });
+    const marks = rpg.marks;
+    for (let i = 0; i < 130 * 4; i++) rpg.update(0.25);
+    expect(rpg.happenings.active.length).toBe(0);
+    expect(h.events('happeningEnded')).toEqual([{ id: 'kite_raid', success: true, tier: 0 }]);
+    expect(rpg.marks).toBeGreaterThanOrEqual(marks + HAPPENINGS.kite_raid.tiers[0].marks);
+    rpg.dispose();
+  });
+
+  it('starfall pays windglass per catch and ends early on gold', () => {
+    const h = makeHarness();
+    h.rpg.happenings.start('starfall');
+    for (let i = 0; i < 8; i++) h.bus.emit('questFlag', { flag: 'starfall_glass' });
+    expect(h.rpg.inventory.count('windglass')).toBeGreaterThanOrEqual(8);
+    expect(h.events('happeningEnded')).toEqual([{ id: 'starfall', success: true, tier: 2 }]);
+    h.rpg.dispose();
+  });
+
+  it('merchant balloon opens its shop only while running', () => {
+    const h = makeHarness();
+    h.rpg.dev.addMarks(1000);
+    expect(h.rpg.shop.view('balloon')!.open).toBe(false);
+    h.rpg.happenings.start('merchant_balloon');
+    h.bus.emit('interacted', { id: 'merchant_balloon' });
+    expect(h.rpg.happenings.isActive('merchant_balloon')).toBe(true);
+    expect(h.rpg.shop.buy('balloon', 'tonic_major').ok).toBe(true);
+    h.rpg.happenings.stop('merchant_balloon');
+    expect(h.rpg.shop.view('balloon')!.open).toBe(false);
+    h.rpg.dispose();
+  });
+
+  it('mossback song: reach the back while it sings', () => {
+    const h = makeHarness();
+    h.rpg.happenings.start('mossback_song');
+    h.bus.emit('locationReached', { id: 'mossback' });
+    expect(h.events('happeningEnded')).toEqual([{ id: 'mossback_song', success: true, tier: 0 }]);
+    h.rpg.dispose();
+  });
+});
