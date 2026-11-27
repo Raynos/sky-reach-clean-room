@@ -200,7 +200,9 @@ export function buildRoadTier(z: Zone): void {
       k.b.box(0.9, rng.range(0.6, 1.3), 5.6, { color: C.stoneCool, kind: 2, ao: [0.6, 1], jitter: 0.07 }, 0, 0.3, 0);
       k.solid(0, 0.6, 0, 0.45, 0.8, 2.8, 'stone');
     }
-    z.shrine(id, -34, 4, 'anchorhold', 62, -1.3, 'Anchorhold Shrine');
+    // the zone is centred on the west-side shrine: 48 m covers the shrine, the landings and the
+    // Rootvault gate, but stops short of Kitewick's dock (~59 m west), or "Fly to Anchorhold" fires there
+    z.shrine(id, -34, 4, 'anchorhold', 48, -1.3, 'Anchorhold Shrine');
     z.site('rootvault_entrance', z.pt(id, 0, 20.5), 7, 0, 8);
     // the old gatehouse over the way down
     z.put(id, 0, 25, Math.PI, 4).ruinArch(rng, 7.5, 5, true);
