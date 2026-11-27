@@ -2373,14 +2373,15 @@
   cursor: default;
   background: linear-gradient(180deg, rgba(58, 28, 64, 0.55) 0%, rgba(58, 28, 64, 0) 38%, rgba(58, 28, 64, 0) 56%, rgba(42, 20, 48, 0.72) 100%);
   animation: tt-in 0.9s ease-out both;
-  transition: opacity 0.6s ease, transform 0.6s ease;
 }
 #hud .tt.out {
-  opacity: 0;
-  transform: scale(1.03);
+  animation: tt-out 0.6s ease forwards;
 }
 @keyframes tt-in {
   from { opacity: 0; }
+}
+@keyframes tt-out {
+  to { opacity: 0; transform: scale(1.03); }
 }
 @keyframes tt-rise {
   from { opacity: 0; transform: translateY(12px); }
