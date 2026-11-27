@@ -14,6 +14,8 @@ export interface TrunkCollider {
   z: number;
   r: number;
   h: number;
+  /** A solid crown (a giant mushroom's cap): you can land on it and the camera stays out of it. */
+  cap?: { x: number; y: number; z: number; r: number; h: number };
 }
 
 /** Circles on an island that must stay clear of flora (buildings, paths, arenas). */
@@ -173,7 +175,7 @@ export function mushroom(b: MeshBuilder, rng: Rng, x: number, y: number, z: numb
     b.blob(R * 0.1, R * 0.04, R * 0.1, 0, { color: 0xfff0d8, ao: 1 }, Math.cos(a) * d, sy, Math.sin(a) * d);
   }
   b.pop();
-  return { x, y, z, r: r0 * 1.1, h: h * 0.9 };
+  return { x, y, z, r: r0 * 1.1, h: h * 0.9, cap: { x: tip.x, y: tip.y - R * 0.12, z: tip.z, r: R * 0.8, h: R * 0.42 } };
 }
 
 /** Dead, lightning-bitten tree of the storm heights. */

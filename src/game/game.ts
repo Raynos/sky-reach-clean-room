@@ -98,7 +98,10 @@ export class Game {
     this.world.dress();
     for (const isl of this.world.islands) physics.addTrimesh(isl.colliderVerts, isl.colliderIndices, { surface: 'grass' });
     for (const isl of this.world.rockIslands) physics.addTrimesh(isl.colliderVerts, isl.colliderIndices, { surface: 'stone' });
-    for (const t of this.world.trunkColliders) physics.addCylinder(t.x, t.y - 0.3, t.z, t.r, t.h + 0.3);
+    for (const t of this.world.trunkColliders) {
+      physics.addCylinder(t.x, t.y - 0.3, t.z, t.r, t.h + 0.3);
+      if (t.cap) physics.addCylinder(t.cap.x, t.cap.y, t.cap.z, t.cap.r, t.cap.h);
+    }
     physics.windFn = this.flows.windAt;
 
     this.input = new Input({ canvas, root });
