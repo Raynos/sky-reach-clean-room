@@ -3,6 +3,7 @@ import { Vector3 } from 'three';
 import { bus } from '../../src/core/events';
 import { enemyDamage, enemyXp, getEnemyDef, levelFactor } from '../../src/game/data/enemies';
 import { MAIN_QUEST_IDS, QUESTS } from '../../src/game/data/quests';
+import { bindAudio } from '../../src/game/audioBindings';
 import { ITEMS } from '../../src/game/data/items';
 import { levelDiffXpScale, xpForLevel } from '../../src/game/rpg/progression';
 import { ISLAND_Y, makeRig, type Rig } from './helpers';
@@ -107,6 +108,27 @@ describe('combat → rpg', () => {
     expect(xp).toEqual([enemyXp(getEnemyDef('goat'), 3, true)]);
     expect(xp[0]).toBe(Math.round(enemyXp(getEnemyDef('goat'), 3) * 1.25));
     expect(r.of('lootDropped')).toHaveLength(1);
+  });
+});
+
+describe('audio bindings on the shared bus', () => {
+  it('hear a real fight: hits, death, xp, loot pickup, level-up', async () => {
+    r = makeRig();
+    const played: string[] = [];
+    const stings: string[] = [];
+    let t = 0;
+    const off = bindAudio({ play: (n) => void played.push(n), sting: (k) => void stings.push(k) }, bus, { now: () => (t += 0.1) });
+    try {
+      gear(r, 1, 'fan_reed');
+      for (let i = 0; i < 14 && r.rpg.level === 1; i++) r.fight('goat', 1);
+      await Promise.resolve();
+      for (const s of ['fan_hit', 'enemy_die', 'xp', 'level_up']) expect(played, s).toContain(s);
+      expect(played.some((s) => s === 'loot' || s === 'loot_rare' || s === 'coin')).toBe(true);
+      expect(played).toContain('goat_bleat'); // goats paw / bleat before charging between swings
+      expect(stings).toContain('levelUp');
+    } finally {
+      off();
+    }
   });
 });
 
