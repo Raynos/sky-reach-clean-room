@@ -1,0 +1,414 @@
+/**
+ * createCombat: spawn groups (activation / despawn / respawn), the fixed-step
+ * update loop, player melee & shots, and spatial queries. See types.ts for
+ * the Combat interface and events.ts for emitted events.
+ */
+import { Vector3 } from 'three';
+import { bus } from '../../core/events';
+import type {
+  Enemy,
+  MeleeSweep,
+  Platform,
+  PlayerCombatStats,
+  PlayerPort,
+  PlayerShot,
+  SpawnGroup,
+  WorldQuery,
+} from '../contracts';
+import { getEnemyDef } from '../data/enemies';
+import { think } from './ai';
+import { integrate } from './physics';
+import { ProjectileSystem } from './projectiles';
+import { Sim } from './sim';
+import type { Combat, GroupRt, Slot } from './types';
+import type { Mob } from './types';
+
+export const ACTIVATE_DIST = 110;
+export const DESPAWN_DIST = 150;
+export const RESPAWN_CLEAR = 25;
+const MAX_STEP = 1 / 30;
+
+const tmpP = new Vector3();
+const tmpW = new Vector3();
+
+export interface CombatDeps {
+  world: WorldQuery;
+  player: PlayerPort;
+  stats: () => PlayerCombatStats;
+  rng?: () => number;
+}
+
+export function createCombat(deps: CombatDeps): Combat {
+  const rng = deps.rng ?? Math.random;
+  const sim = new Sim(deps.world, deps.player, deps.stats, rng);
+  const proj = new ProjectileSystem(sim);
+  sim.proj = proj;
+  const groups = new Map<string, GroupRt>();
+  const groupList: GroupRt[] = [];
+
+  // ───────────────────────── groups ─────────────────────────
+
+  function addSpawnGroup(g: SpawnGroup): void {
+    if (groups.has(g.id)) removeSpawnGroup(g.id);
+    const slots: Slot[] = [];
+    for (let i = 0; i < g.count; i++) {
+      slots.push({ mob: null, respawnAt: 0, killed: false, spawnPos: new Vector3(), hasPos: false });
+    }
+    const rt: GroupRt = { g, home: g.center.clone(), awake: false, dormant: !!g.dormant, forced: false, slots };
+    groups.set(g.id, rt);
+    groupList.push(rt);
+  }
+
+  function despawnGroupMobs(rt: GroupRt, includeAdds: boolean): void {
+    const prefix = `${rt.g.id}:`;
+    for (const m of sim.mobs) {
+      if (m.group === rt || (includeAdds && m.spawnId.startsWith(prefix))) sim.despawn(m);
+    }
+    for (const s of rt.slots) s.mob = null;
+  }
+
+  function removeSpawnGroup(id: string): void {
+    const rt = groups.get(id);
+    if (!rt) return;
+    despawnGroupMobs(rt, true);
+    for (const m of sim.mobs) if (m.group === rt) m.group = null;
+    groups.delete(id);
+    const i = groupList.indexOf(rt);
+    if (i >= 0) groupList.splice(i, 1);
+  }
+
+  /** Spawn offset (relative to the group home) with ground under it. */
+  function pickSpawnOffset(rt: GroupRt, out: Vector3): void {
+    const g = rt.g;
+    const flying = getEnemyDef(g.defId).flying;
+    for (let tries = 0; tries < 8; tries++) {
+      const a = rng() * Math.PI * 2;
+      const r = Math.sqrt(rng()) * g.radius * 0.7;
+      out.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+      if (flying || g.count === 1) return;
+      const gy = sim.world.groundY(rt.home.x + out.x, rt.home.z + out.z, rt.home.y + 4, 12);
+      if (gy !== null) {
+        out.y = gy - rt.home.y;
+        return;
+      }
+    }
+    out.set(0, 0, 0);
+  }
+
+  function spawnSlot(rt: GroupRt, i: number, glide: boolean): Mob {
+    const g = rt.g;
+    const s = rt.slots[i];
+    if (!s.hasPos) {
+      pickSpawnOffset(rt, s.spawnPos);
+      s.hasPos = true;
+    }
+    tmpP.copy(rt.home).add(s.spawnPos);
+    const base = getEnemyDef(g.defId);
+    const defId = base.rareId && rng() < (g.rareChance ?? 0.08) ? base.rareId : g.defId;
+    let glideFrom: Vector3 | null = null;
+    if (glide && base.kind === 'kiteRaider') {
+      glideFrom = new Vector3();
+      if (g.arriveFrom) {
+        glideFrom.copy(tmpP).add(g.arriveFrom);
+      } else {
+        sim.world.windAt(tmpP, tmpW);
+        let wx = tmpW.x, wz = tmpW.z;
+        let wl = Math.hypot(wx, wz);
+        if (wl < 0.5) {
+          const a = rng() * Math.PI * 2;
+          wx = Math.cos(a);
+          wz = Math.sin(a);
+          wl = 1;
+        }
+        glideFrom.set(tmpP.x - (wx / wl) * 40, tmpP.y + 14, tmpP.z - (wz / wl) * 40);
+      }
+      // stagger arrivals a little
+      glideFrom.x += (rng() - 0.5) * 6;
+      glideFrom.z += (rng() - 0.5) * 6;
+    }
+    const m = sim.spawnMob(defId, tmpP, g.level, { group: rt, slot: i, engaged: rt.forced, glideFrom });
+    s.mob = m;
+    s.killed = false;
+    s.respawnAt = 0;
+    return m;
+  }
+
+  function wake(rt: GroupRt): void {
+    rt.awake = true;
+    for (let i = 0; i < rt.slots.length; i++) {
+      const s = rt.slots[i];
+      if (s.mob) continue;
+      if (s.killed && sim.time < s.respawnAt) continue;
+      spawnSlot(rt, i, false);
+    }
+  }
+
+  function sleep(rt: GroupRt): void {
+    rt.awake = false;
+    for (const s of rt.slots) {
+      if (s.mob) {
+        sim.despawn(s.mob);
+        s.mob = null;
+      }
+    }
+  }
+
+  function activateGroup(id: string): void {
+    const rt = groups.get(id);
+    if (!rt) return;
+    rt.forced = true;
+    rt.dormant = false;
+    rt.awake = true;
+    for (let i = 0; i < rt.slots.length; i++) {
+      const s = rt.slots[i];
+      if (s.mob && !s.mob.removed) {
+        if (s.mob.alive) sim.engage(s.mob);
+        continue;
+      }
+      spawnSlot(rt, i, true);
+    }
+  }
+
+  function resetGroup(id: string): void {
+    const rt = groups.get(id);
+    if (!rt) return;
+    despawnGroupMobs(rt, true);
+    for (const s of rt.slots) {
+      s.mob = null;
+      s.killed = false;
+      s.respawnAt = 0;
+      s.hasPos = false;
+    }
+    rt.home.copy(rt.g.center);
+    rt.awake = false;
+    rt.forced = false;
+    rt.dormant = !!rt.g.dormant;
+  }
+
+  function groupAlive(id: string): number {
+    let n = 0;
+    for (const m of sim.mobs) if (m.alive && !m.removed && m.spawnId === id) n++;
+    return n;
+  }
+
+  function updateGroups(): void {
+    const pp = sim.player.pos;
+    for (const rt of groupList) {
+      const plat = rt.g.platform;
+      if (plat) plat.carry(rt.home);
+      if (rt.dormant && !rt.forced) continue;
+      const d = pp.distanceTo(rt.home);
+      if (!rt.awake) {
+        if (d < ACTIVATE_DIST) wake(rt);
+        continue;
+      }
+      if (!rt.forced && d > DESPAWN_DIST) {
+        sleep(rt);
+        continue;
+      }
+      for (let i = 0; i < rt.slots.length; i++) {
+        const s = rt.slots[i];
+        if (s.mob || !s.killed || sim.time < s.respawnAt) continue;
+        tmpP.copy(rt.home).add(s.spawnPos);
+        if (tmpP.distanceTo(pp) <= RESPAWN_CLEAR) continue;
+        spawnSlot(rt, i, true);
+      }
+    }
+  }
+
+  // ───────────────────────── loop ─────────────────────────
+
+  function separation(): void {
+    const mobs = sim.mobs;
+    const n = mobs.length;
+    const p = sim.player;
+    for (let i = 0; i < n; i++) mobs[i].sep.set(0, 0, 0);
+    for (let i = 0; i < n; i++) {
+      const a = mobs[i];
+      if (a.removed || !a.alive || a.kinematic || a.state === 'airborne' || a.buried) continue;
+      for (let j = i + 1; j < n; j++) {
+        const b = mobs[j];
+        if (b.removed || !b.alive || b.kinematic || b.state === 'airborne' || b.buried) continue;
+        const dy = Math.abs(b.pos.y - a.pos.y);
+        if (dy > Math.max(a.height, b.height)) continue;
+        let dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z;
+        const rr = a.radius + b.radius;
+        const d2 = dx * dx + dz * dz;
+        if (d2 >= rr * rr) continue;
+        let d = Math.sqrt(d2);
+        if (d < 1e-4) {
+          dx = Math.cos(a.id);
+          dz = Math.sin(a.id);
+          d = 1;
+        }
+        const push = (rr - Math.min(d, rr)) * 4;
+        const nx = dx / d, nz = dz / d;
+        const wa = b.def.mass / (a.def.mass + b.def.mass);
+        a.sep.x -= nx * push * wa;
+        a.sep.z -= nz * push * wa;
+        b.sep.x += nx * push * (1 - wa);
+        b.sep.z += nz * push * (1 - wa);
+      }
+      if (a.committed || a.boss) continue;
+      const dx = a.pos.x - p.pos.x, dz = a.pos.z - p.pos.z;
+      const rr = a.radius + p.radius;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < rr * rr && d2 > 1e-8 && Math.abs(a.pos.y - p.pos.y) < a.height + 0.5) {
+        const d = Math.sqrt(d2);
+        const push = (rr - d) * 5;
+        a.sep.x += (dx / d) * push;
+        a.sep.z += (dz / d) * push;
+      }
+    }
+  }
+
+  function compact(): void {
+    const mobs = sim.mobs;
+    let w = 0;
+    for (let i = 0; i < mobs.length; i++) {
+      const m = mobs[i];
+      if (!m.removed) {
+        mobs[w++] = m;
+        continue;
+      }
+      m.state = 'dead';
+      const g = m.group;
+      if (g && m.slot >= 0 && g.slots[m.slot] && g.slots[m.slot].mob === m) g.slots[m.slot].mob = null;
+      bus.emit('enemyRemoved', { enemy: m });
+    }
+    mobs.length = w;
+  }
+
+  function step(dt: number): void {
+    sim.time += dt;
+    sim.stats = deps.stats();
+    updateGroups();
+    sim.recountTokens();
+    separation();
+    const mobs = sim.mobs;
+    const n = mobs.length;
+    for (let i = 0; i < n; i++) {
+      const m = mobs[i];
+      if (m.removed) continue;
+      m.stateTime += dt;
+      if (m.platform && !m.kinematic) {
+        m.yaw += m.platform.carry(m.pos);
+        m.platform.carry(m.home);
+      }
+      think(sim, m, dt);
+      integrate(sim, m, dt);
+      if (m.state === 'dying' && m.stateTime >= m.stateDur) sim.despawn(m);
+    }
+    proj.update(dt);
+    sim.updateHazards(dt);
+    compact();
+  }
+
+  function update(dt: number): void {
+    if (!(dt > 0)) return;
+    dt = Math.min(dt, 0.1);
+    const steps = Math.ceil(dt / MAX_STEP - 1e-6);
+    const h = dt / steps;
+    for (let i = 0; i < steps; i++) step(h);
+  }
+
+  // ───────────────────────── player actions ─────────────────────────
+
+  function playerMelee(sweep: MeleeSweep): number {
+    const st = (sim.stats = deps.stats());
+    const o = sweep.origin;
+    let fx = sweep.dir.x, fz = sweep.dir.z;
+    const fl = Math.hypot(fx, fz) || 1;
+    fx /= fl;
+    fz /= fl;
+    const half = (sweep.arcDeg * Math.PI) / 360;
+    let count = 0;
+    for (const m of sim.mobs) {
+      if (!sim.targetable(m) || m.kind === 'zephra') continue;
+      const cx = m.pos.x - o.x, cz = m.pos.z - o.z;
+      const d = Math.hypot(cx, cz);
+      if (d - m.radius > sweep.range) continue;
+      if (m.pos.y > o.y + sweep.height || m.pos.y + m.height < o.y - sweep.height) continue;
+      if (sweep.arcDeg < 360 && d > 1e-3) {
+        const c = Math.max(-1, Math.min(1, (cx * fx + cz * fz) / d));
+        if (Math.acos(c) > half + Math.atan2(m.radius, d)) continue;
+      }
+      let nx = d > 1e-3 ? cx / d : fx, nz = d > 1e-3 ? cz / d : fz;
+      if (sweep.isGust) {
+        nx = nx * 0.4 + fx * 0.6;
+        nz = nz * 0.4 + fz * 0.6;
+        const l = Math.hypot(nx, nz) || 1;
+        nx /= l;
+        nz /= l;
+      }
+      const hs = sim.playerHitSpec(m, sweep.power, st.meleePower);
+      hs.dx = nx;
+      hs.dz = nz;
+      hs.knock = sweep.knock * st.knockPower;
+      hs.lift = sweep.lift;
+      hs.stagger = sweep.stagger;
+      hs.big = !!sweep.isGust;
+      hs.tag = sweep.tag;
+      hs.poise = sweep.isGust ? 1 : sweep.power >= 1.4 || sweep.tag === 'maul' || sweep.tag === 'plunge' ? 1 : 0.25;
+      hs.px = m.pos.x - nx * m.radius;
+      hs.py = m.pos.y + m.height * 0.5;
+      hs.pz = m.pos.z - nz * m.radius;
+      sim.damageEnemy(m, hs);
+      count++;
+    }
+    return count;
+  }
+
+  function playerShoot(shot: PlayerShot) {
+    sim.stats = deps.stats();
+    sim.lastCombatAt = Math.max(sim.lastCombatAt, sim.time - 4);
+    return proj.playerShoot(shot);
+  }
+
+  function inCombat(): boolean {
+    if (sim.time - sim.lastCombatAt < 5) return true;
+    const p = sim.player.pos;
+    for (const m of sim.mobs) {
+      if (m.alive && m.engaged && m.pos.distanceToSquared(p) < 40 * 40) return true;
+    }
+    return false;
+  }
+
+  return {
+    get enemies() {
+      return sim.mobs as readonly Enemy[];
+    },
+    get projectiles() {
+      return proj.active;
+    },
+    get hazards() {
+      return sim.hazards;
+    },
+    addSpawnGroup,
+    removeSpawnGroup,
+    activateGroup,
+    resetGroup,
+    groupAlive,
+    spawnOne(defId: string, pos: Vector3, level: number, opts?: { spawnId?: string; platform?: Platform | null; engaged?: boolean }) {
+      return sim.spawnMob(defId, pos, level, {
+        spawnId: opts?.spawnId ?? '',
+        platform: opts?.platform ?? null,
+        engaged: opts?.engaged,
+      });
+    },
+    update,
+    playerMelee,
+    playerShoot,
+    nearest(pos, maxDist, opts) {
+      return sim.nearest(pos, maxDist, opts?.cone, opts?.needLos);
+    },
+    rayEnemies(origin, dir, maxDist, radiusPad, outPoint) {
+      return sim.rayEnemies(origin, dir, maxDist, radiusPad, outPoint);
+    },
+    inCombat,
+    def: getEnemyDef,
+    aimPoint(e, from, out) {
+      return sim.aimPoint(e as Mob, from, out);
+    },
+  };
+}

@@ -1,0 +1,343 @@
+/**
+ * Normal enemy AI: one compact state machine, parameterised per archetype by
+ * the def table (keep-range band, flyer hover, attacks) plus a few per-kind
+ * movement rules. Writes desired velocity into `m.mv`; physics integrates.
+ */
+import { Vector3 } from 'three';
+import type { AttackDef } from '../data/enemies';
+import { activeStep, beginWindup, facePlayer, windupStep } from './attacks';
+import { bossThink } from './bosses';
+import { turnToward, yawOf } from './math';
+import type { Sim } from './sim';
+import type { Mob } from './types';
+
+export function think(sim: Sim, m: Mob, dt: number): void {
+  m.mv.set(0, 0, 0);
+  if (m.state === 'dying' || m.state === 'dead' || m.removed) return;
+  if (m.boss) {
+    bossThink(sim, m, dt);
+    return;
+  }
+  switch (m.state) {
+    case 'spawn':
+      spawnStep(sim, m);
+      break;
+    case 'idle':
+    case 'wander':
+      idleStep(sim, m, dt);
+      break;
+    case 'chase':
+    case 'strafe':
+      combatStep(sim, m, dt);
+      break;
+    case 'windup':
+      windupStep(sim, m, dt);
+      break;
+    case 'attack':
+      activeStep(sim, m, dt);
+      break;
+    case 'recover':
+      if (m.flying) hoverInPlace(sim, m);
+      if (m.stateTime >= m.stateDur) endRecover(sim, m);
+      break;
+    case 'stagger':
+      if (m.stateTime >= m.stateDur) toCombat(sim, m);
+      break;
+    case 'airborne':
+      if (m.tumble && m.stateTime >= m.stateDur && m.alive) {
+        m.tumble = false;
+        toCombat(sim, m);
+      }
+      break;
+    case 'flee':
+      fleeStep(sim, m, dt);
+      break;
+    default:
+      break;
+  }
+}
+
+function toCombat(sim: Sim, m: Mob): void {
+  sim.setState(m, m.engaged ? 'chase' : 'idle', m.engaged ? 0 : 1);
+}
+
+function endRecover(sim: Sim, m: Mob): void {
+  const atk = m.atk;
+  sim.releaseToken(m);
+  m.atk = null;
+  if (atk && m.kind === 'kiteRaider' && atk.id === 'combo') {
+    sim.setState(m, 'flee', 0.45, 'backhop');
+    return;
+  }
+  toCombat(sim, m);
+}
+
+// ───────────────────────── spawn ─────────────────────────
+
+function spawnStep(sim: Sim, m: Mob): void {
+  if (m.attackId === 'glide') {
+    // quadratic bezier aux → aux2 → home
+    const u = Math.min(1, m.stateTime / m.stateDur);
+    const a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u;
+    const x = a * m.aux.x + b * m.aux2.x + c * m.home.x;
+    const y = a * m.aux.y + b * m.aux2.y + c * m.home.y;
+    const z = a * m.aux.z + b * m.aux2.z + c * m.home.z;
+    const dx = x - m.pos.x, dz = z - m.pos.z;
+    if (dx * dx + dz * dz > 1e-6) m.yaw = yawOf(dx, dz);
+    m.pos.set(x, y, z);
+    if (u >= 1) {
+      m.kinematic = false;
+      m.fx.kite = 0;
+      const g = sim.world.groundY(m.pos.x, m.pos.z, m.pos.y + 1, 4);
+      if (g !== null) {
+        m.pos.y = g;
+        m.grounded = true;
+      } else {
+        m.grounded = false;
+        m.leftGroundY = m.pos.y;
+        m.airPeakY = m.pos.y;
+      }
+      toCombat(sim, m);
+    }
+    return;
+  }
+  if (m.flying) hoverInPlace(sim, m);
+  if (m.stateTime >= m.stateDur) toCombat(sim, m);
+}
+
+// ───────────────────────── idle / wander ─────────────────────────
+
+function idleStep(sim: Sim, m: Mob, dt: number): void {
+  if (sim.time >= m.nextThink) {
+    m.nextThink = sim.time + 0.25 + sim.rng() * 0.1;
+    if (canAggro(sim, m)) {
+      sim.engage(m);
+      return;
+    }
+  }
+  if (m.buried) return;
+  const R = m.group ? m.group.g.radius : 6;
+  const centre = m.group ? m.group.home : m.home;
+  if (m.state === 'idle') {
+    if (m.flying) hoverInPlace(sim, m);
+    if (m.stateTime >= m.stateDur) {
+      const a = sim.rng() * Math.PI * 2;
+      const r = Math.sqrt(sim.rng()) * R * 0.8;
+      m.lock.set(centre.x + Math.cos(a) * r, centre.y, centre.z + Math.sin(a) * r);
+      sim.setState(m, 'wander');
+    }
+    return;
+  }
+  // wander
+  const dx = m.lock.x - m.pos.x, dz = m.lock.z - m.pos.z;
+  const d = Math.hypot(dx, dz);
+  if (d < 0.6 || m.edgeBlocked || m.stateTime > 8) {
+    m.edgeBlocked = false;
+    sim.setState(m, 'idle', 1.5 + sim.rng() * 3);
+    return;
+  }
+  if (m.flying) flyToward(m, m.lock.x, centre.y + m.def.hover, m.lock.z, m.def.walkSpeed);
+  else moveToward(m, dx / d, dz / d, m.def.walkSpeed, dt);
+}
+
+function canAggro(sim: Sim, m: Mob): boolean {
+  if (!sim.playerTargetable()) return false;
+  const p = sim.player.pos;
+  const range = m.def.aggroRange;
+  const d2 = m.pos.distanceToSquared(p);
+  if (d2 > range * range) return false;
+  if (!m.flying && Math.abs(p.y - m.pos.y) > 10) return false;
+  if (m.buried) return true;
+  tmpEye.set(m.pos.x, m.pos.y + m.height * 0.8, m.pos.z);
+  tmpTgt.set(p.x, p.y + sim.player.height * 0.7, p.z);
+  return sim.world.lineOfSight(tmpEye, tmpTgt);
+}
+
+const tmpEye = new Vector3();
+const tmpTgt = new Vector3();
+
+// ───────────────────────── combat ─────────────────────────
+
+function combatStep(sim: Sim, m: Mob, dt: number): void {
+  const p = sim.player.pos;
+  if (!sim.playerTargetable()) {
+    sim.disengage(m);
+    sim.setState(m, 'flee', 0, 'home');
+    return;
+  }
+  const dx = p.x - m.pos.x, dz = p.z - m.pos.z;
+  const d = Math.hypot(dx, dz);
+  const dy = p.y - m.pos.y;
+  const homeD = Math.hypot(m.pos.x - m.home.x, m.pos.z - m.home.z);
+  const lose = Math.max(m.def.aggroRange * 2.5, 45);
+  if (homeD > m.leashR || d > lose) {
+    sim.disengage(m);
+    sim.setState(m, 'flee', 0, 'home');
+    return;
+  }
+  // attack?
+  let waiting = false;
+  if (sim.time >= m.nextThink) {
+    m.nextThink = sim.time + 0.1;
+    const atk = pickAttack(sim, m, d, dy);
+    if (atk) {
+      if (beginWindup(sim, m, atk)) return;
+      waiting = true;
+    } else if (anyInRange(sim, m, d, dy)) {
+      waiting = true;
+    }
+  } else {
+    waiting = m.state === 'strafe';
+  }
+  if (m.flying) flyCombat(sim, m, d, dt, waiting);
+  else groundCombat(sim, m, dx, dz, d, dt, waiting);
+}
+
+function attackReachable(sim: Sim, m: Mob, a: AttackDef, d: number, dy: number): boolean {
+  if (d > a.range || d < a.minRange) return false;
+  if (!a.airOk && sim.playerAir()) return false;
+  const melee = a.shape === 'arc' || a.shape === 'charge' || a.shape === 'hop' || a.shape === 'circle';
+  if (melee && !m.flying && (dy > 2.5 || dy < -2.5)) return false;
+  return true;
+}
+
+function pickAttack(sim: Sim, m: Mob, d: number, dy: number): AttackDef | null {
+  const atks = m.def.attacks;
+  for (let i = 0; i < atks.length; i++) {
+    const a = atks[i];
+    if (sim.time < m.cd[i]) continue;
+    if (!attackReachable(sim, m, a, d, dy)) continue;
+    if (!sim.tokenFree(a)) continue;
+    return a;
+  }
+  return null;
+}
+
+function anyInRange(sim: Sim, m: Mob, d: number, dy: number): boolean {
+  for (const a of m.def.attacks) if (attackReachable(sim, m, a, d + 2, dy)) return true;
+  return false;
+}
+
+function meleeRange(m: Mob): number {
+  let r = 2;
+  for (const a of m.def.attacks) if (a.shape === 'arc' || a.shape === 'hop') r = Math.max(r, a.range);
+  return r;
+}
+
+function groundCombat(sim: Sim, m: Mob, dx: number, dz: number, d: number, dt: number, waiting: boolean): void {
+  const def = m.def;
+  const nx = d > 1e-3 ? dx / d : 0, nz = d > 1e-3 ? dz / d : 1;
+  if (sim.time >= m.strafeFlipAt || m.edgeBlocked) {
+    m.strafeFlipAt = sim.time + 2 + sim.rng() * 2.5;
+    m.strafeDir = -m.strafeDir;
+    m.edgeBlocked = false;
+  }
+  let want: number; // desired distance
+  if (def.keepMax > 0) want = d > def.keepMax ? def.keepMax - 1 : d < def.keepMin ? def.keepMin + 1 : d;
+  else if (m.kind === 'goat' && sim.time >= m.cd[0]) want = 8; // line up a ram
+  else want = waiting ? 4.5 + m.radius : meleeRange(m) * 0.8;
+  const err = d - want;
+  const strafing = Math.abs(err) < 0.8 && (waiting || def.keepMax > 0);
+  if (strafing) {
+    if (m.state !== 'strafe') sim.setState(m, 'strafe');
+    const sp = def.walkSpeed * 0.8;
+    const tx = -nz * m.strafeDir, tz = nx * m.strafeDir;
+    m.mv.set(tx * sp + nx * err, 0, tz * sp + nz * err);
+  } else if (err > 0) {
+    if (m.state !== 'chase') sim.setState(m, 'chase');
+    const sp = err > 3 ? def.runSpeed : def.walkSpeed;
+    m.mv.set(nx * sp, 0, nz * sp);
+  } else if (err < -0.8 && (def.keepMax > 0 || waiting)) {
+    if (m.state !== 'strafe') sim.setState(m, 'strafe');
+    const sp = def.walkSpeed;
+    m.mv.set(-nx * sp, 0, -nz * sp);
+  }
+  facePlayer(sim, m, dt);
+}
+
+function flyCombat(sim: Sim, m: Mob, d: number, dt: number, waiting: boolean): void {
+  const p = sim.player.pos;
+  const def = m.def;
+  let ox = m.pos.x - p.x, oz = m.pos.z - p.z;
+  const ol = Math.hypot(ox, oz) || 1;
+  ox /= ol;
+  oz /= ol;
+  let tx: number, ty: number, tz: number, sp: number;
+  if (m.kind === 'gloomwing') {
+    // erratic: re-pick a jitter point around the player every ~0.5 s
+    if (sim.time >= m.strafeFlipAt) {
+      m.strafeFlipAt = sim.time + 0.35 + sim.rng() * 0.45;
+      const a = sim.rng() * Math.PI * 2;
+      const r = def.keepMin + sim.rng() * (def.keepMax - def.keepMin);
+      m.aux.set(Math.cos(a) * r, def.hover + (sim.rng() - 0.3) * 1.5, Math.sin(a) * r);
+    }
+    tx = p.x + m.aux.x;
+    ty = p.y + m.aux.y;
+    tz = p.z + m.aux.z;
+    sp = def.runSpeed;
+  } else if (m.kind === 'wisp') {
+    const r = Math.min(def.keepMax, Math.max(def.keepMin, d));
+    const a = Math.atan2(oz, ox) + 0.25 * m.strafeDir;
+    tx = p.x + Math.cos(a) * r;
+    tz = p.z + Math.sin(a) * r;
+    ty = p.y + def.hover;
+    sp = def.walkSpeed;
+  } else {
+    // skyray / stormcrow orbit
+    const r = (def.keepMin + def.keepMax) * 0.5;
+    const a = Math.atan2(oz, ox) + 0.6 * m.strafeDir;
+    tx = p.x + Math.cos(a) * r;
+    tz = p.z + Math.sin(a) * r;
+    ty = p.y + def.hover;
+    sp = def.runSpeed;
+  }
+  if (sim.time >= m.strafeFlipAt + 6) m.strafeFlipAt = sim.time;
+  if (m.kind !== 'gloomwing' && sim.rng() < dt * 0.15) m.strafeDir = -m.strafeDir;
+  const st = waiting || d < def.keepMax ? 'strafe' : 'chase';
+  if (m.state !== st) sim.setState(m, st);
+  flyToward(m, tx, ty, tz, sp);
+  facePlayer(sim, m, dt, 1.5);
+}
+
+// ───────────────────────── flee / home ─────────────────────────
+
+function fleeStep(sim: Sim, m: Mob, dt: number): void {
+  if (m.attackId === 'backhop') {
+    const sp = 7 * (1 - m.stateTime / Math.max(0.01, m.stateDur));
+    m.mv.set(-Math.sin(m.yaw) * sp, 0, -Math.cos(m.yaw) * sp);
+    if (m.stateTime >= m.stateDur) toCombat(sim, m);
+    return;
+  }
+  // return home, healing
+  m.hp = Math.min(m.maxHp, m.hp + m.maxHp * 0.25 * dt);
+  const dx = m.home.x - m.pos.x, dz = m.home.z - m.pos.z;
+  const d = Math.hypot(dx, dz);
+  if (d < 1 || m.stateTime > 10 || (m.edgeBlocked && m.stateTime > 1)) {
+    m.hp = m.maxHp;
+    m.edgeBlocked = false;
+    sim.setState(m, 'idle', 1 + sim.rng() * 2);
+    return;
+  }
+  if (m.flying) flyToward(m, m.home.x, m.home.y, m.home.z, m.def.runSpeed);
+  else moveToward(m, dx / d, dz / d, m.def.runSpeed, dt);
+}
+
+// ───────────────────────── movement helpers ─────────────────────────
+
+function moveToward(m: Mob, nx: number, nz: number, speed: number, dt: number): void {
+  m.mv.set(nx * speed, 0, nz * speed);
+  m.yaw = turnToward(m.yaw, yawOf(nx, nz), m.def.turnRate * dt * 2);
+}
+
+function flyToward(m: Mob, tx: number, ty: number, tz: number, speed: number): void {
+  const dx = tx - m.pos.x, dy = ty - m.pos.y, dz = tz - m.pos.z;
+  const d = Math.hypot(dx, dy, dz);
+  if (d < 0.05) return;
+  const s = Math.min(speed, d * 2);
+  m.mv.set((dx / d) * s, (dy / d) * s, (dz / d) * s);
+  if (dx * dx + dz * dz > 0.01) m.yaw = turnToward(m.yaw, yawOf(dx, dz), m.def.turnRate / 30);
+}
+
+function hoverInPlace(sim: Sim, m: Mob): void {
+  m.mv.set(0, Math.sin(sim.time * 2 + m.id) * 0.3, 0);
+}

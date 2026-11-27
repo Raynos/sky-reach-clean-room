@@ -1,0 +1,511 @@
+/**
+ * Pooled projectiles: player bolts / hawks / sparks and enemy shots, bombs,
+ * puffs and lightning. Swept collision against the world (raycast between
+ * steps), enemy capsules, Zephra's chain-locks and the player capsule.
+ */
+import { Vector3 } from 'three';
+import { bus } from '../../core/events';
+import type { HitKind, PlayerShot, Projectile, ProjectileKind } from '../contracts';
+import type { AttackDef } from '../data/enemies';
+import { ZEPHRA_LOCK_R, damageLock, zephraLockPos } from './bosses';
+import { clamp, pointSegDistSq, segOut, segSegDistSq } from './math';
+import type { Sim } from './sim';
+import type { Mob } from './types';
+
+export class Proj implements Projectile {
+  id = 0;
+  kind: ProjectileKind = 'bolt';
+  fromPlayer = false;
+  pos = new Vector3();
+  vel = new Vector3();
+  charge = 0;
+  age = 0;
+  alive = false;
+  fx: Record<string, number> = {};
+  // runtime
+  owner: Mob | null = null;
+  prev = new Vector3();
+  anchor = new Vector3();
+  /** Player shots: multiplier on rangedPower. */
+  mul = 0;
+  /** Enemy shots: raw damage. */
+  raw = 0;
+  knock = 0;
+  lift = 0;
+  radius = 0.15;
+  gravity = 0;
+  life = 2;
+  speed = 0;
+  target: Mob | null = null;
+  big = false;
+  bounced = false;
+  resting = false;
+  fuse = 0;
+  splash = 0;
+  aoe = 0;
+  hitKind: HitKind = 'ranged';
+  heavy = false;
+  airOk = true;
+  poise = 0;
+  seq = 0;
+  diveAt = 0;
+}
+
+const BOMB_G = -20;
+const HAWK_CIRCLE_T = 2.5;
+const MAX_ACTIVE = 256;
+
+const tmpDir = new Vector3();
+const tmpHit = new Vector3();
+const tmpN = new Vector3();
+const tmpA = new Vector3();
+
+export class ProjectileSystem {
+  readonly active: Proj[] = [];
+  private pool: Proj[] = [];
+  private nextId = 1;
+  private seq = 0;
+
+  constructor(private sim: Sim) {}
+
+  private spawn(kind: ProjectileKind, fromPlayer: boolean, owner: Mob | null, pos: Vector3): Proj {
+    if (this.active.length >= MAX_ACTIVE) this.kill(this.active[0], false);
+    const p = this.pool.pop() ?? new Proj();
+    p.id = this.nextId++;
+    p.kind = kind;
+    p.fromPlayer = fromPlayer;
+    p.owner = owner;
+    p.pos.copy(pos);
+    p.prev.copy(pos);
+    p.vel.set(0, 0, 0);
+    p.charge = 0;
+    p.age = 0;
+    p.alive = true;
+    for (const k in p.fx) p.fx[k] = 0;
+    p.mul = 0;
+    p.raw = 0;
+    p.knock = 0;
+    p.lift = 0;
+    p.radius = 0.15;
+    p.gravity = 0;
+    p.life = 2;
+    p.speed = 0;
+    p.target = null;
+    p.big = false;
+    p.bounced = false;
+    p.resting = false;
+    p.fuse = 0;
+    p.splash = 0;
+    p.aoe = 0;
+    p.hitKind = 'ranged';
+    p.heavy = false;
+    p.airOk = true;
+    p.poise = 0;
+    p.seq = this.seq++;
+    p.diveAt = 0;
+    this.active.push(p);
+    return p;
+  }
+
+  private announce(p: Proj): void {
+    bus.emit('projectileSpawned', { p });
+  }
+
+  private kill(p: Proj, emitRemoved = true): void {
+    if (!p.alive) return;
+    p.alive = false;
+    p.target = null;
+    p.owner = null;
+    if (emitRemoved) bus.emit('projectileRemoved', { p });
+  }
+
+  // ───────────────────────── player ─────────────────────────
+
+  playerShoot(shot: PlayerShot): Proj {
+    const st = this.sim.stats;
+    const c = clamp(shot.charge, 0, 1);
+    tmpDir.copy(shot.dir);
+    if (tmpDir.lengthSq() < 1e-8) tmpDir.set(0, 0, 1);
+    tmpDir.normalize();
+    if (shot.kind === 'hawk') {
+      // keep at most 3 circling: the oldest dives now
+      let circling = 0;
+      let oldest: Proj | null = null;
+      for (const q of this.active) {
+        if (!q.alive || q.kind !== 'hawk' || q.fx.phase !== 0) continue;
+        circling++;
+        if (!oldest || q.seq < oldest.seq) oldest = q;
+      }
+      if (circling >= 3 && oldest) this.dive(oldest, true);
+    }
+    const p = this.spawn(shot.kind, true, null, shot.origin);
+    p.charge = c;
+    switch (shot.kind) {
+      case 'bolt':
+        p.speed = 50 + 40 * c;
+        p.vel.copy(tmpDir).multiplyScalar(p.speed);
+        p.gravity = -6 * (1 - 0.6 * c);
+        p.mul = 0.6 + 1.6 * c;
+        p.knock = (4 + 10 * c) * st.knockPower;
+        p.lift = 1 + 3 * c;
+        p.big = c >= 0.99;
+        p.poise = c >= 0.66 ? 1.5 : 0.4;
+        p.life = 2.5;
+        break;
+      case 'spark':
+        p.speed = 160;
+        p.vel.copy(tmpDir).multiplyScalar(p.speed);
+        p.mul = 0.55;
+        p.knock = 2.5 * st.knockPower;
+        p.lift = 0.3;
+        p.poise = 0.15;
+        p.life = 0.5;
+        p.radius = 0.08;
+        break;
+      case 'hawk': {
+        let hx = tmpDir.x, hz = tmpDir.z;
+        const hl = Math.hypot(hx, hz) || 1;
+        hx /= hl;
+        hz /= hl;
+        p.anchor.set(shot.origin.x + hx * 2.5, shot.origin.y + 3, shot.origin.z + hz * 2.5);
+        p.vel.set(tmpDir.x * 6, 6, tmpDir.z * 6);
+        p.fx.phase = 0;
+        p.fx.angle = Math.atan2(shot.origin.z - p.anchor.z, shot.origin.x - p.anchor.x);
+        p.mul = 1.2;
+        p.splash = 2.5;
+        p.knock = 6 * st.knockPower;
+        p.lift = 2;
+        p.poise = 0.5;
+        p.life = 9;
+        p.radius = 0.35;
+        p.speed = 26;
+        break;
+      }
+    }
+    this.announce(p);
+    return p;
+  }
+
+  private dive(p: Proj, forced: boolean): void {
+    const t = this.sim.nearest(p.pos, 40);
+    p.fx.phase = 1;
+    p.diveAt = p.age;
+    p.target = t;
+    if (!t && forced) {
+      // nothing to hunt: fly off along its heading and fade
+      p.life = p.age + 1.5;
+    }
+  }
+
+  // ───────────────────────── enemies ─────────────────────────
+
+  fireAttack(m: Mob, atk: AttackDef): void {
+    const sim = this.sim;
+    const fx = Math.sin(m.yaw), fz = Math.cos(m.yaw);
+    tmpA.set(m.pos.x + fx * m.radius, m.pos.y + m.height * 0.7, m.pos.z + fz * m.radius);
+    const kind = atk.projectile ?? 'enemyShot';
+    const pl = sim.player.pos;
+    const n = Math.max(1, atk.hits);
+    for (let i = 0; i < n; i++) {
+      const p = this.spawn(kind, false, m, tmpA);
+      p.raw = sim.enemyRaw(m, atk.dmg);
+      p.knock = atk.knock;
+      p.lift = atk.lift;
+      p.hitKind = atk.hitKind;
+      p.heavy = atk.heavy;
+      p.airOk = atk.airOk;
+      p.aoe = atk.aoe;
+      p.speed = atk.speed;
+      if (kind === 'enemyBomb') {
+        let tx = pl.x, tz = pl.z, ty = pl.y;
+        if (i > 0) {
+          const a = sim.rng() * Math.PI * 2, r = 1.5 + sim.rng() * 2.5;
+          tx += Math.cos(a) * r;
+          tz += Math.sin(a) * r;
+          ty = sim.world.groundY(tx, tz, pl.y + 3, 8) ?? pl.y;
+        }
+        const dx = tx - tmpA.x, dy = ty - tmpA.y, dz = tz - tmpA.z;
+        const T = clamp(Math.hypot(dx, dz) / 10, 0.8, 1.6);
+        p.vel.set(dx / T, (dy - 0.5 * BOMB_G * T * T) / T, dz / T);
+        p.gravity = BOMB_G;
+        p.fuse = T + 0.5;
+        p.life = p.fuse + 0.1;
+        p.radius = 0.3;
+        sim.telegraph(m, 'circle', tx, ty, tz, atk.aoe, p.fuse);
+      } else if (m.kind === 'vane' && kind === 'lightning') {
+        // paper-hawk volley: fan out, rise, then home on the player
+        const off = (i - (n - 1) / 2) * 0.7;
+        const c = Math.cos(off), s = Math.sin(off);
+        const hx = fx * c + fz * s, hz = -fx * s + fz * c;
+        p.vel.set(hx * 6, 7, hz * 6);
+        p.fx.hawk = 1;
+        p.life = 5;
+        p.radius = 0.4;
+      } else {
+        tmpDir.copy(m.lock).sub(tmpA);
+        const d = tmpDir.length() || 1;
+        tmpDir.divideScalar(d);
+        p.vel.copy(tmpDir).multiplyScalar(atk.speed);
+        p.life = (atk.range * 1.6) / atk.speed + 0.5;
+        p.radius = kind === 'enemyPuff' ? 0.5 : kind === 'lightning' ? 0.3 : 0.15;
+      }
+      this.announce(p);
+    }
+  }
+
+  // ───────────────────────── simulation ─────────────────────────
+
+  update(dt: number): void {
+    const sim = this.sim;
+    const list = this.active;
+    const n = list.length;
+    for (let i = 0; i < n; i++) {
+      const p = list[i];
+      if (!p.alive) continue;
+      p.age += dt;
+      p.prev.copy(p.pos);
+      this.steer(p, dt);
+      if (!p.alive) continue;
+      if (!p.resting) {
+        p.vel.y += p.gravity * dt;
+        p.pos.addScaledVector(p.vel, dt);
+      }
+      if (p.kind === 'enemyBomb' && p.age >= p.fuse) {
+        this.explode(p);
+        continue;
+      }
+      if (p.age >= p.life || p.pos.y < sim.world.cloudY) {
+        this.kill(p);
+        continue;
+      }
+      if (p.kind === 'hawk' && p.fx.phase === 0) continue; // circling: no collisions
+      this.collide(p);
+    }
+    // compact
+    let w = 0;
+    for (let i = 0; i < list.length; i++) {
+      const p = list[i];
+      if (p.alive) list[w++] = p;
+      else this.pool.push(p);
+    }
+    list.length = w;
+  }
+
+  private steer(p: Proj, dt: number): void {
+    const sim = this.sim;
+    if (p.kind === 'hawk') {
+      if (p.fx.phase === 0) {
+        p.fx.angle += 2.6 * dt;
+        const tx = p.anchor.x + Math.cos(p.fx.angle) * 2.5;
+        const ty = p.anchor.y + Math.sin(p.age * 3) * 0.3;
+        const tz = p.anchor.z + Math.sin(p.fx.angle) * 2.5;
+        tmpDir.set((tx - p.pos.x) * 6, (ty - p.pos.y) * 6, (tz - p.pos.z) * 6);
+        if (tmpDir.lengthSq() > 16 * 16) tmpDir.setLength(16);
+        p.vel.lerp(tmpDir, Math.min(1, 8 * dt));
+        if (p.age >= HAWK_CIRCLE_T) {
+          const t = sim.nearest(p.pos, 40);
+          if (t) this.dive(p, false);
+          else if (p.age > 6) this.kill(p);
+        }
+        return;
+      }
+      let t = p.target;
+      if (t && !sim.targetable(t)) {
+        t = p.target = sim.nearest(p.pos, 25);
+      }
+      if (t) {
+        sim.aimPoint(t, p.pos, tmpA);
+        tmpDir.copy(tmpA).sub(p.pos);
+        const d = tmpDir.length();
+        if (d > 1e-3) {
+          tmpDir.multiplyScalar(p.speed / d);
+          p.vel.lerp(tmpDir, Math.min(1, 7 * dt));
+        }
+      } else if (p.vel.lengthSq() < 1) {
+        p.vel.set(0, -4, 0);
+      }
+      return;
+    }
+    if (p.fx.hawk === 1 && p.age > 0.5 && p.age < 3) {
+      const pl = sim.player;
+      tmpDir.set(pl.pos.x - p.pos.x, pl.pos.y + pl.height * 0.55 - p.pos.y, pl.pos.z - p.pos.z);
+      const d = tmpDir.length();
+      if (d > 1e-3) {
+        tmpDir.multiplyScalar(p.speed / d);
+        p.vel.lerp(tmpDir, Math.min(1, 1.8 * dt));
+      }
+    }
+  }
+
+  private collide(p: Proj): void {
+    const sim = this.sim;
+    const ax = p.prev.x, ay = p.prev.y, az = p.prev.z;
+    const bx = p.pos.x, by = p.pos.y, bz = p.pos.z;
+    tmpDir.set(bx - ax, by - ay, bz - az);
+    const len = tmpDir.length();
+    if (len < 1e-6) {
+      if (!p.fromPlayer && p.kind === 'enemyBomb' && sim.segHitsPlayer(ax, ay, az, bx, by, bz, p.radius) >= 0) this.explode(p);
+      return;
+    }
+    tmpDir.divideScalar(len);
+    // world
+    let bestT = Infinity;
+    const wt = sim.world.raycast(p.prev, tmpDir, len, tmpHit, tmpN);
+    if (wt >= 0) bestT = wt;
+    // targets
+    let hitMob: Mob | null = null;
+    let lockIdx = -1;
+    let hitPlayer = false;
+    if (p.fromPlayer) {
+      for (const m of sim.mobs) {
+        if (!sim.targetable(m)) continue;
+        if (m.kind === 'zephra') {
+          for (let i = 0; i < 3; i++) {
+            if (m.boss!.locks[i] <= 0) continue;
+            zephraLockPos(m, i, tmpA);
+            const d2 = pointSegDistSq(tmpA.x, tmpA.y, tmpA.z, ax, ay, az, bx, by, bz);
+            const rr = ZEPHRA_LOCK_R + p.radius;
+            if (d2 <= rr * rr && segOut.s * len < bestT) {
+              bestT = segOut.s * len;
+              hitMob = m;
+              lockIdx = i;
+            }
+          }
+          continue;
+        }
+        const r = m.radius;
+        const d2 = segSegDistSq(ax, ay, az, bx, by, bz, m.pos.x, m.pos.y + r, m.pos.z, m.pos.x, m.pos.y + Math.max(r, m.height - r), m.pos.z);
+        const rr = r + p.radius;
+        if (d2 <= rr * rr && segOut.s * len < bestT) {
+          bestT = segOut.s * len;
+          hitMob = m;
+          lockIdx = -1;
+        }
+      }
+    } else if (sim.playerTargetable() && (p.airOk || !sim.playerAir()) && !sim.player.invulnerable) {
+      const s = sim.segHitsPlayer(ax, ay, az, bx, by, bz, p.radius);
+      if (s >= 0 && s * len <= bestT) {
+        bestT = s * len;
+        hitPlayer = true;
+      }
+    }
+    if (bestT === Infinity) return;
+    tmpHit.set(ax + tmpDir.x * bestT, ay + tmpDir.y * bestT, az + tmpDir.z * bestT);
+    if (hitMob) {
+      this.hitEnemy(p, hitMob, lockIdx);
+      return;
+    }
+    if (hitPlayer) {
+      p.pos.copy(tmpHit);
+      if (p.kind === 'enemyBomb') {
+        this.explode(p);
+        return;
+      }
+      const vl = Math.hypot(p.vel.x, p.vel.z) || 1;
+      const kx = p.vel.x / vl, kz = p.vel.z / vl;
+      if (sim.hitPlayer(p.owner, p.raw, kx * p.knock, p.lift, kz * p.knock, p.hitKind, p.heavy, p.airOk)) {
+        bus.emit('projectileHit', { p, pos: tmpHit.clone(), normal: new Vector3(-kx, 0, -kz), enemy: null, hitPlayer: true });
+        this.kill(p);
+      }
+      return;
+    }
+    // world hit (tmpN holds the normal)
+    if (p.kind === 'enemyBomb') {
+      p.pos.copy(tmpHit).addScaledVector(tmpN, 0.05);
+      if (!p.bounced) {
+        const vn = p.vel.dot(tmpN);
+        p.vel.addScaledVector(tmpN, -2 * vn).multiplyScalar(0.4);
+        p.bounced = true;
+      } else {
+        p.vel.set(0, 0, 0);
+        p.resting = true;
+      }
+      return;
+    }
+    p.pos.copy(tmpHit);
+    bus.emit('projectileHit', { p, pos: tmpHit.clone(), normal: tmpN.clone(), enemy: null, hitPlayer: false });
+    this.kill(p);
+  }
+
+  private hitEnemy(p: Proj, m: Mob, lockIdx: number): void {
+    const sim = this.sim;
+    const st = sim.stats;
+    p.pos.copy(tmpHit);
+    let dx = p.vel.x, dz = p.vel.z;
+    const dl = Math.hypot(dx, dz);
+    if (dl > 1e-4) { dx /= dl; dz /= dl; } else { dx = 0; dz = 1; }
+    if (lockIdx >= 0) {
+      const hs = sim.playerHitSpec(m, p.mul, st.rangedPower);
+      damageLock(sim, m, lockIdx, hs.amount, hs.crit, tmpHit, dx, dz, p.kind);
+    } else {
+      this.applyPlayerShot(p, m, p.mul, p.knock, p.lift, dx, dz, p.big);
+      if (p.splash > 0) {
+        for (const o of sim.mobs) {
+          if (o === m || !sim.targetable(o) || o.kind === 'zephra') continue;
+          const ox = o.pos.x - tmpHit.x, oz = o.pos.z - tmpHit.z;
+          const oy = o.pos.y + o.height * 0.5 - tmpHit.y;
+          if (ox * ox + oy * oy + oz * oz > p.splash * p.splash) continue;
+          const ol = Math.hypot(ox, oz) || 1;
+          this.applyPlayerShot(p, o, p.mul * 0.5, p.knock * 0.6, p.lift * 0.5, ox / ol, oz / ol, false);
+        }
+      }
+    }
+    bus.emit('projectileHit', { p, pos: tmpHit.clone(), normal: new Vector3(-dx, 0, -dz), enemy: m, hitPlayer: false });
+    this.kill(p);
+  }
+
+  private applyPlayerShot(p: Proj, m: Mob, mul: number, knock: number, lift: number, dx: number, dz: number, big: boolean): void {
+    const sim = this.sim;
+    const hs = sim.playerHitSpec(m, mul, sim.stats.rangedPower);
+    hs.dx = dx;
+    hs.dz = dz;
+    hs.knock = knock;
+    hs.lift = lift;
+    hs.big = big;
+    hs.stagger = big ? 0.6 : 0;
+    hs.tag = p.kind;
+    hs.poise = p.poise;
+    hs.px = tmpHit.x;
+    hs.py = tmpHit.y;
+    hs.pz = tmpHit.z;
+    sim.damageEnemy(m, hs);
+  }
+
+  private explode(p: Proj): void {
+    const sim = this.sim;
+    const pl = sim.player;
+    const dx = pl.pos.x - p.pos.x, dz = pl.pos.z - p.pos.z;
+    const d = Math.hypot(dx, dz);
+    const dy = pl.pos.y - p.pos.y;
+    let hitP = false;
+    if (d <= p.aoe + pl.radius && dy > -2 && dy < 3) {
+      const nx = d > 1e-3 ? dx / d : 0, nz = d > 1e-3 ? dz / d : 1;
+      hitP = sim.hitPlayer(p.owner, p.raw, nx * p.knock, p.lift, nz * p.knock, 'blast', p.heavy, false);
+    }
+    // friendly fire: bombs shove other enemies too
+    for (const o of sim.mobs) {
+      if (o === p.owner || !sim.targetable(o) || o.boss) continue;
+      const ox = o.pos.x - p.pos.x, oz = o.pos.z - p.pos.z;
+      const od = Math.hypot(ox, oz);
+      if (od > p.aoe || Math.abs(o.pos.y - p.pos.y) > 3) continue;
+      const hs = sim.hs;
+      hs.amount = o.maxHp * 0.1;
+      hs.crit = false;
+      hs.dx = od > 1e-3 ? ox / od : 0;
+      hs.dz = od > 1e-3 ? oz / od : 1;
+      hs.knock = p.knock * 0.6;
+      hs.lift = p.lift * 0.5;
+      hs.stagger = 0.3;
+      hs.big = false;
+      hs.tag = 'bomb';
+      hs.fromPlayer = false;
+      hs.poise = 0;
+      hs.px = o.pos.x;
+      hs.py = o.pos.y + o.height * 0.5;
+      hs.pz = o.pos.z;
+      sim.damageEnemy(o, hs);
+    }
+    bus.emit('projectileHit', { p, pos: p.pos.clone(), normal: new Vector3(0, 1, 0), enemy: null, hitPlayer: hitP });
+    this.kill(p);
+  }
+}
