@@ -75,7 +75,7 @@ const HAND: Hand[] = [
   { id: 'driftwood', name: 'Driftwood Shoal', x: -170, y: 70, z: -60, r: 26, biome: 'underglow', hill: 2.5, tier: 'low' },
 
   // ── the Gale Heights ──
-  { id: 'heights_dock', name: 'Heights Dock', x: 174, y: 356, z: 104, r: 20, biome: 'shrine', hill: 1.2, rough: 0.4, tier: 'high', depth: 30, pads: [{ x: 0, z: 0, r: 8, h: 0.6 }] },
+  { id: 'heights_dock', name: 'Heights Dock', x: 185, y: 356, z: 110, r: 20, biome: 'shrine', hill: 1.2, rough: 0.4, tier: 'high', depth: 30, pads: [{ x: 0, z: 0, r: 8, h: 0.6 }] },
   { id: 'shrine_ember', name: 'Shrine of Embers', x: 84, y: 372, z: -84, r: 27, biome: 'shrine', hill: 3, tier: 'high', depth: 36, pads: [{ x: 0, z: 0, r: 9, h: 2 }] },
   { id: 'shrine_gale', name: 'Shrine of Gales', x: -82, y: 396, z: -76, r: 26, biome: 'shrine', hill: 3, tier: 'high', depth: 34, pads: [{ x: 0, z: 0, r: 9, h: 2 }] },
   { id: 'shrine_echo', name: 'Shrine of Echoes', x: -70, y: 418, z: 96, r: 28, biome: 'shrine', hill: 3, tier: 'high', depth: 36, pads: [{ x: 0, z: 0, r: 9, h: 2 }] },

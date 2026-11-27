@@ -10,7 +10,7 @@ import { QUESTS } from '../game/data/quests';
 import type { Rpg } from '../game/rpg';
 import { COL, type Fx } from '../fx/fx';
 import type { Player } from '../player/player';
-import type { Physics } from '../core/physics';
+import type { MovingPlatform, Physics } from '../core/physics';
 import { G } from '../core/physics';
 import { LAYER_SHADOW } from '../render/engine';
 import { propMaterial, propMaterialDouble } from '../render/materials';
@@ -23,6 +23,8 @@ import type { Sites } from './sites';
 import { glowBridge, haloMesh, ropeBridge, updateWind, updraftVisual, windRiverVisual, type WindVisual, softLights } from './skyways';
 import type { World } from './world';
 import { buildDeep } from './zoneDeep';
+import { buildHeights } from './zoneHigh';
+import { buildMovers } from './zoneMovers';
 import { buildRoadTier } from './zoneRoad';
 
 export interface ZoneHost {
@@ -202,7 +204,7 @@ export class Zone {
     k.windShrine();
     const p = this.pt(isl, lx, lz);
     // you wake a few steps in front of the crystal
-    const wake = V(p.x + Math.sin(yawOut) * 3.2, p.y, p.z + Math.cos(yawOut) * 3.2);
+    const wake = V(p.x + Math.sin(yawOut) * 4.4, p.y, p.z + Math.cos(yawOut) * 4.4);
     const i = this.isl(isl);
     wake.y = (i.topY(wake.x, wake.z) ?? p.y) + 0.05;
     this.site(siteId, wake, radius, yawOut);
@@ -232,6 +234,8 @@ export class Zone {
     this.kitewick();
     buildRoadTier(this);
     buildDeep(this);
+    buildHeights(this);
+    buildMovers(this);
     this.finish();
   }
 
@@ -435,6 +439,10 @@ export class Zone {
 
   /** Build a loose object (its own meshes) from a fresh kit at the origin. */
   piece(build: (k: Kit) => void, shadow = true): Group {
+    return this.pieceKit(build, shadow).node;
+  }
+
+  pieceKit(build: (k: Kit) => void, shadow = true): { node: Group; kit: Kit } {
     const k = new Kit();
     k.at(0, 0, 0, 0);
     build(k);
@@ -442,15 +450,32 @@ export class Zone {
     if (!k.b.isEmpty()) {
       const m = new Mesh(k.b.build(), propMaterial());
       if (shadow) m.layers.enable(LAYER_SHADOW);
+      m.frustumCulled = false;
       g.add(m);
     }
     if (!k.cloth.isEmpty()) {
       const m = new Mesh(k.cloth.build(), propMaterialDouble());
       if (shadow) m.layers.enable(LAYER_SHADOW);
+      m.frustumCulled = false;
       g.add(m);
     }
     this.h.scene.add(g);
-    return g;
+    return { node: g, kit: k };
+  }
+
+  /**
+   * A loose piece that moves and can be stood on. What the build puts in the
+   * kit's `walk` builder, plus its solids, becomes the collider.
+   */
+  mover(id: string, build: (k: Kit) => void, surface = 'wood'): { node: Group; plat: MovingPlatform; kit: Kit } {
+    const { node, kit } = this.pieceKit(build);
+    for (const s of kit.solids) {
+      kit.walk.reset().translate(s.x, s.y, s.z).rotateY(s.yaw);
+      kit.walk.box(s.hx * 2, s.hy * 2, s.hz * 2, { color: 0 });
+    }
+    const c = kit.walk.collider();
+    const plat = this.h.physics.addPlatform(id, node, c.vertices, c.indices, surface);
+    return { node, plat, kit };
   }
 
   /** Does an active quest step still want this interactable used? */

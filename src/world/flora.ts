@@ -297,17 +297,17 @@ const BIOME_FLORA: Record<Biome, BiomeFlora> = {
     bushLeaf: LEAF.olive, rock: [0x8e6a7c, 0xc8a4a4],
   },
   heights: {
-    trees: 1.6, bushes: 2.5, boulders: 3, flowers: 5,
-    tree: (b, r, x, y, z, s) => windTree(b, r, x, y, z, s, pick(r, 'olive', 'gold', 'red'), WIND.x, WIND.z),
+    trees: 4.5, bushes: 4, boulders: 3.5, flowers: 10,
+    tree: (b, r, x, y, z, s) => (r.chance(0.45) ? roundTree(b, r, x, y, z, s * 0.9, pick(r, 'red', 'gold', 'amber')) : windTree(b, r, x, y, z, s * 1.2, pick(r, 'olive', 'gold', 'red'), WIND.x, WIND.z)),
     bushLeaf: LEAF.olive, rock: [0xc4a288, 0xf0dcc0],
   },
   shrine: {
-    trees: 1.2, bushes: 1.5, boulders: 2, flowers: 8,
-    tree: (b, r, x, y, z, s) => windTree(b, r, x, y, z, s, pick(r, 'blossom', 'cream', 'red'), WIND.x, WIND.z),
+    trees: 4.2, bushes: 3.5, boulders: 2.4, flowers: 14,
+    tree: (b, r, x, y, z, s) => (r.chance(0.6) ? roundTree(b, r, x, y, z, s * 0.95, pick(r, 'blossom', 'blossom', 'cream', 'red')) : windTree(b, r, x, y, z, s * 1.2, pick(r, 'blossom', 'cream', 'red'), WIND.x, WIND.z)),
     bushLeaf: LEAF.gold, rock: [0xd0bca4, 0xf6ead4],
   },
   crag: {
-    trees: 0.9, bushes: 1.5, boulders: 5, flowers: 2,
+    trees: 2.6, bushes: 3, boulders: 5, flowers: 5,
     tree: (b, r, x, y, z, s) => (r.chance(0.4) ? pineTree(b, r, x, y, z, s * 0.75, LEAF.olive) : windTree(b, r, x, y, z, s, pick(r, 'red', 'olive'), WIND.x, WIND.z)),
     bushLeaf: LEAF.olive, rock: [0xb8947c, 0xe6ccb0],
   },
@@ -317,7 +317,7 @@ const BIOME_FLORA: Record<Biome, BiomeFlora> = {
     bushLeaf: LEAF.storm, rock: [0x8c7a98, 0xc6b4c4],
   },
   pirate: {
-    trees: 1.4, bushes: 2.5, boulders: 3, flowers: 1,
+    trees: 2.8, bushes: 3.5, boulders: 3, flowers: 3,
     tree: (b, r, x, y, z, s) => (r.chance(0.5) ? bareTree(b, r, x, y, z, s) : windTree(b, r, x, y, z, s, LEAF.olive, WIND.x, WIND.z)),
     bushLeaf: LEAF.olive, rock: [0xa88672, 0xd8bea4],
   },

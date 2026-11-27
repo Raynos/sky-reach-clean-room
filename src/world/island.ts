@@ -83,11 +83,11 @@ export const BIOME_PAL: Record<Biome, BiomePalette> = {
   ruin: { grass: 0x6fa648, grass2: 0xb2bc54, rock: 0xeee6d8, rock2: 0xbcae9e, dirt: 0xe0d2b8, under: 0xa8948e },
   underglow: { grass: 0x7d9c56, grass2: 0xbea654, rock: 0xc2b0b4, rock2: 0x8e7a88, dirt: 0xae9a8c, under: 0x8a7084 },
   mushroom: { grass: 0x8a9a5a, grass2: 0xd0a85a, rock: 0xc8b4b8, rock2: 0x927c8c, dirt: 0xb4a090, under: 0x8c7288 },
-  heights: { grass: 0xd8c768, grass2: 0xf2dc8c, rock: 0xeee2d0, rock2: 0xc0ac9a, dirt: 0xe2d0b0, under: 0xae968c },
-  shrine: { grass: 0xcfc66c, grass2: 0xefdc90, rock: 0xf4ecde, rock2: 0xc8b8a8, dirt: 0xe8dabc, under: 0xb09c94 },
-  crag: { grass: 0xc4b866, grass2: 0xe6cf80, rock: 0xe2d4c2, rock2: 0xb09c8c, dirt: 0xd6c4a6, under: 0xa48c84 },
+  heights: { grass: 0xa9b048, grass2: 0xe6c858, rock: 0xeee2d0, rock2: 0xc0ac9a, dirt: 0xe2d0b0, under: 0xae968c },
+  shrine: { grass: 0x8fb048, grass2: 0xdcc85c, rock: 0xf4ecde, rock2: 0xc8b8a8, dirt: 0xe8dabc, under: 0xb09c94 },
+  crag: { grass: 0xa4a44c, grass2: 0xdcbc5c, rock: 0xe2d4c2, rock2: 0xb09c8c, dirt: 0xd6c4a6, under: 0xa48c84 },
   storm: { grass: 0xb6ae7c, grass2: 0xd8c890, rock: 0xc8c0d0, rock2: 0x8e86a4, dirt: 0xbcb0b0, under: 0x7e7496 },
-  pirate: { grass: 0xa8b060, grass2: 0xd2c070, rock: 0xd6c8b8, rock2: 0xa49284, dirt: 0xc8b698, under: 0x988278 },
+  pirate: { grass: 0x8ea44c, grass2: 0xcab85c, rock: 0xd6c8b8, rock2: 0xa49284, dirt: 0xc8b698, under: 0x988278 },
 };
 
 const TAU = Math.PI * 2;

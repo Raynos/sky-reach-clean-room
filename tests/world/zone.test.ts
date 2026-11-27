@@ -40,10 +40,7 @@ const PENDING_SITES = new Set<string>([
   'gull_gundeck',
   'gull_hold',
   'gull_rigging',
-  'hint_mossback_landed',
   'merchant_balloon',
-  'mossback',
-  'mossback_shrine',
   'storm_crown_arena',
   'stormwall',
 ]);
@@ -52,13 +49,7 @@ const PENDING_SITES = new Set<string>([
 const PENDING_INTERACTABLES = new Set<string>([
   'bartleby',
   'chime_gale',
-  'crows_brazier',
-  'hesk',
   'merchant_balloon',
-  'shrine_echo',
-  'shrine_ember',
-  'shrine_gale',
-  'suli',
   'windheart',
 ]);
 
