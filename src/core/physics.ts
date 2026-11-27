@@ -219,6 +219,21 @@ export class Physics implements WorldQuery {
     feet.z += mv.z;
     const r = this.result;
     r.grounded = this.kcc.computedGrounded();
+    // Safety net: the controller never pushes the capsule back out of ground it has sunk into
+    // (a hard landing on a long frame leaves her centimetres deep, and then she can creep down
+    // through the floor). Anything solid on her own axis between chest and feet is ground she
+    // is standing in: lift her onto it.
+    _ray.origin.x = feet.x;
+    _ray.origin.y = feet.y + 0.9;
+    _ray.origin.z = feet.z;
+    _ray.dir.x = 0;
+    _ray.dir.y = -1;
+    _ray.dir.z = 0;
+    const sunk = this.world.castRay(_ray as RAPIER.Ray, 0.88, false, undefined, groups(0xffff, mask));
+    if (sunk) {
+      feet.y += 0.9 - sunk.timeOfImpact;
+      r.grounded = true;
+    }
     r.hitWall = false;
     r.hitCeiling = false;
     const n = this.kcc.numComputedCollisions();
