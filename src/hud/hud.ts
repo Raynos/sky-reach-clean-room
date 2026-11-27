@@ -558,7 +558,7 @@ export class Hud {
     if (done && last && !this.dlgChoices.childElementCount) {
       const choices = v.choices.length ? v.choices : [{ id: '__bye', label: 'Farewell.', kind: 'bye' as const }];
       choices.forEach((c, i) => {
-        const b = el('div', `choice ${c.kind}`, `<i></i><span>${c.label}</span>${this.layout === 'desk' ? `<kbd>${i + 1}</kbd>` : ''}`);
+        const b = el('div', `choice k-${c.kind}`, `<i></i><span>${c.label}</span>${this.layout === 'desk' ? `<kbd>${i + 1}</kbd>` : ''}`);
         b.addEventListener('click', () => this.choose(c.id, c.kind));
         this.dlgChoices.append(b);
       });

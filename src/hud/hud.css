@@ -1123,8 +1123,8 @@
   background: rgba(248, 210, 126, 0.26);
   border-color: var(--gold);
 }
-#hud .choice.accept,
-#hud .choice.turnin {
+#hud .choice.k-accept,
+#hud .choice.k-turnin {
   background: linear-gradient(rgba(248, 210, 126, 0.3), rgba(207, 154, 68, 0.26));
   border-color: var(--gold);
   color: #fff8e6;
