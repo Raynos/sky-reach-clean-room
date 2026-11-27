@@ -294,7 +294,8 @@ export class Director {
       const dx = p.x - s.pos.x;
       const dz = p.z - s.pos.z;
       const dy = Math.abs(p.y - s.pos.y);
-      const hh = s.halfHeight > 0 ? s.halfHeight : r;
+      // a place is its ground and the air over it: falling past underneath is not arriving
+      const hh = s.halfHeight > 0 ? s.halfHeight : p.y >= s.pos.y ? r : Math.min(r, 14);
       const d2 = dx * dx + dz * dz;
       if (!z.inside) {
         if (d2 <= r * r && dy <= hh) {

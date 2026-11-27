@@ -168,6 +168,12 @@ export class Game {
     });
     bus.on('playerCatch', () => this.requestSlow(0.35, 0.5));
     bus.on('dialogChanged', (e) => (this.talkingTo = e.view?.npcId ?? null));
+    // you wake facing out from the shrine: the view looks back at you with the crystal alight behind,
+    // not down the fall, and not from inside the crystal
+    bus.on('playerRespawned', () => {
+      this.rig.yaw = this.player.yaw + 2.5;
+      this.rig.pitch = -0.1;
+    });
   }
 
   /** Wipe progress and stand at the west gate. */
