@@ -31,7 +31,10 @@ export type Objective =
   | (ObjBase & { type: 'reach'; location: string })
   | (ObjBase & { type: 'interact'; ids: string[]; count?: number })
   | (ObjBase & { type: 'flag'; flag: string; count?: number })
-  /** Done on encounterCleared(id), or once `kills` kills land while the step is active. */
+  /**
+   * Done on encounterCleared(id), or once `kills` player kills of enemies whose
+   * spawnId starts with `id` land while the step is active.
+   */
   | (ObjBase & { type: 'encounter'; id: string; kills?: number });
 
 export type QuestAction =
@@ -81,7 +84,12 @@ export interface QuestDef {
    * way" while doing this quest, in normal enemies at `level` (default the
    * quest's level), plus elites and bosses.
    */
-  pacing?: { kills: number; level?: number; elites?: { level: number; count: number }; bosses?: { level: number; knockedOff?: boolean }[] };
+  pacing?: {
+    kills: number;
+    level?: number;
+    elites?: { defId: string; level: number }[];
+    bosses?: { defId: string; level: number; knockedOff?: boolean }[];
+  };
 }
 
 // ───────────────────────── main quest ─────────────────────────
@@ -307,7 +315,7 @@ const MAIN: QuestDef[] = [
       },
     ],
     rewards: { xp: 400, marks: 100, items: [{ item: 'tonic', count: 2 }] },
-    pacing: { kills: 24, level: 5, bosses: [{ level: 6 }] },
+    pacing: { kills: 24, level: 5, bosses: [{ defId: 'boss_keelwarden', level: 6 }] },
   },
   {
     id: 'mq06', title: 'Under the Islands', kind: 'main', level: 6, zone: 'fisher_cove', autoStart: true,
@@ -434,7 +442,7 @@ const MAIN: QuestDef[] = [
       },
     ],
     rewards: { xp: 700, marks: 180, items: [{ item: 'tonic', count: 3 }] },
-    pacing: { kills: 24, level: 9, elites: { level: 10, count: 3 } },
+    pacing: { kills: 24, level: 9, elites: [{ defId: 'elite_ember', level: 9 }, { defId: 'elite_gale', level: 10 }, { defId: 'elite_echo', level: 10 }] },
   },
   {
     id: 'mq09', title: 'The Cinder Gull', kind: 'main', level: 10, zone: 'cinder_gull', autoStart: true,
@@ -468,7 +476,7 @@ const MAIN: QuestDef[] = [
       },
     ],
     rewards: { xp: 600, marks: 220, items: [{ item: 'tonic_major', count: 2 }] },
-    pacing: { kills: 20, level: 10, bosses: [{ level: 10 }] },
+    pacing: { kills: 20, level: 10, bosses: [{ defId: 'boss_grask', level: 10 }] },
   },
   {
     id: 'mq10', title: 'The Storm Crown', kind: 'main', level: 11, zone: 'storm_crown', autoStart: true,
@@ -494,7 +502,6 @@ const MAIN: QuestDef[] = [
           { type: 'flag', flag: 'zephra_lock', count: 3, optional: true, text: 'Free Zephra: shoot the three chain-locks' },
         ],
         onComplete: [
-          { do: 'setFlag', flag: 'boss_defeated:vane' },
           { do: 'toast', text: 'Harrow falls into the clouds. The wind comes home.', kind: 'quest' },
         ],
       },
@@ -512,7 +519,7 @@ const MAIN: QuestDef[] = [
       },
     ],
     rewards: { xp: 1000, marks: 500, items: [{ item: 'hawk_gilded' }, { item: 'charm_zephra' }] },
-    pacing: { kills: 10, level: 11, bosses: [{ level: 12, knockedOff: true }] },
+    pacing: { kills: 10, level: 11, bosses: [{ defId: 'boss_vane', level: 12, knockedOff: true }] },
   },
 ];
 

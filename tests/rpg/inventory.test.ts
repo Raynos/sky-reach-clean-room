@@ -82,9 +82,9 @@ describe('vitals & consumables', () => {
     const h = makeHarness();
     const { rpg } = h;
     rpg.dev.addMarks(75); // 100 total
-    expect(rpg.takeDamage(10)).toBe(10); // L1 defense 0
-    rpg.dev.setLevel(6); // defense 10
-    expect(rpg.takeDamage(110)).toBe(100);
+    expect(rpg.takeDamage(104)).toBe(100); // L1 defense 4
+    rpg.dev.setLevel(6); // defense 24
+    expect(rpg.takeDamage(124)).toBe(100);
     rpg.takeDamage(10000);
     expect(rpg.dead).toBe(true);
     expect(rpg.marks).toBe(90);
@@ -107,7 +107,8 @@ describe('vitals & consumables', () => {
 
   it('regenerates out of combat after 6 s', () => {
     const { rpg } = makeHarness();
-    rpg.takeDamage(60);
+    rpg.takeDamage(62.4); // 60 after L1 defense 4
+    expect(rpg.hp).toBe(60);
     for (let i = 0; i < 50; i++) rpg.update(0.1); // 5 s
     expect(rpg.hp).toBe(60);
     for (let i = 0; i < 20; i++) rpg.update(0.1); // 7 s: ~1 s of regen at 4%/s

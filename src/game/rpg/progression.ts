@@ -1,19 +1,29 @@
 /**
  * XP curve, per-level stats and derived combat stats.
  *
- * Balance (design bible):
+ * Balance (design bible); the formulas themselves live in data/enemies.ts
+ * (combat balance) and data/items.ts (weapon power) so both layers agree:
  *  - same-level normal kills per level: ~14 (L1→2) rising to ~40 (L11→12)
- *  - player hp 120 at L1 → 520 at L12
+ *  - player hp 120 at L1 → 520 at L12 (playerMaxHpAt)
+ *  - meleePower with a level-appropriate weapon ≈ playerPowerAt(L) = 10 + 3.2·L
+ *  - defense 4·L (+ charm); damage taken = raw · 100 / (100 + defense), nothing
+ *    else (combat already applied the level-difference factor)
+ *  - kill xp = combat's `enemyXp` × the player-level gap scale below
  *  - quests provide roughly half of all xp.
  */
 import type { PlayerCombatStats, Rank } from '../contracts';
-import { ITEMS, refPower, RARITY_POWER, type ItemDef, type EquipSlot } from '../data/items';
+import {
+  ENEMY_DEFS, enemyXp, normalXpAt, playerDefenseAt, playerMaxHpAt, playerPowerAt, RANK_XP,
+} from '../data/enemies';
+import { CLASS_POWER, ITEMS, levelPowerBonus, type ItemDef, type EquipSlot } from '../data/items';
+
+export { levelPowerBonus } from '../data/items';
 
 export const MAX_LEVEL = 12;
 
-/** Xp from one same-level normal kill. */
+/** Xp from one same-level normal kill (combat's `normalXpAt`). */
 export function mobXp(level: number): number {
-  return 10 + 4 * (level - 1);
+  return normalXpAt(level);
 }
 
 /** Planned same-level normal kills to go from `level` to `level+1`. */
@@ -43,48 +53,59 @@ export function xpToNext(level: number): number {
   return level >= MAX_LEVEL ? 0 : XP_TO_NEXT[level - 1];
 }
 
-export const RANK_XP: Record<Rank, number> = { normal: 1, rare: 3, elite: 6, boss: 15 };
-
 /** Level-difference xp scale: +10%/level above (max +50%), −20%/level below (min 10%). */
 export function levelDiffXpScale(enemyLevel: number, playerLevel: number): number {
   const d = enemyLevel - playerLevel;
   return d >= 0 ? Math.min(1 + 0.1 * d, 1.5) : Math.max(1 + 0.2 * d, 0.1);
 }
 
-export function xpForKill(enemyLevel: number, rank: Rank, playerLevel: number, knockedOff: boolean): number {
-  const base = mobXp(enemyLevel) * RANK_XP[rank] * levelDiffXpScale(enemyLevel, playerLevel);
-  return Math.max(1, Math.round(base * (knockedOff ? 1.25 : 1)));
+/** What the xp maths needs to know about a kill. */
+export interface XpKill {
+  defId: string;
+  rank: Rank;
+  level: number;
 }
 
-/** Damage scale for level difference: ±10% per level, clamped ±50%. Positive diff = attacker higher. */
-export function levelDiffDamageScale(attackerLevel: number, defenderLevel: number): number {
-  const d = Math.max(-5, Math.min(5, attackerLevel - defenderLevel));
-  return 1 + 0.1 * d;
+/**
+ * Xp for a kill: combat's `enemyXp(def, level, knockedOff)` scaled by the
+ * player-vs-enemy level gap. Unknown defs fall back to a xpMul 1.0 enemy of
+ * the given rank.
+ */
+export function xpForKill(e: XpKill, playerLevel: number, knockedOff: boolean): number {
+  const def = ENEMY_DEFS[e.defId];
+  const base = def
+    ? enemyXp(def, e.level, knockedOff)
+    : normalXpAt(e.level) * RANK_XP[e.rank] * (knockedOff ? 1.25 : 1);
+  return Math.max(1, Math.round(base * levelDiffXpScale(e.level, playerLevel)));
 }
 
 // ───────────────────────── per-level base stats ─────────────────────────
 
 export function baseMaxHp(level: number): number {
-  return Math.round(120 + (400 * (level - 1)) / 11);
+  return Math.round(playerMaxHpAt(level));
 }
+/** Level-appropriate defense lives on the player (there is no armour slot); charms add on top. */
 export function baseDefense(level: number): number {
-  return 2 * (level - 1);
+  return playerDefenseAt(level);
 }
-/** Flat power the player adds to any weapon hit at this level. */
-export function levelPowerBonus(level: number): number {
-  return level - 1;
-}
-export const UNARMED_POWER = 4;
+/** Unarmed: a level-1 stick, plus the level bonus. */
+export const UNARMED_POWER = 6;
 export const BASE_CRIT = 0.05;
 export const BASE_CRIT_MULT = 1.5;
 
 /**
- * Reference melee power of a player wielding a level-appropriate uncommon fan.
- * Tuning hint for combat: a same-level normal should have ≈ 5 × this hp
- * (4–6 light fan hits).
+ * Melee power of a player wielding a level-appropriate (common, same-level)
+ * fan: exactly combat's `playerPowerAt`. A same-level normal has ≈ 5× this hp.
  */
 export function expectedMeleePower(level: number): number {
-  return Math.round(refPower(level) * RARITY_POWER.uncommon + levelPowerBonus(level));
+  return playerPowerAt(level);
+}
+
+/** Melee/ranged power of a weapon in the player's hands: weapon power + class-scaled level bonus. */
+export function wieldedPower(item: ItemDef | null, level: number): number {
+  if (!item) return UNARMED_POWER + levelPowerBonus(level);
+  const cls = item.weaponClass ? CLASS_POWER[item.weaponClass] : 1;
+  return (item.stats.power ?? 0) + cls * levelPowerBonus(level);
 }
 
 export interface RpgCombatStats extends PlayerCombatStats {
@@ -114,14 +135,13 @@ export function computeCombatStats(level: number, eq: Equipped): RpgCombatStats 
   const ranged = def(eq.ranged);
   const brd = def(eq.board);
   const ch = def(eq.charm);
-  const lb = levelPowerBonus(level);
   const cs = ch?.stats ?? {};
   const knockW = melee?.stats.knock ?? 0;
   return {
     level,
     maxHp: baseMaxHp(level) + (cs.maxHp ?? 0),
-    meleePower: (melee?.stats.power ?? UNARMED_POWER) + lb,
-    rangedPower: ranged ? (ranged.stats.power ?? 0) + lb : 0,
+    meleePower: wieldedPower(melee, level),
+    rangedPower: ranged ? wieldedPower(ranged, level) : 0,
     critChance: Math.min(0.75, BASE_CRIT + (melee?.stats.crit ?? 0) + (cs.crit ?? 0)),
     critMult: BASE_CRIT_MULT + (melee?.stats.critMult ?? 0) + (cs.critMult ?? 0),
     defense: baseDefense(level) + (cs.defense ?? 0),

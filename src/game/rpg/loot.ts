@@ -76,6 +76,13 @@ function rollEntries(entries: DropEntry[] | undefined, boost: number, extra: num
   }
 }
 
+/** Highest rarity among the drops, or null for a marks-only drop. */
+export function bestRarity(drops: readonly LootEntry[]): Rarity | null {
+  let best = -1;
+  for (const d of drops) best = Math.max(best, RARITY_ORDER.indexOf(d.rarity));
+  return best >= 0 ? RARITY_ORDER[best] : null;
+}
+
 function finish(out: Map<string, number>): LootEntry[] {
   const drops: LootEntry[] = [];
   for (const [itemId, count] of out) drops.push({ itemId, count, rarity: ITEMS[itemId].rarity });
@@ -152,7 +159,7 @@ export class LootManager {
     if (!p) return false;
     this.pending.delete(dropId);
     this.grant(p.drops, p.marks);
-    this.core.emit('lootCollected', { dropId, auto });
+    this.core.emit('lootCollected', { dropId, auto, rarity: bestRarity(p.drops), marks: p.marks });
     return true;
   }
 

@@ -35,7 +35,8 @@ declare module '../../core/events' {
     levelUp: { level: number; maxHp: number };
     /** Loot burst at `pos`. The view flies it to the player then calls rpg.collectLoot(dropId). */
     lootDropped: { dropId: number; pos: Vector3; drops: LootEntry[]; marks: number };
-    lootCollected: { dropId: number; auto: boolean };
+    /** `rarity`: best rarity in the drop (null = marks only), for pickup sfx / fx. */
+    lootCollected: { dropId: number; auto: boolean; rarity: Rarity | null; marks: number };
     itemAdded: { itemId: string; count: number; total: number };
     itemRemoved: { itemId: string; count: number; total: number };
     marksChanged: { marks: number; delta: number };

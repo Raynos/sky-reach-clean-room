@@ -64,7 +64,9 @@ describe('main quest "The Stolen Wind", driven purely by bus events', () => {
     expectStep('mq04/raid');
     expect(h.events('encounterRequested')).toContainEqual({ id: 'windfall_raid' });
     expect(rpg.pendingEncounters).toEqual(['windfall_raid']);
-    for (let i = 0; i < 6; i++) h.kill('kite_raider', 'kiteRaider', 4);
+    h.kill('goat', 'goat', 4); // a kill outside the raid does not count
+    expect(rpg.trackedQuest?.objectives[0].have).toBe(0);
+    for (let i = 0; i < 6; i++) h.kill('kite_raider', 'kiteRaider', 4, { spawnId: 'windfall_raid' });
     expect(rpg.has('pirate_orders')).toBe(true);
     expectStep('mq04/ilse');
     talk('ilse');

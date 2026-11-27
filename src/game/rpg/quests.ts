@@ -1,5 +1,6 @@
 /** Declarative quest engine: ordered steps, parallel objectives, actions. */
 import type { Enemy } from '../contracts';
+import { ENEMY_DEFS } from '../data/enemies';
 import { ITEMS } from '../data/items';
 import { QUESTS, QUEST_LIST, type Objective, type QuestAction, type QuestDef, type QuestStep } from '../data/quests';
 import type { RpgCore } from './core';
@@ -71,9 +72,15 @@ export function objectiveNeed(o: Objective): number {
   }
 }
 
+/**
+ * A base id matches itself, its `<id>_rare` variant and named elites built on
+ * it (`ENEMY_DEFS[elite].baseId`), so Mother Gloom counts as a gloomwing.
+ * Exact ids (e.g. 'goat_rare', 'elite_meg') match only themselves.
+ */
 export function killMatches(o: { defIds?: string[]; kinds?: string[] }, e: KillLike): boolean {
   if (o.defIds && o.defIds.length) {
-    const hit = o.defIds.some((id) => e.defId === id || e.defId === `${id}_rare`);
+    const base = ENEMY_DEFS[e.defId]?.baseId;
+    const hit = o.defIds.some((id) => e.defId === id || e.defId === `${id}_rare` || base === id);
     if (!hit && !(o.kinds && o.kinds.includes(e.kind))) return false;
     return true;
   }
@@ -482,10 +489,19 @@ export class QuestEngine {
     return spoken;
   }
 
+  /**
+   * Kill objectives: `area` matches when the enemy's spawnId starts with it
+   * (combat sets spawnId = spawn group id; boss adds get `<boss spawnId>:adds`)
+   * or the player's last reached location is that area. Encounter objectives
+   * count kills whose spawnId starts with the encounter id (the world names
+   * its encounter spawn groups `<encounterId>…`); encounterCleared also
+   * completes them.
+   */
   onKill(e: KillLike): void {
+    const sid = e.spawnId ?? '';
     this.bumpObjectives(
-      (o) => o.type === 'encounter' || (o.type === 'kill' && killMatches(o, e) &&
-        (!o.area || (e.spawnId ?? '').startsWith(o.area) || this.lastLocation === o.area)),
+      (o) => (o.type === 'encounter' && sid.startsWith(o.id)) || (o.type === 'kill' && killMatches(o, e) &&
+        (!o.area || sid.startsWith(o.area) || this.lastLocation === o.area)),
       (_o, p) => p + 1,
     );
   }

@@ -2,11 +2,15 @@
  * Item database for Sky Reach.
  *
  * Every item the rpg layer knows about lives here. Weapon power numbers are
- * derived from `refPower(level)` so gear scales smoothly across levels 1–12.
+ * derived from `weaponBasePower(effective level)` so gear scales smoothly
+ * across levels 1–12 and agrees with the combat balance in data/enemies.ts:
+ * weapon power + levelPowerBonus(player level) = playerPowerAt(L) for a common
+ * fan of the player's level. Rarity counts as extra weapon levels.
  *
  * Icon keys (the HUD maps each to a glyph) — the fixed set is `ICON_KEYS`.
  */
 import type { Rarity, WeaponClass, WeaponSlot } from '../contracts';
+import { playerPowerAt } from './enemies';
 
 export const ICON_KEYS = [
   'fan', 'glaive', 'maul', 'crossbow', 'hawk', 'flintlock', 'board', 'charm',
@@ -77,28 +81,51 @@ export interface ItemDef {
 
 // ───────────────────────── scaling helpers ─────────────────────────
 
-/** Reference damage of a level-appropriate common fan at `level`. */
-export function refPower(level: number): number {
-  return 10 * Math.pow(1.17, level - 1);
-}
-export const RARITY_POWER: Record<Rarity, number> = {
-  common: 1,
-  uncommon: 1.08,
-  rare: 1.17,
-  epic: 1.28,
-  legendary: 1.4,
+/**
+ * Share of the per-level power growth carried by the weapon (the rest comes
+ * from the player's own level, see `levelPowerBonus`).
+ */
+export const WEAPON_GROWTH_SHARE = 0.5;
+const POWER_PER_LEVEL = playerPowerAt(2) - playerPowerAt(1);
+
+/** Rarity counts as this many extra weapon levels. */
+export const RARITY_LEVELS: Record<Rarity, number> = {
+  common: 0,
+  uncommon: 1,
+  rare: 2,
+  epic: 3,
+  legendary: 4,
 };
+
+/** Power a class-1.0 weapon of effective level `e` contributes (before the player's level bonus). */
+export function weaponBasePower(e: number): number {
+  return playerPowerAt(1) + WEAPON_GROWTH_SHARE * POWER_PER_LEVEL * (e - 1);
+}
+
+/** Flat power the player's level adds to a class-1.0 weapon (scaled by class for others). */
+export function levelPowerBonus(level: number): number {
+  return (1 - WEAPON_GROWTH_SHARE) * POWER_PER_LEVEL * (level - 1);
+}
+
+/** Effective level of a weapon: item level + rarity steps. */
+export function effectiveLevel(level: number, rarity: Rarity): number {
+  return level + RARITY_LEVELS[rarity];
+}
 const RARITY_PRICE: Record<Rarity, number> = { common: 1, uncommon: 2, rare: 4, epic: 8, legendary: 16 };
 export const RARITY_ORDER: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
 
-/** Per-class multiplier on reference power (slow weapons hit harder). */
-const CLASS_POWER: Record<WeaponClass, number> = {
+/**
+ * Per-class multiplier on power (slow melee weapons hit harder per swing).
+ * Ranged classes are 1: combat applies the per-shot multipliers (bolt pump,
+ * spark, hawk) itself, so a class factor here would count twice.
+ */
+export const CLASS_POWER: Record<WeaponClass, number> = {
   fan: 1,
   glaive: 1.45,
   maul: 2.1,
-  crossbow: 1.15, // per full-strength bolt before pump multiplier
-  hawk: 0.65, // per hawk
-  flintlock: 0.55, // per quick shot
+  crossbow: 1,
+  hawk: 1,
+  flintlock: 1,
 };
 const CLASS_SPEED: Record<WeaponClass, number> = {
   fan: 1, glaive: 0.8, maul: 0.6, crossbow: 1, hawk: 1, flintlock: 1,
@@ -123,7 +150,7 @@ interface GearOpts {
 function weapon(
   id: string, name: string, rarity: Rarity, cls: WeaponClass, level: number, desc: string, o: GearOpts = {},
 ): ItemDef {
-  const power = Math.round(refPower(level) * RARITY_POWER[rarity] * CLASS_POWER[cls] * 10) / 10;
+  const power = Math.round(weaponBasePower(effectiveLevel(level, rarity)) * CLASS_POWER[cls] * 10) / 10;
   const defaults: ItemStats = { power, speed: CLASS_SPEED[cls] };
   if (cls === 'crossbow') defaults.maxPumps = 3;
   if (cls === 'hawk') defaults.hawkCount = 3;

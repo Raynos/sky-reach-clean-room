@@ -1,24 +1,31 @@
 /**
  * Enemy definitions for Sky Reach (owned by the combat layer).
  *
- * ── Balance assumptions (the RPG layer / lead must match these) ──────────
+ * ── Balance (single source of truth; the RPG layer derives from these) ──
  *  - Player light melee hit = `MeleeSweep.power` 1.0. With a level-appropriate
- *    weapon, `PlayerCombatStats.meleePower` ≈ 10 + 3.2·L  (see playerPowerAt).
- *    `rangedPower` is assumed to follow the same curve (a full-pump bolt is
- *    then ≈ 2.2 light hits, a spark ≈ 0.55).
+ *    weapon, `PlayerCombatStats.meleePower` ≈ playerPowerAt(L) = 10 + 3.2·L.
+ *    The RPG builds it as weapon power + levelPowerBonus(L) (see
+ *    data/items.ts `weaponBasePower`): half of the per-level growth comes from
+ *    the player's level, half from the weapon, so a weapon 3 levels behind
+ *    costs ≈ 15 % and a 3-levels-stale common vs. an over-levelled epic spans
+ *    roughly ±25 %. `rangedPower` follows the same curve (class-neutral: the
+ *    shot multipliers in combat/projectiles.ts make a full-pump bolt ≈ 2.2
+ *    light hits, a spark 0.55, a hawk 1.2 + splash).
  *  - Normal enemy hp at level L = 5 · (10 + 3.2·L) · hpMul, hpMul 0.78–1.18,
  *    i.e. 4–6 light hits at equal level (no crits). Rare 1.7×, elite 5×,
  *    dungeon boss 30×, Vane 39× (+ Zephra's three locks at 2× each ≈ 45×).
- *  - Player max hp ≈ 120 + 36.4·(L−1) (120 at L1, 520 at L12).
- *    Player defense with level-appropriate gear is assumed ≈ 4·L, and the
- *    RPG layer mitigates `damage * 100 / (100 + defense)`.
+ *  - Player max hp = 120 + 36.4·(L−1) (120 at L1, 520 at L12).
+ *    Player defense = 4·L (the RPG's base defense; charms add on top), and
+ *    the RPG mitigates `damage * 100 / (100 + defense)` and nothing else.
  *    Raw enemy damage (multiplier 1.0) at level L is chosen so that after
  *    that mitigation it is 9 % of the player's max hp (bible: 8–10 %).
  *  - The ±10 %/level (clamped ±50 %) level-difference factor is applied by
  *    combat in BOTH directions; the RPG layer applies only defense.
- *  - XP for a normal kill at level L: 10 + 6·(L−1) (× xpMul × rank mult,
- *    +25 % when knocked off). To hit "~14 kills L1→2 … ~40 kills L11→12"
- *    with quests giving ~half, xpToNext(L) ≈ 2 · (14 + 2.6·(L−1)) · xp(L).
+ *  - XP (the only kill-xp formula; the RPG calls `enemyXp` and then scales by
+ *    the player-vs-enemy level gap): a normal kill at level L is
+ *    normalXpAt(L) = 10 + 4·(L−1), × def.xpMul × rank mult (rare 3, elite 6,
+ *    bosses carry their own xpMul 15), +25 % when knocked off. xpToNext(L) is
+ *    ≈ (14 + 2.6·(L−1)) same-level normal kills (rpg/progression.ts).
  *
  * Yaw convention: forward = (sin yaw, 0, cos yaw).
  */
@@ -169,7 +176,7 @@ export function baseEnemyDamageAt(level: number): number {
 
 const RANK_HP: Record<Rank, number> = { normal: 1, rare: 1.7, elite: 5, boss: 1 };
 const RANK_DMG: Record<Rank, number> = { normal: 1, rare: 1.3, elite: 1.5, boss: 1 };
-const RANK_XP: Record<Rank, number> = { normal: 1, rare: 3, elite: 8, boss: 1 };
+export const RANK_XP: Record<Rank, number> = { normal: 1, rare: 3, elite: 6, boss: 1 };
 
 export function enemyMaxHp(def: EnemyDef, level: number): number {
   return Math.round(normalHpAt(level) * def.hpMul * RANK_HP[def.rank]);
@@ -177,9 +184,13 @@ export function enemyMaxHp(def: EnemyDef, level: number): number {
 export function enemyDamage(def: EnemyDef, level: number, attackMul: number): number {
   return baseEnemyDamageAt(level) * def.dmgMul * RANK_DMG[def.rank] * attackMul;
 }
+/** Xp of one kill of a xpMul 1.0 normal enemy at `level`. */
+export function normalXpAt(level: number): number {
+  return 10 + 4 * (level - 1);
+}
+/** Kill xp before the player-level adjustment (the RPG applies that). */
 export function enemyXp(def: EnemyDef, level: number, knockedOff = false): number {
-  const base = 10 + 6 * (level - 1);
-  return Math.round(base * def.xpMul * RANK_XP[def.rank] * (knockedOff ? 1.25 : 1));
+  return Math.round(normalXpAt(level) * def.xpMul * RANK_XP[def.rank] * (knockedOff ? 1.25 : 1));
 }
 /** ±10 % per level of difference, clamped to ±50 %. `diff` = attacker − defender level. */
 export function levelFactor(diff: number): number {
@@ -481,7 +492,7 @@ const KEELWARDEN = base({
   kind: 'keelwarden',
   hpMul: 30,
   dmgMul: 1.1,
-  xpMul: 12,
+  xpMul: 15,
   radius: 2.4,
   height: 7,
   walkSpeed: 1.2,
@@ -512,7 +523,7 @@ const GRASK = base({
   kind: 'grask',
   hpMul: 30,
   dmgMul: 1.1,
-  xpMul: 12,
+  xpMul: 15,
   radius: 1.2,
   height: 3.2,
   walkSpeed: 3.2,
@@ -548,7 +559,7 @@ const GRASK = base({
 const VANE = base({
   kind: 'vane',
   hpMul: 39,
-  xpMul: 14,
+  xpMul: 15,
   radius: 0.55,
   height: 1.9,
   walkSpeed: 4,

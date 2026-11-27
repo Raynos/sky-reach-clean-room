@@ -270,7 +270,7 @@ export class Sim {
     }
     if (killed) {
       m.hp = 0;
-      if (!(m.boss && bossOnKilled(this, m, hs))) this.kill(m, false, true);
+      if (!(m.boss && bossOnKilled(this, m, hs))) this.kill(m, false, hs.fromPlayer);
       if (s > 0 && m.grounded && lift > 1.5 && !m.boss) this.launch(m, lift);
       return true;
     }

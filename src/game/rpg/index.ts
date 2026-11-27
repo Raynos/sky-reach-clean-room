@@ -45,6 +45,12 @@ export interface EnemyKilledPayload {
   byPlayer: boolean;
 }
 
+/** Payload of combat's bossPhase. */
+export interface BossPhasePayload {
+  enemy: Pick<Enemy, 'defId' | 'kind'>;
+  phase: number;
+}
+
 export interface RpgOptions {
   storage?: StorageLike;
   now?: () => number;
@@ -129,9 +135,17 @@ export class Rpg {
     on('itemAdded', () => this.quests.onInventory());
     on('itemRemoved', () => this.quests.onInventory());
     on('levelUp', () => this.bounties.refresh());
-    // enemyKilled is declared by the combat layer; subscribe through a local type.
-    const anyBus = bus as unknown as Emitter<{ enemyKilled: EnemyKilledPayload }>;
+    // enemyKilled / bossPhase are declared by the combat layer; subscribe through local types.
+    const anyBus = bus as unknown as Emitter<{ enemyKilled: EnemyKilledPayload; bossPhase: BossPhasePayload }>;
     this.offs.push(anyBus.on('enemyKilled', (p) => this.onEnemyKilled(p)));
+    this.offs.push(anyBus.on('bossPhase', (p) => this.onBossPhase(p)));
+  }
+
+  /** Zephra is freed, never killed: combat signals it with bossPhase 3 on the zephra. */
+  onBossPhase(p: BossPhasePayload): void {
+    if (p.enemy.kind !== 'zephra' || p.phase !== 3 || this.core.flag('zephra_freed')) return;
+    this.core.setFlag('zephra_freed');
+    this.flagEvent('zephra_lock', 3);
   }
 
   private flagEvent(flag: string, n: number): void {
@@ -142,12 +156,15 @@ export class Rpg {
 
   onEnemyKilled(p: EnemyKilledPayload): void {
     const e = p.enemy;
+    // Zephra is freed (bossPhase 3), never killed; ignore any stray kill report.
+    if (e.defId === 'boss_zephra') return;
+    // boss_defeated:<kind> (keelwarden, grask, vane) comes only from that boss's kill.
     if (e.rank === 'boss') this.core.setFlag(`boss_defeated:${e.kind}`);
     if (p.byPlayer || e.rank === 'boss') this.quests.onKill(e);
     if (!p.byPlayer && e.rank !== 'boss') return;
     this.bounties.onKill(e);
     this.happenings.onKill(e);
-    this.core.addXp(xpForKill(e.level, e.rank, this.core.state.level, p.knockedOff), 'kill');
+    this.core.addXp(xpForKill(e, this.core.state.level, p.knockedOff), 'kill');
     const roll = rollLoot(e, {
       rng: this.core.rng,
       markFind: this.core.combatStats().markFind,
