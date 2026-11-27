@@ -1,0 +1,195 @@
+import { describe, expect, it } from 'vitest';
+import { MAIN_QUEST_IDS, QUESTS } from '../../src/game/data/quests';
+import { makeHarness } from './helpers';
+
+describe('main quest "The Stolen Wind", driven purely by bus events', () => {
+  it('can be completed start to finish, every step advancing', () => {
+    const h = makeHarness({ seed: 42 });
+    const { rpg, bus } = h;
+    const step = () => {
+      const t = rpg.trackedQuest;
+      return t ? `${t.id}/${QUESTS[t.id].steps[t.stepIndex].id}` : null;
+    };
+    const visited: string[] = [];
+    const expectStep = (s: string) => {
+      expect(step()).toBe(s);
+      visited.push(s);
+    };
+    const talk = (npcId: string) => bus.emit('npcTalked', { npcId });
+    const reach = (id: string) => bus.emit('locationReached', { id });
+    const interact = (id: string) => bus.emit('interacted', { id });
+    const flag = (f: string, count?: number) => bus.emit('questFlag', { flag: f, count });
+
+    // ── mq01 auto-starts on a new game
+    expect(h.events('questStarted')).toContainEqual({ questId: 'mq01', title: 'A Step Into Sky' });
+    expectStep('mq01/oda');
+    talk('oda');
+    expect(rpg.dialog.current?.lines[0]).toMatch(/new Reachwarden/);
+    expect(rpg.equipped.melee?.itemId).toBe('fan_reed');
+    expectStep('mq01/goats');
+    for (let i = 0; i < 3; i++) h.kill('goat', 'goat', 1);
+    expect(rpg.trackedQuest?.objectives[0]).toMatchObject({ have: 3, need: 4, done: false });
+    h.kill('goat_rare', 'goat', 2); // rare variants count
+    expectStep('mq01/bridges');
+    reach('kitewick');
+    expectStep('mq01/maren');
+    talk('maren');
+
+    // ── mq02
+    expect(QUESTS.mq01 && rpg.quests.isComplete('mq01')).toBe(true);
+    expectStep('mq02/tam');
+    talk('tam');
+    expectStep('mq02/glass');
+    for (let i = 0; i < 60 && !rpg.has('windglass', 5); i++) h.kill('wisp', 'wisp', 2);
+    expect(rpg.has('windglass', 5)).toBe(true);
+    expectStep('mq02/return');
+    talk('tam');
+    expect(rpg.unlocked('board')).toBe(true);
+    expect(rpg.equipped.board?.itemId).toBe('board_plank');
+    expectStep('mq02/mount');
+    flag('board_mounted');
+
+    // ── mq03
+    expectStep('mq03/roads');
+    flag('glowbridge_ridden');
+    flag('windriver_ridden');
+    expectStep('mq03/roads');
+    flag('updraft_ridden');
+    expectStep('mq03/lookout');
+    reach('windfall_lookout');
+    expectStep('mq03/pim');
+    talk('pim');
+
+    // ── mq04
+    expectStep('mq04/raid');
+    expect(h.events('encounterRequested')).toContainEqual({ id: 'windfall_raid' });
+    expect(rpg.pendingEncounters).toEqual(['windfall_raid']);
+    for (let i = 0; i < 6; i++) h.kill('kite_raider', 'kiteRaider', 4);
+    expect(rpg.has('pirate_orders')).toBe(true);
+    expectStep('mq04/ilse');
+    talk('ilse');
+    expect(rpg.unlocked('gust')).toBe(true);
+    expect(rpg.equipped.melee?.itemId).toBe('fan_gale');
+    expectStep('mq04/corwin');
+    talk('corwin');
+    expect(rpg.weapon('ranged')?.maxPumps).toBe(3);
+    expectStep('mq04/kites');
+    for (let i = 0; i < 4; i++) flag('kite_target_shot');
+    expectStep('mq04/kites');
+    flag('kite_target_shot');
+    expectStep('mq04/orders');
+    talk('corwin');
+    expect(rpg.has('pirate_orders')).toBe(false);
+
+    // ── mq05
+    expectStep('mq05/anchorhold');
+    reach('anchorhold');
+    expectStep('mq05/entrance');
+    reach('rootvault_entrance');
+    expectStep('mq05/galleries');
+    flag('rootvault_g1');
+    flag('rootvault_g2');
+    flag('rootvault_g3');
+    expectStep('mq05/keelwarden');
+    h.kill('boss_keelwarden', 'keelwarden', 6, { rank: 'boss' });
+    expect(rpg.has('glaive_keel')).toBe(true); // guaranteed signature drop
+    expectStep('mq05/chime');
+    interact('chime_depths');
+    expect(rpg.has('chime_depths')).toBe(true);
+
+    // ── mq06
+    expectStep('mq06/nan');
+    talk('nan');
+    expectStep('mq06/gloomwings');
+    h.kill('gloomwing', 'gloomwing', 6, { spawnId: 'elsewhere' }); // wrong area: ignored
+    expect(rpg.trackedQuest?.objectives[0].have).toBe(0);
+    for (let i = 0; i < 8; i++) h.kill('gloomwing', 'gloomwing', 6, { spawnId: 'sunken_belfry_a' });
+    expectStep('mq06/bell');
+    interact('belfry_bell');
+    expect(rpg.unlocked('great_updraft')).toBe(true);
+
+    // ── mq07
+    expectStep('mq07/land');
+    flag('mossback_landed');
+    expectStep('mq07/suli');
+    talk('suli');
+    expectStep('mq07/boarding');
+    expect(h.events('encounterRequested')).toContainEqual({ id: 'mossback_boarding' });
+    bus.emit('encounterCleared', { id: 'mossback_boarding' });
+    expectStep('mq07/gifts');
+    talk('suli');
+    expect(rpg.has('chime_tides')).toBe(true);
+    expect(rpg.has('hawk_paper')).toBe(true);
+
+    // ── mq08
+    expectStep('mq08/dock');
+    reach('heights_dock');
+    expectStep('mq08/hesk');
+    talk('hesk');
+    expectStep('mq08/shrines');
+    interact('shrine_ember');
+    interact('shrine_echo');
+    expectStep('mq08/shrines');
+    interact('shrine_gale');
+    expect(rpg.unlocked('cinder_gull')).toBe(true);
+    expect(rpg.flag('stormwall_thinned')).toBe(1);
+    expectStep('mq08/report');
+    talk('hesk');
+
+    // ── mq09
+    expectStep('mq09/rigging');
+    flag('gull_rigging');
+    expectStep('mq09/deck');
+    flag('gull_deck');
+    expectStep('mq09/gundeck');
+    flag('gull_gundeck');
+    expectStep('mq09/grask');
+    h.kill('boss_grask', 'grask', 10, { rank: 'boss' });
+    expect(rpg.has('glaive_tempest')).toBe(true);
+    expectStep('mq09/chime');
+    interact('chime_gale');
+
+    // ── mq10
+    expectStep('mq10/crown');
+    reach('storm_crown');
+    expectStep('mq10/windheart');
+    interact('windheart');
+    expectStep('mq10/vane');
+    for (let i = 0; i < 3; i++) flag('zephra_lock');
+    h.kill('boss_zephra', 'zephra', 12, { rank: 'boss', byPlayer: false });
+    expectStep('mq10/vane');
+    h.kill('boss_vane', 'vane', 12, { rank: 'boss', knockedOff: true });
+    expect(rpg.flag('boss_defeated:vane')).toBe(1);
+    expect(rpg.has('fan_dawn')).toBe(true);
+    expectStep('mq10/epilogue');
+    talk('oda');
+    expect(rpg.dialog.current?.lines.join(' ')).toMatch(/Reach is yours to keep/);
+
+    // ── done
+    for (const id of MAIN_QUEST_IDS) expect(rpg.quests.isComplete(id), id).toBe(true);
+    expect(rpg.trackedQuest).toBeNull();
+    expect(rpg.has('hawk_gilded')).toBe(true);
+    const totalSteps = MAIN_QUEST_IDS.reduce((n, id) => n + QUESTS[id].steps.length, 0);
+    expect(new Set(visited).size).toBe(totalSteps);
+    const stepEvents = h.events('questStepChanged') as { questId: string }[];
+    expect(stepEvents.filter((e) => e.questId.startsWith('mq')).length).toBe(totalSteps);
+    expect(h.events('questCompleted').length).toBe(10);
+    rpg.dispose();
+  });
+
+  it('does not let a turn-in talk skip unfinished work', () => {
+    const h = makeHarness();
+    h.bus.emit('npcTalked', { npcId: 'oda' });
+    h.bus.emit('npcTalked', { npcId: 'maren' }); // before goats / bridges
+    expect(h.rpg.trackedQuest?.stepTitle).toBe('Clear the bridge road');
+    expect(h.rpg.npcMarker('maren')).toBeNull(); // her talk step is not current yet
+    h.rpg.dispose();
+  });
+
+  it('dev.completeStep walks the main quest too', () => {
+    const h = makeHarness();
+    for (let i = 0; i < 200 && !h.rpg.quests.isComplete('mq10'); i++) h.rpg.dev.completeStep();
+    for (const id of MAIN_QUEST_IDS) expect(h.rpg.quests.isComplete(id)).toBe(true);
+    h.rpg.dispose();
+  });
+});
