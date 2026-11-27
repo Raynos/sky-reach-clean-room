@@ -12,6 +12,7 @@ import { Sky } from '../render/sky';
 import { World } from '../world/world';
 import { ZONE } from '../world/layout';
 import { Flows } from '../world/flow';
+import { Sites } from '../world/sites';
 import { CameraRig } from '../player/camera';
 import { EYE, Player } from '../player/player';
 import { createRpg, type Rpg } from './rpg';
@@ -25,6 +26,7 @@ export class Game {
   readonly world: World;
   readonly physics: Physics;
   readonly flows = new Flows();
+  readonly sites = new Sites();
   readonly input: Input;
   readonly rpg: Rpg;
   readonly rig: CameraRig;
