@@ -402,6 +402,12 @@ export class Hud {
 
   /** Centre-screen news: quest begun, level up. */
   announce(small: string, big: string, cls = ''): void {
+    // several of the same kind in a row (three levels at once) show only the last
+    const last = this.centre[this.centre.length - 1];
+    if (last && !last.place && last.small === small && last.cls === cls) {
+      last.big = big;
+      return;
+    }
     this.centre.push({ place: false, small, big, cls });
   }
 

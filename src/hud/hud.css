@@ -1169,3 +1169,11 @@
 #hud.cine > *:not(.veil):not(.banner):not(.zone) {
   opacity: 0;
 }
+
+/* a boss's bar takes the top of a portrait screen; the quest steps tuck in under it */
+#hud.portrait:has(.boss:not(.hidden)) .tracker {
+  top: calc(122px + var(--sat));
+}
+#hud.portrait:has(.boss:not(.hidden)) .tracker h4 {
+  display: none;
+}

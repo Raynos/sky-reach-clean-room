@@ -83,7 +83,8 @@ export function createCombat(deps: CombatDeps): Combat {
     const flying = getEnemyDef(g.defId).flying;
     for (let tries = 0; tries < 8; tries++) {
       const a = rng() * Math.PI * 2;
-      const r = Math.sqrt(rng()) * g.radius * 0.7;
+      // a boss waits at the heart of its arena; everything else scatters round its home
+      const r = getEnemyDef(g.defId).rank === 'boss' ? 0 : Math.sqrt(rng()) * g.radius * 0.7;
       out.set(Math.cos(a) * r, 0, Math.sin(a) * r);
       if (flying || g.count === 1) return;
       const gy = sim.world.groundY(rt.home.x + out.x, rt.home.z + out.z, rt.home.y + 4, 12);

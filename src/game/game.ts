@@ -61,6 +61,7 @@ export class Game {
   overlay = false;
   readonly menus: ReturnType<typeof createMenus>;
   readonly orbView: OrbView;
+  private bossT = 0;
   private last = performance.now();
   private acc = 0;
   readonly onUpdate: ((dt: number) => void)[] = [];
@@ -202,6 +203,20 @@ export class Game {
     const p = this.player;
     this.rig.fpTarget = p.firstPerson ? 1 : 0;
     this.rig.mode = p.mode === 'board' ? 'board' : p.mode === 'dive' ? 'dive' : p.mode === 'vehicle' ? 'vehicle' : 'follow';
+    // boss fights: the view swings to the boss as the fight opens, pulls back, and keeps
+    // it in frame whenever the thumb is off the camera
+    const boss = this.director.boss;
+    if (boss && boss.alive && this.rig.mode === 'follow') {
+      this.bossT += real;
+      if (!p.firstPerson) this.rig.mode = 'boss';
+      this.rig.focus = boss.pos;
+      this.rig.focusWeight = p.firstPerson ? 0 : this.bossT < 1.4 ? 1.6 : this.rig.idleLook > 1.1 ? 0.5 : 0;
+      if (this.bossT < 1.4) this.rig.pitch = damp(this.rig.pitch, -0.12, 4, real);
+    } else if (this.bossT > 0) {
+      this.bossT = 0;
+      this.rig.focus = null;
+      this.rig.focusWeight = 0;
+    }
     const hs = Math.hypot(p.vel.x, p.vel.z);
     const kick = p.mode === 'board' ? clamp((hs - 8) * 1.0, 0, 20) + (p.boostT > 0 ? 6 : 0) : p.mode === 'dive' ? clamp(-p.vel.y * 0.5, 0, 22) : clamp((hs - 6.5) * 2.2, 0, 6);
     this.rig.fovKick = damp(this.rig.fovKick, kick, 4, real);

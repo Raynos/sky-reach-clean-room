@@ -719,8 +719,8 @@ function stormCrown(z: Zone): void {
   // the Windheart: a great bronze bell-heart in a broken cage, on the north dais
   const wk = z.put(id, 0, -33, 0, 0);
   const wb = wk.b;
-  wb.cyl(5.4, 6, 1.0, 16, { color: [0x8a7c98, 0xc8b8c4], kind: 2, ao: [0.6, 1] }, 0, -0.3, 0);
-  wb.cyl(3.6, 4, 0.6, 14, { color: [0xa090a8, 0xd8c8d0], kind: 2 }, 0, 0.7, 0);
+  wb.cyl(5.4, 6, 1.0, 16, { color: [0x5a4c72, 0x8a7c9c], kind: 2, ao: [0.6, 1] }, 0, -0.3, 0);
+  wb.cyl(3.6, 4, 0.6, 14, { color: [0x6a5c84, 0x9c8eae], kind: 2 }, 0, 0.7, 0);
   wk.walk.cyl(5.4, 6, 1.0, 12, { color: 0 }, 0, -0.3, 0).cyl(3.6, 4, 0.6, 10, { color: 0 }, 0, 0.7, 0);
   for (let i = 0; i < 5; i++) {
     const a = (i / 5) * TAU + 0.3;
@@ -743,6 +743,8 @@ function stormCrown(z: Zone): void {
       const p = V(wp.x, wp.y + 5, wp.z);
       fx.pillar(p, [0.6, 2.4, 2.8], 70, 140);
       for (let i = 0; i < 4; i++) fx.ring(p, 1 + i * 2, 18 + i * 12, 1.2 + i * 0.4, [0.6, 2.4, 2.8], 0.6);
+      // the Windheart's first breath throws you clear, out onto the open floor where Harrow is waiting
+      z.ctx?.player.rideGust(V(wp.x, wp.y + 0.3, wp.z + 16), 5, 1.0);
     },
   });
   z.pools.push({ pos: V(wp.x, wp.y + 1.4, wp.z), r: 9, color: 0x6ae8ff, power: 0.4 });
