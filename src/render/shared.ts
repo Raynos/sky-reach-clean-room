@@ -1,0 +1,217 @@
+/**
+ * Shared look: the palette of the eternal golden hour, the uniforms every
+ * world material reads, and the GLSL chunks (noise, light, shadow, fog)
+ * that keep everything in one painting.
+ */
+import { Color, Matrix4, Vector2, Vector3, Vector4, type IUniform, type Texture } from 'three';
+
+/** Direction *to* the sun: low in the east, a little north. Never moves. */
+export const SUN_DIR = new Vector3(1, 0.25, -0.2).normalize();
+
+const lin = (hex: number, mul = 1) => {
+  const c = new Color(hex); // Color() converts sRGB hex -> linear working space
+  return new Vector3(c.r * mul, c.g * mul, c.b * mul);
+};
+
+export const PAL = {
+  sun: lin(0xffd29c, 2.5),
+  ambSky: lin(0xa9a0d8, 0.6),
+  ambGround: lin(0xf0b4b0, 0.46),
+  ambSide: lin(0xe894a0, 0.2),
+  fogSun: lin(0xffb968, 0.92),
+  fogAway: lin(0xe29a98, 0.72),
+  fogLow: lin(0xffc79a, 0.86),
+  skyZenith: lin(0x4f6fc8, 0.7),
+  skyMid: lin(0xf0958a, 0.8),
+  cloudLit: lin(0xffe6c0, 1.2),
+  cloudShade: lin(0xc692ae, 0.74),
+  cloudDeep: lin(0x9a76a6, 0.62),
+  cyan: lin(0x5ff2ff, 1.0),
+};
+
+export interface SharedUniforms {
+  [k: string]: IUniform;
+  uTime: IUniform<number>;
+  uSunDir: IUniform<Vector3>;
+  uSunColor: IUniform<Vector3>;
+  uAmbSky: IUniform<Vector3>;
+  uAmbGround: IUniform<Vector3>;
+  uAmbSide: IUniform<Vector3>;
+  uFogSun: IUniform<Vector3>;
+  uFogAway: IUniform<Vector3>;
+  uFogLow: IUniform<Vector3>;
+  uFogParams: IUniform<Vector4>;
+  uShadowMap: IUniform<Texture | null>;
+  uShadowMatrix: IUniform<Matrix4>;
+  uShadowParams: IUniform<Vector4>;
+  uWind: IUniform<Vector4>;
+  uPlayerPos: IUniform<Vector3>;
+  uCloudY: IUniform<number>;
+  uResolution: IUniform<Vector2>;
+}
+
+/** One instance, referenced (not cloned) by every material so a single write updates the world. */
+export const shared: SharedUniforms = {
+  uTime: { value: 0 },
+  uSunDir: { value: SUN_DIR.clone() },
+  uSunColor: { value: PAL.sun.clone() },
+  uAmbSky: { value: PAL.ambSky.clone() },
+  uAmbGround: { value: PAL.ambGround.clone() },
+  uAmbSide: { value: PAL.ambSide.clone() },
+  uFogSun: { value: PAL.fogSun.clone() },
+  uFogAway: { value: PAL.fogAway.clone() },
+  uFogLow: { value: PAL.fogLow.clone() },
+  // x: height-fog density, y: height falloff, z: base height (cloud top), w: uniform haze density
+  uFogParams: { value: new Vector4(0.0042, 0.011, 12, 0.00042) },
+  uShadowMap: { value: null },
+  uShadowMatrix: { value: new Matrix4() },
+  // x: texel size, y: normal bias (m), z: half extent (m), w: strength
+  uShadowParams: { value: new Vector4(1 / 2048, 0.12, 80, 1) },
+  // xy: wind direction on xz, z: strength, w: gust speed
+  uWind: { value: new Vector4(0.86, 0.5, 1, 1) },
+  uPlayerPos: { value: new Vector3() },
+  uCloudY: { value: 12 },
+  uResolution: { value: new Vector2(1, 1) },
+};
+
+/** Merge the shared uniforms (by reference) with material-local ones. */
+export function withShared<T extends Record<string, IUniform>>(local: T): T & SharedUniforms {
+  return Object.assign({}, shared, local) as T & SharedUniforms;
+}
+
+export const GLSL_UNIFORMS = /* glsl */ `
+uniform float uTime;
+uniform vec3 uSunDir;
+uniform vec3 uSunColor;
+uniform vec3 uAmbSky;
+uniform vec3 uAmbGround;
+uniform vec3 uAmbSide;
+uniform vec3 uFogSun;
+uniform vec3 uFogAway;
+uniform vec3 uFogLow;
+uniform vec4 uFogParams;
+uniform highp sampler2D uShadowMap;
+uniform mat4 uShadowMatrix;
+uniform vec4 uShadowParams;
+uniform vec4 uWind;
+uniform vec3 uPlayerPos;
+uniform float uCloudY;
+uniform vec2 uResolution;
+`;
+
+export const GLSL_NOISE = /* glsl */ `
+float hash11(float p){ p = fract(p * 0.1031); p *= p + 33.33; p *= p + p; return fract(p); }
+float hash21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+float hash31(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+float vnoise(vec2 p){
+  vec2 i = floor(p); vec2 f = fract(p); f = f*f*(3.0-2.0*f);
+  float a = hash21(i), b = hash21(i+vec2(1,0)), c = hash21(i+vec2(0,1)), d = hash21(i+vec2(1,1));
+  return mix(mix(a,b,f.x), mix(c,d,f.x), f.y);
+}
+float vnoise3(vec3 p){
+  vec3 i = floor(p); vec3 f = fract(p); f = f*f*(3.0-2.0*f);
+  float n000 = hash31(i), n100 = hash31(i+vec3(1,0,0)), n010 = hash31(i+vec3(0,1,0)), n110 = hash31(i+vec3(1,1,0));
+  float n001 = hash31(i+vec3(0,0,1)), n101 = hash31(i+vec3(1,0,1)), n011 = hash31(i+vec3(0,1,1)), n111 = hash31(i+vec3(1,1,1));
+  return mix(mix(mix(n000,n100,f.x), mix(n010,n110,f.x), f.y), mix(mix(n001,n101,f.x), mix(n011,n111,f.x), f.y), f.z);
+}
+float fbm(vec2 p){ float a = 0.5, s = 0.0; for(int i=0;i<4;i++){ s += a*vnoise(p); p = p*2.03 + 17.1; a *= 0.5; } return s; }
+float fbm3(vec3 p){ float a = 0.5, s = 0.0; for(int i=0;i<3;i++){ s += a*vnoise3(p); p = p*2.03 + 11.7; a *= 0.5; } return s; }
+`;
+
+export const GLSL_FOG = /* glsl */ `
+vec3 skyHaze(vec3 dir){
+  float sunAmt = max(dot(dir, uSunDir), 0.0);
+  float s = sunAmt*sunAmt; s = s*s*0.65 + s*0.35;
+  return mix(uFogAway, uFogSun, s);
+}
+vec3 applyFog(vec3 col, vec3 wpos){
+  vec3 v = wpos - cameraPosition;
+  float d = length(v);
+  vec3 dir = v / max(d, 1e-4);
+  float k = uFogParams.y;
+  float h0 = cameraPosition.y - uFogParams.z;
+  float h1 = wpos.y - uFogParams.z;
+  float dh = h1 - h0;
+  float e0 = exp(-k * max(h0, -40.0));
+  float e1 = exp(-k * max(h1, -40.0));
+  float od = uFogParams.x * d * (abs(dh) > 0.05 ? (e0 - e1) / (k * dh) : e0);
+  od += uFogParams.w * d;
+  float f = 1.0 - exp(-od);
+  vec3 fc = skyHaze(dir);
+  // the lower the fragment, the more it takes the cloud sea's own glow
+  fc = mix(fc, uFogLow, smoothstep(140.0, 0.0, h1) * 0.55);
+  // sun glare inside the haze
+  float glare = pow(max(dot(dir, uSunDir), 0.0), 24.0);
+  fc += uSunColor * glare * 0.12 * f;
+  return mix(col, fc, f);
+}
+`;
+
+export const GLSL_SHADOW = /* glsl */ `
+float shadowTap(vec2 uv, float z){
+  return step(z, texture2D(uShadowMap, uv).r);
+}
+float shadowBilinear(vec2 uv, float z){
+  float ts = uShadowParams.x;
+  vec2 st = uv / ts - 0.5;
+  vec2 base = (floor(st) + 0.5) * ts;
+  vec2 f = fract(st);
+  float a = shadowTap(base, z);
+  float b = shadowTap(base + vec2(ts, 0.0), z);
+  float c = shadowTap(base + vec2(0.0, ts), z);
+  float d = shadowTap(base + vec2(ts, ts), z);
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+float getShadow(vec3 wpos, vec3 N){
+  float ndl = dot(N, uSunDir);
+  vec3 p = wpos + N * uShadowParams.y * (1.5 - clamp(ndl, 0.0, 1.0));
+  vec4 sc = uShadowMatrix * vec4(p, 1.0);
+  vec3 s = sc.xyz;
+  vec2 e = abs(s.xy - 0.5) * 2.0;
+  float edge = max(e.x, e.y);
+  if (edge >= 1.0 || s.z >= 1.0 || s.z <= 0.0) return 1.0;
+  float z = s.z - 0.0006;
+  float ts = uShadowParams.x * 1.25;
+  float sh = shadowBilinear(s.xy + vec2(-ts, -ts*0.4), z)
+           + shadowBilinear(s.xy + vec2( ts*0.4, -ts), z)
+           + shadowBilinear(s.xy + vec2( ts,  ts*0.4), z)
+           + shadowBilinear(s.xy + vec2(-ts*0.4,  ts), z);
+  sh *= 0.25;
+  float fade = smoothstep(0.82, 1.0, edge);
+  return mix(mix(1.0, sh, uShadowParams.w), 1.0, fade);
+}
+`;
+
+/**
+ * The storybook light: a soft two-step ramp from the low sun, a three-colour
+ * ambient (lavender sky above, peach cloud-glow below, rose from the sides) so
+ * no shadow ever goes black, back-light glow for thin things and a gold rim.
+ */
+export const GLSL_LIGHT = /* glsl */ `
+vec3 ambientLight(vec3 N){
+  float up = N.y * 0.5 + 0.5;
+  vec3 amb = mix(uAmbGround, uAmbSky, smoothstep(0.1, 0.95, up));
+  amb += uAmbSide * (1.0 - abs(N.y));
+  // bounce of the low sun off everything: warm fill on sun-facing sides even in shade
+  amb += uSunColor * 0.045 * max(dot(N, normalize(vec3(uSunDir.x, 0.0, uSunDir.z))), 0.0);
+  return amb;
+}
+vec3 shadeToon(vec3 albedo, vec3 N, vec3 wpos, float ao, float sss, float emissive, float shadow){
+  vec3 V = normalize(cameraPosition - wpos);
+  float ndl = dot(N, uSunDir);
+  float soft = smoothstep(-0.22, 0.6, ndl);
+  float band = smoothstep(0.02, 0.14, ndl) * 0.55 + smoothstep(0.42, 0.6, ndl) * 0.45;
+  float lit = mix(soft, band, 0.45) * shadow;
+  vec3 col = albedo * (ambientLight(N) * ao + uSunColor * lit);
+  float toSun = max(dot(-V, uSunDir), 0.0);
+  // light coming through leaves, grass, cloth
+  col += albedo * uSunColor * sss * (0.25 + 0.75 * toSun * toSun) * (0.35 + 0.65 * shadow) * 0.55;
+  float fr = 1.0 - max(dot(N, V), 0.0);
+  fr = fr * fr * fr * fr;
+  col += uSunColor * (albedo * 0.6 + 0.1) * fr * (0.2 + 0.8 * toSun) * (0.3 + 0.7 * shadow) * smoothstep(-0.5, 0.2, N.y) * 0.3;
+  col += albedo * emissive;
+  return col;
+}
+`;
+
+export const GLSL_COMMON = GLSL_UNIFORMS + GLSL_NOISE + GLSL_FOG + GLSL_SHADOW + GLSL_LIGHT;

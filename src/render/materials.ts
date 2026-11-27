@@ -1,0 +1,234 @@
+/**
+ * World materials. Everything solid in the zone is drawn by one of these so
+ * the whole frame shares one light, one fog and one hand.
+ */
+import { Color, DoubleSide, FrontSide, ShaderMaterial, Vector3, type Side } from 'three';
+import { GLSL_COMMON, withShared } from './shared';
+import type { BiomePalette } from '../world/island';
+
+const lin = (hex: number) => {
+  const c = new Color(hex);
+  return new Vector3(c.r, c.g, c.b);
+};
+
+const TERRAIN_VERT = /* glsl */ `
+attribute vec4 aMat;
+varying vec3 vWpos;
+varying vec3 vNormal;
+varying vec4 vTint;
+varying vec4 vMat;
+void main(){
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vWpos = wp.xyz;
+  vNormal = normalize(mat3(modelMatrix) * normal.xyz);
+  vTint = color;
+  vMat = aMat;
+  gl_Position = projectionMatrix * viewMatrix * wp;
+}
+`;
+
+const TERRAIN_FRAG = /* glsl */ `
+${GLSL_COMMON}
+uniform vec3 uGrass;
+uniform vec3 uGrass2;
+uniform vec3 uRock;
+uniform vec3 uRock2;
+uniform vec3 uDirt;
+uniform vec3 uUnder;
+varying vec3 vWpos;
+varying vec3 vNormal;
+varying vec4 vTint;
+varying vec4 vMat;
+void main(){
+  vec3 N = normalize(vNormal);
+  vec3 fN = normalize(cross(dFdx(vWpos), dFdy(vWpos)));
+  float n1 = vnoise(vWpos.xz * 0.23);
+  float n2 = vnoise(vWpos.xz * 1.35 + 20.0);
+  float n3 = vnoise3(vWpos * vec3(0.5, 1.4, 0.5));
+  float tint = vTint.r;
+
+  // irregular, painterly boundary between turf and stone
+  float rockM = smoothstep(0.38, 0.62, vMat.x + (n2 - 0.5) * 0.55 * (1.0 - step(0.999, vMat.x)));
+  float pathM = smoothstep(0.35, 0.6, vMat.y + (n2 - 0.5) * 0.35);
+  float under = vMat.z;
+  float fringe = vMat.w;
+
+  // grass: broad sunlit/gold patches over the base green, small mottling on top
+  vec3 g = mix(uGrass, uGrass2, smoothstep(0.38, 0.78, tint + (n1 - 0.5) * 0.35));
+  g *= 0.9 + 0.2 * n2;
+  g = mix(g, g * vec3(0.82, 0.9, 0.78), fringe * 0.55);
+
+  // rock: stacked sediment beds of uneven thickness, each its own tone, with a thin dark seam
+  float warp = vnoise(vWpos.xz * 0.045) * 2.6 + n1 * 0.7 + vnoise3(vWpos * 0.21) * 0.8;
+  float strata = vWpos.y * 0.16 + warp;
+  float bed = floor(strata);
+  float bf = fract(strata);
+  float tone = hash11(bed * 1.731 + 3.1);
+  vec3 r = mix(uRock2, uRock, 0.25 + 0.75 * tone);
+  r *= 1.0 - 0.22 * (1.0 - smoothstep(0.0, 0.07, bf)) ;
+  r *= 0.9 + 0.2 * n3;
+  r *= 0.62 + tint * 0.76;
+  // the keel cools and deepens toward its tips
+  r = mix(r, uUnder * (0.8 + 0.4 * n3), under * 0.9);
+  // moss and sun-bleach catching the up-facing chips
+  r = mix(r, mix(r, uGrass * 0.9, 0.55), smoothstep(0.55, 0.9, fN.y) * (1.0 - under) * 0.6 * step(0.5, n2 + 0.2));
+
+  vec3 dirt = uDirt * (0.82 + 0.3 * n2) ;
+  dirt = mix(dirt, dirt * 0.8, smoothstep(0.6, 0.8, vnoise(vWpos.xz * 4.0)) * 0.5);
+
+  vec3 albedo = mix(g, dirt, pathM * (1.0 - rockM));
+  albedo = mix(albedo, r, rockM);
+  N = normalize(mix(N, fN, rockM * 0.9));
+
+  float ao = vTint.a;
+  float shadow = getShadow(vWpos, N);
+  float sss = (1.0 - rockM) * (1.0 - pathM) * 0.22;
+  vec3 col = shadeToon(albedo, N, vWpos, ao, sss, 0.0, shadow);
+  col = applyFog(col, vWpos);
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+export function makeTerrainMaterial(pal: BiomePalette): ShaderMaterial {
+  const m = new ShaderMaterial({
+    vertexShader: TERRAIN_VERT,
+    fragmentShader: TERRAIN_FRAG,
+    uniforms: withShared({
+      uGrass: { value: lin(pal.grass) },
+      uGrass2: { value: lin(pal.grass2) },
+      uRock: { value: lin(pal.rock) },
+      uRock2: { value: lin(pal.rock2) },
+      uDirt: { value: lin(pal.dirt) },
+      uUnder: { value: lin(pal.under) },
+    }),
+    vertexColors: true,
+  });
+  return m;
+}
+
+const PROP_VERT = /* glsl */ `
+#include <common>
+#include <skinning_pars_vertex>
+${GLSL_COMMON}
+attribute vec4 aMat;
+varying vec3 vWpos;
+varying vec3 vNormal;
+varying vec4 vColor;
+varying vec4 vMat;
+uniform float uSwayScale;
+void main(){
+  vec3 transformed = position;
+  vec3 objectNormal = normal.xyz;
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  #include <skinning_vertex>
+  vec4 lp = vec4(transformed, 1.0);
+  vec3 n = objectNormal;
+  #ifdef USE_INSTANCING
+    lp = instanceMatrix * lp;
+    n = mat3(instanceMatrix) * n;
+  #endif
+  vec4 wp = modelMatrix * lp;
+  float sway = aMat.y * uSwayScale;
+  if (sway > 0.0) {
+    float t = uTime * uWind.w;
+    vec2 wd = uWind.xy;
+    float ph = dot(wp.xz, wd) * 0.16;
+    float gust = vnoise(wp.xz * 0.035 - wd * t * 0.5);
+    float a = sin(t * 1.7 - ph) * 0.5 + sin(t * 3.9 - ph * 2.3 + wp.y) * 0.18;
+    float amt = (0.25 + gust * 1.25) * uWind.z * sway;
+    wp.xz += wd * (a * 0.5 + 0.55) * amt;
+    wp.y += sin(t * 2.6 - ph * 1.6 + wp.x) * 0.12 * amt;
+  }
+  vWpos = wp.xyz;
+  vNormal = normalize(mat3(modelMatrix) * n);
+  vColor = color;
+  vMat = aMat;
+  gl_Position = projectionMatrix * viewMatrix * wp;
+}
+`;
+
+const PROP_FRAG = /* glsl */ `
+${GLSL_COMMON}
+varying vec3 vWpos;
+varying vec3 vNormal;
+varying vec4 vColor;
+varying vec4 vMat;
+uniform vec3 uTintMul;
+uniform float uFlash;
+uniform vec3 uFlashColor;
+uniform float uDissolve;
+void main(){
+  float kind = floor(vMat.x * 7.97 + 0.5);
+  vec3 albedo = pow(vColor.rgb, vec3(2.2)) * uTintMul;
+  vec3 N = normalize(vNormal);
+  #ifdef DOUBLE_SIDED_N
+    if (!gl_FrontFacing) N = -N;
+  #endif
+  float ao = vColor.a;
+  float emissive = vMat.z * 8.0;
+  float sss = vMat.w;
+  if (kind == 2.0) {
+    vec3 fN = normalize(cross(dFdx(vWpos), dFdy(vWpos)));
+    N = normalize(mix(N, fN, 0.85));
+    albedo *= 0.86 + 0.28 * vnoise3(vWpos * 1.3);
+  } else if (kind == 3.0) {
+    // leaves: dappled, lighter where they catch the sky
+    float d = vnoise3(vWpos * 1.9);
+    albedo *= 0.82 + 0.36 * d;
+    albedo = mix(albedo, albedo * vec3(1.22, 1.1, 0.72), smoothstep(0.55, 0.85, vnoise3(vWpos * 0.6 + 7.0)) * 0.45);
+  } else if (kind == 0.0 || kind == 6.0) {
+    albedo *= 0.93 + 0.14 * vnoise3(vWpos * 2.2);
+  }
+  if (uDissolve > 0.0) {
+    float dn = vnoise3(vWpos * 3.0);
+    if (dn < uDissolve) discard;
+    emissive += smoothstep(uDissolve + 0.12, uDissolve, dn) * 6.0;
+  }
+  float shadow = getShadow(vWpos, N);
+  vec3 col = shadeToon(albedo, N, vWpos, ao, sss, emissive, shadow);
+  if (kind == 7.0) {
+    // metal: a hard warm glint
+    vec3 V = normalize(cameraPosition - vWpos);
+    vec3 H = normalize(V + uSunDir);
+    col += uSunColor * pow(max(dot(N, H), 0.0), 48.0) * 0.6 * shadow;
+  }
+  col = mix(col, uFlashColor, uFlash);
+  col = applyFog(col, vWpos);
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+export interface PropMatOpts {
+  side?: Side;
+  swayScale?: number;
+}
+
+export function makePropMaterial(opts: PropMatOpts = {}): ShaderMaterial {
+  const side = opts.side ?? FrontSide;
+  return new ShaderMaterial({
+    vertexShader: PROP_VERT,
+    fragmentShader: PROP_FRAG,
+    uniforms: withShared({
+      uSwayScale: { value: opts.swayScale ?? 1 },
+      uTintMul: { value: new Vector3(1, 1, 1) },
+      uFlash: { value: 0 },
+      uFlashColor: { value: new Vector3(1, 0.95, 0.85) },
+      uDissolve: { value: 0 },
+    }),
+    vertexColors: true,
+    side,
+    defines: side === DoubleSide ? { DOUBLE_SIDED_N: 1 } : {},
+  });
+}
+
+let _prop: ShaderMaterial | null = null;
+let _prop2: ShaderMaterial | null = null;
+/** Shared static prop material (single-sided). */
+export function propMaterial(): ShaderMaterial {
+  return (_prop ??= makePropMaterial());
+}
+/** Shared static prop material for thin things (leaves, cloth, sails). */
+export function propMaterialDouble(): ShaderMaterial {
+  return (_prop2 ??= makePropMaterial({ side: DoubleSide }));
+}

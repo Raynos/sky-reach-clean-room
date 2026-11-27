@@ -1,0 +1,530 @@
+/**
+ * Floating island generator: an irregular grassy top, a turf fringe hanging
+ * over a cliff band, and a long rocky keel tapering into the sky below.
+ * The same height function drives the mesh, prop placement and spawn points.
+ */
+import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
+import { fbm2, noise2, ridge2, smoothstep, clamp } from '../util/noise';
+import { Rng } from '../util/rng';
+
+export type Biome =
+  | 'meadow'
+  | 'village'
+  | 'forest'
+  | 'farm'
+  | 'lake'
+  | 'orchard'
+  | 'ruin'
+  | 'underglow'
+  | 'mushroom'
+  | 'heights'
+  | 'shrine'
+  | 'crag'
+  | 'storm'
+  | 'pirate';
+
+export type Tier = 'low' | 'road' | 'high' | 'crown';
+
+export interface IslandDef {
+  id: string;
+  name?: string;
+  x: number;
+  /** Height of the grass at the rim. */
+  y: number;
+  z: number;
+  /** Mean radius in metres. */
+  r: number;
+  seed: number;
+  biome: Biome;
+  tier: Tier;
+  elong?: number;
+  rot?: number;
+  /** Hill amplitude in metres. */
+  hill?: number;
+  /** Keel depth below the cliff band. */
+  depth?: number;
+  cliff?: number;
+  /** Coastline irregularity 0..1. */
+  rough?: number;
+  /** Radius (m) of a shaft through the middle. */
+  hole?: number;
+  /** 0..1: stepped rock terraces. */
+  terrace?: number;
+  /** Flattened pads in local coords (for buildings, arenas). */
+  pads?: { x: number; z: number; r: number; h?: number }[];
+  /** Depressions (ponds, lakes). */
+  ponds?: { x: number; z: number; r: number; depth: number }[];
+  /** Extra hills. */
+  mounds?: { x: number; z: number; r: number; h: number }[];
+  /** Dirt paths as polylines in local coords. */
+  paths?: { pts: [number, number][]; w: number }[];
+  /** No procedural flora/props (hand-dressed or arena). */
+  bare?: boolean;
+  /** Free-form tags for dressing and gameplay. */
+  tags?: string[];
+}
+
+export interface BiomePalette {
+  grass: number;
+  grass2: number;
+  rock: number;
+  rock2: number;
+  dirt: number;
+  under: number;
+}
+
+export const BIOME_PAL: Record<Biome, BiomePalette> = {
+  meadow: { grass: 0x62a83e, grass2: 0xa9c44c, rock: 0xe6dccb, rock2: 0xb5a394, dirt: 0xe2d2b4, under: 0xa89088 },
+  village: { grass: 0x6cae42, grass2: 0xb4c850, rock: 0xe6dccb, rock2: 0xb5a394, dirt: 0xe2d2b4, under: 0xa89088 },
+  forest: { grass: 0x4f963c, grass2: 0x8fb146, rock: 0xd8cfc0, rock2: 0xa69686, dirt: 0xcdbd9e, under: 0x9c8880 },
+  farm: { grass: 0x8ab646, grass2: 0xd9c858, rock: 0xe6dccb, rock2: 0xb5a394, dirt: 0xe2d2b4, under: 0xa89088 },
+  lake: { grass: 0x5cab4a, grass2: 0xa2c652, rock: 0xe0d8cc, rock2: 0xac9e94, dirt: 0xdccdb2, under: 0xa08c8a },
+  orchard: { grass: 0x74b244, grass2: 0xc0cc56, rock: 0xe6dccb, rock2: 0xb5a394, dirt: 0xe2d2b4, under: 0xa89088 },
+  ruin: { grass: 0x6fa648, grass2: 0xb2bc54, rock: 0xeee6d8, rock2: 0xbcae9e, dirt: 0xe0d2b8, under: 0xa8948e },
+  underglow: { grass: 0x7d9c56, grass2: 0xbea654, rock: 0xc2b0b4, rock2: 0x8e7a88, dirt: 0xae9a8c, under: 0x8a7084 },
+  mushroom: { grass: 0x8a9a5a, grass2: 0xd0a85a, rock: 0xc8b4b8, rock2: 0x927c8c, dirt: 0xb4a090, under: 0x8c7288 },
+  heights: { grass: 0xd8c768, grass2: 0xf2dc8c, rock: 0xeee2d0, rock2: 0xc0ac9a, dirt: 0xe2d0b0, under: 0xae968c },
+  shrine: { grass: 0xcfc66c, grass2: 0xefdc90, rock: 0xf4ecde, rock2: 0xc8b8a8, dirt: 0xe8dabc, under: 0xb09c94 },
+  crag: { grass: 0xc4b866, grass2: 0xe6cf80, rock: 0xe2d4c2, rock2: 0xb09c8c, dirt: 0xd6c4a6, under: 0xa48c84 },
+  storm: { grass: 0xb6ae7c, grass2: 0xd8c890, rock: 0xc8c0d0, rock2: 0x8e86a4, dirt: 0xbcb0b0, under: 0x7e7496 },
+  pirate: { grass: 0xa8b060, grass2: 0xd2c070, rock: 0xd6c8b8, rock2: 0xa49284, dirt: 0xc8b698, under: 0x988278 },
+};
+
+const TAU = Math.PI * 2;
+
+export class Island {
+  readonly def: IslandDef;
+  readonly pal: BiomePalette;
+  readonly center: Vector3;
+  private lobes: { k: number; a: number; p: number }[] = [];
+  private cosR: number;
+  private sinR: number;
+  readonly elong: number;
+  readonly hill: number;
+  readonly cliffH: number;
+  readonly depth: number;
+  readonly rough: number;
+  /** Keel character: profile exponents, spike strength, tip offset. */
+  private keel = { p1: 1.7, p2: 0.72, spikes: 0.42, freq: 0.045, ox: 0, oz: 0, ledge: 0, ledgePh: 0 };
+  /** Lowest point of the keel (world y). */
+  bottomY = 0;
+  /** Highest point of the ground (world y). */
+  topMaxY = 0;
+  geometry!: BufferGeometry;
+  colliderVerts!: Float32Array;
+  colliderIndices!: Uint32Array;
+
+  constructor(def: IslandDef) {
+    this.def = def;
+    this.pal = BIOME_PAL[def.biome];
+    this.center = new Vector3(def.x, def.y, def.z);
+    const rng = new Rng(def.seed * 7919 + 13);
+    const rot = def.rot ?? rng.range(0, Math.PI);
+    this.cosR = Math.cos(rot);
+    this.sinR = Math.sin(rot);
+    this.elong = def.elong ?? rng.range(1, 1.35);
+    this.rough = def.rough ?? rng.range(0.45, 0.9);
+    this.hill = def.hill ?? Math.min(7, 1 + def.r * rng.range(0.03, 0.09));
+    this.cliffH = def.cliff ?? 2.5 + def.r * rng.range(0.12, 0.22);
+    this.depth = def.depth ?? def.r * rng.range(0.85, 1.45) + 4;
+    const style = rng.next();
+    const kl = this.keel;
+    if (style < 0.3) {
+      // broad bowl bristling with stalactites
+      kl.p1 = rng.range(2.2, 3.2); kl.p2 = rng.range(0.45, 0.6); kl.spikes = rng.range(0.55, 0.85); kl.freq = rng.range(0.05, 0.085);
+    } else if (style < 0.6) {
+      // long needle
+      kl.p1 = rng.range(0.9, 1.3); kl.p2 = rng.range(0.9, 1.3); kl.spikes = rng.range(0.15, 0.35); kl.freq = rng.range(0.03, 0.05);
+    } else {
+      kl.p1 = rng.range(1.4, 2.1); kl.p2 = rng.range(0.6, 0.85); kl.spikes = rng.range(0.3, 0.6); kl.freq = rng.range(0.035, 0.06);
+    }
+    const oa = rng.range(0, TAU);
+    const om = def.hole ? 0 : def.r * rng.range(0, 0.38);
+    kl.ox = Math.cos(oa) * om; kl.oz = Math.sin(oa) * om;
+    kl.ledge = rng.range(0, 0.09); kl.ledgePh = rng.range(0, TAU);
+    for (let k = 2; k <= 6; k++) {
+      this.lobes.push({ k, a: (this.rough * rng.range(0.1, 0.34)) / k, p: rng.range(0, TAU) });
+    }
+  }
+
+  /** Rim radius (in unstretched space) at angle theta. */
+  rimR(th: number): number {
+    let s = 1;
+    for (const l of this.lobes) s += l.a * Math.cos(l.k * th + l.p);
+    s += this.rough * 0.045 * noise2(Math.cos(th) * 3.1 + 5, Math.sin(th) * 3.1, this.def.seed);
+    return this.def.r * s;
+  }
+
+  private toUV(lx: number, lz: number): [number, number] {
+    return [(lx * this.cosR + lz * this.sinR) / this.elong, -lx * this.sinR + lz * this.cosR];
+  }
+
+  /** 0 at the centre, 1 at the rim, >1 outside. Local coords. */
+  r01(lx: number, lz: number): number {
+    const [u, v] = this.toUV(lx, lz);
+    const d = Math.hypot(u, v);
+    if (d < 1e-6) return 0;
+    return d / this.rimR(Math.atan2(v, u));
+  }
+
+  /** Ground height (world y) at local coords; meaningful for r01 <= 1. */
+  heightLocal(lx: number, lz: number, r01 = this.r01(lx, lz)): number {
+    const d = this.def;
+    const s = d.seed;
+    const inner = 1 - Math.min(1, r01 * r01);
+    const f = 0.9 / Math.sqrt(Math.max(8, d.r));
+    let h = this.hill * (fbm2(lx * f * 0.33 + s, lz * f * 0.33 - s, s, 4) * (0.45 + 0.75 * inner) + 0.38 * inner);
+    h += fbm2(lx * 0.21, lz * 0.21, s + 5, 2) * 0.22;
+    if (d.terrace) {
+      const step = 2.2;
+      const t = h / step;
+      const q = Math.floor(t) + smoothstep(0.72, 0.95, t - Math.floor(t));
+      h += (q * step - h) * d.terrace;
+    }
+    if (d.mounds) {
+      for (const m of d.mounds) {
+        const dd = Math.hypot(lx - m.x, lz - m.z) / m.r;
+        if (dd < 1) h += m.h * (1 - smoothstep(0, 1, dd));
+      }
+    }
+    if (d.pads) {
+      for (const p of d.pads) {
+        const dd = Math.hypot(lx - p.x, lz - p.z);
+        const w = 1 - smoothstep(p.r * 0.85, p.r * 1.5, dd);
+        if (w > 0) h += ((p.h ?? 0.6) - h) * w;
+      }
+    }
+    if (d.ponds) {
+      for (const p of d.ponds) {
+        const dd = Math.hypot(lx - p.x, lz - p.z) / p.r;
+        if (dd < 1.25) h -= p.depth * (1 - smoothstep(0.55, 1.25, dd));
+      }
+    }
+    // rounded lip
+    const lip = smoothstep(0.84, 1, r01);
+    h -= lip * lip * (0.5 + d.r * 0.018);
+    return d.y + h;
+  }
+
+  /** World-space ground height, or null if (x,z) is outside the island's top. */
+  topY(wx: number, wz: number, margin = 0): number | null {
+    const lx = wx - this.def.x;
+    const lz = wz - this.def.z;
+    const r = this.r01(lx, lz);
+    if (r > 1 - margin) return null;
+    if (this.def.hole && Math.hypot(lx, lz) < this.def.hole + margin * this.def.r) return null;
+    return this.heightLocal(lx, lz, r);
+  }
+
+  /** Path mask 0..1 at local coords. */
+  pathMask(lx: number, lz: number): number {
+    const paths = this.def.paths;
+    if (!paths) return 0;
+    let best = 0;
+    for (const p of paths) {
+      for (let i = 0; i < p.pts.length - 1; i++) {
+        const [ax, az] = p.pts[i];
+        const [bx, bz] = p.pts[i + 1];
+        const dx = bx - ax;
+        const dz = bz - az;
+        const t = clamp(((lx - ax) * dx + (lz - az) * dz) / (dx * dx + dz * dz + 1e-6), 0, 1);
+        const dist = Math.hypot(lx - (ax + dx * t), lz - (az + dz * t));
+        const m = 1 - smoothstep(p.w * 0.45, p.w * 0.95, dist + noise2(lx * 0.4, lz * 0.4, 9) * 0.35);
+        if (m > best) best = m;
+      }
+    }
+    return best;
+  }
+
+  /** Uniformly-ish distributed point on the top, in world coords. */
+  randomPoint(rng: Rng, maxR01 = 0.86, minR01 = 0): { x: number; y: number; z: number; r01: number } {
+    for (let i = 0; i < 20; i++) {
+      const th = rng.range(0, TAU);
+      const rr = Math.sqrt(rng.range(minR01 * minR01, maxR01 * maxR01));
+      const R = this.rimR(th) * rr;
+      const u = Math.cos(th) * R;
+      const v = Math.sin(th) * R;
+      const lx = u * this.elong * this.cosR - v * this.sinR;
+      const lz = u * this.elong * this.sinR + v * this.cosR;
+      if (this.def.hole && Math.hypot(lx, lz) < this.def.hole + 2.5) continue;
+      return { x: this.def.x + lx, y: this.heightLocal(lx, lz, rr), z: this.def.z + lz, r01: rr };
+    }
+    return { x: this.def.x, y: this.def.y, z: this.def.z, r01: 0 };
+  }
+
+  /** Point on the rim at angle `th` (unstretched space), scaled by `rr`. World coords. */
+  pointAt(th: number, rr: number): { x: number; y: number; z: number } {
+    const R = this.rimR(th) * rr;
+    const u = Math.cos(th) * R;
+    const v = Math.sin(th) * R;
+    const lx = u * this.elong * this.cosR - v * this.sinR;
+    const lz = u * this.elong * this.sinR + v * this.cosR;
+    return { x: this.def.x + lx, y: this.heightLocal(lx, lz, rr), z: this.def.z + lz };
+  }
+
+  /** Angle parameter (unstretched space) pointing from the centre toward a world point. */
+  angleTo(wx: number, wz: number): number {
+    const [u, v] = this.toUV(wx - this.def.x, wz - this.def.z);
+    return Math.atan2(v, u);
+  }
+
+  /** Normal of the top surface at a world point (finite differences). */
+  normalAt(wx: number, wz: number, out: Vector3): Vector3 {
+    const lx = wx - this.def.x;
+    const lz = wz - this.def.z;
+    const e = 0.6;
+    const hx = this.heightLocal(lx + e, lz) - this.heightLocal(lx - e, lz);
+    const hz = this.heightLocal(lx, lz + e) - this.heightLocal(lx, lz - e);
+    return out.set(-hx, 2 * e, -hz).normalize();
+  }
+
+  build(): void {
+    const d = this.def;
+    const s = d.seed;
+    const small = d.r < 6;
+    const segs = clamp(Math.round((TAU * d.r) / 2.1), small ? 10 : 18, 132);
+    const topRings = clamp(Math.round(d.r / 2.0), small ? 2 : 4, 34);
+    const cliffRings = small ? 2 : 4;
+    const underRings = clamp(Math.round(d.r / 3.2) + 3, small ? 3 : 5, 16);
+    const hole01 = d.hole ? d.hole / d.r : 0;
+
+    const P: number[] = [];
+    const C: number[] = []; // tint rgb + ao
+    const M: number[] = []; // rock, path, under, fringe
+    const idx: number[] = [];
+    const rows: { start: number; stitch: boolean }[] = [];
+    const rimY: number[] = new Array(segs);
+
+    const pushV = (x: number, y: number, z: number, tint: number, ao: number, rock: number, path: number, under: number, fringe: number) => {
+      P.push(d.x + x, y, d.z + z);
+      C.push(tint, tint, tint, ao);
+      M.push(rock, path, under, fringe);
+      return P.length / 3 - 1;
+    };
+    const local = (th: number, R: number): [number, number] => {
+      const u = Math.cos(th) * R;
+      const v = Math.sin(th) * R;
+      return [u * this.elong * this.cosR - v * this.sinR, u * this.elong * this.sinR + v * this.cosR];
+    };
+
+    let topMax = -Infinity;
+    let bottom = Infinity;
+
+    // ── top: centre (or shaft lip) out to the rim ──
+    let centerTop = -1;
+    if (!hole01) {
+      const h = this.heightLocal(0, 0, 0);
+      centerTop = pushV(0, h, 0, 0.5 + 0.5 * fbm2(0.1, 0.1, s + 40, 2) * 0.5 + 0.25, 1, 0, this.pathMask(0, 0), 0, 0);
+      topMax = Math.max(topMax, h);
+    }
+    for (let i = hole01 ? 0 : 1; i <= topRings; i++) {
+      const t = i / topRings;
+      const rr = hole01 ? hole01 + (1 - hole01) * Math.pow(t, 0.92) : Math.pow(t, 0.92);
+      rows.push({ start: P.length / 3, stitch: i < topRings });
+      for (let j = 0; j < segs; j++) {
+        const th = (j / segs) * TAU;
+        const [lx, lz] = local(th, this.rimR(th) * rr);
+        const h = this.heightLocal(lx, lz, rr);
+        if (i === topRings) rimY[j] = h;
+        topMax = Math.max(topMax, h);
+        // slope -> exposed rock on steep ground
+        const e = 0.9;
+        const gx = this.heightLocal(lx + e, lz) - h;
+        const gz = this.heightLocal(lx, lz + e) - h;
+        const slope = Math.hypot(gx, gz) / e;
+        let rock = smoothstep(0.75, 1.25, slope);
+        rock = Math.max(rock, smoothstep(0.955, 1.0, rr) * 0.9);
+        const tint = 0.5 + fbm2(lx * 0.045 + s, lz * 0.045, s + 40, 3) * 0.5;
+        const lipAo = 1 - smoothstep(0.9, 1, rr) * 0.12;
+        pushV(lx, h, lz, tint, lipAo, rock, this.pathMask(lx, lz), 0, 0);
+      }
+    }
+    const rimRow = rows[rows.length - 1].start;
+
+    // ── cliff band (rim row duplicated for a crisp edge) ──
+    const cliffRadial = (th: number, y: number) => 1 + fbm2(Math.cos(th) * 2.4 + y * 0.09, Math.sin(th) * 2.4 - y * 0.07, s + 77, 3) * 0.085 * this.rough;
+    let lastCliffR: number[] = [];
+    let lastCliffY: number[] = [];
+    for (let k = 0; k <= cliffRings; k++) {
+      const t = k / cliffRings;
+      rows.push({ start: P.length / 3, stitch: true });
+      lastCliffR = [];
+      lastCliffY = [];
+      for (let j = 0; j < segs; j++) {
+        const th = (j / segs) * TAU;
+        const chLocal = this.cliffH * (0.75 + 0.5 * (0.5 + 0.5 * noise2(Math.cos(th) * 1.7, Math.sin(th) * 1.7, s + 3)));
+        const y = rimY[j] - chLocal * t;
+        const bulge = 1 + Math.sin(t * Math.PI) * 0.02 - t * t * 0.06;
+        const R = this.rimR(th) * (k === 0 ? 1 : bulge * cliffRadial(th, y));
+        const [lx, lz] = local(th, R);
+        lastCliffR.push(R);
+        lastCliffY.push(y);
+        const tint = 0.62 - t * 0.18 + noise2(th * 5, y * 0.3, s) * 0.08;
+        pushV(lx, y, lz, tint, 1 - t * 0.2, 1, 0, t * 0.5, 0);
+      }
+    }
+
+    // ── keel ──
+    const kl = this.keel;
+    const tipNoise = (lx: number, lz: number) => ridge2(lx * kl.freq + s, lz * kl.freq, s + 9, 3);
+    for (let k = 1; k <= underRings; k++) {
+      const t = k / underRings;
+      const isLast = k === underRings;
+      if (isLast && !hole01) break;
+      rows.push({ start: P.length / 3, stitch: !isLast });
+      for (let j = 0; j < segs; j++) {
+        const th = (j / segs) * TAU;
+        const tt = clamp(t + kl.ledge * Math.sin(t * Math.PI * 3 + kl.ledgePh) * (1 - t), 0, 1);
+        const shrink = hole01 ? hole01 * 1.25 + (0.94 - hole01 * 1.25) * Math.pow(1 - tt, 0.85) : 0.94 * Math.pow(1 - tt, 0.85);
+        const R = this.rimR(th) * shrink * (1 + fbm2(Math.cos(th) * 1.6 + k * 0.35, Math.sin(th) * 1.6, s + 21, 3) * 0.3 * (1 - t * 0.4));
+        let [lx, lz] = local(th, Math.max(R, 0.01));
+        const sh = Math.pow(t, 1.4);
+        lx += kl.ox * sh;
+        lz += kl.oz * sh;
+        const prof = Math.pow(1 - Math.pow(shrink / 0.94, kl.p1), kl.p2);
+        const spikes = tipNoise(lx, lz) * this.depth * kl.spikes * t;
+        const y = lastCliffY[j] - this.depth * prof * (0.82 + 0.3 * noise2(lx * 0.06, lz * 0.06, s + 5)) - spikes;
+        bottom = Math.min(bottom, y);
+        const tint = 0.42 - t * 0.1 + noise2(lx * 0.12, lz * 0.12, s + 8) * 0.08;
+        pushV(lx, y, lz, tint, 0.78 - t * 0.2, 1, 0, 1, 0);
+      }
+    }
+    let tip = -1;
+    if (!hole01) {
+      const y = d.y - this.cliffH - this.depth * (1.05 + 0.25 * noise2(s * 0.37, 1.7, s));
+      bottom = Math.min(bottom, y);
+      tip = pushV(kl.ox, y, kl.oz, 0.32, 0.55, 1, 0, 1, 0);
+    }
+
+    // ── shaft wall (ring islands): from the keel's inner edge back up to the lip ──
+    if (hole01) {
+      const lastUnder = rows[rows.length - 1].start;
+      rows[rows.length - 1].stitch = true;
+      const shaftRings = 10;
+      for (let k = 1; k <= shaftRings; k++) {
+        const t = k / shaftRings;
+        rows.push({ start: P.length / 3, stitch: k < shaftRings });
+        for (let j = 0; j < segs; j++) {
+          const th = (j / segs) * TAU;
+          const yb = P[(lastUnder + j) * 3 + 1];
+          const topIdx = rows[0].start + j;
+          const yt = P[topIdx * 3 + 1];
+          const y = yb + (yt - yb) * t;
+          const wob = 1 + noise2(th * 3, y * 0.08, s + 31) * 0.08 * (1 - t) * (1 - t);
+          const R0 = this.rimR(th) * hole01;
+          const R = R0 * (1.25 + (1 - 1.25) * smoothstep(0, 0.25, t)) * wob;
+          const [lx, lz] = local(th, R);
+          pushV(lx, y, lz, 0.5 - (1 - t) * 0.15, 0.55 + t * 0.3, 1, 0, 0.6, 0);
+        }
+      }
+      // close the loop: last shaft row meets the top's first row (duplicate => crisp lip)
+    }
+
+    // stitch rows
+    for (let r = 0; r < rows.length - 1; r++) {
+      if (!rows[r].stitch) continue;
+      const a0 = rows[r].start;
+      const b0 = rows[r + 1].start;
+      for (let j = 0; j < segs; j++) {
+        const j1 = (j + 1) % segs;
+        const a = a0 + j;
+        const b = b0 + j;
+        const c = b0 + j1;
+        const dd = a0 + j1;
+        idx.push(a, c, b, a, dd, c);
+      }
+    }
+    // caps
+    if (centerTop >= 0) {
+      const a0 = rows[0].start;
+      for (let j = 0; j < segs; j++) idx.push(centerTop, a0 + ((j + 1) % segs), a0 + j);
+    }
+    if (tip >= 0) {
+      const a0 = rows[rows.length - 1].start;
+      for (let j = 0; j < segs; j++) idx.push(a0 + j, a0 + ((j + 1) % segs), tip);
+    }
+    void rimRow;
+    void lastCliffR;
+
+    const colliderVertCount = P.length / 3;
+    const colliderIdx = idx.slice();
+
+    // ── turf fringe: scalloped grass hanging over the cliff ──
+    const fr0 = P.length / 3;
+    const sub = 3;
+    const fN = segs * sub;
+    for (let q = 0; q < fN; q++) {
+      const th = (q / fN) * TAU;
+      const j = Math.floor(q / sub);
+      const f = q / sub - j;
+      const yTop = rimY[j] + (rimY[(j + 1) % segs] - rimY[j]) * f;
+      const R = this.rimR(th);
+      const [lx, lz] = local(th, R * 1.006 + 0.06);
+      const scallop = 0.3 + 0.7 * (0.5 + 0.5 * noise2(q * 1.93, 4.1, s + 61));
+      const len = (0.55 + d.r * 0.014) * (0.7 + 0.6 * (0.5 + 0.5 * noise2(th * 7, 1.3, s + 60))) * scallop + 0.25;
+      const [lx2, lz2] = local(th, R * 1.012 + 0.16);
+      const tint = 0.5 + fbm2(lx * 0.045 + s, lz * 0.045, s + 40, 3) * 0.5;
+      pushV(lx, yTop + 0.04, lz, tint, 1, 0, 0, 0, 0.0);
+      pushV(lx2, yTop - len, lz2, tint * 0.9, 0.8, 0, 0, 0, 1.0);
+    }
+    for (let q = 0; q < fN; q++) {
+      const q1 = (q + 1) % fN;
+      const a = fr0 + q * 2;
+      const b = fr0 + q * 2 + 1;
+      const c = fr0 + q1 * 2 + 1;
+      const dd = fr0 + q1 * 2;
+      idx.push(a, c, b, a, dd, c);
+    }
+
+    // ── normals ──
+    const n = P.length / 3;
+    const N = new Float32Array(n * 3);
+    for (let i = 0; i < idx.length; i += 3) {
+      const a = idx[i] * 3;
+      const b = idx[i + 1] * 3;
+      const c = idx[i + 2] * 3;
+      const e1x = P[b] - P[a];
+      const e1y = P[b + 1] - P[a + 1];
+      const e1z = P[b + 2] - P[a + 2];
+      const e2x = P[c] - P[a];
+      const e2y = P[c + 1] - P[a + 1];
+      const e2z = P[c + 2] - P[a + 2];
+      const nx = e1y * e2z - e1z * e2y;
+      const ny = e1z * e2x - e1x * e2z;
+      const nz = e1x * e2y - e1y * e2x;
+      N[a] += nx; N[a + 1] += ny; N[a + 2] += nz;
+      N[b] += nx; N[b + 1] += ny; N[b + 2] += nz;
+      N[c] += nx; N[c + 1] += ny; N[c + 2] += nz;
+    }
+    const nor = new Int8Array(n * 4);
+    for (let i = 0; i < n; i++) {
+      const x = N[i * 3];
+      const y = N[i * 3 + 1];
+      const z = N[i * 3 + 2];
+      const l = Math.hypot(x, y, z) || 1;
+      nor[i * 4] = Math.round((x / l) * 127);
+      nor[i * 4 + 1] = Math.round((y / l) * 127);
+      nor[i * 4 + 2] = Math.round((z / l) * 127);
+    }
+    const col = new Uint8Array(n * 4);
+    const mat = new Uint8Array(n * 4);
+    for (let i = 0; i < n * 4; i++) {
+      col[i] = Math.round(clamp(C[i], 0, 1) * 255);
+      mat[i] = Math.round(clamp(M[i], 0, 1) * 255);
+    }
+
+    const geo = new BufferGeometry();
+    geo.setAttribute('position', new BufferAttribute(new Float32Array(P), 3));
+    geo.setAttribute('normal', new BufferAttribute(nor, 4, true));
+    geo.setAttribute('color', new BufferAttribute(col, 4, true));
+    geo.setAttribute('aMat', new BufferAttribute(mat, 4, true));
+    geo.setIndex(n > 65535 ? new BufferAttribute(new Uint32Array(idx), 1) : new BufferAttribute(new Uint16Array(idx), 1));
+    geo.computeBoundingSphere();
+    geo.computeBoundingBox();
+    this.geometry = geo;
+    this.colliderVerts = new Float32Array(P.slice(0, colliderVertCount * 3));
+    this.colliderIndices = new Uint32Array(colliderIdx);
+    this.bottomY = bottom;
+    this.topMaxY = topMax;
+  }
+}

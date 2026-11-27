@@ -1,0 +1,242 @@
+/**
+ * Builds the zone: islands, the rocks drifting between them, and everything
+ * that grows on them.
+ */
+import { Group, Mesh, Vector3, type BufferGeometry, type Scene, type ShaderMaterial } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { Island, type Biome, type IslandDef } from './island';
+import { buildLayout, ZONE, type ZoneLayout } from './layout';
+import { makeTerrainMaterial, propMaterial } from '../render/materials';
+import { LAYER_SHADOW } from '../render/engine';
+import { MeshBuilder } from '../util/meshBuilder';
+import { Rng } from '../util/rng';
+import { dressIsland, bush, type Clearing, type TrunkCollider } from './flora';
+import { buildGrass, grassFade, type GrassTuft } from '../render/grass';
+import { fbm2, noise2 } from '../util/noise';
+
+export interface IslandView {
+  island: Island;
+  terrain: Mesh;
+  props: Mesh | null;
+  grass: Mesh | null;
+}
+
+const _n = new Vector3();
+
+export class World {
+  readonly group = new Group();
+  readonly layout: ZoneLayout;
+  readonly islands: Island[] = [];
+  readonly byId = new Map<string, Island>();
+  readonly views: IslandView[] = [];
+  /** Tree trunks, boulders: simple cylinders for physics. */
+  readonly trunkColliders: TrunkCollider[] = [];
+  /** Per-island no-grow zones registered by structures before dressing. */
+  readonly clearings = new Map<string, Clearing[]>();
+  /** Trimesh soups of the drifting rocks (for physics). */
+  readonly rockIslands: Island[] = [];
+  private terrainMats = new Map<string, ShaderMaterial>();
+  grassDensity = 1;
+
+  constructor(scene: Scene, opts: { grassDensity?: number } = {}) {
+    this.grassDensity = opts.grassDensity ?? 1;
+    this.layout = buildLayout();
+    for (const def of this.layout.islands) {
+      const isl = new Island(def);
+      isl.build();
+      this.islands.push(isl);
+      this.byId.set(def.id, isl);
+    }
+    scene.add(this.group);
+  }
+
+  private terrainMat(biome: Biome, isl: Island): ShaderMaterial {
+    let mat = this.terrainMats.get(biome);
+    if (!mat) {
+      mat = makeTerrainMaterial(isl.pal);
+      this.terrainMats.set(biome, mat);
+    }
+    return mat;
+  }
+
+  addClearing(islandId: string, x: number, z: number, r: number): void {
+    let list = this.clearings.get(islandId);
+    if (!list) this.clearings.set(islandId, (list = []));
+    list.push({ x, z, r });
+  }
+
+  /** Create meshes. Call after structures have registered their clearings. */
+  dress(): void {
+    for (const isl of this.islands) {
+      const def = isl.def;
+      const terrain = new Mesh(isl.geometry, this.terrainMat(def.biome, isl));
+      terrain.layers.enable(LAYER_SHADOW);
+      terrain.matrixAutoUpdate = false;
+      this.group.add(terrain);
+
+      const rng = new Rng(def.seed * 31 + 7);
+      const clear = this.clearings.get(def.id) ?? [];
+      let props: Mesh | null = null;
+      if (!def.bare) {
+        const b = new MeshBuilder();
+        dressIsland(isl, b, rng, clear, this.trunkColliders);
+        if (!b.isEmpty()) {
+          props = new Mesh(b.build(), propMaterial());
+          props.layers.enable(LAYER_SHADOW);
+          props.matrixAutoUpdate = false;
+          this.group.add(props);
+        }
+      }
+      const grass = def.bare ? null : this.growGrass(isl, rng, clear);
+      if (grass) this.group.add(grass);
+      this.views.push({ island: isl, terrain, props, grass });
+    }
+    this.buildRocks();
+  }
+
+  private growGrass(isl: Island, rng: Rng, clear: Clearing[]): Mesh | null {
+    const d = isl.def;
+    const lush = d.biome === 'storm' ? 0.35 : d.biome === 'crag' || d.biome === 'pirate' ? 0.6 : 1;
+    const area = Math.PI * d.r * d.r;
+    const count = Math.round(area * 3.4 * this.grassDensity * lush);
+    const tufts: GrassTuft[] = [];
+    for (let i = 0; i < count; i++) {
+      const p = isl.randomPoint(rng, 0.985);
+      const lx = p.x - d.x;
+      const lz = p.z - d.z;
+      if (isl.pathMask(lx, lz) > 0.25) continue;
+      let skip = false;
+      for (const c of clear) {
+        if (Math.hypot(c.x - p.x, c.z - p.z) < c.r) {
+          skip = true;
+          break;
+        }
+      }
+      if (skip) continue;
+      if (d.ponds) {
+        for (const pd of d.ponds) if (Math.hypot(d.x + pd.x - p.x, d.z + pd.z - p.z) < pd.r * 0.98) skip = true;
+        if (skip) continue;
+      }
+      isl.normalAt(p.x, p.z, _n);
+      if (_n.y < 0.8) continue; // steep = bare rock
+      const tall = 0.5 + 0.5 * noise2(p.x * 0.11, p.z * 0.11, d.seed + 2);
+      tufts.push({
+        x: p.x,
+        y: p.y - 0.04,
+        z: p.z,
+        scale: (0.36 + tall * 0.4) * rng.range(0.8, 1.25) * (p.r01 > 0.9 ? 0.75 : 1),
+        rot: rng.range(0, Math.PI * 2),
+        tint: 0.5 + fbm2(lx * 0.045 + d.seed, lz * 0.045, d.seed + 40, 3) * 0.5,
+        nx: _n.x * 0.8,
+        nz: _n.z * 0.8,
+      });
+    }
+    return buildGrass(tufts, isl.pal, new Vector3(d.x, d.y, d.z), d.r * 1.4);
+  }
+
+  /** The loose rocks: tiny islands merged into a few meshes per tier. */
+  private buildRocks(): void {
+    const biomeOf = { low: 'underglow', road: 'meadow', high: 'crag', crown: 'storm' } as const;
+    const buckets = new Map<string, { geos: BufferGeometry[]; biome: Biome; isl: Island }>();
+    const propB = new Map<string, MeshBuilder>();
+    const grassT = new Map<string, { tufts: GrassTuft[]; isl: Island }>();
+    for (const r of this.layout.rocks) {
+      const biome: Biome = biomeOf[r.tier];
+      const def: IslandDef = {
+        id: `rock_${r.seed}`,
+        x: r.x,
+        y: r.y,
+        z: r.z,
+        r: r.r,
+        seed: r.seed * 13 + 5,
+        biome,
+        tier: r.tier,
+        hill: 0.25 + r.r * 0.08,
+        cliff: 0.8 + r.r * 0.35,
+        depth: r.r * (1.2 + ((r.seed * 7) % 10) / 9),
+        rough: 0.8,
+      };
+      const isl = new Island(def);
+      isl.build();
+      this.rockIslands.push(isl);
+      const key = `${r.tier}:${r.x > 0 ? 1 : 0}:${r.z > 0 ? 1 : 0}`;
+      let bk = buckets.get(key);
+      if (!bk) buckets.set(key, (bk = { geos: [], biome, isl }));
+      bk.geos.push(isl.geometry);
+
+      // a tuft of life on most of them
+      const rng = new Rng(r.seed * 97 + 3);
+      let pb = propB.get(key);
+      if (!pb) propB.set(key, (pb = new MeshBuilder()));
+      if (r.r > 2 && rng.chance(0.5)) {
+        const p = isl.randomPoint(rng, 0.5);
+        bush(pb, rng, p.x, p.y, p.z, rng.range(0.6, 1.1), { lo: 0x4f8f3a, hi: 0xb4d254 });
+      }
+      let gt = grassT.get(key);
+      if (!gt) grassT.set(key, (gt = { tufts: [], isl }));
+      const n = Math.round(Math.PI * r.r * r.r * 1.3 * this.grassDensity);
+      for (let i = 0; i < n; i++) {
+        const p = isl.randomPoint(rng, 0.95);
+        gt.tufts.push({ x: p.x, y: p.y - 0.04, z: p.z, scale: rng.range(0.4, 0.8), rot: rng.range(0, 6.28), tint: rng.range(0.3, 0.8), nx: 0, nz: 0 });
+      }
+    }
+    for (const [key, bk] of buckets) {
+      const merged = mergeGeometries(bk.geos, false);
+      if (!merged) continue;
+      merged.computeBoundingSphere();
+      const mesh = new Mesh(merged, this.terrainMat(bk.biome, bk.isl));
+      mesh.layers.enable(LAYER_SHADOW);
+      mesh.matrixAutoUpdate = false;
+      this.group.add(mesh);
+      for (const g of bk.geos) g.dispose();
+      const pb = propB.get(key);
+      if (pb && !pb.isEmpty()) {
+        const pm = new Mesh(pb.build(), propMaterial());
+        pm.layers.enable(LAYER_SHADOW);
+        pm.matrixAutoUpdate = false;
+        this.group.add(pm);
+      }
+      const gt = grassT.get(key);
+      if (gt && gt.tufts.length) {
+        const bs = merged.boundingSphere!;
+        const gm = buildGrass(gt.tufts, gt.isl.pal, bs.center, bs.radius);
+        if (gm) {
+          this.group.add(gm);
+          this.rockGrass.push(gm);
+        }
+      }
+    }
+  }
+  private rockGrass: Mesh[] = [];
+
+  /** Per-frame: hide grass that is beyond its fade distance. */
+  update(camPos: Vector3): void {
+    const far = grassFade.value.y;
+    for (const v of this.views) {
+      if (!v.grass) continue;
+      const d = v.island.def;
+      const dist = Math.hypot(camPos.x - d.x, camPos.y - d.y, camPos.z - d.z) - d.r * 1.4;
+      v.grass.visible = dist < far;
+    }
+  }
+
+  get cloudY(): number {
+    return ZONE.cloudY;
+  }
+
+  /** Island whose top is under (x,z), nearest below y. */
+  islandAt(x: number, z: number, y: number): Island | null {
+    let best: Island | null = null;
+    let bestY = -Infinity;
+    for (const isl of this.islands) {
+      const d = isl.def;
+      if (Math.abs(x - d.x) > d.r * 1.6 || Math.abs(z - d.z) > d.r * 1.6) continue;
+      const ty = isl.topY(x, z);
+      if (ty !== null && ty <= y + 2 && ty > bestY) {
+        best = isl;
+        bestY = ty;
+      }
+    }
+    return best;
+  }
+}

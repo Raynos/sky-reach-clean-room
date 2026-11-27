@@ -1,0 +1,381 @@
+/**
+ * Bakes many coloured primitives into one BufferGeometry for the world
+ * material. Vertex format (compact, phone friendly):
+ *   position  Float32 x3
+ *   normal    Int8 x3 (normalised)
+ *   color     Uint8 x4 (sRGB albedo, a = baked occlusion)
+ *   aMat      Uint8 x4 (normalised): x = surface kind / 8, y = wind sway,
+ *             z = emissive, w = translucency (light through leaves/cloth)
+ */
+import {
+  BoxGeometry,
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  ConeGeometry,
+  CylinderGeometry,
+  IcosahedronGeometry,
+  LatheGeometry,
+  Matrix3,
+  Matrix4,
+  Quaternion,
+  SphereGeometry,
+  TorusGeometry,
+  Vector2,
+  Vector3,
+} from 'three';
+import { noise3 } from './noise';
+
+/** Surface kinds understood by the world shader. */
+export const KIND = {
+  plain: 0, // painted solid: wood, plaster, cloth
+  grass: 1,
+  rock: 2,
+  foliage: 3,
+  glow: 4, // emissive (lanterns, windows, runes)
+  water: 5,
+  path: 6,
+  metal: 7,
+} as const;
+export type Kind = (typeof KIND)[keyof typeof KIND];
+
+export type ColorLike = number | Color;
+
+export interface Paint {
+  /** Albedo, or [bottom, top] for a vertical gradient across the shape's own height. */
+  color: ColorLike | [ColorLike, ColorLike];
+  kind?: Kind;
+  sway?: number;
+  emissive?: number;
+  sss?: number;
+  /** Baked occlusion 0..1 (1 = open). Or [bottom, top]. */
+  ao?: number | [number, number];
+  /** Facet the shape (duplicate verts, face normals). */
+  flat?: boolean;
+  /** Random per-vertex lightness jitter. */
+  jitter?: number;
+  /** Displace vertices along their normal with 3D noise: [amplitude, frequency]. */
+  lump?: [number, number];
+}
+
+const _c0 = new Color();
+const _c1 = new Color();
+const _v = new Vector3();
+const _n = new Vector3();
+const _nm = new Matrix3();
+
+function toColor(c: ColorLike, out: Color): Color {
+  return typeof c === 'number' ? out.setHex(c) : out.copy(c);
+}
+
+const geoCache = new Map<string, BufferGeometry>();
+function cached(key: string, make: () => BufferGeometry): BufferGeometry {
+  let g = geoCache.get(key);
+  if (!g) {
+    g = make();
+    geoCache.set(key, g);
+  }
+  return g;
+}
+
+export class MeshBuilder {
+  private pos: number[] = [];
+  private nor: number[] = [];
+  private col: number[] = [];
+  private mat: number[] = [];
+  private idx: number[] = [];
+  private stack: Matrix4[] = [];
+  /** Current transform applied to everything added. */
+  readonly m = new Matrix4();
+  private seed = 1;
+
+  get vertexCount(): number {
+    return this.pos.length / 3;
+  }
+  get triangleCount(): number {
+    return this.idx.length / 3;
+  }
+
+  push(): this {
+    this.stack.push(this.m.clone());
+    return this;
+  }
+  pop(): this {
+    const m = this.stack.pop();
+    if (m) this.m.copy(m);
+    return this;
+  }
+  reset(): this {
+    this.m.identity();
+    return this;
+  }
+  translate(x: number, y: number, z: number): this {
+    this.m.multiply(_m1.makeTranslation(x, y, z));
+    return this;
+  }
+  rotateY(a: number): this {
+    this.m.multiply(_m1.makeRotationY(a));
+    return this;
+  }
+  rotateX(a: number): this {
+    this.m.multiply(_m1.makeRotationX(a));
+    return this;
+  }
+  rotateZ(a: number): this {
+    this.m.multiply(_m1.makeRotationZ(a));
+    return this;
+  }
+  scale(x: number, y = x, z = x): this {
+    this.m.multiply(_m1.makeScale(x, y, z));
+    return this;
+  }
+  apply(mat: Matrix4): this {
+    this.m.multiply(mat);
+    return this;
+  }
+
+  /** Add any geometry under the current transform, with an extra local transform. */
+  add(geo: BufferGeometry, paint: Paint, local?: Matrix4): this {
+    let g = geo;
+    if (paint.flat) {
+      const key = 'flat:' + geo.uuid;
+      g = cached(key, () => {
+        const f = geo.index ? geo.toNonIndexed() : geo.clone();
+        f.computeVertexNormals();
+        return f;
+      });
+    }
+    const p = g.getAttribute('position');
+    const n = g.getAttribute('normal');
+    const index = g.index;
+    const mtx = local ? _m2.multiplyMatrices(this.m, local) : this.m;
+    _nm.getNormalMatrix(mtx);
+    const base = this.pos.length / 3;
+
+    let yMin = Infinity;
+    let yMax = -Infinity;
+    const grad = Array.isArray(paint.color);
+    const aoGrad = Array.isArray(paint.ao);
+    if (grad || aoGrad) {
+      for (let i = 0; i < p.count; i++) {
+        const y = p.getY(i);
+        if (y < yMin) yMin = y;
+        if (y > yMax) yMax = y;
+      }
+    }
+    const span = Math.max(1e-5, yMax - yMin);
+    if (grad) {
+      toColor((paint.color as [ColorLike, ColorLike])[0], _c0);
+      toColor((paint.color as [ColorLike, ColorLike])[1], _c1);
+    } else {
+      toColor(paint.color as ColorLike, _c0);
+    }
+    // vertex colours are stored in sRGB bytes; Color is linear -> convert back
+    const c0 = [lin2srgb(_c0.r), lin2srgb(_c0.g), lin2srgb(_c0.b)];
+    const c1 = grad ? [lin2srgb(_c1.r), lin2srgb(_c1.g), lin2srgb(_c1.b)] : c0;
+    const ao0 = aoGrad ? (paint.ao as [number, number])[0] : ((paint.ao as number) ?? 1);
+    const ao1 = aoGrad ? (paint.ao as [number, number])[1] : ao0;
+    const kind = (paint.kind ?? KIND.plain) * 32;
+    const sway = Math.round((paint.sway ?? 0) * 255);
+    const emis = Math.round(Math.min(1, (paint.emissive ?? 0) / 8) * 255);
+    const sss = Math.round((paint.sss ?? 0) * 255);
+    const jit = paint.jitter ?? 0;
+    const lump = paint.lump;
+    const seed = this.seed++;
+
+    for (let i = 0; i < p.count; i++) {
+      _v.fromBufferAttribute(p, i);
+      _n.fromBufferAttribute(n, i);
+      const t = grad || aoGrad ? (_v.y - yMin) / span : 0;
+      if (lump) {
+        const d = noise3(_v.x * lump[1] + seed * 7.1, _v.y * lump[1], _v.z * lump[1], seed) * lump[0];
+        _v.addScaledVector(_n, d);
+      }
+      _v.applyMatrix4(mtx);
+      _n.applyMatrix3(_nm).normalize();
+      this.pos.push(_v.x, _v.y, _v.z);
+      this.nor.push(_n.x, _n.y, _n.z);
+      let j = 1;
+      if (jit) j = 1 + (hash(i * 7.31 + seed * 13.7) - 0.5) * 2 * jit;
+      this.col.push(
+        clamp255((c0[0] + (c1[0] - c0[0]) * t) * j),
+        clamp255((c0[1] + (c1[1] - c0[1]) * t) * j),
+        clamp255((c0[2] + (c1[2] - c0[2]) * t) * j),
+        clamp255(ao0 + (ao1 - ao0) * t),
+      );
+      this.mat.push(kind, sway, emis, sss);
+    }
+    if (index) {
+      for (let i = 0; i < index.count; i++) this.idx.push(base + index.getX(i));
+    } else {
+      for (let i = 0; i < p.count; i++) this.idx.push(base + i);
+    }
+    return this;
+  }
+
+  // ── primitives (centred on the current origin unless noted) ──
+
+  box(sx: number, sy: number, sz: number, paint: Paint, x = 0, y = 0, z = 0): this {
+    const g = cached('box', () => new BoxGeometry(1, 1, 1));
+    return this.add(g, paint, _m3.makeScale(sx, sy, sz).setPosition(x, y, z));
+  }
+  /** Box sitting on y (its base at y). */
+  boxOn(sx: number, sy: number, sz: number, paint: Paint, x = 0, y = 0, z = 0): this {
+    return this.box(sx, sy, sz, paint, x, y + sy / 2, z);
+  }
+  /** Cylinder standing on y, radii at top and bottom. */
+  cyl(rTop: number, rBot: number, h: number, seg: number, paint: Paint, x = 0, y = 0, z = 0, open = false): this {
+    const key = `cyl:${(rTop / Math.max(rBot, 1e-4)).toFixed(3)}:${seg}:${open}`;
+    const g = cached(key, () => new CylinderGeometry(rTop / Math.max(rBot, 1e-4), 1, 1, seg, 1, open));
+    const rb = Math.max(rBot, 1e-4);
+    return this.add(g, paint, _m3.makeScale(rb, h, rb).setPosition(x, y + h / 2, z));
+  }
+  cone(r: number, h: number, seg: number, paint: Paint, x = 0, y = 0, z = 0): this {
+    const g = cached(`cone:${seg}`, () => new ConeGeometry(1, 1, seg, 1));
+    return this.add(g, paint, _m3.makeScale(r, h, r).setPosition(x, y + h / 2, z));
+  }
+  /** Ellipsoid blob (icosphere). */
+  blob(rx: number, ry: number, rz: number, detail: number, paint: Paint, x = 0, y = 0, z = 0): this {
+    const g = cached(`ico:${detail}`, () => new IcosahedronGeometry(1, detail));
+    return this.add(g, paint, _m3.makeScale(rx, ry, rz).setPosition(x, y, z));
+  }
+  sphere(r: number, wseg: number, hseg: number, paint: Paint, x = 0, y = 0, z = 0): this {
+    const g = cached(`sph:${wseg}:${hseg}`, () => new SphereGeometry(1, wseg, hseg));
+    return this.add(g, paint, _m3.makeScale(r, r, r).setPosition(x, y, z));
+  }
+  torus(r: number, tube: number, rseg: number, tseg: number, paint: Paint, x = 0, y = 0, z = 0, arc = Math.PI * 2): this {
+    const g = cached(`tor:${(tube / r).toFixed(3)}:${rseg}:${tseg}:${arc.toFixed(3)}`, () => new TorusGeometry(1, tube / r, rseg, tseg, arc));
+    return this.add(g, paint, _m3.makeScale(r, r, r).setPosition(x, y, z));
+  }
+  /** Surface of revolution from [radius, y] pairs. */
+  lathe(profile: [number, number][], seg: number, paint: Paint, x = 0, y = 0, z = 0): this {
+    const g = new LatheGeometry(
+      profile.map(([r, yy]) => new Vector2(r, yy)),
+      seg,
+    );
+    this.add(g, paint, _m3.makeTranslation(x, y, z));
+    g.dispose();
+    return this;
+  }
+  /** A beam between two points (square section). */
+  beam(a: Vector3, b: Vector3, w: number, paint: Paint, h = w): this {
+    const d = _v2.subVectors(b, a);
+    const len = d.length();
+    if (len < 1e-5) return this;
+    _q.setFromUnitVectors(_up, d.normalize());
+    _m3.compose(_v3.addVectors(a, b).multiplyScalar(0.5), _q, _v4.set(w, len, h));
+    const g = cached('box', () => new BoxGeometry(1, 1, 1));
+    return this.add(g, paint, _m3);
+  }
+  /** A round pole between two points. */
+  pole(a: Vector3, b: Vector3, r: number, seg: number, paint: Paint, rEnd = r): this {
+    const d = _v2.subVectors(b, a);
+    const len = d.length();
+    if (len < 1e-5) return this;
+    _q.setFromUnitVectors(_up, d.normalize());
+    const key = `cyl:${(rEnd / r).toFixed(3)}:${seg}:false`;
+    const g = cached(key, () => new CylinderGeometry(rEnd / r, 1, 1, seg, 1, false));
+    _m3.compose(_v3.addVectors(a, b).multiplyScalar(0.5), _q, _v4.set(r, len, r));
+    return this.add(g, paint, _m3);
+  }
+  /** Arbitrary quad a,b,c,d (counter-clockwise), flat normal. */
+  quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, paint: Paint, doubleSided = false): this {
+    const g = new BufferGeometry();
+    const arr = new Float32Array([a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, d.x, d.y, d.z]);
+    g.setAttribute('position', new BufferAttribute(arr, 3));
+    g.setIndex(doubleSided ? [0, 1, 2, 0, 2, 3, 2, 1, 0, 3, 2, 0] : [0, 1, 2, 0, 2, 3]);
+    g.computeVertexNormals();
+    this.add(g, paint);
+    g.dispose();
+    return this;
+  }
+  /** Triangle a,b,c. */
+  tri(a: Vector3, b: Vector3, c: Vector3, paint: Paint, doubleSided = false): this {
+    const g = new BufferGeometry();
+    g.setAttribute('position', new BufferAttribute(new Float32Array([a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z]), 3));
+    g.setIndex(doubleSided ? [0, 1, 2, 2, 1, 0] : [0, 1, 2]);
+    g.computeVertexNormals();
+    this.add(g, paint);
+    g.dispose();
+    return this;
+  }
+
+  /** Merge another builder's contents (already in world space). */
+  merge(o: MeshBuilder): this {
+    const base = this.pos.length / 3;
+    for (const v of o.pos) this.pos.push(v);
+    for (const v of o.nor) this.nor.push(v);
+    for (const v of o.col) this.col.push(v);
+    for (const v of o.mat) this.mat.push(v);
+    for (const v of o.idx) this.idx.push(v + base);
+    return this;
+  }
+
+  /** Raw access for generators that write vertices directly. */
+  rawVertex(x: number, y: number, z: number, nx: number, ny: number, nz: number, r: number, g: number, b: number, ao: number, kind: Kind, sway = 0, emissive = 0, sss = 0): number {
+    this.pos.push(x, y, z);
+    this.nor.push(nx, ny, nz);
+    this.col.push(clamp255(r), clamp255(g), clamp255(b), clamp255(ao));
+    this.mat.push(kind * 32, Math.round(sway * 255), Math.round(Math.min(1, emissive / 8) * 255), Math.round(sss * 255));
+    return this.pos.length / 3 - 1;
+  }
+  rawTri(a: number, b: number, c: number): void {
+    this.idx.push(a, b, c);
+  }
+
+  isEmpty(): boolean {
+    return this.idx.length === 0;
+  }
+
+  /** Positions + indices for a physics trimesh. */
+  collider(): { vertices: Float32Array; indices: Uint32Array } {
+    return { vertices: new Float32Array(this.pos), indices: new Uint32Array(this.idx) };
+  }
+
+  build(): BufferGeometry {
+    const geo = new BufferGeometry();
+    const n = this.pos.length / 3;
+    geo.setAttribute('position', new BufferAttribute(new Float32Array(this.pos), 3));
+    const nor = new Int8Array(n * 4);
+    for (let i = 0; i < n; i++) {
+      nor[i * 4] = Math.round(this.nor[i * 3] * 127);
+      nor[i * 4 + 1] = Math.round(this.nor[i * 3 + 1] * 127);
+      nor[i * 4 + 2] = Math.round(this.nor[i * 3 + 2] * 127);
+    }
+    geo.setAttribute('normal', new BufferAttribute(nor, 4, true));
+    geo.setAttribute('color', new BufferAttribute(new Uint8Array(this.col), 4, true));
+    geo.setAttribute('aMat', new BufferAttribute(new Uint8Array(this.mat), 4, true));
+    geo.setIndex(n > 65535 ? new BufferAttribute(new Uint32Array(this.idx), 1) : new BufferAttribute(new Uint16Array(this.idx), 1));
+    geo.computeBoundingSphere();
+    geo.computeBoundingBox();
+    return geo;
+  }
+}
+
+const _m1 = new Matrix4();
+const _m2 = new Matrix4();
+const _m3 = new Matrix4();
+const _v2 = new Vector3();
+const _v3 = new Vector3();
+const _v4 = new Vector3();
+const _q = new Quaternion();
+const _up = new Vector3(0, 1, 0);
+
+function hash(n: number): number {
+  const s = Math.sin(n * 127.1) * 43758.5453;
+  return s - Math.floor(s);
+}
+function clamp255(v: number): number {
+  return v < 0 ? 0 : v > 1 ? 255 : Math.round(v * 255);
+}
+function lin2srgb(v: number): number {
+  return v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
+}
+
+/** sRGB hex -> [r,g,b] in sRGB 0..1 (what rawVertex expects). */
+export function hexRgb(hex: number): [number, number, number] {
+  return [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
+}
+export function mixRgb(a: [number, number, number], b: [number, number, number], t: number): [number, number, number] {
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+}
