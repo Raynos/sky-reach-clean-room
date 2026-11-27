@@ -6,6 +6,7 @@ import {
   BufferAttribute,
   Color,
   DoubleSide,
+  Group,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
   Mesh,
@@ -164,15 +165,65 @@ export interface GrassTuft {
   nz: number;
 }
 
-export function buildGrass(tufts: GrassTuft[], pal: BiomePalette, center: Vector3, radius: number): Mesh | null {
+/**
+ * Runtime thinning (the quality governor's lowest tier): each cell draws only
+ * this fraction of its tufts. Tufts are shuffled within a cell, so a prefix is
+ * an even thinning. Applied by World.update.
+ */
+export const grassLod = { density: 1 };
+
+/** Grass is cut into square cells this wide so whole cells past the fade or off screen are skipped. */
+const GRASS_CELL = 32;
+/**
+ * Bounding pad around the tuft roots: a tuft stands about a metre tall and
+ * leans with the wind and the player's push.
+ */
+const GRASS_PAD = 4;
+
+/**
+ * Grass for one island (or a bucket of rocks): a group of cells, each its own
+ * instanced mesh with a tight bounding sphere. Tufts in a cell beyond the fade
+ * distance are scaled to nothing by the shader anyway; cutting them into cells
+ * lets whole cells drop out without drawing degenerate triangles.
+ */
+export function buildGrass(tufts: GrassTuft[], pal: BiomePalette): Group | null {
   if (tufts.length === 0) return null;
+  const cells = new Map<string, GrassTuft[]>();
+  for (const t of tufts) {
+    const k = `${Math.floor(t.x / GRASS_CELL)}:${Math.floor(t.z / GRASS_CELL)}`;
+    let c = cells.get(k);
+    if (!c) cells.set(k, (c = []));
+    c.push(t);
+  }
+  const group = new Group();
+  group.matrixAutoUpdate = false;
+  let seed = 1;
+  for (const c of cells.values()) {
+    // deterministic shuffle so a prefix of the instances is an even thinning
+    for (let i = c.length - 1; i > 0; i--) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const j = seed % (i + 1);
+      const t = c[i];
+      c[i] = c[j];
+      c[j] = t;
+    }
+    group.add(grassCell(c, pal));
+  }
+  return group;
+}
+
+function grassCell(tufts: GrassTuft[], pal: BiomePalette): Mesh {
   const geo = new InstancedBufferGeometry();
   geo.setAttribute('position', new BufferAttribute(TUFT.pos, 3));
   geo.setIndex(new BufferAttribute(TUFT.idx, 1));
   const a = new Float32Array(tufts.length * 4);
   const b = new Float32Array(tufts.length * 4);
+  const lo = new Vector3(Infinity, Infinity, Infinity);
+  const hi = new Vector3(-Infinity, -Infinity, -Infinity);
   for (let i = 0; i < tufts.length; i++) {
     const t = tufts[i];
+    lo.min(_v.set(t.x, t.y, t.z));
+    hi.max(_v);
     a[i * 4] = t.x;
     a[i * 4 + 1] = t.y;
     a[i * 4 + 2] = t.z;
@@ -185,8 +236,10 @@ export function buildGrass(tufts: GrassTuft[], pal: BiomePalette, center: Vector
   geo.setAttribute('aPos', new InstancedBufferAttribute(a, 4));
   geo.setAttribute('aInfo', new InstancedBufferAttribute(b, 4));
   geo.instanceCount = tufts.length;
-  geo.boundingSphere = new Sphere(center.clone(), radius + 2);
+  geo.userData.tufts = tufts.length;
+  geo.boundingSphere = new Sphere(lo.clone().add(hi).multiplyScalar(0.5), lo.distanceTo(hi) / 2 + GRASS_PAD);
   const mesh = new Mesh(geo, grassMaterial(pal));
   mesh.matrixAutoUpdate = false;
   return mesh;
 }
+const _v = new Vector3();

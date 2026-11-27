@@ -3,7 +3,7 @@
  * placed on the islands the layout grew. Build before the world is dressed
  * so flora keeps clear of what stands here.
  */
-import { Group, Mesh, Vector3, type Object3D, type Scene } from 'three';
+import { Group, Mesh, Vector3, type BufferGeometry, type Object3D, type Scene } from 'three';
 import { bus } from '../core/events';
 import type { Combat } from '../game/combat';
 import { QUESTS } from '../game/data/quests';
@@ -65,6 +65,16 @@ interface Target {
 export const V = (x: number, y: number, z: number) => new Vector3(x, y, z);
 export const TAU = Math.PI * 2;
 const _a = new Vector3();
+
+/**
+ * Loose pieces move by their node's transform, so the usual frustum test works
+ * on them; pad the bounds for the wind sway the prop shader adds to cloth and leaves.
+ */
+function padBounds(geo: BufferGeometry): BufferGeometry {
+  if (!geo.boundingSphere) geo.computeBoundingSphere();
+  geo.boundingSphere!.radius += 3;
+  return geo;
+}
 
 export class Zone {
   readonly npcs: NpcActors;
@@ -453,15 +463,13 @@ export class Zone {
     build(k);
     const g = new Group();
     if (!k.b.isEmpty()) {
-      const m = new Mesh(k.b.build(), propMaterial());
+      const m = new Mesh(padBounds(k.b.build()), propMaterial());
       if (shadow) m.layers.enable(LAYER_SHADOW);
-      m.frustumCulled = false;
       g.add(m);
     }
     if (!k.cloth.isEmpty()) {
-      const m = new Mesh(k.cloth.build(), propMaterialDouble());
+      const m = new Mesh(padBounds(k.cloth.build()), propMaterialDouble());
       if (shadow) m.layers.enable(LAYER_SHADOW);
-      m.frustumCulled = false;
       g.add(m);
     }
     this.h.scene.add(g);

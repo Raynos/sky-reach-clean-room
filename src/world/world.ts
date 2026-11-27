@@ -2,7 +2,7 @@
  * Builds the zone: islands, the rocks drifting between them, and everything
  * that grows on them.
  */
-import { Group, Mesh, Vector3, type BufferGeometry, type Scene, type ShaderMaterial } from 'three';
+import { Group, Mesh, Vector3, type BufferGeometry, type InstancedBufferGeometry, type Scene, type ShaderMaterial } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Island, type Biome, type IslandDef } from './island';
 import { buildLayout, ZONE, type ZoneLayout } from './layout';
@@ -11,14 +11,15 @@ import { LAYER_SHADOW } from '../render/engine';
 import { MeshBuilder } from '../util/meshBuilder';
 import { Rng } from '../util/rng';
 import { dressIsland, bush, type Clearing, type TrunkCollider } from './flora';
-import { buildGrass, grassFade, type GrassTuft } from '../render/grass';
+import { buildGrass, grassFade, grassLod, type GrassTuft } from '../render/grass';
 import { fbm2, noise2 } from '../util/noise';
 
 export interface IslandView {
   island: Island;
   terrain: Mesh;
   props: Mesh | null;
-  grass: Mesh | null;
+  /** Grass cells (instanced meshes) for this island. */
+  grass: Group | null;
 }
 
 const _n = new Vector3();
@@ -37,6 +38,9 @@ export class World {
   readonly rockIslands: Island[] = [];
   private terrainMats = new Map<string, ShaderMaterial>();
   grassDensity = 1;
+  /** Every grass cell, island and rock alike: shown only when within the fade distance. */
+  private grassCells: Mesh[] = [];
+  private grassThin = 1;
 
   constructor(scene: Scene, opts: { grassDensity?: number } = {}) {
     this.grassDensity = opts.grassDensity ?? 1;
@@ -88,13 +92,18 @@ export class World {
         }
       }
       const grass = def.bare ? null : this.growGrass(isl, rng, clear);
-      if (grass) this.group.add(grass);
+      if (grass) this.addGrass(grass);
       this.views.push({ island: isl, terrain, props, grass });
     }
     this.buildRocks();
   }
 
-  private growGrass(isl: Island, rng: Rng, clear: Clearing[]): Mesh | null {
+  private addGrass(g: Group): void {
+    this.group.add(g);
+    for (const c of g.children) this.grassCells.push(c as Mesh);
+  }
+
+  private growGrass(isl: Island, rng: Rng, clear: Clearing[]): Group | null {
     const d = isl.def;
     const lush = d.biome === 'storm' ? 0.35 : d.biome === 'crag' || d.biome === 'pirate' ? 0.6 : 1;
     const area = Math.PI * d.r * d.r;
@@ -131,7 +140,7 @@ export class World {
         nz: _n.z * 0.8,
       });
     }
-    return buildGrass(tufts, isl.pal, new Vector3(d.x, d.y, d.z), d.r * 1.4);
+    return buildGrass(tufts, isl.pal);
   }
 
   /** The loose rocks: tiny islands merged into a few meshes per tier. */
@@ -198,25 +207,23 @@ export class World {
       }
       const gt = grassT.get(key);
       if (gt && gt.tufts.length) {
-        const bs = merged.boundingSphere!;
-        const gm = buildGrass(gt.tufts, gt.isl.pal, bs.center, bs.radius);
-        if (gm) {
-          this.group.add(gm);
-          this.rockGrass.push(gm);
-        }
+        const gm = buildGrass(gt.tufts, gt.isl.pal);
+        if (gm) this.addGrass(gm);
       }
     }
   }
-  private rockGrass: Mesh[] = [];
 
-  /** Per-frame: hide grass that is beyond its fade distance. */
+  /** Per-frame: hide grass cells wholly beyond the fade distance (the shader has shrunk them to nothing). */
   update(camPos: Vector3): void {
     const far = grassFade.value.y;
-    for (const v of this.views) {
-      if (!v.grass) continue;
-      const d = v.island.def;
-      const dist = Math.hypot(camPos.x - d.x, camPos.y - d.y, camPos.z - d.z) - d.r * 1.4;
-      v.grass.visible = dist < far;
+    const thin = grassLod.density;
+    const rethin = thin !== this.grassThin;
+    this.grassThin = thin;
+    for (const m of this.grassCells) {
+      const geo = m.geometry as InstancedBufferGeometry;
+      const s = geo.boundingSphere!;
+      m.visible = s.center.distanceTo(camPos) - s.radius < far;
+      if (rethin) geo.instanceCount = Math.max(1, Math.round((geo.userData.tufts as number) * thin));
     }
   }
 
