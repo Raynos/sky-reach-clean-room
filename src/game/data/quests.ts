@@ -475,7 +475,7 @@ const MAIN: QuestDef[] = [
         ],
       },
     ],
-    rewards: { xp: 2500, marks: 220, items: [{ item: 'tonic_major', count: 2 }] },
+    rewards: { xp: 600, marks: 220, items: [{ item: 'tonic_major', count: 2 }] },
     pacing: { kills: 20, level: 10, bosses: [{ defId: 'boss_grask', level: 10 }] },
   },
   {

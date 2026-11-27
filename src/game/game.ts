@@ -62,6 +62,8 @@ export class Game {
   readonly menus: ReturnType<typeof createMenus>;
   readonly orbView: OrbView;
   private bossT = 0;
+  private wasFp = false;
+  private settleT = 0;
   private last = performance.now();
   private acc = 0;
   readonly onUpdate: ((dt: number) => void)[] = [];
@@ -133,6 +135,13 @@ export class Game {
     bus.on('interacted', (e) => {
       if (e.id === 'bounty_board') this.menus.open('bounty');
     });
+    bus.on('enemyKilled', (e) => {
+      // a boss's last moment hangs in the air
+      if (e.enemy.rank === 'boss') {
+        this.slowScale = 0.2;
+        this.slowT = 1.5;
+      }
+    });
     this.orbView = new OrbView(this.engine.scene, () => this.director.orbs, this.fx.fx);
 
     // feel: hit-stop and slow motion requests
@@ -203,6 +212,13 @@ export class Game {
     const p = this.player;
     this.rig.fpTarget = p.firstPerson ? 1 : 0;
     this.rig.mode = p.mode === 'board' ? 'board' : p.mode === 'dive' ? 'dive' : p.mode === 'vehicle' ? 'vehicle' : 'follow';
+    // lowering a ranged weapon: the view you were aiming with (often up at the sky) settles back behind the shoulder
+    if (this.wasFp && !p.firstPerson) this.settleT = 0.7;
+    this.wasFp = p.firstPerson;
+    if (this.settleT > 0) {
+      this.settleT -= real;
+      if (this.rig.idleLook > 0.15) this.rig.pitch = damp(this.rig.pitch, clamp(this.rig.pitch, -0.45, -0.08), 7, real);
+    }
     // boss fights: the view swings to the boss as the fight opens, pulls back, and keeps
     // it in frame whenever the thumb is off the camera
     const boss = this.director.boss;
@@ -212,6 +228,7 @@ export class Game {
       this.rig.focus = boss.pos;
       this.rig.focusWeight = p.firstPerson ? 0 : this.bossT < 1.4 ? 1.6 : this.rig.idleLook > 1.1 ? 0.5 : 0;
       if (this.bossT < 1.4) this.rig.pitch = damp(this.rig.pitch, -0.12, 4, real);
+      else if (this.rig.focusWeight > 0) this.rig.pitch = damp(this.rig.pitch, -0.12, 1.2, real);
     } else if (this.bossT > 0) {
       this.bossT = 0;
       this.rig.focus = null;
