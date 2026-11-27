@@ -11,6 +11,9 @@ import { galeRoad, gullPath } from './layout';
 import { softLights } from './skyways';
 import { chimeNode } from './zoneDeep';
 import { TAU, V, type Zone } from './zone';
+import { P } from '../fx/particles';
+
+const GULL_SITES = ['gull_rigging', 'gull_deck', 'gull_gundeck', 'gull_hold'] as const;
 
 const _p = new Vector3();
 const _q = new Vector3();
@@ -906,6 +909,7 @@ function stormwall(z: Zone): void {
   lid.frustumCulled = false;
   z.h.scene.add(lid);
   void AdditiveBlending;
+  let tear = 0;
   let thin = 0;
   let want = 0;
   let gone = 0;
@@ -940,15 +944,37 @@ function stormwall(z: Zone): void {
     const p = ctx.player.pos;
     const r = Math.hypot(p.x, p.z + 10);
     if (r < 66 || r > 92 || p.y < 420 || p.y > 516) return;
-    const a = Math.atan2(p.z + 10, p.x);
-    for (let i = 0; i < 3; i++) {
-      _p.set(p.x + (Math.random() - 0.5) * 16, p.y + (Math.random() - 0.3) * 10, p.z + (Math.random() - 0.5) * 16);
-      _q.set(Math.sin(a) * 26, -9, -Math.cos(a) * 26);
-      ctx.fx.spark(_p, _q, 1.4, [1.4, 2.2, 2.8]);
+    // aboard the Gull the weather stays outside her hull (her stern rides in the wall): a fight below decks must read
+    for (const id of GULL_SITES) {
+      const gs = z.h.sites.get(id);
+      if (gs && Math.abs(p.y - gs.pos.y) < 14 && Math.hypot(gs.pos.x - p.x, gs.pos.z - p.z) < 18) return;
     }
-    if (Math.random() < dt * 0.7) {
-      _p.set(p.x - Math.cos(a) * 10 + (Math.random() - 0.5) * 12, p.y + (Math.random() - 0.5) * 8, p.z - Math.sin(a) * 10 + (Math.random() - 0.5) * 12);
-      ctx.fx.ring(_p, 0.5, 9, 0.22, [1.2, 2.0, 2.6], 0.5);
+    const a = Math.atan2(p.z + 10, p.x);
+    const wx = Math.sin(a) * 30;
+    const wz = -Math.cos(a) * 30;
+    const glow = ctx.fx.parts.glow;
+    // rain: thin bright streaks driven round the wall, never a flash in the face
+    for (let i = 0; i < 4; i++) {
+      glow.emit({
+        x: p.x + (Math.random() - 0.5) * 24 - wx * 0.2, y: p.y + (Math.random() - 0.2) * 14, z: p.z + (Math.random() - 0.5) * 24 - wz * 0.2,
+        vx: wx, vy: -17, vz: wz, life: 0.32 + Math.random() * 0.2, size: 0.035, size1: 0.02, r: 1.0, g: 1.5, b: 1.8, a: 0.65, kind: P.streak, stretch: 0.045,
+      });
+    }
+    // torn cloud whipping past, dusk-coloured, well off the lens
+    tear -= dt;
+    if (tear <= 0) {
+      tear = 0.14;
+      const side = Math.random() < 0.5 ? -1 : 1;
+      const off = 7 + Math.random() * 9;
+      ctx.fx.parts.soft.emit({
+        x: p.x - wx * 0.5 + Math.cos(a) * off * side, y: p.y + (Math.random() - 0.4) * 10, z: p.z - wz * 0.5 + Math.sin(a) * off * side,
+        vx: wx * 0.8, vy: -1.5, vz: wz * 0.8, life: 1.1, size: 2.4, size1: 5.5, r: 0.46, g: 0.34, b: 0.5, a: 0.2, inOut: 1,
+      });
+    }
+    // now and then the sky cracks: one sheet of light, off to the side
+    if (Math.random() < dt * 0.5) {
+      _p.set(p.x - Math.cos(a) * 14 + (Math.random() - 0.5) * 12, p.y + 3 + Math.random() * 8, p.z - Math.sin(a) * 14 + (Math.random() - 0.5) * 12);
+      ctx.fx.ring(_p, 0.5, 8, 0.2, [1.0, 1.7, 2.2], 0.35);
     }
   });
 }
