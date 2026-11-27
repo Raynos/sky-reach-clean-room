@@ -135,7 +135,18 @@ export class Physics implements WorldQuery {
   }
 
   addCylinder(x: number, y: number, z: number, r: number, h: number): void {
-    const desc = RAPIER.ColliderDesc.cylinder(h / 2, r)
+    // A faceted prism, not a true cylinder: the character controller can land a few decimetres
+    // *inside* a cylinder after a knock-up and then creep through it. Convex polyhedra hold.
+    const segs = r > 3 ? 32 : r > 1 ? 16 : 10;
+    const R = r / Math.cos(Math.PI / segs);
+    const pts = new Float32Array(segs * 6);
+    for (let i = 0; i < segs; i++) {
+      const a = (i / segs) * Math.PI * 2;
+      const cx = Math.cos(a) * R;
+      const cz = Math.sin(a) * R;
+      pts.set([cx, h / 2, cz, cx, -h / 2, cz], i * 6);
+    }
+    const desc = (RAPIER.ColliderDesc.convexHull(pts) ?? RAPIER.ColliderDesc.cylinder(h / 2, r))
       .setTranslation(x, y + h / 2, z)
       .setCollisionGroups(groups(G.WORLD, 0xffff));
     this.world.createCollider(desc, this.fixedBody);
