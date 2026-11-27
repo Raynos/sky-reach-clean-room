@@ -147,6 +147,7 @@ export class Hud {
   private line = 0;
   private typed = 0;
   private hpShown = -1;
+  private maxHpShown = -1;
   private stShown = -1;
   private lvlShown = -1;
   private xpShown = -1;
@@ -610,8 +611,10 @@ export class Hud {
 
     // vitals
     const hp = rpg.hp / rpg.maxHp;
-    if (Math.abs(hp - this.hpShown) > 0.001) {
+    // the fraction alone is not enough: a level-up at full health raises the numbers and leaves the bar where it was
+    if (Math.abs(hp - this.hpShown) > 0.001 || rpg.maxHp !== this.maxHpShown) {
       this.hpShown = hp;
+      this.maxHpShown = rpg.maxHp;
       this.hpI.style.transform = `scaleX(${Math.max(0, hp)})`;
       this.hpU.style.transform = `scaleX(${Math.max(0, hp)})`;
       this.hpT.textContent = `${Math.ceil(rpg.hp)} / ${rpg.maxHp}`;
