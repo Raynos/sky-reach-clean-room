@@ -311,6 +311,16 @@
 #hud .vitals.low .bar.hp {
   animation: hud-pulse 0.7s infinite;
 }
+#hud .btn.fresh {
+  border-color: var(--gold);
+  animation: hud-new 1.1s ease-in-out infinite;
+}
+@keyframes hud-new {
+  50% {
+    box-shadow: 0 0 0 7px rgba(248, 210, 126, 0.3), 0 0 26px 8px rgba(248, 210, 126, 0.85);
+    transform: scale(1.1);
+  }
+}
 @keyframes hud-pulse {
   50% {
     box-shadow: 0 0 12px 2px rgba(255, 90, 60, 0.85);
@@ -949,6 +959,16 @@
 }
 #hud .feed {
   transition: top 0.3s;
+}
+/* a narrow screen wraps a long line onto a second one instead of cutting it off */
+#hud.portrait .feed div {
+  max-width: 64vw;
+  white-space: normal;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 #hud.portrait:has(.hapcard:not(.hidden)) .feed {
   top: calc(var(--feed-top) + var(--sat));

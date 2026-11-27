@@ -86,6 +86,8 @@ export class Hud {
   readonly root: HTMLElement;
   layout: Layout = 'portrait';
   director: HudDirector | null = null;
+  /** A just-unlocked action button that glows until first used. */
+  private fresh: '' | 'board' | 'skill' = '';
   /** Menu buttons / dialog choices that open full screens. */
   onMenu: (name: 'bag' | 'quests' | 'map' | 'menu' | 'char') => void = () => {};
   onShop: (shopId: string) => void = () => {};
@@ -385,6 +387,8 @@ export class Hud {
     bus.on('unlocked', (e) => {
       const what: Record<string, string> = { board: 'Hoverboard', gust: 'Gust', great_updraft: 'The Great Updraft wakes', cinder_gull: 'The Cinder Gull is revealed' };
       if (what[e.id]) this.announce('Unlocked', what[e.id]);
+      // the new button glows until you try it
+      if (e.id === 'board' || e.id === 'gust') this.fresh = e.id === 'board' ? 'board' : 'skill';
     });
     bus.on('collectibleFound', (e) => {
       const label = e.kind === 'chime' ? 'Wind chime' : e.kind === 'vista' ? 'Vista' : 'Cache';
@@ -741,6 +745,10 @@ export class Hud {
       this.pips.innerHTML = h;
     }
     this.cls(board, 'gone', !p.canBoard);
+    if (this.fresh === 'board' && onBoard) this.fresh = '';
+    if (this.fresh === 'skill' && p.skillReady < 1) this.fresh = '';
+    this.cls(board, 'fresh', this.fresh === 'board');
+    this.cls(skill, 'fresh', this.fresh === 'skill' && !fp);
     this.setIcon(board, pilot ? 'stepoff' : p.mode === 'dive' ? 'catch' : 'board');
     this.cls(board, 'down', onBoard && false);
     board.touch.style.animation = p.mode === 'dive' ? 'hud-pulse 0.5s infinite' : '';
