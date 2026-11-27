@@ -4,6 +4,9 @@
  */
 import {
   AdditiveBlending,
+  CustomBlending,
+  OneFactor,
+  OneMinusSrcAlphaFactor,
   BufferAttribute,
   BufferGeometry,
   DoubleSide,
@@ -189,7 +192,7 @@ void main(){
   a *= uFade;
   if (a < 0.004) discard;
   vec3 col = uColor * (0.75 + 0.25 * vnoise(vWpos.xz * 2.0 + uTime));
-  gl_FragColor = vec4(col * a, 1.0);
+  gl_FragColor = vec4(col * a * 0.6, min(a * 0.9, 0.92));
 }
 `;
 
@@ -262,7 +265,10 @@ export class Fx {
       }),
       transparent: true,
       depthWrite: false,
-      blending: AdditiveBlending,
+      // light laid over the ground, not added to it: on sunlit grass pure additive red washes out to pale gold
+      blending: CustomBlending,
+      blendSrc: OneFactor,
+      blendDst: OneMinusSrcAlphaFactor,
       polygonOffset: true,
       polygonOffsetFactor: -4,
       polygonOffsetUnits: -4,
