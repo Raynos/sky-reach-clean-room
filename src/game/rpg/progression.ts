@@ -15,7 +15,7 @@ import type { PlayerCombatStats, Rank } from '../contracts';
 import {
   ENEMY_DEFS, enemyXp, normalXpAt, playerDefenseAt, playerMaxHpAt, playerPowerAt, RANK_XP,
 } from '../data/enemies';
-import { CLASS_POWER, ITEMS, levelPowerBonus, type ItemDef, type EquipSlot } from '../data/items';
+import { ITEMS, levelPowerBonus, type ItemDef, type EquipSlot } from '../data/items';
 
 export { levelPowerBonus } from '../data/items';
 
@@ -101,11 +101,12 @@ export function expectedMeleePower(level: number): number {
   return playerPowerAt(level);
 }
 
-/** Melee/ranged power of a weapon in the player's hands: weapon power + class-scaled level bonus. */
+/**
+ * Melee/ranged power of a weapon in the player's hands: weapon power + level
+ * bonus. Class-neutral (the swing table / shot multipliers carry the class).
+ */
 export function wieldedPower(item: ItemDef | null, level: number): number {
-  if (!item) return UNARMED_POWER + levelPowerBonus(level);
-  const cls = item.weaponClass ? CLASS_POWER[item.weaponClass] : 1;
-  return (item.stats.power ?? 0) + cls * levelPowerBonus(level);
+  return (item ? (item.stats.power ?? 0) : UNARMED_POWER) + levelPowerBonus(level);
 }
 
 export interface RpgCombatStats extends PlayerCombatStats {

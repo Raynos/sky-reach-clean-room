@@ -8,9 +8,10 @@
  *    data/items.ts `weaponBasePower`): half of the per-level growth comes from
  *    the player's level, half from the weapon, so a weapon 3 levels behind
  *    costs ≈ 15 % and a 3-levels-stale common vs. an over-levelled epic spans
- *    roughly ±25 %. `rangedPower` follows the same curve (class-neutral: the
- *    shot multipliers in combat/projectiles.ts make a full-pump bolt ≈ 2.2
- *    light hits, a spark 0.55, a hawk 1.2 + splash).
+ *    roughly ±25 %. Power is class-neutral: the player controller's swing
+ *    table (glaive light 1.55, maul 2.9 …) and the shot multipliers in
+ *    combat/projectiles.ts (full-pump bolt 2.2, spark 0.55, hawk 1.2 +
+ *    splash) carry the class. `rangedPower` follows the same curve.
  *  - Normal enemy hp at level L = 5 · (10 + 3.2·L) · hpMul, hpMul 0.78–1.18,
  *    i.e. 4–6 light hits at equal level (no crits). Rare 1.7×, elite 5×,
  *    dungeon boss 30×, Vane 39× (+ Zephra's three locks at 2× each ≈ 45×).

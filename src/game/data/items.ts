@@ -97,12 +97,12 @@ export const RARITY_LEVELS: Record<Rarity, number> = {
   legendary: 4,
 };
 
-/** Power a class-1.0 weapon of effective level `e` contributes (before the player's level bonus). */
+/** Power a weapon of effective level `e` contributes (before the player's level bonus). */
 export function weaponBasePower(e: number): number {
   return playerPowerAt(1) + WEAPON_GROWTH_SHARE * POWER_PER_LEVEL * (e - 1);
 }
 
-/** Flat power the player's level adds to a class-1.0 weapon (scaled by class for others). */
+/** Flat power the player's level adds to whatever weapon is wielded. */
 export function levelPowerBonus(level: number): number {
   return (1 - WEAPON_GROWTH_SHARE) * POWER_PER_LEVEL * (level - 1);
 }
@@ -114,19 +114,13 @@ export function effectiveLevel(level: number, rarity: Rarity): number {
 const RARITY_PRICE: Record<Rarity, number> = { common: 1, uncommon: 2, rare: 4, epic: 8, legendary: 16 };
 export const RARITY_ORDER: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
 
-/**
- * Per-class multiplier on power (slow melee weapons hit harder per swing).
- * Ranged classes are 1: combat applies the per-shot multipliers (bolt pump,
- * spark, hawk) itself, so a class factor here would count twice.
+/*
+ * Weapon power is class-neutral: how hard a glaive / maul swing or a bolt /
+ * spark / hawk lands relative to a fan's light hit is set once, by the swing
+ * table in the player controller (`MeleeSweep.power`: glaive light 1.55, maul
+ * 2.9 …) and the shot multipliers in combat/projectiles.ts. A class factor
+ * here would count twice.
  */
-export const CLASS_POWER: Record<WeaponClass, number> = {
-  fan: 1,
-  glaive: 1.45,
-  maul: 2.1,
-  crossbow: 1,
-  hawk: 1,
-  flintlock: 1,
-};
 const CLASS_SPEED: Record<WeaponClass, number> = {
   fan: 1, glaive: 0.8, maul: 0.6, crossbow: 1, hawk: 1, flintlock: 1,
 };
@@ -150,7 +144,7 @@ interface GearOpts {
 function weapon(
   id: string, name: string, rarity: Rarity, cls: WeaponClass, level: number, desc: string, o: GearOpts = {},
 ): ItemDef {
-  const power = Math.round(weaponBasePower(effectiveLevel(level, rarity)) * CLASS_POWER[cls] * 10) / 10;
+  const power = Math.round(weaponBasePower(effectiveLevel(level, rarity)) * 10) / 10;
   const defaults: ItemStats = { power, speed: CLASS_SPEED[cls] };
   if (cls === 'crossbow') defaults.maxPumps = 3;
   if (cls === 'hawk') defaults.hawkCount = 3;

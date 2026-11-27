@@ -112,13 +112,12 @@ describe('per-level stats', () => {
       ['hawk_paper', [8, 9, 10, 11]],
       ['hawk_gilded', [12]],
     ];
-    const cls: Record<string, number> = { fan: 1, glaive: 1.45, crossbow: 1, hawk: 1 };
     for (const [id, levels] of chain) {
       const d = ITEMS[id];
       const slot = d.slot === 'ranged' ? 'ranged' : 'melee';
       for (const L of levels) {
         const s = computeCombatStats(L, { melee: null, ranged: null, board: null, charm: null, [slot]: id });
-        const power = (slot === 'melee' ? s.meleePower : s.rangedPower) / cls[d.weaponClass!];
+        const power = slot === 'melee' ? s.meleePower : s.rangedPower;
         const ratio = power / playerPowerAt(L);
         expect(ratio, `${id} @L${L}`).toBeGreaterThan(0.83);
         expect(ratio, `${id} @L${L}`).toBeLessThan(1.15);
