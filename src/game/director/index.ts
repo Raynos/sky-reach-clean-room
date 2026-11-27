@@ -287,6 +287,8 @@ export class Director {
     if (this.host.sites.sites.size !== this.siteCount) this.rebuildZones();
     const p = this.host.player.pos;
     let inner: ZoneRt | null = null;
+    // nobody arrives anywhere while plunging through the sky; they arrive when they land or catch themselves
+    const plunging = this.host.player.mode === 'dive' && this.host.player.vel.y < -10;
     for (const z of this.zones) {
       const s = z.site;
       const r = s.radius;
@@ -296,12 +298,14 @@ export class Director {
       }
       const dx = p.x - s.pos.x;
       const dz = p.z - s.pos.z;
-      const dy = Math.abs(p.y - s.pos.y);
       // a place is its ground and the air over it: falling past underneath is not arriving
-      const hh = s.halfHeight > 0 ? s.halfHeight : p.y >= s.pos.y ? r : Math.min(r, 14);
+      // (a ship's decks hang below its mark, so anything that moves keeps its full height)
+      const up = s.halfHeight > 0 ? s.halfHeight : r;
+      const hh = p.y >= s.pos.y || s.platform ? up : Math.min(up, 14);
+      const dy = Math.abs(p.y - s.pos.y);
       const d2 = dx * dx + dz * dz;
       if (!z.inside) {
-        if (d2 <= r * r && dy <= hh) {
+        if (d2 <= r * r && dy <= hh && !plunging) {
           z.inside = true;
           this.bus.emit('locationReached', { id: s.id });
           this.attuneOnArrival(s.id);

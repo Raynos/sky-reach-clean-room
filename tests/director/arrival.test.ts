@@ -86,17 +86,40 @@ describe('zone height: at a place, not under it', () => {
     expect(reached('rock')).toBe(1);
   });
 
-  it('an explicit halfHeight stays symmetric above and below', () => {
+  it('a fixed place with an explicit halfHeight reaches that far up, and 14 m down', () => {
     r = fresh();
-    r.sites.set('deck', new Vector3(0, ISLAND_Y, 0), { radius: 60, halfHeight: 20 });
-    hover(0, 0, -21);
+    r.sites.set('isle', new Vector3(0, ISLAND_Y, 0), { radius: 60, halfHeight: 20 });
     hover(0, 0, 21);
-    expect(reached('deck')).toBe(0);
     hover(0, 0, -19);
-    expect(reached('deck')).toBe(1);
-    hover(-200, 0, 0);
+    expect(reached('isle')).toBe(0);
     hover(0, 0, 19);
-    expect(reached('deck')).toBe(2);
+    expect(reached('isle')).toBe(1);
+    hover(-200, 0, 0);
+    hover(0, 0, -13);
+    expect(reached('isle')).toBe(2);
+  });
+
+  it('a moving place (a ship: decks hang below its mark) keeps its full height below', () => {
+    r = fresh();
+    r.sites.set('ship', new Vector3(0, ISLAND_Y, 0), { radius: 60, halfHeight: 20, platform: {} as never });
+    hover(0, 0, -21);
+    expect(reached('ship')).toBe(0);
+    hover(0, 0, -19);
+    expect(reached('ship')).toBe(1);
+  });
+
+  it('nobody arrives while plunging past; they arrive when they land', () => {
+    r = fresh();
+    r.sites.set('isle', new Vector3(0, ISLAND_Y, 0), { radius: 60, halfHeight: 20 });
+    r.player.teleport(new Vector3(0, ISLAND_Y + 5, 0));
+    r.player.mode = 'dive';
+    r.player.vel.y = -30;
+    r.director.update(1 / 60);
+    expect(reached('isle')).toBe(0);
+    r.player.mode = 'foot';
+    r.player.vel.y = 0;
+    hover(0, 0, 0);
+    expect(reached('isle')).toBe(1);
   });
 
   it('falling past under a place does not complete a reach objective; standing on it does', () => {
@@ -124,11 +147,7 @@ describe('zone height: at a place, not under it', () => {
     expect(step()).toBe('maren');
   });
 
-  // FINDING: Sites.set defaults halfHeight to the radius (src/world/sites.ts), so a
-  // site registered without one never takes the new asymmetric branch in updateZones;
-  // falling 50 m under a 60 m island still fires locationReached. `it.fails` keeps
-  // the suite green; drop `.fails` once the rule holds for default-height sites.
-  it.fails('a site registered with no halfHeight is not reached from 50 m below', () => {
+  it('a site registered with no halfHeight is not reached from 50 m below', () => {
     r = fresh();
     r.site('isle', 0, 0, 60);
     hover(0, 0, -50);
