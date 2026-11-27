@@ -74,6 +74,8 @@ export interface RigOptions {
   islands?: Record<string, [number, number]>;
   rpgStorage?: ReturnType<typeof memoryStorage>;
   dirStorage?: ReturnType<typeof memoryStorage>;
+  /** Run the happening scheduler (default false). */
+  happenings?: boolean;
 }
 
 export function ambient(...ids: string[]): AmbientSpawn[] {
@@ -139,7 +141,7 @@ export function makeRig(o: RigOptions = {}): Rig {
   const input = { pressed: (a: 'interact') => a === 'interact' && pressed };
   const director = createDirector(
     { rpg, combat, sites, player, input, islands, world },
-    { storage: dirStorage, rng: seeded(seed + 23), ambient: o.ambient ?? [], happenings: false },
+    { storage: dirStorage, rng: seeded(seed + 23), ambient: o.ambient ?? [], happenings: o.happenings ?? false },
   );
 
   const log: Rig['log'] = [];

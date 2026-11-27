@@ -1,0 +1,237 @@
+/**
+ * The whole main quest, mq01 → mq10, driven only through director-level
+ * inputs: the player is teleported between sites, talks and interacts via the
+ * prompt + interact button, and kills what the director spawned through
+ * combat. Flags the player controller raises (board_mounted, the sky roads,
+ * mossback_landed, practice kites) are emitted on the bus as the view would.
+ */
+import { afterEach, expect, it } from 'vitest';
+import { Vector3 } from 'three';
+import { bus } from '../../src/core/events';
+import { MAIN_QUEST_IDS, QUESTS } from '../../src/game/data/quests';
+import { ambient, ISLAND_Y, makeRig, type Rig } from './helpers';
+
+let r: Rig | null = null;
+afterEach(() => {
+  r?.dispose();
+  r = null;
+});
+
+const flag = (f: string) => bus.emit('questFlag', { flag: f });
+
+function step(rig: Rig): string | null {
+  const t = rig.rpg.trackedQuest;
+  return t ? `${t.id}/${QUESTS[t.id].steps[t.stepIndex].id}` : null;
+}
+
+function layout(rig: Rig): void {
+  const S = (id: string, x: number, z: number, radius: number, yaw = 0) => rig.site(id, x, z, radius, yaw);
+  S('westgate', -180, 0, 20, Math.PI / 2);
+  S('kitewick', -90, 0, 30);
+  S('kitewick_square', -90, 0, 8);
+  S('kitewick_boardwright', -100, 20, 5);
+  S('kitewick_fanmaker', -80, -20, 5);
+  S('kitewick_dock', -65, 10, 5);
+  S('windfall_lookout', 0, -150, 10);
+  S('anchorhold', 60, -60, 20);
+  S('rootvault_entrance', 100, -60, 6);
+  S('rootvault_g1', 140, -60, 10);
+  S('rootvault_g2', 170, -20, 10);
+  S('rootvault_g3', 170, 30, 10);
+  S('rootvault_heart', 130, 70, 16);
+  S('fisher_cove', -40, 100, 12);
+  S('sunken_belfry', 40, 160, 20);
+  S('mossback_shrine', -120, 130, 12);
+  S('heights_dock', -140, -110, 10);
+  S('gull_rigging', 0, 0, 8);
+  S('gull_deck', 0, 40, 8);
+  S('gull_gundeck', 40, 40, 8);
+  S('gull_hold', 40, 0, 12);
+  S('storm_crown', 0, 95, 15);
+  S('storm_crown_arena', 0, 95, 28);
+  const N = (id: string, x: number, z: number) => rig.npc(id, x, z);
+  N('oda', -175, 5);
+  N('maren', -88, 2);
+  N('tam', -100, 22);
+  N('ilse', -80, -18);
+  N('corwin', -65, 12);
+  N('pim', 2, -148);
+  N('nan', -40, 102);
+  N('suli', -118, 128);
+  N('hesk', -138, -108);
+  const O = (id: string, x: number, z: number) => rig.npc(id, x, z, 'object');
+  O('chime_depths', 130, 72);
+  O('belfry_bell', 40, 165);
+  O('shrine_ember', -55, -180);
+  O('shrine_gale', 65, -170);
+  O('shrine_echo', -190, -50);
+  O('chime_gale', 42, 2);
+  O('windheart', 0, 97);
+}
+
+/** Kill enemies of an encounter wave by wave until the director reports it cleared. */
+function clearEncounter(rig: Rig, id: string): void {
+  for (let i = 0; i < 40 && !rig.of('encounterCleared').some((e) => e.id === id); i++) {
+    rig.kill(id);
+    rig.run(1);
+  }
+  expect(rig.of('encounterCleared').map((e) => e.id)).toContain(id);
+}
+
+function clearGallery(rig: Rig, id: string): void {
+  rig.goto(id);
+  rig.run(0.5);
+  expect(rig.combat.groupAlive(`${id}_0`), id).toBeGreaterThan(0);
+  rig.kill(id);
+  rig.run(0.5);
+  expect(rig.of('questFlag').map((f) => f.flag)).toContain(id);
+}
+
+it('mq01 → mq10 is reachable through the director', () => {
+  r = makeRig({
+    seed: 11,
+    ambient: ambient(
+      'westgate_road', 'orchard_steps_a', 'sunken_belfry_nest', 'sunken_belfry_tower', 'sunken_belfry_mothergloom',
+      'shrine_ember_warden', 'shrine_gale_warden', 'shrine_echo_warden',
+    ),
+    islands: {
+      westgate: [-180, 0], orchard1: [-140, 60], sunken_belfry: [40, 160],
+      shrine_ember: [-60, -180], shrine_gale: [60, -170], shrine_echo: [-195, -50],
+    },
+  });
+  const rig = r;
+  const { rpg } = rig;
+  layout(rig);
+  rig.player.invulnerable = true; // perfect dodging: this walks the chain, not the balance
+  rpg.dev.setLevel(12);
+  rpg.dev.give('glaive_tempest');
+  rpg.equip('glaive_tempest');
+  rig.goto('westgate');
+  rig.run(0.5);
+
+  // ── mq01
+  expect(step(rig)).toBe('mq01/oda');
+  rig.talk('oda');
+  expect(step(rig)).toBe('mq01/goats');
+  rig.at(-170, 0);
+  rig.run(0.5);
+  rig.kill('westgate_road');
+  expect(step(rig)).toBe('mq01/bridges');
+  rig.goto('kitewick');
+  expect(step(rig)).toBe('mq01/maren');
+  rig.talk('maren');
+
+  // ── mq02: windglass from the Orchard Steps Zephyrlings, carried home as loot orbs
+  rig.talk('tam');
+  expect(step(rig)).toBe('mq02/glass');
+  for (let round = 0; round < 8 && !rpg.has('windglass', 5); round++) {
+    rig.at(-140, 60);
+    rig.run(0.5);
+    rig.kill('orchard_steps');
+    rig.run(1);
+    if (rpg.has('windglass', 5)) break;
+    rig.at(-140, 120); // step away so the wisps can respawn; stray orbs auto-collect
+    rig.run(47);
+  }
+  expect(rpg.has('windglass', 5)).toBe(true);
+  expect(rig.of('lootOrbCollected').length).toBeGreaterThan(0);
+  rig.talk('tam');
+  expect(rpg.unlocked('board')).toBe(true);
+  flag('board_mounted');
+
+  // ── mq03
+  flag('glowbridge_ridden');
+  flag('windriver_ridden');
+  flag('updraft_ridden');
+  expect(step(rig)).toBe('mq03/lookout');
+  rig.goto('windfall_lookout');
+  rig.talk('pim');
+
+  // ── mq04: the raid lands where the player stands
+  expect(step(rig)).toBe('mq04/raid');
+  rig.run(0.5);
+  expect(rig.of('encounterStarted').map((e) => e.id)).toEqual(['windfall_raid']);
+  clearEncounter(rig, 'windfall_raid');
+  expect(rpg.has('pirate_orders')).toBe(true);
+  rig.talk('ilse');
+  rig.talk('corwin');
+  for (let i = 0; i < 5; i++) flag('kite_target_shot');
+  rig.talk('corwin');
+
+  // ── mq05: the Rootvault
+  expect(step(rig)).toBe('mq05/anchorhold');
+  rig.goto('anchorhold');
+  rig.goto('rootvault_entrance');
+  expect(step(rig)).toBe('mq05/galleries');
+  for (const g of ['rootvault_g1', 'rootvault_g2', 'rootvault_g3']) clearGallery(rig, g);
+  expect(step(rig)).toBe('mq05/keelwarden');
+  rig.goto('rootvault_heart');
+  rig.run(1);
+  rig.bossKill('rootvault_heart');
+  expect(rig.of('bossCleared').map((b) => b.defId)).toContain('boss_keelwarden');
+  expect(step(rig)).toBe('mq05/chime');
+  rig.use('chime_depths');
+  expect(rpg.has('chime_depths')).toBe(true);
+
+  // ── mq06: the Belfry swarm counts by spawn group
+  rig.talk('nan');
+  expect(step(rig)).toBe('mq06/gloomwings');
+  rig.goto('sunken_belfry');
+  rig.run(0.5);
+  rig.kill('sunken_belfry');
+  expect(step(rig)).toBe('mq06/bell');
+  rig.use('belfry_bell');
+
+  // ── mq07: Old Mossback
+  expect(step(rig)).toBe('mq07/land');
+  flag('mossback_landed');
+  rig.talk('suli');
+  expect(step(rig)).toBe('mq07/boarding');
+  rig.run(0.5);
+  clearEncounter(rig, 'mossback_boarding');
+  expect(step(rig)).toBe('mq07/gifts');
+  rig.talk('suli');
+  expect(rpg.has('hawk_paper')).toBe(true);
+
+  // ── mq08: each shrine is held by its warden
+  rig.goto('heights_dock');
+  rig.talk('hesk');
+  for (const s of ['shrine_ember', 'shrine_gale', 'shrine_echo']) {
+    const it = rig.sites.interactable(s)!;
+    rig.player.teleport(it.pos.clone().add(new Vector3(0.5, 0, 0)));
+    rig.run(0.5);
+    expect(rig.director.prompt, `${s} is held`).toBe(null);
+    rig.kill(`${s}_warden`);
+    rig.use(s);
+  }
+  expect(step(rig)).toBe('mq08/report');
+  rig.talk('hesk');
+
+  // ── mq09: the Cinder Gull, deck by deck
+  expect(step(rig)).toBe('mq09/rigging');
+  for (const g of ['gull_rigging', 'gull_deck', 'gull_gundeck']) clearGallery(rig, g);
+  expect(step(rig)).toBe('mq09/grask');
+  rig.goto('gull_hold');
+  rig.run(1);
+  rig.bossKill('gull_hold');
+  rig.use('chime_gale');
+
+  // ── mq10: the Storm Crown
+  expect(step(rig)).toBe('mq10/crown');
+  rig.goto('storm_crown');
+  expect(step(rig)).toBe('mq10/windheart');
+  expect(rig.combat.enemies.some((e) => e.defId === 'boss_vane')).toBe(false);
+  rig.use('windheart');
+  rig.run(1);
+  expect(rig.combat.enemies.some((e) => e.defId === 'boss_vane')).toBe(true);
+  rig.bossKill('storm_crown');
+  expect(rpg.flag('zephra_freed')).toBe(1);
+  expect(rpg.flag('boss_defeated:vane')).toBe(1);
+  expect(step(rig)).toBe('mq10/epilogue');
+  rig.goto('westgate');
+  rig.talk('oda');
+
+  for (const id of MAIN_QUEST_IDS) expect(rpg.quests.isComplete(id), id).toBe(true);
+  expect(rig.of('bossCleared').map((b) => b.defId)).toEqual(['boss_keelwarden', 'boss_grask', 'boss_vane']);
+  expect(rig.player.pos.y).toBe(ISLAND_Y);
+});

@@ -122,6 +122,7 @@ export class Director {
 
   private nextHappening: number;
   private balloonOpen: boolean | null = null;
+  private balloonSeen = -1;
   private readonly candidates: string[] = [];
 
   private saveAt = -1;
@@ -254,6 +255,7 @@ export class Director {
       this.waypointT = 0.25;
       this.refreshWaypoint();
     }
+    this.updateBalloon();
     if (this.runHappenings) this.updateHappenings();
     this.updateAutosave(dt);
   }
@@ -783,16 +785,21 @@ export class Director {
     return true;
   }
 
+  /** The merchant balloon (and Bartleby) can be used only while its happening runs. */
+  private updateBalloon(): void {
+    const open = this.host.rpg.happenings.isActive('merchant_balloon');
+    const n = this.host.sites.interactables.length;
+    if (open === this.balloonOpen && n === this.balloonSeen) return;
+    this.balloonOpen = open;
+    this.balloonSeen = n;
+    for (const id of BALLOON_IDS) {
+      const it = this.host.sites.interactable(id);
+      if (it) it.enabled = open;
+    }
+  }
+
   private updateHappenings(): void {
     const rpg = this.host.rpg;
-    const open = rpg.happenings.isActive('merchant_balloon');
-    if (open !== this.balloonOpen) {
-      this.balloonOpen = open;
-      for (const id of BALLOON_IDS) {
-        const it = this.host.sites.interactable(id);
-        if (it) it.enabled = open;
-      }
-    }
     if (this.time < this.nextHappening) return;
     this.nextHappening = this.time + 30; // retry soon when nothing fits
     for (const id of HAPPENING_IDS) if (rpg.happenings.isActive(id)) return;
@@ -915,11 +922,15 @@ export class Director {
     this.collectibleCount = -1;
     this.syncCollectibles();
     for (const id of rpg.pendingEncounters) this.spawner.arm(id);
+    const existed = had || !!d;
     const pl = this.host.player;
-    const yaw = this.shrinePoint(_v, d?.at ?? rpg.lastShrine);
-    if (pl.alive) pl.teleport(_v, yaw);
-    else pl.revive(_v, yaw);
-    return had || !!d;
+    if (existed || !pl.alive) {
+      // a fresh game keeps the world's own start spot
+      const yaw = this.shrinePoint(_v, d?.at ?? rpg.lastShrine);
+      if (pl.alive) pl.teleport(_v, yaw);
+      else pl.revive(_v, yaw);
+    }
+    return existed;
   }
 
   /** Wipe the save and start over at Westgate. */
