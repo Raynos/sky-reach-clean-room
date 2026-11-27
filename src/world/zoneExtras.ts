@@ -5,6 +5,7 @@
  */
 import { Vector3, type Object3D } from 'three';
 import { COL } from '../fx/fx';
+import { P } from '../fx/particles';
 import { Rng } from '../util/rng';
 import type { Vehicle } from '../player/player';
 import { C, type Kit } from './kit';
@@ -207,22 +208,31 @@ function collectibles(z: Zone): void {
   chimeSpots.slice(0, 30).forEach((p, i) => {
     const node = z.piece((k) => {
       const b = k.b;
-      b.cyl(0.05, 0.08, 2.6, 5, { color: [C.timberDark, C.timber] });
-      b.beam(V(0, 2.5, 0), V(0.7, 2.8, 0), 0.06, { color: C.timber });
-      b.cone(0.3, 0.2, 7, { color: [0xf0c060, 0xfff0b0], kind: 7 }, 0.7, 2.5, 0);
-      for (let j = 0; j < 4; j++) {
-        const a = (j / 4) * TAU;
-        b.cyl(0.03, 0.03, 0.5 + (j % 2) * 0.2, 5, { color: [0x7ae8ff, 0xffffff], kind: 4, emissive: 2.8 }, 0.7 + Math.cos(a) * 0.16, 1.9 - (j % 2) * 0.1, Math.sin(a) * 0.16);
+      // a crooked shepherd's post you can pick out across an island: a brass crown, long glass tubes, a ribbon
+      b.pole(V(0, -0.2, 0), V(0.15, 3.5, 0), 0.1, 6, { color: [C.timberDark, C.timber] }, 0.06);
+      b.beam(V(0.15, 3.45, 0), V(1.05, 3.9, 0), 0.08, { color: C.timber });
+      b.beam(V(0.5, 2.9, 0), V(0.75, 3.75, 0), 0.05, { color: C.timberDark });
+      b.cone(0.46, 0.3, 8, { color: [0xf0c060, 0xfff0b0], kind: 7 }, 1.05, 3.5, 0);
+      b.cyl(0.4, 0.4, 0.05, 8, { color: [0xd8a23a, 0xffe090], kind: 7 }, 1.05, 3.46, 0);
+      for (let j = 0; j < 6; j++) {
+        const a = (j / 6) * TAU;
+        const len = 0.8 + ((j * 5) % 4) * 0.22;
+        b.cyl(0.045, 0.045, len, 5, { color: [0x7ae8ff, 0xffffff], kind: 4, emissive: 2.8 }, 1.05 + Math.cos(a) * 0.27, 3.42 - len, Math.sin(a) * 0.27);
       }
-      b.ring(0.5, 0.03, 5, 16, { color: 0x7ae8ff, kind: 4, emissive: 1.6 }, 0, 0.06, 0);
+      b.sphere(0.09, 6, 5, { color: [0xffe090, 0xffffff], kind: 4, emissive: 1.6 }, 1.05, 2.3, 0);
+      k.cloth.quad(V(0.15, 3.3, 0.02), V(0.15, 3.05, 0.02), V(-0.75, 2.95, 0.1), V(-0.8, 3.3, 0.1), { color: [0x2ac8e8, 0xd0fbff], kind: 3, sway: 0.5, sss: 0.7, ao: 1 }, true);
+      b.ring(0.8, 0.04, 5, 20, { color: 0x7ae8ff, kind: 4, emissive: 1.6 }, 0, 0.06, 0);
     }, false);
     node.position.copy(p);
     node.rotation.y = i * 1.7;
     const at = V(p.x, p.y + 1.2, p.z);
     sites.addCollectible({ id: `chime_${i + 1}`, kind: 'chime', pos: at, radius: 2.2, onFound: () => {
       node.visible = false;
-      z.ctx?.fx.burst(at, 24, COL.cyan, 5, 0.08, 0.8, -2);
-      z.ctx?.fx.ring(at, 0.3, 3.5, 0.5, COL.cyan, 0.4);
+      // it rings: a column of light, a widening note, glass dust on the wind
+      z.ctx?.fx.pillar(at, COL.cyan, 12, 30);
+      z.ctx?.fx.burst(at, 28, COL.cyan, 6, 0.09, 0.9, -2, P.star);
+      z.ctx?.fx.ring(at, 0.3, 5, 0.6, COL.cyan, 0.5);
+      z.ctx?.fx.ring(at, 0.2, 2.6, 0.4, COL.white, 0.3);
     } });
     glint(node, at, [0.8, 2.6, 3]);
   });

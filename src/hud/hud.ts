@@ -390,10 +390,6 @@ export class Hud {
       // the new button glows until you try it
       if (e.id === 'board' || e.id === 'gust') this.fresh = e.id === 'board' ? 'board' : 'skill';
     });
-    bus.on('collectibleFound', (e) => {
-      const label = e.kind === 'chime' ? 'Wind chime' : e.kind === 'vista' ? 'Vista' : 'Cache';
-      this.toast(`${label} ${e.have}/${e.total}`, 'var(--cyan)');
-    });
     bus.on('dialogChanged', (e) => this.setDialog(e.view));
     bus.on('zoneEntered', (e) => {
       const n = PLACE_NAMES[e.id];
