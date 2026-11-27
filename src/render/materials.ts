@@ -175,7 +175,12 @@ void main(){
     vec3 fN = normalize(cross(dFdx(vWpos), dFdy(vWpos)));
     N = normalize(mix(N, fN, 0.85));
     albedo *= 0.86 + 0.28 * vnoise3(vWpos * 1.3);
-  } else if (kind == 3.0) {
+    // laid stone and bedded rock: uneven courses, each its own tone, a thin dark seam between
+    // (so a wall or a boulder still has something to look at from a metre away)
+    float course = vWpos.y * 1.45 + vnoise(vWpos.xz * 0.7) * 0.45;
+    float cf = fract(course);
+    albedo *= 0.93 + 0.14 * hash11(floor(course) * 1.37 + 5.2);
+    albedo *= 1.0 - 0.16 * (1.0 - smoothstep(0.0, 0.07, cf)) * smoothstep(0.25, 0.6, abs(N.y) < 0.7 ? 1.0 : 0.0);
     // leaves: dappled, lighter where they catch the sky
     float d = vnoise3(vWpos * 1.9);
     albedo *= 0.82 + 0.36 * d;
