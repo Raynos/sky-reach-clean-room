@@ -143,6 +143,12 @@ export class GameFx {
     });
     bus.on('playerHurt', (e) => {
       const p = this.player.pos;
+      if (this.player.firstPerson) {
+        // through her own eyes the blow lands out in front, small: never a flash over the whole screen
+        _v.set(p.x - e.dir.x * 1.7, p.y + 1.25, p.z - e.dir.z * 1.7);
+        fx.spark(_v, e.dir, e.heavy ? 0.3 : 0.12, COL.blood);
+        return;
+      }
       _v.set(p.x, p.y + 1.1, p.z);
       fx.spark(_v, e.dir, e.heavy ? 1 : 0.5, COL.blood);
     });
