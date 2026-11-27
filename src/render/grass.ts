@@ -92,10 +92,17 @@ varying float vShadow;
 varying float vGust;
 void main(){
   vec3 base = mix(uGrass, uGrass2, smoothstep(0.38, 0.78, vTint));
+  // golden hour: turf leans olive-gold, never lime
+  base = mix(base, dot(base, vec3(0.3, 0.6, 0.1)) * vec3(1.38, 1.06, 0.62), 0.34);
   vec3 albedo = mix(base * 0.92, base * 1.22 + vec3(0.03, 0.035, 0.0), vT * vT);
   // the gust front is visible: tips flash pale as the wave passes
   albedo = mix(albedo, albedo * vec3(1.35, 1.3, 0.95) + 0.02, vGust * vT * 0.55);
-  vec3 col = shadeToon(albedo, vN, vWpos, mix(0.8, 1.0, vT), 0.22 + 0.4 * vT, 0.0, vShadow);
+  // the low sun through a blade is gold, not lime; and a blade in shade glows less than one in the light
+  float toSun = max(dot(normalize(vWpos - cameraPosition), uSunDir), 0.0);
+  float back = toSun * toSun * vT;
+  albedo = mix(albedo, dot(albedo, vec3(0.3, 0.6, 0.1)) * vec3(1.5, 1.1, 0.46), back * 0.45);
+  float sss = (0.22 + 0.4 * vT) * mix(0.45, 1.0, vShadow) * (1.0 - 0.35 * back);
+  vec3 col = shadeToon(albedo, vN, vWpos, mix(0.8, 1.0, vT), sss, 0.0, vShadow);
   col = applyFog(col, vWpos);
   gl_FragColor = vec4(col, 1.0);
 }

@@ -55,6 +55,8 @@ void main(){
 
   // grass: broad sunlit/gold patches over the base green, small mottling on top
   vec3 g = mix(uGrass, uGrass2, smoothstep(0.38, 0.78, tint + (n1 - 0.5) * 0.35));
+  // golden hour: turf leans olive-gold, never lime
+  g = mix(g, dot(g, vec3(0.3, 0.6, 0.1)) * vec3(1.38, 1.06, 0.62), 0.34);
   g *= 0.9 + 0.2 * n2;
   g = mix(g, g * vec3(0.82, 0.9, 0.78), fringe * 0.55);
 
