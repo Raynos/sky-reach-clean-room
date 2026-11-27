@@ -25,6 +25,8 @@ import {
   type Texture,
 } from 'three';
 import { shared, SUN_DIR } from './shared';
+import { Governor, tierQuality } from './governor';
+import { grassLod } from './grass';
 
 export const LAYER_SHADOW = 1;
 
@@ -238,7 +240,13 @@ export class Engine {
   readonly scene = new Scene();
   readonly camera = new PerspectiveCamera(60, 1, 0.25, 6000);
   readonly canvas: HTMLCanvasElement;
+  /** The chosen preset (what the menu shows). */
   quality: Quality;
+  /** Trades buffer resolution, then shadow / shaft / grass tiers, for a steady frame rate. Off with `?nogov`. */
+  readonly governor = new Governor();
+  /** The preset with the governor's tier applied: what is actually drawn. */
+  private eff: Quality;
+  private lastFrame = 0;
 
   /** Point the shadow map is centred on (usually the player). */
   readonly shadowFocus = new Vector3();
@@ -294,6 +302,11 @@ export class Engine {
   constructor(canvas: HTMLCanvasElement, quality: Quality) {
     this.canvas = canvas;
     this.quality = quality;
+    this.eff = quality;
+    if (/[?&]nogov\b/.test(location.search)) this.governor.enabled = false;
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.governor.pause();
+    });
     this.renderer = new WebGLRenderer({
       canvas,
       antialias: false,
@@ -342,13 +355,29 @@ export class Engine {
 
   setQuality(q: Quality): void {
     this.quality = q;
+    this.eff = q;
+    this.governor.reset();
+    grassLod.density = 1;
     this.shadowRT.dispose();
     this.buildShadow();
     this.resize(true);
   }
 
+  /** Apply the governor's current resolution scale and tier. */
+  private applyGovernor(): void {
+    const eff = tierQuality(this.quality, this.governor.tier);
+    const reshadow = eff.shadowSize !== this.eff.shadowSize;
+    this.eff = eff;
+    if (reshadow) {
+      this.shadowRT.dispose();
+      this.buildShadow();
+    }
+    grassLod.density = eff.grassDensity / this.quality.grassDensity;
+    this.resize();
+  }
+
   private buildShadow(): void {
-    const s = this.quality.shadowSize;
+    const s = this.eff.shadowSize;
     const depth = new DepthTexture(s, s, UnsignedIntType);
     depth.minFilter = LinearFilter;
     depth.magFilter = LinearFilter;
@@ -365,6 +394,7 @@ export class Engine {
     let dpr = Math.min(window.devicePixelRatio || 1, q.maxDpr);
     const long = Math.max(w, h) * dpr;
     if (long > q.maxLong) dpr *= q.maxLong / long;
+    dpr *= this.governor.scale;
     const pw = Math.max(2, Math.round(w * dpr));
     const ph = Math.max(2, Math.round(h * dpr));
     if (!force && pw === this.pixelW && ph === this.pixelH && w === this.width && h === this.height) return;
@@ -449,7 +479,7 @@ export class Engine {
     cam.lookAt(this.shadowFocus);
     cam.updateMatrixWorld(true);
     // snap to texel grid to stop shimmering
-    const texel = (range * 2) / this.quality.shadowSize;
+    const texel = (range * 2) / this.eff.shadowSize;
     const right = this.tmpR.setFromMatrixColumn(cam.matrixWorld, 0);
     const up = this.tmpU.setFromMatrixColumn(cam.matrixWorld, 1);
     const fx = this.shadowFocus.dot(right);
@@ -465,6 +495,10 @@ export class Engine {
   }
 
   render(dt: number): void {
+    // the governor judges the real wall-clock interval between frames (dt is clamped and time-scaled)
+    const now = performance.now();
+    if (this.lastFrame > 0 && this.governor.update((now - this.lastFrame) / 1000)) this.applyGovernor();
+    this.lastFrame = now;
     this.time += dt;
     shared.uTime.value = this.time;
     const r = this.renderer;
@@ -488,7 +522,7 @@ export class Engine {
     const facing = this.tmpV.z < 1 ? 1 : 0;
     this.sunUv.set(sv.x * 0.5 + 0.5, sv.y * 0.5 + 0.5);
     const off = Math.max(Math.abs(sv.x), Math.abs(sv.y));
-    const raysAmt = this.quality.rays ? facing * Math.max(0, 1 - Math.max(0, off - 1) * 0.9) : 0;
+    const raysAmt = this.eff.rays ? facing * Math.max(0, 1 - Math.max(0, off - 1) * 0.9) : 0;
 
     // 3. bloom
     const p = this.post;
