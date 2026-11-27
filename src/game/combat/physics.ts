@@ -109,7 +109,10 @@ function groundStep(sim: Sim, m: Mob, dt: number): void {
           sim.setState(m, 'airborne');
         }
       }
-      if (offIsland) sim.leftEdge(m);
+      if (offIsland) {
+        m.edgeFlag = true;
+        sim.leftEdge(m);
+      }
       return;
     }
     // refuse to walk off: stop at the edge
@@ -166,6 +169,13 @@ function airStep(sim: Sim, m: Mob, dt: number): void {
     }
   }
   if (y > m.airPeakY) m.airPeakY = y;
+  // launched past the island edge: nothing under it near where it left the ground
+  if (!m.edgeFlag && m.state === 'airborne' && !m.flying) {
+    if (world.groundY(nx, nz, ny + 0.5, ny - m.leftGroundY + 6) === null) {
+      m.edgeFlag = true;
+      sim.leftEdge(m);
+    }
+  }
   m.pos.set(nx, ny, nz);
   if (ny <= world.cloudY) {
     m.pos.y = world.cloudY;
@@ -178,6 +188,7 @@ function airStep(sim: Sim, m: Mob, dt: number): void {
 
 function land(sim: Sim, m: Mob, g: number): void {
   m.grounded = true;
+  m.edgeFlag = false;
   const fall = m.airPeakY - g;
   m.kv.set(m.vel.x * 0.4, 0, m.vel.z * 0.4);
   m.vel.set(0, 0, 0);

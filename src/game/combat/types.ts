@@ -217,6 +217,8 @@ export class Mob implements Enemy {
   airPeakY = 0;
   /** Dying fall that ignores ground (Vane's finishing knock-off). */
   noLand = false;
+  /** enemyLeftEdge already emitted for the current flight. */
+  edgeFlag = false;
   hitMask = 0;
   lock = new Vector3();
   aux = new Vector3();

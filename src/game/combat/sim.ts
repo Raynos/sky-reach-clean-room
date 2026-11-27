@@ -563,7 +563,8 @@ export class Sim {
           zephraLockPos(m, i, tmpA);
           const d2 = pointSegDistSq(tmpA.x, tmpA.y, tmpA.z, origin.x, origin.y, origin.z, ex, ey, ez);
           const rr = ZEPHRA_LOCK_R + pad;
-          if (d2 <= rr * rr && segOut.s * maxDist < bt) { bt = segOut.s * maxDist; best = m; }
+          const t = segOut.s * maxDist - Math.sqrt(Math.max(0, rr * rr - d2));
+          if (d2 <= rr * rr && t < bt) { bt = Math.max(0, t); best = m; }
         }
         continue;
       }
@@ -574,7 +575,8 @@ export class Sim {
       );
       const rr = r + pad;
       if (d2 <= rr * rr) {
-        const t = segOut.s * maxDist;
+        // back off from the closest approach to where the ray enters the capsule
+        const t = Math.max(0, segOut.s * maxDist - Math.sqrt(Math.max(0, rr * rr - d2)));
         if (t < bt) { bt = t; best = m; }
       }
     }
