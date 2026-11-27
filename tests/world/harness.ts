@@ -37,7 +37,10 @@ export async function buildRealWorld(): Promise<BuiltWorld> {
   world.dress();
   for (const isl of world.islands) physics.addTrimesh(isl.colliderVerts, isl.colliderIndices, { surface: 'grass' });
   for (const isl of world.rockIslands) physics.addTrimesh(isl.colliderVerts, isl.colliderIndices, { surface: 'stone' });
-  for (const t of world.trunkColliders) physics.addCylinder(t.x, t.y - 0.3, t.z, t.r, t.h + 0.3);
+  for (const t of world.trunkColliders) {
+    physics.addCylinder(t.x, t.y - 0.3, t.z, t.r, t.h + 0.3);
+    if (t.cap) physics.addCylinder(t.cap.x, t.cap.y, t.cap.z, t.cap.r, t.cap.h);
+  }
   physics.windFn = flows.windAt;
   physics.step(1 / 60);
   sites.update();
