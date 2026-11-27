@@ -440,7 +440,10 @@ export class ProjectileSystem {
     } else {
       this.applyPlayerShot(p, m, p.mul, p.knock, p.lift, dx, dz, p.big);
       if (p.splash > 0) {
-        for (const o of sim.mobs) {
+        const mobs = sim.mobs;
+        const n = mobs.length;
+        for (let j = 0; j < n; j++) {
+          const o = mobs[j];
           if (o === m || !sim.targetable(o) || o.kind === 'zephra') continue;
           const ox = o.pos.x - tmpHit.x, oz = o.pos.z - tmpHit.z;
           const oy = o.pos.y + o.height * 0.5 - tmpHit.y;
@@ -483,7 +486,10 @@ export class ProjectileSystem {
       hitP = sim.hitPlayer(p.owner, p.raw, nx * p.knock, p.lift, nz * p.knock, 'blast', p.heavy, false);
     }
     // friendly fire: bombs shove other enemies too
-    for (const o of sim.mobs) {
+    const mobs = sim.mobs;
+    const n = mobs.length;
+    for (let j = 0; j < n; j++) {
+      const o = mobs[j];
       if (o === p.owner || !sim.targetable(o) || o.boss) continue;
       const ox = o.pos.x - p.pos.x, oz = o.pos.z - p.pos.z;
       const od = Math.hypot(ox, oz);

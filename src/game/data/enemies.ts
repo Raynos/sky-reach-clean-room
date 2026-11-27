@@ -534,7 +534,7 @@ const GRASK = base({
       cooldown: 0, telegraph: 'arc', token: 'none', heavy: true,
     }),
     atk('leap', 'leap', {
-      range: 22, minRange: 4, windup: 0.8, active: 0.9, recover: 1.2, dmg: 1.6, knock: 13, lift: 7, aoe: 4,
+      range: 22, windup: 0.8, active: 0.9, recover: 1.2, dmg: 1.6, knock: 13, lift: 7, aoe: 4,
       cooldown: 0, telegraph: 'circle', token: 'none', heavy: true, hitKind: 'blast',
     }),
     atk('kegs', 'projectile', {

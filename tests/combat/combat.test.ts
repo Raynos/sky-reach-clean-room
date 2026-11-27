@@ -357,3 +357,40 @@ describe('balance', () => {
     expect(combat.inCombat()).toBe(true);
   });
 });
+
+describe('smoke / performance', () => {
+  it('every non-boss def fights for 20 s without NaNs or exceptions', () => {
+    h = harness({ R: 40, level: 8 });
+    const { combat, player } = h;
+    const ids = Object.values(ENEMY_DEFS).filter((d) => d.rank !== 'boss').map((d) => d.id);
+    ids.forEach((id, i) => {
+      const a = (i / ids.length) * Math.PI * 2;
+      combat.spawnOne(id, v(Math.cos(a) * 12, ISLAND_Y, Math.sin(a) * 12), 8, { engaged: true });
+    });
+    let t = 0;
+    h.run(20, () => {
+      t += 1 / 60;
+      player.pos.set(Math.cos(t * 0.5) * 6, ISLAND_Y, Math.sin(t * 0.5) * 6);
+      for (const e of combat.enemies) {
+        expect(Number.isFinite(e.pos.x + e.pos.y + e.pos.z + e.hp + e.yaw)).toBe(true);
+      }
+    });
+    expect(player.hits.length).toBeGreaterThan(5);
+    for (const p of combat.projectiles) expect(Number.isFinite(p.pos.x + p.pos.y + p.pos.z)).toBe(true);
+  });
+
+  it('40 active enemies: 60 s of simulation stays well inside a frame budget', () => {
+    h = harness({ R: 60, level: 8 });
+    const { combat } = h;
+    const kinds = ['deckhand', 'gunner', 'gloomwing', 'goat', 'wisp', 'brute', 'skyray', 'bombardier'];
+    for (let i = 0; i < 40; i++) {
+      const a = (i / 40) * Math.PI * 2;
+      combat.spawnOne(kinds[i % kinds.length], v(Math.cos(a) * 20, ISLAND_Y, Math.sin(a) * 20), 8, { engaged: i % 2 === 0 });
+    }
+    h.player.invulnerable = true;
+    const t0 = performance.now();
+    h.run(60);
+    const msPerFrame = (performance.now() - t0) / 3600;
+    expect(msPerFrame).toBeLessThan(2);
+  });
+});

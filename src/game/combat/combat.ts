@@ -323,7 +323,11 @@ export function createCombat(deps: CombatDeps): Combat {
     fz /= fl;
     const half = (sweep.arcDeg * Math.PI) / 360;
     let count = 0;
-    for (const m of sim.mobs) {
+    // snapshot the length: adds summoned by a boss mid-swing must not be hit by it
+    const mobs = sim.mobs;
+    const n = mobs.length;
+    for (let i = 0; i < n; i++) {
+      const m = mobs[i];
       if (!sim.targetable(m) || m.kind === 'zephra') continue;
       const cx = m.pos.x - o.x, cz = m.pos.z - o.z;
       const d = Math.hypot(cx, cz);

@@ -1,0 +1,160 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import type { Enemy, MeleeSweep } from '../../src/game/contracts';
+import { zephraLockPos, zephraSegmentPos } from '../../src/game/combat';
+import { harness, ISLAND_Y, v, type Harness } from './helpers';
+
+let h: Harness | null = null;
+afterEach(() => {
+  h?.dispose();
+  h = null;
+});
+
+/** Hit everything targetable for exactly `amount` damage (crit-free stats). */
+function smash(hx: Harness, amount: number, power = 1): number {
+  hx.stats.meleePower = amount / power;
+  const s: MeleeSweep = {
+    origin: v(hx.player.pos.x, ISLAND_Y + 1, hx.player.pos.z),
+    dir: v(1, 0, 0),
+    range: 200,
+    arcDeg: 360,
+    height: 60,
+    power,
+    knock: 0,
+    lift: 0,
+    stagger: 0,
+    tag: 'fan',
+  };
+  return hx.combat.playerMelee(s);
+}
+
+function phases(hx: Harness, e: Enemy): number[] {
+  return hx.of('bossPhase').filter((x) => x.enemy === e).map((x) => x.phase);
+}
+
+function boss(hx: Harness, id: string, defId: string, level: number, radius: number): Enemy {
+  hx.combat.addSpawnGroup({ id, defId, center: v(0, ISLAND_Y, 0), radius, count: 1, level, respawn: 0 });
+  hx.run(0.5);
+  const b = hx.combat.enemies.find((e) => e.defId === defId);
+  expect(b).toBeTruthy();
+  return b!;
+}
+
+describe('bosses', () => {
+  it('Keelwarden: engages, summons at 66/33 %, enrages at 25 %, poise break, dies', () => {
+    h = harness({ R: 30, level: 6, px: 0, pz: 8 });
+    const k = boss(h, 'rootvault_heart', 'boss_keelwarden', 6, 18);
+    expect(k.fx.phase).toBe(1);
+    expect(phases(h, k)).toEqual([1]);
+    h.run(6);
+    expect(h.of('aoeTelegraph').some((t) => t.source === k)).toBe(true);
+    // poise: heavy hits with negligible damage
+    for (let i = 0; i < 6; i++) smash(h, 1.5, 1.5);
+    expect(k.state).toBe('stagger');
+    expect(k.attackId).toBe('poiseBreak');
+    expect(k.stateDur).toBe(4);
+    h.run(4.5);
+    expect(k.fx.poise).toBe(1);
+    const max = k.maxHp;
+    smash(h, k.hp - max * 0.6);
+    expect(k.fx.phase).toBe(2);
+    expect(h.combat.groupAlive('rootvault_heart:adds')).toBe(3);
+    h.run(1);
+    smash(h, k.hp - max * 0.3);
+    expect(phases(h, k)).toEqual([1, 2, 3]);
+    h.run(1);
+    smash(h, k.hp - max * 0.2);
+    expect(phases(h, k)).toEqual([1, 2, 3, 4]);
+    expect(k.fx.enrage).toBe(1);
+    h.run(2);
+    smash(h, k.hp + 1);
+    expect(h.of('enemyKilled').some((x) => x.enemy === k && !x.knockedOff)).toBe(true);
+    h.run(3);
+    expect(h.combat.enemies.includes(k)).toBe(false);
+  });
+
+  it('Grask: runs his pattern, calls 2 deckhands at 50 %, dies', () => {
+    h = harness({ R: 30, level: 10, px: 0, pz: 6 });
+    const g = boss(h, 'gull_hold', 'boss_grask', 10, 14);
+    const seen = new Set<string>();
+    h.run(25, () => {
+      if (g.state === 'windup') seen.add(g.attackId);
+    });
+    expect([...seen].sort()).toEqual(['anchor', 'chain', 'kegs', 'leap']);
+    smash(h, g.hp - g.maxHp * 0.45);
+    expect(phases(h, g)).toEqual([1, 2]);
+    expect(h.combat.groupAlive('gull_hold:adds')).toBe(2);
+    h.run(2);
+    smash(h, g.hp + 1);
+    expect(h.of('enemyKilled').some((x) => x.enemy === g)).toBe(true);
+  });
+
+  it('Vane → Zephra (locks) → Vane phase 3 → knocked off the edge', () => {
+    h = harness({ R: 30, level: 12, px: 0, pz: 6 });
+    const vane = boss(h, 'storm_crown', 'boss_vane', 12, 16);
+    expect(vane.fx.phase).toBe(1);
+    h.run(5);
+    // one huge hit is clamped at 50 %
+    smash(h, vane.maxHp * 0.9);
+    expect(vane.hp).toBeCloseTo(vane.maxHp * 0.5);
+    expect(vane.fx.phase).toBe(2);
+    expect(vane.state).toBe('special');
+    expect(vane.fx.untargetable).toBe(1);
+    expect(smash(h, 1000)).toBe(0);
+    h.run(1.5);
+    const z = h.combat.enemies.find((e) => e.kind === 'zephra')!;
+    expect(z).toBeTruthy();
+    expect(z.spawnId).toBe('storm_crown:zephra');
+    expect(phases(h, z)).toEqual([2]);
+    // orbit geometry: arena radius + 14, 10 m up
+    expect(Math.hypot(z.pos.x, z.pos.z)).toBeCloseTo(30, 1);
+    expect(z.pos.y).toBeCloseTo(ISLAND_Y + 10, 0);
+    const head = v(0, 0, 0);
+    zephraSegmentPos(z, 0, 24, head);
+    expect(head.distanceTo(z.pos)).toBeLessThan(1e-6);
+    const a0 = z.fx.angle;
+    h.run(4);
+    expect(z.fx.angle - a0).toBeCloseTo(0.35 * 4, 2);
+    // melee does nothing to Zephra; shoot each lock with sparks
+    h.stats.rangedPower = 1e6;
+    const lp = v(0, 0, 0);
+    for (let i = 0; i < 3; i++) {
+      for (let tries = 0; tries < 5 && (z.fx[`lock${i}`] ?? 1) > 0; tries++) {
+        zephraLockPos(z, i, lp);
+        h.combat.playerShoot({ kind: 'spark', origin: v(lp.x, lp.y - 3, lp.z), dir: v(0, 1, 0), charge: 0 });
+        h.run(1 / 60);
+      }
+      expect(z.fx[`lock${i}`]).toBe(0);
+    }
+    expect(phases(h, z)).toEqual([2, 3]);
+    expect(z.state).toBe('dying');
+    expect(z.fx.freed).toBe(1);
+    expect(h.of('enemyKilled').some((x) => x.enemy === z)).toBe(false);
+    h.run(2);
+    expect(phases(h, vane)).toEqual([1, 2, 3]);
+    expect(vane.fx.untargetable).toBe(0);
+    const r0 = vane.fx.arenaR;
+    expect(r0).toBeCloseTo(16, 0);
+    h.run(10);
+    expect(vane.fx.arenaR).toBeLessThan(r0);
+    smash(h, vane.hp + 1);
+    const k = h.of('enemyKilled').find((x) => x.enemy === vane);
+    expect(k?.knockedOff).toBe(true);
+    expect(h.of('enemyLeftEdge').some((x) => x.enemy === vane)).toBe(true);
+    h.run(4);
+    expect(h.combat.enemies.includes(vane)).toBe(false);
+    expect(h.combat.enemies.includes(z)).toBe(false);
+  });
+
+  it('bosses reset when the player dies', () => {
+    h = harness({ R: 30, level: 6, px: 0, pz: 8 });
+    const k = boss(h, 'rv', 'boss_keelwarden', 6, 18);
+    smash(h, k.maxHp * 0.5);
+    expect(h.combat.groupAlive('rv:adds')).toBe(3);
+    h.player.alive = false;
+    h.player.mode = 'dead';
+    h.run(5);
+    expect(k.hp).toBe(k.maxHp);
+    expect(k.fx.phase).toBe(0);
+    expect(h.combat.groupAlive('rv:adds')).toBe(0);
+  });
+});
