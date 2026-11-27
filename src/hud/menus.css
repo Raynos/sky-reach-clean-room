@@ -982,6 +982,18 @@
   font-size: 11.5px;
   font-weight: 700;
   color: var(--ink-dim);
+  /* a weapon's name is read here in full: two lines, not an ellipsis */
+  white-space: normal;
+  text-align: center;
+  line-height: 1.2;
+  min-height: 2.4em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+#hud .hero-doll {
+  align-items: start;
+  margin-bottom: 6px;
 }
 #hud .statlist {
   display: grid;
