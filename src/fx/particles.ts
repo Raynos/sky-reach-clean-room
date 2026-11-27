@@ -49,7 +49,7 @@ void main(){
     float sp = length(vv.xy);
     vec2 d = sp > 1e-4 ? vv.xy / sp : vec2(0.0, 1.0);
     float len = 1.0 + aVel.w * length(aVel.xyz);
-    q = d * (position.y * aPos.w * len) + vec2(-d.y, d.x) * (position.x * aPos.w);
+    q = d * (position.y * aPos.w * len) + vec2(d.y, -d.x) * (position.x * aPos.w);
   } else if (aMisc.y != 0.0) {
     float c = cos(aMisc.y), s = sin(aMisc.y);
     q = mat2(c, -s, s, c) * q;

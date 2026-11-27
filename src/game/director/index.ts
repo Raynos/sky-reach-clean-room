@@ -145,6 +145,10 @@ export class Director {
   get orbs(): readonly LootOrb[] {
     return this.loot.orbs;
   }
+  /** Where the running kite raid is landing (null when none). */
+  get raidCenter(): Vector3 | null {
+    return this.spawner.raid ? this.spawner.raid.recs[0].g.center : null;
+  }
   /** Starfall shard pool (skip inactive entries). */
   get shards(): readonly StarShard[] {
     return this.starfall.shards;

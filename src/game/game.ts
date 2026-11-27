@@ -25,6 +25,7 @@ import { bindAudio, MoodDirector } from './audioBindings';
 import { createDirector, type Director } from './director';
 import { Hud } from '../hud/hud';
 import { createMenus } from '../hud/menus';
+import { HappeningView } from '../fx/happeningView';
 import { OrbView } from '../fx/orbView';
 import { Zone } from '../world/zone';
 
@@ -64,6 +65,7 @@ export class Game {
   private titleT = 0;
   readonly menus: ReturnType<typeof createMenus>;
   readonly orbView: OrbView;
+  readonly happenView: HappeningView;
   private bossT = 0;
   private wasFp = false;
   private settleT = 0;
@@ -146,6 +148,13 @@ export class Game {
       }
     });
     this.orbView = new OrbView(this.engine.scene, () => this.director.orbs, this.fx.fx);
+    this.happenView = new HappeningView(this.engine.scene, {
+      shards: () => this.director.shards,
+      active: (id) => this.rpg.happenings.isActive(id),
+      raidCenter: () => this.director.raidCenter,
+      mossback: () => this.sites.get('mossback')?.pos ?? null,
+      player: () => this.player.pos,
+    }, this.fx.fx);
 
     // feel: hit-stop and slow motion requests
     bus.on('enemyHit', (e) => {
@@ -265,6 +274,7 @@ export class Game {
     this.zone.npcs.update(dt, this.player.pos, this.engine.camera.position, this.talkingTo);
     this.enemyViews.update(dt, this.engine.camera.position, real);
     this.orbView.update(dt);
+    this.happenView.update(dt);
     this.fx.update(dt, real);
     for (const f of this.onLate) f(dt);
     this.hud.update(real);
