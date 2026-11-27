@@ -454,6 +454,16 @@ export class Fx {
     this.parts.glow.emit({ x: pos.x, y: pos.y, z: pos.z, life: 0.2, size: Math.min(size * 0.8, 2), size1: Math.min(size * 2.2, 4.5), r: 2.4, g: 2.0, b: 1.4, a: size > 2 ? 0.3 : 0.5 });
   }
 
+  /** One streak of driven rain. */
+  rain(x: number, y: number, z: number, vx: number, vy: number, vz: number): void {
+    this.parts.glow.emit({ x, y, z, vx, vy, vz, life: 0.32 + Math.random() * 0.2, size: 0.035, size1: 0.02, r: 1.0, g: 1.5, b: 1.8, a: 0.65, kind: P.streak, stretch: 0.045 });
+  }
+
+  /** A torn scrap of cloud whipping past: big, soft, faint. */
+  scud(x: number, y: number, z: number, vx: number, vy: number, vz: number, c: Rgb = COL.cloud): void {
+    this.parts.soft.emit({ x, y, z, vx, vy, vz, life: 1.1, size: 2.4, size1: 5.5, r: c[0], g: c[1], b: c[2], a: 0.2, inOut: 1 });
+  }
+
   /** Column of light and rising motes (level up, shrine lit, chime found). */
   pillar(pos: Vector3, c: Rgb, height = 5, n = 40): void {
     const g = this.parts.glow;

@@ -11,8 +11,8 @@ import { galeRoad, gullPath } from './layout';
 import { softLights } from './skyways';
 import { chimeNode } from './zoneDeep';
 import { TAU, V, type Zone } from './zone';
-import { P } from '../fx/particles';
 
+const SCUD: [number, number, number] = [0.46, 0.34, 0.5];
 const GULL_SITES = ['gull_rigging', 'gull_deck', 'gull_gundeck', 'gull_hold'] as const;
 
 const _p = new Vector3();
@@ -685,7 +685,8 @@ function cinderGull(z: Zone): void {
       }
     }
     cue = Math.max(0, cue - dt);
-    if (pl.mode === 'board' && over && d < 170) {
+    // only while the story wants her boarded: afterwards the Gale Road passes over her in peace
+    if (pl.mode === 'board' && over && d < 170 && ctx.rpg.quests.isActive('mq09')) {
       // a beacon in her rigging while you circle overhead, and a shout when she is under you
       beacon -= dt;
       if (beacon <= 0) {
@@ -712,7 +713,7 @@ function stormCrown(z: Zone): void {
   // a paved floor of storm-slate, cut with rings of bound wind
   b.cyl(30, 30.6, 0.5, 48, { color: [0x4e4466, 0x7a6c90], kind: 2, ao: [0.6, 1], jitter: 0.06 }, 0, -0.34, 0);
   k.walk.cyl(30, 30.6, 0.5, 24, { color: 0 }, 0, -0.34, 0);
-  for (let i = 0; i < 3; i++) b.cyl(29.4 - i * 9, 29.4 - i * 9, 0.03, 48, { color: i % 2 ? [0x5a5074, 0x8478a0] : [0x463c5e, 0x6e6088], kind: 2, jitter: 0.05 }, 0, 0.16 + i * 0.004, 0);
+  for (let i = 0; i < 3; i++) b.cyl(29.4 - i * 9, 29.4 - i * 9, 0.03, 48, { color: i % 2 ? [0x5a5074, 0x8478a0] : [0x463c5e, 0x6e6088], kind: 6, jitter: 0.05 }, 0, 0.16 + i * 0.004, 0);
   b.ring(28.5, 0.3, 5, 64, { color: 0x4ad8f0, kind: 4, emissive: 1.0 }, 0, 0.16, 0);
   b.ring(20, 0.18, 5, 52, { color: 0x4ad8f0, kind: 4, emissive: 0.8 }, 0, 0.16, 0);
   b.ring(11, 0.22, 5, 40, { color: 0x4ad8f0, kind: 4, emissive: 0.9 }, 0, 0.16, 0);
@@ -952,13 +953,9 @@ function stormwall(z: Zone): void {
     const a = Math.atan2(p.z + 10, p.x);
     const wx = Math.sin(a) * 30;
     const wz = -Math.cos(a) * 30;
-    const glow = ctx.fx.parts.glow;
     // rain: thin bright streaks driven round the wall, never a flash in the face
     for (let i = 0; i < 4; i++) {
-      glow.emit({
-        x: p.x + (Math.random() - 0.5) * 24 - wx * 0.2, y: p.y + (Math.random() - 0.2) * 14, z: p.z + (Math.random() - 0.5) * 24 - wz * 0.2,
-        vx: wx, vy: -17, vz: wz, life: 0.32 + Math.random() * 0.2, size: 0.035, size1: 0.02, r: 1.0, g: 1.5, b: 1.8, a: 0.65, kind: P.streak, stretch: 0.045,
-      });
+      ctx.fx.rain(p.x + (Math.random() - 0.5) * 24 - wx * 0.2, p.y + (Math.random() - 0.2) * 14, p.z + (Math.random() - 0.5) * 24 - wz * 0.2, wx, -17, wz);
     }
     // torn cloud whipping past, dusk-coloured, well off the lens
     tear -= dt;
@@ -966,10 +963,7 @@ function stormwall(z: Zone): void {
       tear = 0.14;
       const side = Math.random() < 0.5 ? -1 : 1;
       const off = 7 + Math.random() * 9;
-      ctx.fx.parts.soft.emit({
-        x: p.x - wx * 0.5 + Math.cos(a) * off * side, y: p.y + (Math.random() - 0.4) * 10, z: p.z - wz * 0.5 + Math.sin(a) * off * side,
-        vx: wx * 0.8, vy: -1.5, vz: wz * 0.8, life: 1.1, size: 2.4, size1: 5.5, r: 0.46, g: 0.34, b: 0.5, a: 0.2, inOut: 1,
-      });
+      ctx.fx.scud(p.x - wx * 0.5 + Math.cos(a) * off * side, p.y + (Math.random() - 0.4) * 10, p.z - wz * 0.5 + Math.sin(a) * off * side, wx * 0.8, -1.5, wz * 0.8, SCUD);
     }
     // now and then the sky cracks: one sheet of light, off to the side
     if (Math.random() < dt * 0.5) {
