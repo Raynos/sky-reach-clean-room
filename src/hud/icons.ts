@@ -30,4 +30,51 @@ export const ICON: Record<string, string> = {
   shrine: svg('<path d="M12 3c2.4 3 3.6 5 3.6 7a3.6 3.6 0 0 1-7.2 0c0-2 1.2-4 3.6-7Z" fill="currentColor" fill-opacity=".3"/><path d="M6 20.5h12M8 20.5v-4h8v4"/>'),
   chest: svg('<path d="M4 10.5a4.5 4.5 0 0 1 4.5-4.5h7A4.5 4.5 0 0 1 20 10.5V19H4Z" fill="currentColor" fill-opacity=".25"/><path d="M4 12h16M12 10.5v3.5"/>'),
   catch: svg('<path d="M12 3v9M8 8.5l4 4 4-4"/><path d="M2.5 16.5c3.2 2.4 15 2.6 19-1.2" /><path d="M5 20.5h14"/>'),
+
+  // ── item glyphs (keys match data/items ICON_KEYS where they differ from the above) ──
+  crossbow: svg('<path d="M4.5 19.5 16.5 7.5"/><path d="M9 4.2c5.6-.6 10.6 4.4 10.8 10.8" fill="none"/><path d="M9 4.2 14 10l5.8 5" stroke-width="1.1"/><path d="m6.2 14.8 3 3"/>'),
+  flintlock: svg('<path d="M3 7.5h14.5l3 2.2H13l-2 3.8H7.5l-1 5.5H3Z" fill="currentColor" fill-opacity=".28"/><path d="M14 5.2v2.3"/>'),
+  charm: svg('<path d="M7.5 3.5c0 3.2 2 5.2 4.5 5.2s4.5-2 4.5-5.2"/><path d="M12 8.7c2.7 2.6 4.2 4.7 4.2 7.2a4.2 4.2 0 0 1-8.4 0c0-2.5 1.5-4.6 4.2-7.2Z" fill="currentColor" fill-opacity=".3"/><path d="M10.4 15.4a1.8 1.8 0 0 0 1.6 1.9"/>'),
+  berry: svg('<circle cx="10" cy="15.2" r="5" fill="currentColor" fill-opacity=".3"/><circle cx="16.4" cy="12.4" r="3.4"/><path d="M11.5 10.3c-.2-3.3 1.8-6 5.6-6.6-.6 3.3-2.4 5.4-5.6 6.6Z"/><path d="M8.3 13.6h.01"/>'),
+  glass: svg('<path d="M12 2.5 17 9.2l-5 12.3L7 9.2Z" fill="currentColor" fill-opacity=".26"/><path d="M7 9.2h10M12 2.5 10.2 9.2 12 21.5"/><path d="M18.4 14.2c1.6-.2 2.6 1.2 2 2.4M3.6 13.4c-1.4.3-1.8 1.8-.8 2.6"/>'),
+  horn: svg('<path d="M5.5 19.5C4 13 7.2 6.8 13.2 5.4c3.9-.9 6.9 1.4 6.3 4.3-.5 2.4-3.3 3.1-4.6 1.8-1.1-1.1-.4-2.8 1.1-2.7" fill="none"/><path d="M5.5 19.5 9.4 18M7.4 12.4l2.6 1.3M9.6 8.6l2.2 1.9"/>'),
+  silk: svg('<path d="M4 6.5c3-2 5 2 8 0s5 2 8 0v11c-3 2-5-2-8 0s-5-2-8 0Z" fill="currentColor" fill-opacity=".28"/><path d="M4 11.5c3-2 5 2 8 0s5 2 8 0"/>'),
+  wood: svg('<path d="M18 7.5H7.2a4.5 4.5 0 0 0 0 9H18" fill="currentColor" fill-opacity=".22"/><ellipse cx="18" cy="12" rx="2.6" ry="4.5"/><path d="M18 11.2v1.6M7.5 10.2h6M9.5 13.8h5"/>'),
+  fin: svg('<path d="M3 17.5C7 8.6 12.6 4.6 21 4.4 19.2 10.6 14.5 16.6 6.5 18.6Z" fill="currentColor" fill-opacity=".28"/><path d="M6.6 16 17 6.6M10.2 17.4l5-4.4M8 12.2l3.2.5"/>'),
+  dust: svg('<path d="M3.5 20h17"/><path d="M5.6 20c1-3.4 3.4-5 6.4-5s5.4 1.6 6.4 5" fill="currentColor" fill-opacity=".28"/><path d="M12 3.5v4M10 5.5h4M6.5 8.5v2.6M5.2 9.8h2.6M17.5 7.5v2.6M16.2 8.8h2.6"/>'),
+  shard: svg('<path d="M8.5 3.5 17 6l3 8.2-6.2 6.3L5 17.6 3.8 9Z" fill="currentColor" fill-opacity=".26"/><path d="m9.5 8.5 3.2 2.3-1.2 4.2M14.5 9.6l1.6 3.2"/>'),
+  feather: svg('<path d="M20 4C11.4 4.4 6.2 10 5.6 18.4 13.8 17.9 19.4 12.6 20 4Z" fill="currentColor" fill-opacity=".26"/><path d="M3.6 20.4 16 8M9.6 14.4l4.6.4M12 11.6l4.2.2"/>'),
+  chime: svg('<path d="M4.5 4h15M8 4v3M12 4v3M16 4v3"/><rect x="6.6" y="7" width="2.8" height="9.5" rx="1.3"/><rect x="10.6" y="7" width="2.8" height="12.5" rx="1.3" fill="currentColor" fill-opacity=".3"/><rect x="14.6" y="7" width="2.8" height="7.5" rx="1.3"/>'),
+  satchel: svg('<path d="M4 9.5h16v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" fill="currentColor" fill-opacity=".25"/><path d="M4 9.5 6 5.5h12l2 4M10 9.5v3.4h4V9.5"/>'),
+  net: svg('<circle cx="12" cy="12" r="8.5" fill="currentColor" fill-opacity=".12"/><path d="M5.2 7.5h13.6M3.6 12h16.8M5.2 16.5h13.6M9 3.9 7.8 20M15 3.9 16.2 20"/>'),
+  crate: svg('<rect x="4" y="5.5" width="16" height="14" rx="1.6" fill="currentColor" fill-opacity=".24"/><path d="M4 10h16M4 15h16M7 10l10 5"/>'),
+  oil: svg('<path d="M12 3c3.6 4.6 6.2 8 6.2 11.2a6.2 6.2 0 0 1-12.4 0C5.8 11 8.4 7.6 12 3Z" fill="currentColor" fill-opacity=".3"/><path d="M9.4 15a2.6 2.6 0 0 0 2.6 2.6"/>'),
+
+  // ── menu chrome ──
+  close: svg('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>'),
+  back: svg('<path d="M14.5 5.5 8 12l6.5 6.5"/>'),
+  check: svg('<path d="m5 12.5 4.5 4.5L19 7"/>'),
+  lock: svg('<rect x="5.5" y="10.5" width="13" height="10" rx="2" fill="currentColor" fill-opacity=".22"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5M12 14.5v2.5"/>'),
+  pin: svg('<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z" fill="currentColor" fill-opacity=".26"/><circle cx="12" cy="10" r="2.4"/>'),
+  mark: svg('<path d="M12 3.5 19.5 12 12 20.5 4.5 12Z" fill="currentColor" fill-opacity=".3"/><path d="M12 8 15.5 12 12 16 8.5 12Z"/>'),
+  heart: svg('<path d="M12 19.5S4 14.6 4 9.2A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 8 2.2c0 5.4-8 10.3-8 10.3Z" fill="currentColor" fill-opacity=".28"/>'),
+  shield: svg('<path d="M12 3.5 19 6v5.5c0 4.4-3 7.8-7 9-4-1.2-7-4.6-7-9V6Z" fill="currentColor" fill-opacity=".24"/><path d="M12 7.5v9"/>'),
+  burst: svg('<path d="M12 3v5M12 16v5M3 12h5M16 12h5M5.6 5.6l3.2 3.2M15.2 15.2l3.2 3.2M18.4 5.6l-3.2 3.2M8.8 15.2l-3.2 3.2"/>'),
+  feet: svg('<path d="M4 16.5c4.5 0 6-2.5 8.5-2.5s3 2 7.5 2"/><path d="M4 11.5h7M6 7.5h9"/>'),
+  sound: svg('<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4Z" fill="currentColor" fill-opacity=".26"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/>'),
+  eye: svg('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" fill="currentColor" fill-opacity=".18"/><circle cx="12" cy="12" r="3"/>'),
+  pad: svg('<path d="M7.5 7.5h9a4.5 4.5 0 0 1 4.4 5.4l-.9 4.2a2.4 2.4 0 0 1-4 1.2L14 16.5h-4l-2 1.8a2.4 2.4 0 0 1-4-1.2l-.9-4.2a4.5 4.5 0 0 1 4.4-5.4Z" fill="currentColor" fill-opacity=".22"/><path d="M7.5 10.5v3M6 12h3M15.5 11h.01M17.5 13h.01"/>'),
+  keys: svg('<rect x="2.5" y="6.5" width="19" height="11" rx="2" fill="currentColor" fill-opacity=".18"/><path d="M6 10h.01M9 10h.01M12 10h.01M15 10h.01M18 10h.01M7.5 14h9"/>'),
+  plus: svg('<path d="M12 5.5v13M5.5 12h13"/>'),
+  minus: svg('<path d="M5.5 12h13"/>'),
+  target: svg('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5" fill="currentColor" fill-opacity=".3"/><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5"/>'),
+  save: svg('<path d="M5 4.5h11l3 3V19a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19Z" fill="currentColor" fill-opacity=".22"/><path d="M8 4.5v4.5h7V4.5M8 20.5v-5.5h8v5.5"/>'),
+  reset: svg('<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v4.2h4.2"/>'),
+  skull: svg('<path d="M12 3.5a7.5 7.5 0 0 0-4.5 13.5v3h9v-3A7.5 7.5 0 0 0 12 3.5Z" fill="currentColor" fill-opacity=".22"/><circle cx="9.3" cy="11.5" r="1.6"/><circle cx="14.7" cy="11.5" r="1.6"/><path d="M10.5 20v-2M13.5 20v-2"/>'),
+  star: svg('<path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8Z" fill="currentColor" fill-opacity=".3"/>'),
 };
+
+/** Item icon key (data/items IconKey) → glyph. Unknown keys fall back to the satchel. */
+export function itemIcon(key: string): string {
+  return ICON[key] ?? ICON.satchel;
+}
