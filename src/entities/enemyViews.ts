@@ -351,6 +351,7 @@ class ZephraView implements EnemyView {
       const g = this.locks[i];
       g.position.copy(_a);
       g.lookAt(_b);
+      g.scale.setScalar(1.6 + Math.sin(this.t * 5 + i) * 0.08);
       const lm = g.children[0] as Mesh;
       const pulse = 0.7 + hp * 0.5 + Math.sin(this.t * 6 + i) * 0.15;
       ((lm.material as ShaderMaterial).uniforms.uTintMul.value as Vector3).set(pulse, pulse * (0.5 + hp * 0.5), pulse * (0.5 + hp * 0.5));

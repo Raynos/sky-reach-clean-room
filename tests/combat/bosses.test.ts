@@ -105,15 +105,15 @@ describe('bosses', () => {
     expect(z).toBeTruthy();
     expect(z.spawnId).toBe('storm_crown:zephra');
     expect(phases(h, z)).toEqual([2]);
-    // orbit geometry: arena radius + 14, 10 m up
-    expect(Math.hypot(z.pos.x, z.pos.z)).toBeCloseTo(30, 1);
+    // orbit geometry: 5 m inside the arena radius (close enough for a thumb to aim at), 10 m up
+    expect(Math.hypot(z.pos.x, z.pos.z)).toBeCloseTo(11, 1);
     expect(z.pos.y).toBeCloseTo(ISLAND_Y + 10, 0);
     const head = v(0, 0, 0);
     zephraSegmentPos(z, 0, 24, head);
     expect(head.distanceTo(z.pos)).toBeLessThan(1e-6);
     const a0 = z.fx.angle;
     h.run(4);
-    expect(z.fx.angle - a0).toBeCloseTo(0.35 * 4, 2);
+    expect(z.fx.angle - a0).toBeCloseTo(0.2 * 4, 2);
     // melee does nothing to Zephra; shoot each lock with sparks
     h.stats.rangedPower = 1e6;
     const lp = v(0, 0, 0);

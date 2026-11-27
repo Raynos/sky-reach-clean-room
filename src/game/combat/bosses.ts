@@ -18,10 +18,11 @@ import { yawOf } from './math';
 import type { Sim } from './sim';
 import type { BossRt, HitSpec, Mob } from './types';
 
-export const ZEPHRA_LOCK_R = 1.6;
+/** Generous: these are shot by a thumb on a phone while she is moving. */
+export const ZEPHRA_LOCK_R = 2.6;
 export const ZEPHRA_LOCK_FRAC = [0.25, 0.5, 0.75] as const;
 /** Zephra's body spans this many radians of its orbit behind the head. */
-export const ZEPHRA_BODY_ARC = 1.9;
+export const ZEPHRA_BODY_ARC = 2.7;
 const LOCK_KEYS = ['lock0', 'lock1', 'lock2'] as const;
 
 const PATTERNS: Record<string, string[][]> = {
@@ -42,6 +43,8 @@ const PATTERNS: Record<string, string[][]> = {
 };
 
 const tmp = new Vector3();
+/** How fast Zephra is hauled round the Crown (rad/s). */
+const ZEPHRA_TURN = 0.2;
 
 // ───────────────────────── geometry exports for the view ─────────────────────────
 
@@ -457,18 +460,19 @@ function zephraSyncFx(m: Mob): void {
   m.fx.cx = b.c.x;
   m.fx.cz = b.c.z;
   if (!b.freed) m.fx.cy = b.c.y;
-  m.fx.orbitR = b.r + 14;
+  // she is dragged round low over the arena itself, close enough to see the locks on her
+  m.fx.orbitR = b.r - 5;
 }
 
 function zephraThink(sim: Sim, m: Mob, dt: number): void {
   const b = m.boss!;
-  b.angle += 0.35 * dt;
+  b.angle += ZEPHRA_TURN * dt;
   m.fx.t = (m.fx.t ?? 0) + dt;
   zephraSyncFx(m);
   if (b.freed) m.fx.cy += 6 * dt;
   zephraBodyPos(m, 0, m.pos);
   m.yaw = yawOf(-Math.sin(b.angle), Math.cos(b.angle));
-  m.vel.set(-Math.sin(b.angle) * 0.35 * m.fx.orbitR, 0, Math.cos(b.angle) * 0.35 * m.fx.orbitR);
+  m.vel.set(-Math.sin(b.angle) * ZEPHRA_TURN * m.fx.orbitR, 0, Math.cos(b.angle) * ZEPHRA_TURN * m.fx.orbitR);
   if (m.state === 'dying') return;
   switch (m.state) {
     case 'spawn':
@@ -498,6 +502,8 @@ function zephraThink(sim: Sim, m: Mob, dt: number): void {
 export function damageLock(sim: Sim, z: Mob, i: number, amount: number, crit: boolean, pos: Vector3, dx: number, dz: number, tag: string): void {
   const b = z.boss!;
   if (b.freed || b.locks[i] <= 0) return;
+  // old iron: a lock gives way in three or four good bolts
+  amount *= 2;
   b.locks[i] = Math.max(0, b.locks[i] - amount);
   z.fx[LOCK_KEYS[i]] = b.locks[i] / b.lockMax;
   z.hp = b.locks[0] + b.locks[1] + b.locks[2];
@@ -509,6 +515,8 @@ export function damageLock(sim: Sim, z: Mob, i: number, amount: number, crit: bo
     enemy: z, amount, crit, pos: pos.clone(), dir: new Vector3(dx, 0, dz), tag, killed: false, fromPlayer: true, shove: 0,
   });
   if (!broke) return;
+  // each lock counts on the quest tracker as it gives way (the last is counted when she is freed)
+  if (!all) (bus as unknown as { emit(e: 'questFlag', p: { flag: string }): void }).emit('questFlag', { flag: 'zephra_lock' });
   if (all) {
     b.freed = true;
     setPhase(z, 3);

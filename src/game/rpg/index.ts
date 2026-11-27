@@ -145,7 +145,7 @@ export class Rpg {
   onBossPhase(p: BossPhasePayload): void {
     if (p.enemy.kind !== 'zephra' || p.phase !== 3 || this.core.flag('zephra_freed')) return;
     this.core.setFlag('zephra_freed');
-    this.flagEvent('zephra_lock', 3);
+    this.flagEvent('zephra_lock', Math.max(1, 3 - this.core.flag('zephra_lock')));
   }
 
   private flagEvent(flag: string, n: number): void {
