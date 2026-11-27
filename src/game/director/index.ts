@@ -223,7 +223,10 @@ export class Director {
 
     this.spawner.update(dt);
     if (this.resp.active) this.updateRespawn(dt);
-    if (live) this.updateZones();
+    if (live) {
+      this.updateZones();
+      this.updateShrineArrival(dt);
+    }
     if (this.stepDirty) {
       this.stepDirty = false;
       this.gateDirty = true;
@@ -301,6 +304,7 @@ export class Director {
         if (d2 <= r * r && dy <= hh) {
           z.inside = true;
           this.bus.emit('locationReached', { id: s.id });
+          this.attuneOnArrival(s.id);
         }
       } else {
         // hysteresis: leave only well outside the edge
@@ -321,6 +325,47 @@ export class Director {
         this.bus.emit('zoneEntered', { id, first });
       }
     }
+  }
+
+  private shrinePending: string | null = null;
+  private shrineT = 0;
+
+  /**
+   * Setting foot somewhere that keeps a wind shrine makes it the place you wake after a fall: no detour
+   * to touch the crystal. Only once you have stood there a moment; riding past overhead does not count.
+   */
+  private attuneOnArrival(siteId: string): void {
+    if (this.host.rpg.lastShrine === siteId) return;
+    const want = SHRINE_PREFIX + siteId;
+    const list = this.host.sites.interactables;
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].id === want) {
+        this.shrinePending = siteId;
+        this.shrineT = 0;
+        return;
+      }
+    }
+  }
+
+  private updateShrineArrival(dt: number): void {
+    const id = this.shrinePending;
+    if (!id) return;
+    const z = this.zoneById.get(id);
+    if (!z || !z.inside || this.host.rpg.lastShrine === id) {
+      this.shrinePending = null;
+      return;
+    }
+    const pl = this.host.player;
+    // on its ground, not on a ship or a ferry passing over it
+    if (pl.mode !== 'foot' || Math.abs(pl.vel.y) > 4 || Math.abs(pl.pos.y - z.site.pos.y) > 8) {
+      this.shrineT = 0;
+      return;
+    }
+    this.shrineT += dt;
+    if (this.shrineT < 1.5) return;
+    this.shrinePending = null;
+    this.host.rpg.unlockShrine(id);
+    this.saveSoon(3);
   }
 
   private leave(z: ZoneRt): void {
