@@ -188,11 +188,11 @@ describe('landing on a big disc floor (addCylinder r 17, h 2.4)', () => {
 });
 
 describe('landing at the longest frame the game steps (50 ms: Game.start caps dt at 0.05)', () => {
-  // KNOWN: with 50 ms frames a knock-up that comes down while the hero is walking can end
-  // ~12 cm inside the floor (here: 2 of 600 landings, deepest 0.120 m), and the controller
-  // never lifts her back out (it does not depenetrate). A true Rapier cylinder does the same,
-  // so this is not what the prism fixed; she does not creep further down. Flip to `it` when fixed.
-  it.fails('knock-ups landing mid-walk end on the floor, not in it', () => {
+  // With 50 ms frames a knock-up that comes down while the hero is walking used to end ~12 cm
+  // inside the floor (2 of 600 landings, deepest 0.120 m), and the controller never lifted her
+  // back out (it does not depenetrate; a true Rapier cylinder did the same). movePlayer now lifts
+  // her onto any ground found on her own axis between chest and feet.
+  it('knock-ups landing mid-walk end on the floor, not in it', () => {
     const d = discs.floor;
     const dt = 0.05;
     const rng = seeded(5);
