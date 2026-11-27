@@ -12,10 +12,10 @@
  *
  * ZONE_PRINT=1 npx vitest run tests/world/zone.test.ts  prints the full picture.
  */
-import { Scene, Vector3 } from 'three';
+import type { Vector3 } from 'three';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { bus } from '../../src/core/events';
-import { Physics, RAPIER } from '../../src/core/physics';
+import { RAPIER, type Physics } from '../../src/core/physics';
 import { HINT_FLAGS, SHRINE_PREFIX, type DirectorHost } from '../../src/game/director';
 import { Spawner } from '../../src/game/director/spawner';
 import { DIALOG } from '../../src/game/data/dialog';
@@ -24,11 +24,10 @@ import { BOUNTIES, COLLECTIBLES, HAPPENINGS, QUEST_LIST } from '../../src/game/d
 import { SHOPS } from '../../src/game/data/shops';
 import { AMBIENT_SPAWNS, BOSSES, ENCOUNTERS, GALLERIES, HAPPENING_RAID, HELD_BY, SITE_AMBIENT } from '../../src/game/data/spawns';
 import type { SpawnGroup } from '../../src/game/contracts';
-import { Flows } from '../../src/world/flow';
-import { ZONE } from '../../src/world/layout';
-import { Sites, type Interactable, type Site } from '../../src/world/sites';
-import { World } from '../../src/world/world';
-import { Zone } from '../../src/world/zone';
+import type { Interactable, Site, Sites } from '../../src/world/sites';
+import type { World } from '../../src/world/world';
+import type { Zone } from '../../src/world/zone';
+import { buildRealWorld, printOut } from './harness';
 
 // ───────────────────────── PENDING: known gaps (delete lines as you build) ─────────────────────────
 
@@ -70,27 +69,9 @@ interface Built {
 let B: Built;
 let buildMs = 0;
 
-/** What Game's constructor does up to the colliders, without a renderer. */
+/** The real world (tests/world/harness.ts) plus the director's ambient placement. */
 async function buildWorld(): Promise<Built> {
-  const physics = await Physics.create(ZONE.cloudY);
-  const scene = new Scene();
-  const flows = new Flows();
-  const sites = new Sites();
-  // grass is view-only (and its own rng stream runs after flora), so skip it
-  const world = new World(scene, { grassDensity: 0 });
-  for (const isl of world.islands) {
-    const d = isl.def;
-    sites.set(d.id, new Vector3(d.x, isl.topY(d.x, d.z) ?? d.y, d.z), { radius: d.r, halfHeight: 34, yaw: Math.PI / 2 });
-  }
-  const zone = new Zone({ scene, world, physics, sites, flows });
-  zone.build();
-  world.dress();
-  for (const isl of world.islands) physics.addTrimesh(isl.colliderVerts, isl.colliderIndices, { surface: 'grass' });
-  for (const isl of world.rockIslands) physics.addTrimesh(isl.colliderVerts, isl.colliderIndices, { surface: 'stone' });
-  for (const t of world.trunkColliders) physics.addCylinder(t.x, t.y - 0.3, t.z, t.r, t.h + 0.3);
-  physics.windFn = flows.windAt;
-  physics.step(1 / 60);
-  sites.update();
+  const { world, physics, sites, zone } = await buildRealWorld();
 
   // the director's own spawner places ambient groups; give it a combat that just records them
   const ambient = new Map<string, SpawnGroup>();
@@ -231,11 +212,7 @@ describe('zone integrity (real world, headless)', () => {
     if (!PRINT) return;
     const s = B?.sites;
     const head = s ? `zone report (build ${Math.round(buildMs)} ms; ${s.sites.size} sites, ${s.interactables.length} interactables, ${s.collectibles.length} collectibles)` : 'zone report';
-    // straight to stdout: vitest hides console output of passing tests
-    const text = [head, ...report].join('\n');
-    const out = (globalThis as { process?: { stdout?: { write(s: string): unknown } } }).process?.stdout;
-    if (out) out.write(`${text}\n`);
-    else console.log(text);
+    printOut([head, ...report].join('\n'));
   });
 
   it('registers every site the data refers to', () => {
