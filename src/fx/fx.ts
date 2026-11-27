@@ -441,10 +441,11 @@ export class Fx {
     for (let i = 0; i < 12; i++) {
       _v.set(Math.random() - 0.5, Math.random() * 0.8, Math.random() - 0.5).normalize();
       const sp = 2 + Math.random() * 3.5;
-      s.emit({ x: pos.x + _v.x * size * 0.3, y: pos.y + _v.y * size * 0.5, z: pos.z + _v.z * size * 0.3, vx: _v.x * sp, vy: _v.y * sp + 1, vz: _v.z * sp, life: 0.55 + Math.random() * 0.4, size: size * 0.35, size1: size * (0.8 + Math.random() * 0.5), r: c[0], g: c[1], b: c[2], a: 0.6, kind: P.puff, drag: 3, spin: 1 });
+      s.emit({ x: pos.x + _v.x * size * 0.3, y: pos.y + _v.y * size * 0.5, z: pos.z + _v.z * size * 0.3, vx: _v.x * sp, vy: _v.y * sp + 1, vz: _v.z * sp, life: 0.55 + Math.random() * 0.4, size: size * 0.35, size1: Math.min(size, 3.2) * (0.8 + Math.random() * 0.5), r: c[0], g: c[1], b: c[2], a: size > 2 ? 0.42 : 0.6, kind: P.puff, drag: 3, spin: 1 });
     }
     this.burst(pos, 14, COL.warm, 7, 0.07, 0.55, 5);
-    this.parts.glow.emit({ x: pos.x, y: pos.y, z: pos.z, life: 0.2, size: size * 0.8, size1: size * 2.2, r: 2.4, g: 2.0, b: 1.4, a: 0.6 });
+    // the flash stays a flash: big poofs (bosses, slams) must never white out a phone screen
+    this.parts.glow.emit({ x: pos.x, y: pos.y, z: pos.z, life: 0.2, size: Math.min(size * 0.8, 2), size1: Math.min(size * 2.2, 4.5), r: 2.4, g: 2.0, b: 1.4, a: size > 2 ? 0.3 : 0.5 });
   }
 
   /** Column of light and rising motes (level up, shrine lit, chime found). */
