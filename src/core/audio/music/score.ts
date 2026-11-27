@@ -261,7 +261,7 @@ export const SONGS: Record<Exclude<MusicMood, 'none'>, SongDef> = {
   title: {
     bpm: 72, beats: 4, chords: SKY_CHORDS, melody: SKY_MELODY, counter: SKY_COUNTER,
     lead: { inst: 'flute', gain: 0.16, plan: 'mc' },
-    pad: { inst: 'strings', gain: 0.17, cutoff: 1300, attack: 1.6 },
+    pad: { inst: 'strings', gain: 0.13, cutoff: 1300, attack: 1.6 },
     bass: { style: 'hold', gain: 0.2 },
     arps: [{ inst: 'harp', steps: '0 1 2 4 3 2 1 2', per: 8, gain: 0.2 }],
     sparkle: 0.25, reverb: 0.55, delay: 0.22, delayBeats: 0.75,
@@ -269,7 +269,7 @@ export const SONGS: Record<Exclude<MusicMood, 'none'>, SongDef> = {
   explore: {
     bpm: 84, beats: 4, chords: SKY_CHORDS, melody: SKY_MELODY, counter: SKY_COUNTER,
     lead: { inst: 'flute', gain: 0.15, plan: 'mcr?' },
-    pad: { inst: 'strings', gain: 0.15, cutoff: 1500, attack: 1.0 },
+    pad: { inst: 'strings', gain: 0.12, cutoff: 1500, attack: 1.0 },
     bass: { style: 'hold', gain: 0.2 },
     arps: [{ inst: 'harp', steps: SKY_HARP, per: 8, gain: 0.2 }],
     drums: { shaker: '..o...o...o...o.', frame: 'o.......o.......' },
@@ -277,8 +277,8 @@ export const SONGS: Record<Exclude<MusicMood, 'none'>, SongDef> = {
   },
   village: {
     bpm: 108, beats: 3, chords: VILLAGE_CHORDS, melody: VILLAGE_MELODY, counter: VILLAGE_COUNTER,
-    lead: { inst: 'ocarina', gain: 0.15, plan: 'mmc?' },
-    pad: { inst: 'strings', gain: 0.09, cutoff: 1600, attack: 0.5 },
+    lead: { inst: 'ocarina', gain: 0.17, plan: 'mmc?' },
+    pad: { inst: 'strings', gain: 0.11, cutoff: 1600, attack: 0.5 },
     bass: { style: 'waltz', gain: 0.24, pluck: true },
     arps: [
       { inst: 'harp', steps: '- - 0+1 - 0+1 -', per: 6, gain: 0.16 },
@@ -308,16 +308,16 @@ export const SONGS: Record<Exclude<MusicMood, 'none'>, SongDef> = {
   underglow: {
     bpm: 66, beats: 4, chords: UNDERGLOW_CHORDS, melody: UNDERGLOW_MELODY,
     lead: { inst: 'ocarina', gain: 0.13, plan: 'rm' },
-    pad: { inst: 'strings', gain: 0.17, cutoff: 750, attack: 1.8 },
-    bass: { style: 'drone', gain: 0.2 },
+    pad: { inst: 'strings', gain: 0.12, cutoff: 750, attack: 1.8 },
+    bass: { style: 'drone', gain: 0.15 },
     arps: [{ inst: 'tine', steps: '0 - - 2 - 4 - -', per: 8, gain: 0.17, wet: true }],
     sparkle: 0.2, reverb: 0.6, delay: 0.4, delayBeats: 0.75,
   },
   dungeon: {
     bpm: 60, beats: 4, chords: DUNGEON_CHORDS, melody: DUNGEON_MELODY,
     lead: { inst: 'ocarina', gain: 0.12, plan: 'rmr' },
-    pad: { inst: 'strings', gain: 0.17, cutoff: 620, attack: 2.0 },
-    bass: { style: 'drone', gain: 0.22 },
+    pad: { inst: 'strings', gain: 0.11, cutoff: 620, attack: 2.0 },
+    bass: { style: 'drone', gain: 0.16 },
     arps: [{ inst: 'tine', steps: '- - 0 - - - 3 -', per: 8, gain: 0.11, wet: true }],
     drums: { taiko: 'x..o............' },
     drumGain: 0.4, sparkle: 0.06, reverb: 0.6, delay: 0.35, delayBeats: 1.5,

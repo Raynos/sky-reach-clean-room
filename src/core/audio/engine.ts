@@ -81,6 +81,10 @@ export class Lib {
   }
 }
 
+/** fixed mix trims (score vs effects), measured with offline renders */
+export const MUSIC_TRIM = 0.17;
+export const SFX_TRIM = 1;
+
 export class Engine {
   readonly lib: Lib;
   readonly sfxBus: GainNode;
@@ -183,8 +187,11 @@ export class Engine {
     this.stingBus.connect(this.musicBus);
   }
 
-  setVolumes(master: number, music: number, sfx: number): void {
+  setVolumes(master: number, musicVol: number, sfxVol: number): void {
     const t = this.ctx.currentTime;
+    // fixed trims: the score sits well under the effects at equal slider settings
+    const music = musicVol * MUSIC_TRIM;
+    const sfx = sfxVol * SFX_TRIM;
     const set = (p: AudioParam, v: number): void => {
       p.cancelScheduledValues(t);
       p.setValueAtTime(p.value, t);

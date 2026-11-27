@@ -90,7 +90,7 @@ function formants(v: Voice, fs: [number, number][], g = 1): GainNode {
 export const SFX: Record<SfxName, Recipe> = {
   // ── movement ──
   step_grass: {
-    vol: 0.14, vary: 0.12, cool: 0.04,
+    vol: 0.5, vary: 0.12, cool: 0.04,
     fn: (v) => {
       v.noise({ kind: 'pink', ft: 'highpass', f: 2400, q: 0.7, a: 0.006, d: 0.07, g: 0.6 });
       v.noise({ kind: 'white', ft: 'bandpass', f: 5200, q: 1.5, d: 0.04, g: 0.3, at: 0.014 });
@@ -98,7 +98,7 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   step_wood: {
-    vol: 0.18, vary: 0.1, cool: 0.04,
+    vol: 0.2, vary: 0.1, cool: 0.04,
     fn: (v) => {
       thump(v, 200, 150, 0.09, 0.55);
       v.tone({ type: 'triangle', f: 430, f2: 380, d: 0.05, g: 0.18 });
@@ -107,7 +107,7 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   step_stone: {
-    vol: 0.16, vary: 0.1, cool: 0.04,
+    vol: 0.26, vary: 0.1, cool: 0.04,
     fn: (v) => {
       click(v, 3000, 0.025, 0.5);
       v.noise({ kind: 'white', ft: 'bandpass', f: 900, q: 1.2, d: 0.05, g: 0.35 });
@@ -116,7 +116,7 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   jump: {
-    vol: 0.26,
+    vol: 0.5,
     fn: (v) => {
       v.noise({ kind: 'brown', ft: 'lowpass', f: 420, d: 0.08, g: 0.6 });
       v.noise({ kind: 'white', ft: 'bandpass', f: 1200, f2: 2600, q: 0.9, a: 0.02, d: 0.14, g: 0.3 });
@@ -133,7 +133,7 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   land: {
-    vol: 0.3,
+    vol: 0.4,
     fn: (v, p) => {
       thump(v, 95, 48, 0.12, 0.8);
       v.noise({ kind: 'brown', ft: 'lowpass', f: 600, d: 0.09, g: 0.6 + 0.3 * p });
@@ -151,7 +151,7 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   dodge: {
-    vol: 0.28, vary: 0.06,
+    vol: 0.45, vary: 0.06,
     fn: (v) => {
       whoosh(v, 400, 2400, 700, 0.06, 0.16, 0.9, 1.3);
       snap(v, 3000, 0.05, 0.2);
@@ -261,12 +261,12 @@ export const SFX: Record<SfxName, Recipe> = {
   },
 
   // ── melee ──
-  fan_swing1: { vol: 0.28, vary: 0.06, fn: (v) => fanSwing(v, 1300, true, false) },
-  fan_swing2: { vol: 0.28, vary: 0.06, fn: (v) => fanSwing(v, 1550, false, false) },
-  fan_swing3: { vol: 0.3, vary: 0.06, fn: (v) => fanSwing(v, 1150, true, false) },
-  fan_swing4: { vol: 0.4, vary: 0.05, rev: 0.15, fn: (v) => fanSwing(v, 850, true, true) },
+  fan_swing1: { vol: 0.55, vary: 0.06, fn: (v) => fanSwing(v, 1300, true, false) },
+  fan_swing2: { vol: 0.55, vary: 0.06, fn: (v) => fanSwing(v, 1550, false, false) },
+  fan_swing3: { vol: 0.55, vary: 0.06, fn: (v) => fanSwing(v, 1150, true, false) },
+  fan_swing4: { vol: 0.6, vary: 0.05, rev: 0.15, fn: (v) => fanSwing(v, 850, true, true) },
   fan_hit: {
-    vol: 0.48, rev: 0.1, cool: 0.02,
+    vol: 0.85, rev: 0.1, cool: 0.02,
     fn: (v, p) => hitBody(v, p, 160),
   },
   gust: {
@@ -282,7 +282,7 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   glaive_swing: {
-    vol: 0.36, vary: 0.05,
+    vol: 0.45, vary: 0.05,
     fn: (v) => {
       whoosh(v, 350, 1100, 450, 0.07, 0.22, 0.9, 1.4);
       v.fm({ f: 2800, ratio: 1.41, index: 2, d: 0.25, g: 0.04, at: 0.03, a: 0.02 });
@@ -290,7 +290,7 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   glaive_hit: {
-    vol: 0.52, rev: 0.15, cool: 0.02,
+    vol: 0.9, rev: 0.15, cool: 0.02,
     fn: (v, p) => {
       v.noise({ kind: 'white', ft: 'bandpass', f: 3500, f2: 1500, q: 1, d: 0.08, g: 0.6 });
       thump(v, 180 * (1 + 0.2 * p), 80, 0.12, 0.8);
@@ -311,7 +311,7 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   maul_swing: {
-    vol: 0.42,
+    vol: 0.5,
     fn: (v) => {
       whoosh(v, 180, 600, 220, 0.12, 0.3, 1, 1.2);
       v.noise({ kind: 'brown', ft: 'lowpass', f: 250, g: 0.6, env: [0.12, 1, 0.3, 0] });
@@ -342,7 +342,7 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   hit_stone: {
-    vol: 0.42, cool: 0.02,
+    vol: 0.65, cool: 0.02,
     fn: (v) => {
       snap(v, 2600, 0.04, 0.8);
       v.tone({ f: 340, f2: 260, d: 0.07, g: 0.4 });
@@ -393,7 +393,7 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   bolt_hit: {
-    vol: 0.44, cool: 0.02,
+    vol: 0.65, cool: 0.02,
     fn: (v, p) => {
       thump(v, 220, 90, 0.08, 0.8);
       snap(v, 2800, 0.03, 0.7, 0, 1.5);
@@ -444,7 +444,7 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   reload: {
-    vol: 0.32,
+    vol: 0.55,
     fn: (v) => {
       snap(v, 3500, 0.02, 0.7, 0, 3);
       v.tone({ f: 1800, d: 0.02, g: 0.15 });
@@ -457,7 +457,7 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   draw: {
-    vol: 0.28,
+    vol: 0.36,
     fn: (v) => {
       v.noise({ kind: 'pink', ft: 'bandpass', f: 1500, f2: 3000, a: 0.05, d: 0.15, g: 0.5 });
       whoosh(v, 600, 1600, 1000, 0.05, 0.12, 0.3, 1.3, 0.03);
@@ -466,7 +466,7 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   holster: {
-    vol: 0.26,
+    vol: 0.34,
     fn: (v) => {
       whoosh(v, 1600, 1200, 600, 0.04, 0.12, 0.3);
       v.noise({ kind: 'pink', ft: 'bandpass', f: 3000, f2: 1500, a: 0.03, d: 0.12, g: 0.4 });
@@ -477,7 +477,7 @@ export const SFX: Record<SfxName, Recipe> = {
 
   // ── player ──
   hurt: {
-    vol: 0.52, cool: 0.08,
+    vol: 0.7, cool: 0.08,
     fn: (v, p) => {
       thump(v, 140, 55, 0.15, 1);
       v.noise({ kind: 'pink', ft: 'bandpass', f: 800, q: 0.8, d: 0.1, g: 0.6 });
@@ -513,7 +513,7 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   respawn: {
-    vol: 0.48, rev: 0.5, dly: 0.25,
+    vol: 0.38, rev: 0.5, dly: 0.25,
     fn: (v) => {
       const up = [62, 69, 74, 78, 81, 86];
       for (let i = 0; i < up.length; i++) v.tone({ f: mf(up[i]), a: 0.05, d: 1.1, g: 0.07, at: i * 0.08, vib: [5, 6] });
@@ -555,7 +555,7 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   wisp_puff: {
-    vol: 0.34, rev: 0.25,
+    vol: 0.6, rev: 0.25,
     fn: (v) => {
       v.noise({ kind: 'pink', ft: 'bandpass', f: 700, f2: 1500, glide: 0.06, sweep: [0.25, 500], q: 1.2, a: 0.03, d: 0.3, g: 0.8 });
       v.tone({ f: 520, f2: 780, d: 0.2, g: 0.08 });
@@ -614,7 +614,7 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   bat_squeak: {
-    vol: 0.16, vary: 0.15, rev: 0.2, cool: 0.08,
+    vol: 0.3, vary: 0.15, rev: 0.2, cool: 0.08,
     fn: (v) => {
       const n = Math.random() < 0.5 ? 2 : 3;
       for (let i = 0; i < n; i++) {
@@ -701,7 +701,7 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   elite_roar: {
-    vol: 0.62, vary: 0.06, rev: 0.4, cool: 0.5,
+    vol: 0.5, vary: 0.06, rev: 0.4, cool: 0.5,
     fn: (v) => {
       const lp = v.filter('lowpass', 1200, 1);
       const am = v.gainNode(0.7, lp);
@@ -715,7 +715,7 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   boss_roar: {
-    vol: 0.82, vary: 0.04, rev: 0.5, cool: 1,
+    vol: 0.65, vary: 0.04, rev: 0.5, cool: 1,
     fn: (v) => {
       const lp = v.filter('lowpass', 400, 1.2, v.out, 1600, 0.6);
       const am = v.gainNode(0.7, lp);
@@ -757,7 +757,7 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   eel_cry: {
-    vol: 0.52, rev: 0.7, dly: 0.35, cool: 1,
+    vol: 0.45, rev: 0.7, dly: 0.35, cool: 1,
     fn: (v) => {
       v.tone({ f: 520, f2: 880, glide: 0.6, sweep: [0.8, 440, 0.7, 660], a: 0.3, hold: 0.8, d: 1.0, g: 0.3, vib: [5, 30] });
       v.tone({ type: 'triangle', f: 780, f2: 1320, glide: 0.6, sweep: [0.8, 660, 0.7, 990], a: 0.3, hold: 0.8, d: 1.0, g: 0.06, vib: [5, 30] });
@@ -814,7 +814,7 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   ferry_horn: {
-    vol: 0.66, vary: 0.01, rev: 0.55, dly: 0.2, cool: 2,
+    vol: 0.5, vary: 0.01, rev: 0.55, dly: 0.2, cool: 2,
     fn: (v) => {
       const blast = (at: number, hold: number, g: number): void => {
         const lp = v.filter('lowpass', 300, 1.5, v.out, 900, 0.4, at);
@@ -828,7 +828,7 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   whale_song: {
-    vol: 0.78, vary: 0.03, rev: 0.8, dly: 0.35, cool: 4,
+    vol: 0.6, vary: 0.03, rev: 0.8, dly: 0.35, cool: 4,
     fn: (v) => {
       const env = [0.8, 1, 3.0, 0.9, 1.4, 0.6, 1.3, 0];
       const sweep = [1.2, 260, 1.5, 230, 1.2, 330, 1.6, 140];
@@ -852,7 +852,7 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   door_stone: {
-    vol: 0.58, rev: 0.35, cool: 1,
+    vol: 0.4, rev: 0.35, cool: 1,
     fn: (v) => {
       v.noise({ kind: 'brown', ft: 'lowpass', f: 350, a: 0.2, hold: 1.4, d: 0.4, g: 0.9 });
       v.noise({ kind: 'crackle', ft: 'bandpass', f: 700, q: 0.7, a: 0.2, hold: 1.4, d: 0.4, g: 0.5 });
@@ -907,7 +907,7 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   loot_rare: {
-    vol: 0.48, vary: 0, rev: 0.45, dly: 0.3,
+    vol: 0.36, vary: 0, rev: 0.45, dly: 0.3,
     fn: (v) => {
       const up = [81, 85, 88, 92, 93];
       for (let i = 0; i < up.length; i++) v.pluck(up[i], 'tine', { g: 0.35, d: 2, at: i * 0.06 });
@@ -917,7 +917,7 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   coin: {
-    vol: 0.28, vary: 0.06, cool: 0.03,
+    vol: 0.4, vary: 0.06, cool: 0.03,
     fn: (v) => {
       const p = [1, 1, 0.25, 1.48, 0.6, 0.18, 2.32, 0.4, 0.12, 3.1, 0.25, 0.08];
       v.bell(2600, p, 0.25);
@@ -954,14 +954,14 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   ui_click: {
-    vol: 0.15, vary: 0.05, cool: 0.02,
+    vol: 0.33, vary: 0.05, cool: 0.02,
     fn: (v) => {
       v.tone({ f: 1400, f2: 1100, d: 0.025, g: 0.5 });
       snap(v, 3500, 0.012, 0.4, 0, 3);
     },
   },
   ui_open: {
-    vol: 0.2, cool: 0.05,
+    vol: 0.26, cool: 0.05,
     fn: (v) => {
       v.noise({ kind: 'pink', ft: 'bandpass', f: 800, f2: 2400, a: 0.03, d: 0.12, g: 0.5 });
       snap(v, 4500, 0.06, 0.2, 0, 2);
@@ -969,7 +969,7 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   ui_close: {
-    vol: 0.18, cool: 0.05,
+    vol: 0.24, cool: 0.05,
     fn: (v) => {
       v.noise({ kind: 'pink', ft: 'bandpass', f: 2200, f2: 700, a: 0.02, d: 0.12, g: 0.5 });
       v.tone({ f: 300, f2: 200, d: 0.04, g: 0.3, at: 0.08 });
@@ -992,7 +992,7 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   talk_blip: {
-    vol: 0.11, vary: 0.15, cool: 0.035,
+    vol: 0.25, vary: 0.15, cool: 0.035,
     fn: (v) => {
       v.tone({ type: 'triangle', f: 520, d: 0.045, g: 0.5 });
       v.tone({ f: 1040, d: 0.03, g: 0.1 });
