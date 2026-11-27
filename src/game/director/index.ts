@@ -419,6 +419,12 @@ export class Director {
         if (d2 > it.radius * it.radius || d2 >= bd) continue;
         if (it.canUse && !it.canUse()) continue;
         if (!this.heldOk(it)) continue;
+        if (it.kind === 'shrine') {
+          // a shrine you already woke at is a place to rest, and nobody rests in the middle of a fight
+          const mine = it.id === SHRINE_PREFIX + rpg.lastShrine;
+          if (mine && (this.host.combat.inCombat() || rpg.hp >= rpg.maxHp)) continue;
+          it.verb = mine ? 'Rest at' : 'Attune';
+        }
         bd = d2;
         best = it;
       }
