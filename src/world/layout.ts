@@ -115,6 +115,27 @@ export function gullPath(t: number, out: Vector3): Vector3 {
  * onto the Storm Crown's south lip. t in [0,1]; (a0, r0, y0) is where it leaves
  * the shrine, measured round the Crown's centre.
  */
+/** The wind legs of the Gale Heights: [river id, from, to, bow of the midpoint]. Rocks are kept out of them. */
+export const HEIGHT_LEGS: [string, string, string, [number, number, number]][] = [
+  ['gale_ring_1', 'heights_dock', 'shrine_ember', [30, 18, 10]],
+  // north of the Cinder Gull's patrol
+  ['gale_ring_2', 'shrine_ember', 'shrine_gale', [0, 20, -44]],
+  ['gale_ring_3', 'shrine_gale', 'shrine_echo', [-52, 18, 0]],
+  ['gale_ring_4', 'shrine_echo', 'heights_dock', [20, 6, 64]],
+  // out to the far perch
+  ['perch_run', 'shrine_echo', 'crows_perch', [-10, 14, 20]],
+  ['perch_return', 'crows_perch', 'shrine_echo', [24, 10, -12]],
+  // and to the far isles, so every corner of the Heights is on the road
+  ['spine_run', 'shrine_ember', 'galespine', [10, 16, -10]],
+  ['spine_return', 'galespine', 'shrine_ember', [-14, 8, 14]],
+  ['aerie_run', 'heights_dock', 'aerie', [14, 16, 6]],
+  ['aerie_return', 'aerie', 'heights_dock', [-12, 6, -8]],
+  ['fold_run', 'shrine_gale', 'skyfold', [-10, 14, -12]],
+  ['fold_return', 'skyfold', 'shrine_gale', [12, 16, 10]],
+  ['meadow_run', 'shrine_ember', 'highmeadow', [-6, 12, 10]],
+  ['meadow_rise', 'highmeadow', 'shrine_gale', [-8, 48, -6]],
+];
+
 export function galeRoad(t: number, a0: number, r0: number, y0: number, yLand: number, out: Vector3): Vector3 {
   const sm = (x: number) => {
     const c = Math.min(1, Math.max(0, x));
@@ -298,5 +319,20 @@ export function buildLayout(seed = 4177): ZoneLayout {
     for (let i = 0; i <= 60; i++) line.push(galeRoad(i / 60, a0, r0, sg.y + 3, 469, new Vector3()));
     clear = rocks.filter((o) => !line.some((q) => Math.hypot(q.x - o.x, q.y - (o.y - o.r), q.z - o.z) < o.r * 2.2 + 13));
   }
+  // the same for every wind leg of the Heights: island to bowed midpoint to island
+  const lane: Vector3[] = [];
+  for (const [, ia, ib, bow] of HEIGHT_LEGS) {
+    const A = islands.find((i) => i.id === ia);
+    const B = islands.find((i) => i.id === ib);
+    if (!A || !B) continue;
+    const a = new Vector3(A.x, A.y + 3, A.z);
+    const b = new Vector3(B.x, B.y + 6, B.z);
+    const m = a.clone().lerp(b, 0.5).add(new Vector3(bow[0], bow[1], bow[2]));
+    for (const [u, v] of [[a, m], [m, b]] as const) {
+      const n = Math.ceil(u.distanceTo(v) / 5);
+      for (let i = 0; i <= n; i++) lane.push(u.clone().lerp(v, i / n));
+    }
+  }
+  clear = clear.filter((o) => !lane.some((q) => Math.hypot(q.x - o.x, q.y - (o.y - o.r), q.z - o.z) < o.r * 2.2 + 15));
   return { islands, rocks: clear };
 }

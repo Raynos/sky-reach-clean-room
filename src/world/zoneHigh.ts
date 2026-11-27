@@ -6,7 +6,7 @@
 import { Vector3 } from 'three';
 import { bus } from '../core/events';
 import { C, ROOFS, type Kit } from './kit';
-import { leviathanPath } from './layout';
+import { HEIGHT_LEGS, leviathanPath } from './layout';
 import { softLights } from './skyways';
 import { STOP_DOCK } from './zoneMovers';
 import { TAU, V, type Zone } from './zone';
@@ -19,6 +19,10 @@ export function buildHeights(z: Zone): void {
   galeRing(z);
   kiteCamp(z);
   crowsPerch(z);
+  galespine(z);
+  highmeadow(z);
+  skyfold(z);
+  aerie(z);
 }
 
 // ───────────────────────── Heights Dock ─────────────────────────
@@ -218,14 +222,7 @@ function leg(z: Zone, id: string, a: string, b: string, bow: Vector3, active = t
 }
 
 function galeRing(z: Zone): void {
-  leg(z, 'gale_ring_1', 'heights_dock', 'shrine_ember', V(30, 18, 10));
-  // north of the Cinder Gull's patrol
-  leg(z, 'gale_ring_2', 'shrine_ember', 'shrine_gale', V(0, 20, -44));
-  leg(z, 'gale_ring_3', 'shrine_gale', 'shrine_echo', V(-52, 18, 0));
-  leg(z, 'gale_ring_4', 'shrine_echo', 'heights_dock', V(20, 6, 64));
-  // and out to the far perch
-  leg(z, 'perch_run', 'shrine_echo', 'crows_perch', V(-10, 14, 20));
-  leg(z, 'perch_return', 'crows_perch', 'shrine_echo', V(24, 10, -12));
+  for (const [id, a, b, bow] of HEIGHT_LEGS) leg(z, id, a, b, V(bow[0], bow[1], bow[2]));
 }
 
 // ───────────────────────── Kite Camp ─────────────────────────
@@ -317,4 +314,166 @@ function crowsPerch(z: Zone): void {
     }
   });
   z.shrine(id, -8, -6, 'crows_perch', 26, 0.7, "Crow's Perch Shrine");
+}
+
+// ───────────────────────── the far Heights ─────────────────────────
+
+/** Flags strung between two points on an island (world space). */
+function strung(z: Zone, id: string, a: Vector3, b: Vector3, n = 7, sag = 0.8): void {
+  z.kit(id).at(a.x, a.y, a.z, 0).bunting(V(0, 0, 0), V(b.x - a.x, b.y - a.y, b.z - a.z), n, sag);
+}
+
+/** Galespine: a ridge of wind-cut needles, each humming with a ring of bound wind, and the old wind-harp at its crest. */
+function galespine(z: Zone): void {
+  const id = 'galespine';
+  const rng = z.rng;
+  const tips: Vector3[] = [];
+  for (let i = 0; i < 9; i++) {
+    const t = i / 8 - 0.5;
+    const lx = t * 38;
+    const lz = Math.sin(t * 3.2) * 7 - 3;
+    const h = 6 + Math.sin((t + 0.5) * Math.PI) * 10 + rng.range(-1, 1.5);
+    const r = 1.2 + h * 0.07;
+    const k = z.put(id, lx, lz, rng.range(0, 6), 2.6);
+    k.b.push().rotateZ(rng.range(-0.08, 0.08));
+    k.b.cone(r, h, 6, { color: [0x8a7c98, 0xe8d8c8], kind: 2, ao: [0.5, 1], jitter: 0.08 }, 0, -0.5, 0);
+    k.b.cone(r * 0.55, h * 0.5, 5, { color: [0x7a6c8c, 0xc8b8b8], kind: 2, ao: [0.5, 1] }, r * 0.8, -0.4, r * 0.3);
+    k.b.pop();
+    k.b.ring(r * 0.75, 0.07, 5, 18, { color: C.glowCyan, kind: 4, emissive: 2.2 }, 0, h * 0.62, 0);
+    if (i % 2 === 0) k.light(0, h * 0.62, 0, 2.4, C.glowCyan);
+    k.solid(0, h * 0.25, 0, r * 0.7, h * 0.3, r * 0.7, 'stone');
+    const p = z.pt(id, lx, lz);
+    tips.push(V(p.x, p.y + h * 0.6, p.z));
+  }
+  for (let i = 0; i + 1 < tips.length; i++) strung(z, id, tips[i], tips[i + 1], 6, 1.0);
+  // the wind-harp: a tall frame of strings that sing when the gale comes through
+  const hp = z.put(id, 4, 10, 0.4, 4.5);
+  for (const s of [-1, 1]) hp.b.cyl(0.14, 0.22, 7.5, 6, { color: [C.timberDark, C.timber], ao: [0.6, 1] }, s * 2.2, -0.3, 0);
+  hp.b.beam(V(-2.5, 7.2, 0), V(2.5, 7.9, 0), 0.26, { color: C.timber });
+  hp.b.box(5.0, 0.3, 0.7, { color: C.stoneCool, kind: 2 }, 0, 0.05, 0);
+  for (let i = 0; i < 9; i++) {
+    const x = -1.8 + i * 0.45;
+    hp.b.beam(V(x, 0.2, 0), V(x, 7.25 + (x + 2.5) * 0.14, 0), 0.025, { color: [0x7ae8ff, 0xd0fbff], kind: 4, emissive: 1.4 });
+  }
+  hp.banner(-2.2, 7.4, 0, 0.6, 2.6, C.sky, 0xfff0d8, 0.3);
+  hp.banner(2.2, 7.9, 0, 0.6, 2.6, C.teal, 0xfff0d8, -0.3);
+  hp.solid(0, 1.5, 0, 2.4, 1.6, 0.3, 'wood');
+  z.put(id, -6, 9, 1.2, 2).pillar(rng, 3.4, true);
+  z.put(id, 12, 7, 2.2, 2).campfire();
+}
+
+/** Highmeadow: the raiders' forward battery, guns trained on the road below. */
+function highmeadow(z: Zone): void {
+  const id = 'highmeadow';
+  const rng = z.rng;
+  // earthwork gun pits along the south rim
+  for (let i = 0; i < 4; i++) {
+    const a = 0.75 + i * 0.5;
+    const lx = Math.cos(a) * 24;
+    const lz = Math.sin(a) * 24;
+    const k = z.put(id, lx, lz, Math.PI / 2 - a, 3.4);
+    // gabions either side, the gun between
+    for (const s of [-1, 1]) {
+      k.b.cyl(0.8, 0.9, 1.5, 8, { color: [0x8a6a4a, 0xc8a878], ao: [0.6, 1], jitter: 0.1 }, s * 2.1, -0.2, 0.4);
+      k.solid(s * 2.1, 0.6, 0.4, 0.8, 0.8, 0.8);
+    }
+    k.b.box(1.5, 0.3, 2.3, { color: [C.timberDark, C.timber] }, 0, 0.35, 0);
+    for (const s of [-1, 1]) k.b.torus(0.5, 0.09, 5, 12, { color: C.timberDark }, s * 0.85, 0.5, -0.3);
+    k.b.push().translate(0, 0.9, 0.2).rotateX(-0.22);
+    k.b.cyl(0.24, 0.36, 2.5, 10, { color: [0x3a3440, 0x7a7088], kind: 7 }, 0, 0, 0);
+    k.b.pop();
+    k.barrel(-1.2, 0, -1.6, 0.8).crate(0.6, 1.2, 0, -1.7, 0.3);
+    k.solid(0, 0.6, 0.2, 0.8, 0.7, 1.3);
+  }
+  // the camp behind them
+  z.put(id, -2, 4, 0.6, 7).tent(C.red, 1.7);
+  z.put(id, 9, -2, -0.9, 5).tent(C.plum, 1.2);
+  z.put(id, -11, -4, 2.1, 5).tent(C.mustard, 1.2);
+  z.put(id, 3, -4, 0, 2.4).campfire();
+  const mast = z.put(id, -4, -12, 0, 2);
+  mast.b.cyl(0.14, 0.22, 11, 6, { color: [C.timberDark, C.timber] }, 0, -0.3, 0);
+  mast.banner(1.2, 10.4, 0, 2.2, 2.8, C.red, 0x3a2a34);
+  mast.solid(0, 3, 0, 0.25, 3.2, 0.25);
+  z.put(id, 12, 8, 0.4, 2.8).crate(1).crate(0.8, 1.1, 0, 0.3, 0.4).barrel(-1.1, 0, 0.5).barrel(-1.2, 0, -0.6, 0.85).sack(0.7, 0, -1.0);
+  z.put(id, -14, 8, 1.1, 3).lookoutTower(8, 2.2);
+  z.put(id, 6, 14, 0.3, 2.4).cart();
+  for (let i = 0; i < 3; i++) z.put(id, -18 + i * 3, 14 + i, rng.range(0, 3), 1).crate(rng.range(0.6, 0.9));
+}
+
+/** Skyfold: the goatherds' summer fold, emptied by the raiders and stacked with their powder. */
+function skyfold(z: Zone): void {
+  const id = 'skyfold';
+  const rng = z.rng;
+  // the fold: a ring of drystone and hurdle fence with a gap
+  const n = 14;
+  for (let i = 0; i < n; i++) {
+    if (i === 3) continue;
+    const a0 = (i / n) * TAU;
+    const a1 = ((i + 1) / n) * TAU;
+    z.put(id, 0, 0, 0, 0).fence(Math.cos(a0) * 11 - 4, Math.sin(a0) * 11 + 2, Math.cos(a1) * 11 - 4, Math.sin(a1) * 11 + 2, 1.05);
+  }
+  z.h.world.addClearing(id, z.pt(id, -4, 2).x, z.pt(id, -4, 2).z, 11);
+  // the herders' hut and hay
+  z.put(id, 12, -8, -2.3, 5).cottage(rng, { w: 4.6, d: 3.8, floors: 1, roof: ROOFS[1], thatch: true, chimney: true });
+  for (let i = 0; i < 4; i++) {
+    const k = z.put(id, -7 + (i % 2) * 2.4, 4 + Math.floor(i / 2) * 2.2, rng.range(0, 3), 0);
+    k.b.cyl(0.9, 1.0, 1.1, 10, { color: [0xc8a040, 0xf0d070], ao: [0.6, 1], jitter: 0.08 }, 0, -0.1, 0);
+    k.solid(0, 0.5, 0, 0.9, 0.6, 0.9);
+  }
+  z.put(id, -1, -3, 0.9, 2.2).cart();
+  // a water trough and the bell the herders called the goats with
+  const tr = z.put(id, -9, -3, 0.4, 0);
+  tr.b.box(2.6, 0.5, 0.9, { color: [C.timberDark, C.timber] }, 0, 0.25, 0).box(2.3, 0.06, 0.6, { color: [0x6ac8d8, 0xb0f0ff], kind: 5 }, 0, 0.48, 0);
+  tr.solid(0, 0.3, 0, 1.3, 0.35, 0.5);
+  z.put(id, 5, 6, 0, 2).bell(0.9);
+  // the raiders' powder: kegs under a tarp, fuse-lanterns red
+  const pw = z.put(id, 10, 10, 0.5, 4);
+  for (let i = 0; i < 7; i++) pw.barrel(-1.6 + (i % 4) * 1.05, 0, -0.6 + Math.floor(i / 4) * 1.1, 0.95);
+  pw.barrel(-0.6, 1.0, -0.1, 0.9).barrel(0.5, 1.0, -0.1, 0.9);
+  pw.cloth.quad(V(-2.6, 2.6, -1.6), V(2.6, 2.6, -1.6), V(2.9, 1.5, 2.2), V(-2.9, 1.5, 2.2), { color: [0x7a3a34, 0xc8684a], kind: 3, sway: 0.12, sss: 0.5, ao: 1 }, true);
+  for (const s of [-1, 1]) pw.b.cyl(0.06, 0.08, 2.7, 5, { color: C.timber }, s * 2.6, 0, -1.6).cyl(0.06, 0.08, 1.6, 5, { color: C.timber }, s * 2.9, 0, 2.2);
+  pw.lantern(2.9, 1.7, 2.2, 1.2, 0xff6a3a);
+  pw.lantern(-2.9, 1.7, 2.2, 1.2, 0xff6a3a);
+  pw.solid(0, 0.8, 0.2, 2.2, 0.9, 1.2);
+  z.put(id, 16, 2, 2.4, 4).tent(C.red, 1.2);
+  const mast = z.put(id, 14, 14, 0, 0);
+  mast.b.cyl(0.12, 0.2, 9, 6, { color: [C.timberDark, C.timber] }, 0, -0.3, 0);
+  mast.banner(1.1, 8.4, 0, 2.0, 2.5, C.red, 0x3a2a34);
+}
+
+/** The Aerie: storm-crow nests the size of carts on needles of rock, eggs glowing in the dusk. */
+function aerie(z: Zone): void {
+  const id = 'aerie';
+  const rng = z.rng;
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * TAU + 0.5;
+    const rad = i === 0 ? 0 : 13;
+    const h = i === 0 ? 11 : rng.range(4.5, 8);
+    const k = z.put(id, Math.cos(a) * rad + 2, Math.sin(a) * rad - 2, rng.range(0, 6), 3);
+    k.b.cyl(1.5, 2.3, h, 7, { color: [0x8a7c98, 0xe0d0c0], kind: 2, ao: [0.5, 1], jitter: 0.08, lump: [0.12, 1] }, 0, -0.5, 0);
+    // the nest: a rough wreath of branches, feather-lined
+    k.b.ring(2.0, 0.6, 6, 14, { color: [0x5a4034, 0x9a7858], ao: [0.6, 1], jitter: 0.2 }, 0, h - 0.35, 0);
+    k.b.ring(2.25, 0.4, 5, 14, { color: [0x6a4a38, 0xb08a60], ao: [0.6, 1], jitter: 0.25 }, 0, h + 0.05, 0);
+    k.b.cyl(1.7, 1.5, 0.3, 10, { color: [0xd8c8e8, 0xfff0f8] }, 0, h - 0.5, 0);
+    for (let e = 0; e < 3; e++) {
+      const ea = e * 2.1 + i;
+      k.b.blob(0.34, 0.46, 0.34, 1, { color: [0x9ae0f0, 0xf0ffff], kind: 4, emissive: 0.9 }, Math.cos(ea) * 0.6, h + 0.1, Math.sin(ea) * 0.6);
+    }
+    k.light(0, h + 0.3, 0, 2.6, C.glowCyan);
+    for (let s = 0; s < 6; s++) {
+      const sa = s * 1.05 + i;
+      k.b.beam(V(Math.cos(sa) * 1.6, h - 0.6, Math.sin(sa) * 1.6), V(Math.cos(sa) * 3.0, h - 0.1 + (s % 2) * 0.5, Math.sin(sa) * 3.0), 0.08, { color: [0x5a4034, 0x8a6848] });
+    }
+    k.solid(0, h * 0.5 - 0.3, 0, 1.6, h * 0.5, 1.6, 'stone');
+  }
+  // the raiders' ladder camp under the great nest: they are stealing eggs
+  z.put(id, -6, 6, 0.8, 4).tent(C.plum, 1.1);
+  z.put(id, -3, 9, 0, 2).campfire();
+  const cg = z.put(id, -9, 2, 0.3, 2.4);
+  cg.crate(0.9).crate(0.7, 1.0, 0, 0.2, 0.4);
+  cg.b.blob(0.34, 0.46, 0.34, 1, { color: [0x9ae0f0, 0xf0ffff], kind: 4, emissive: 0.9 }, 0, 1.15, 0);
+  const ld = z.put(id, 4.4, -2, 0, 0);
+  for (const s of [-1, 1]) ld.b.beam(V(s * 0.35, 0, 0), V(s * 0.35 - 1.6, 10.4, 0), 0.09, { color: C.timber });
+  for (let i = 1; i < 14; i++) ld.b.beam(V(-0.35 - i * 0.118, i * 0.74, 0), V(0.35 - i * 0.118, i * 0.74, 0), 0.06, { color: C.timber });
+  for (let i = 0; i < 6; i++) z.put(id, rng.range(-16, 16), rng.range(-16, 16), rng.range(0, 6), 0).b.blob(0.5, 0.05, 0.16, 1, { color: [0x4a3a5a, 0x8a7aa0] }, 0, 0.06, 0);
 }
