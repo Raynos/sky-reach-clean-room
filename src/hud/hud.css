@@ -1460,9 +1460,18 @@
 #hud.landscape .banner {
   top: 16%;
 }
+/* the boss bar sits in the gap between the quest steps and the menu row */
 #hud.landscape .boss {
   top: calc(12px + var(--sat));
-  width: min(40vw, 420px);
+  left: calc(50% + 58px);
+  width: min(30vw, 300px);
+}
+/* in portrait it runs from the left edge to the map, never under it */
+#hud.portrait .boss {
+  left: calc(12px + var(--sal));
+  right: calc(116px + var(--sar));
+  width: auto;
+  transform: none;
 }
 
 /* while talking, the fight controls step aside */
