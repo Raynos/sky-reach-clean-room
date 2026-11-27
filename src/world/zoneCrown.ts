@@ -647,6 +647,12 @@ function cinderGull(z: Zone): void {
   };
   z.whenUnlocked('cinder_gull', reveal);
   let smoke = 0;
+  let drop = false;
+  let cue = 0;
+  let beacon = 0;
+  bus.on('playerMode', (e) => {
+    if (e.prev === 'board' && (e.mode === 'foot' || e.mode === 'dive')) drop = true;
+  });
   z.ticks.push((dt, ctx) => {
     place(z.time);
     plat.sync(Math.max(dt, 1e-3));
@@ -659,6 +665,34 @@ function cinderGull(z: Zone): void {
       ctx.fx.poof(_p, 2.2, [0.5, 0.36, 0.42]);
       node.localToWorld(_p.set(0, HOLD_Y + 3, -61));
       ctx.fx.burst(_p, 3, [3, 1.2, 0.3], 3, 0.08, 1.2, -2);
+    }
+    // the drop: step off the board anywhere above her and the wind sets you down in her rigging
+    // (a rider's own speed would carry them sixty metres past a moving ship)
+    const pl = ctx.player;
+    const rig = sites.get('gull_rigging')?.pos;
+    if (!rig) return;
+    const d = Math.hypot(rig.x - pl.pos.x, rig.z - pl.pos.z);
+    const above = pl.pos.y - rig.y;
+    const over = above > 14 && above < 60;
+    if (drop) {
+      drop = false;
+      if (over && d < 52 && pl.mode !== 'board') {
+        ctx.fx.ring(pl.pos, 0.5, 4, 0.5, [0.6, 2.2, 2.6], 0.4);
+        pl.rideGust(_p.set(rig.x, rig.y + 0.4, rig.z), 3, 1.1 + d * 0.02);
+      }
+    }
+    cue = Math.max(0, cue - dt);
+    if (pl.mode === 'board' && over && d < 170) {
+      // a beacon in her rigging while you circle overhead, and a shout when she is under you
+      beacon -= dt;
+      if (beacon <= 0) {
+        beacon = 0.35;
+        ctx.fx.pillar(_p.set(rig.x, rig.y, rig.z), [3, 2.2, 0.8], 16, 12);
+      }
+      if (d < 46 && cue <= 0) {
+        cue = 9;
+        ctx.rpg.core.toast('Step off: drop into her rigging!', 'quest');
+      }
     }
   });
 }

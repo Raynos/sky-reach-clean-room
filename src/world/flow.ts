@@ -31,6 +31,8 @@ export interface River {
   pts: Vector3[];
   /** When false the river is hidden and carries nothing (story gating). */
   active: boolean;
+  /** A loop (first point = last): it has no mouths, the current never lets go at the seam. */
+  closed: boolean;
   min: Vector3;
   max: Vector3;
 }
@@ -58,7 +60,8 @@ export class Flows implements FlowField {
   ambientSpeed = 2.2;
 
   addRiver(id: string, points: Vector3[], radius = 7, speed = 26, active = true): River {
-    const curve = new CatmullRomCurve3(points, false, 'catmullrom', 0.5);
+    const closed = points.length > 3 && points[0].distanceToSquared(points[points.length - 1]) < 1;
+    const curve = new CatmullRomCurve3(closed ? points.slice(0, -1) : points, closed, 'catmullrom', 0.5);
     const length = curve.getLength();
     const n = Math.max(8, Math.round(length / 4));
     const pts = curve.getSpacedPoints(n);
@@ -70,7 +73,7 @@ export class Flows implements FlowField {
     }
     min.addScalar(-radius - 2);
     max.addScalar(radius + 2);
-    const r: River = { id, curve, radius, speed, length, pts, active, min, max };
+    const r: River = { id, curve, radius, speed, length, pts, active, closed, min, max };
     this.rivers.push(r);
     return r;
   }
@@ -125,7 +128,11 @@ export class Flows implements FlowField {
       }
       // refine on the two neighbouring segments
       let bestD = Infinity;
-      for (let i = Math.max(0, bi - 1); i < Math.min(pts.length - 1, bi + 1); i++) {
+      const last = pts.length - 2;
+      for (let j = bi - 1; j <= bi; j++) {
+        // a loop's seam wraps: the segment before point 0 is the last one
+        const i = r.closed ? (j < 0 ? last : j > last ? 0 : j) : j;
+        if (i < 0 || i > last) continue;
         _a.copy(pts[i + 1]).sub(pts[i]);
         const len2 = _a.lengthSq();
         const t = Math.max(0, Math.min(1, _b.copy(p).sub(pts[i]).dot(_a) / len2));
@@ -137,7 +144,7 @@ export class Flows implements FlowField {
           if (d < r.radius) {
             const k = 1 - Math.pow(d / r.radius, 2.5);
             // ease in and out at the mouths
-            const ends = Math.min(1, along * (pts.length - 1) * 0.5 + 0.35, (1 - along) * (pts.length - 1) * 0.6 + 0.05);
+            const ends = r.closed ? 1 : Math.min(1, along * (pts.length - 1) * 0.5 + 0.35, (1 - along) * (pts.length - 1) * 0.6 + 0.05);
             const s = k * Math.max(0, ends);
             if (s > out.strength) {
               out.strength = s;

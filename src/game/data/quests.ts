@@ -451,7 +451,7 @@ const MAIN: QuestDef[] = [
     steps: [
       {
         id: 'rigging', title: 'Into the rigging', hint: 'gull_rigging',
-        objectives: [{ type: 'flag', flag: 'gull_rigging', text: 'Drop onto the Gull\'s rigging from the wind river' }],
+        objectives: [{ type: 'flag', flag: 'gull_rigging', text: 'Drop from the wind river and clear the Gull\'s rigging' }],
       },
       {
         id: 'deck', title: 'The main deck', hint: 'gull_deck',
