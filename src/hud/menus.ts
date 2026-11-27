@@ -1069,7 +1069,7 @@ class MenuSystem implements Menus {
         : q.status === 'available'
           ? `Level ${q.level} · ${esc(q.giver ? (NPCS[q.giver]?.name ?? q.giver) : placeName(q.zone))}`
           : `Level ${q.level} · ${esc(placeName(q.zone))}`;
-    const r = h('div', `row qrow ${q.kind} ${q.status}${key === this.questSel ? ' sel' : ''}`, `<i class="gem"></i><div><b>${esc(q.title)}</b><small>${sub}</small></div>${q.tracked ? `<em class="trk">${ICON.pin}</em>` : q.status === 'complete' ? `<em class="ok">${ICON.check}</em>` : ''}`);
+    const r = h('div', `row qrow k-${q.kind} ${q.status}${key === this.questSel ? ' sel' : ''}`, `<i class="gem"></i><div><b>${esc(q.title)}</b><small>${sub}</small></div>${q.tracked ? `<em class="trk">${ICON.pin}</em>` : q.status === 'complete' ? `<em class="ok">${ICON.check}</em>` : ''}`);
     this.selEls.set(key, r);
     r.addEventListener('click', () => this.selectQuest(key));
     return r;

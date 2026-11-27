@@ -833,12 +833,12 @@
   border-radius: 2px;
   border: 2px solid var(--gold);
 }
-#hud .qrow.main .gem,
+#hud .qrow.k-main .gem,
 #hud .map-track .gem {
   background: var(--gold);
   box-shadow: 0 0 8px rgba(248, 210, 126, 0.6);
 }
-#hud .qrow.side .gem {
+#hud .qrow.k-side .gem {
   border-color: var(--ink-dim);
 }
 #hud .qrow.available .gem {
