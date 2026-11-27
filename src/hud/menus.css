@@ -2656,3 +2656,13 @@
 #hud.landscape .end-card .tt-btn {
   min-height: 48px;
 }
+
+/* a long shop name takes a second line on a narrow screen rather than losing its end */
+#hud.portrait .mn-title {
+  white-space: normal;
+  font-size: 18px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
