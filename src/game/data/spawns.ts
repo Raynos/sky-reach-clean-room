@@ -99,7 +99,7 @@ const A = (
 
 export const AMBIENT_SPAWNS: readonly AmbientSpawn[] = [
   // ── road tier, L1–4 ──
-  A('westgate_road', 'westgate', 'goat', 4, 1, 8, [0.55, 0.12], { respawn: 30 }),
+  A('westgate_road', 'westgate', 'goat', 4, 1, 5, [0.62, 0.3], { respawn: 30 }),
   A('orchard_steps_a', 'orchard1', 'wisp', 3, 2, 6, [0, 0]),
   A('orchard_steps_b', 'orchard2', 'wisp', 2, 2, 5, [0, 0]),
   A('goatfell_goats', 'goatfell', 'goat', 5, 2, 14, [-0.3, 0.2]),

@@ -24,6 +24,7 @@ import { EnemyViews } from '../entities/enemyViews';
 import { bindAudio, MoodDirector } from './audioBindings';
 import { createDirector, type Director } from './director';
 import { Hud } from '../hud/hud';
+import { Zone } from '../world/zone';
 
 export class Game {
   readonly engine: Engine;
@@ -39,6 +40,8 @@ export class Game {
   readonly combat: Combat;
   readonly fx: GameFx;
   readonly enemyViews: EnemyViews;
+  readonly zone: Zone;
+  private talkingTo: string | null = null;
   readonly director: Director;
   readonly hud: Hud;
   readonly moods = new MoodDirector();
@@ -68,6 +71,13 @@ export class Game {
     this.physics = physics;
     this.sky = new Sky(this.engine.scene, { cloudY: ZONE.cloudY });
     this.world = new World(this.engine.scene, { grassDensity: this.engine.quality.grassDensity });
+    // people build first, then the green grows around what they built
+    for (const isl of this.world.islands) {
+      const d = isl.def;
+      this.sites.set(d.id, new Vector3(d.x, isl.topY(d.x, d.z) ?? d.y, d.z), { radius: d.r, halfHeight: 34, yaw: Math.PI / 2 });
+    }
+    this.zone = new Zone({ scene: this.engine.scene, world: this.world, physics, sites: this.sites, flows: this.flows });
+    this.zone.build();
     this.world.dress();
     for (const isl of this.world.islands) physics.addTrimesh(isl.colliderVerts, isl.colliderIndices, { surface: 'grass' });
     for (const isl of this.world.rockIslands) physics.addTrimesh(isl.colliderVerts, isl.colliderIndices, { surface: 'stone' });
@@ -90,19 +100,10 @@ export class Game {
     this.enemyViews = new EnemyViews(this.engine.scene, this.fx.fx);
     bindAudio(audio);
 
-    const wg = this.world.byId.get('westgate')!;
-    const sx = wg.def.x - 14;
-    const sz = wg.def.z;
-    const sy = wg.topY(sx, sz) ?? wg.def.y;
-    this.player.teleport(new Vector3(sx, sy + 0.05, sz), Math.PI / 2);
-    this.rig.snapBehind(Math.PI / 2, -0.1);
+    this.player.teleport(this.zone.start, this.zone.startYaw);
+    this.rig.snapBehind(this.zone.startYaw, -0.1);
     physics.step(1 / 60);
 
-    // every island is a place the director can know about
-    for (const isl of this.world.islands) {
-      const d = isl.def;
-      this.sites.set(d.id, new Vector3(d.x, isl.topY(d.x, d.z) ?? d.y, d.z), { radius: d.r, halfHeight: 34, yaw: Math.PI / 2 });
-    }
     this.director = createDirector({ rpg: this.rpg, combat: this.combat, sites: this.sites, player: this.player, input: this.input, islands: this.world.byId, world: physics });
     this.hud = new Hud({ root: root.querySelector('#hud') as HTMLElement, input: this.input, rpg: this.rpg, player: this.player, rig: this.rig, combat: this.combat, world: this.world, sites: this.sites });
     this.hud.director = this.director;
@@ -115,6 +116,14 @@ export class Game {
       this.rig.shake(big ? 0.32 : 0.14);
     });
     bus.on('playerCatch', () => this.requestSlow(0.35, 0.5));
+    bus.on('dialogChanged', (e) => (this.talkingTo = e.view?.npcId ?? null));
+  }
+
+  /** Wipe progress and stand at the west gate. */
+  newGame(): void {
+    this.director.reset();
+    this.player.teleport(this.zone.start, this.zone.startYaw);
+    this.rig.snapBehind(this.zone.startYaw, -0.1);
   }
 
   requestHitStop(sec: number): void {
@@ -162,6 +171,7 @@ export class Game {
       this.combat.update(dt);
       this.rpg.update(dt);
       this.director.update(dt);
+      this.zone.update(dt);
     }
     const p = this.player;
     this.rig.fpTarget = p.firstPerson ? 1 : 0;
@@ -170,6 +180,7 @@ export class Game {
     const kick = p.mode === 'board' ? clamp((hs - 8) * 1.0, 0, 20) + (p.boostT > 0 ? 6 : 0) : p.mode === 'dive' ? clamp(-p.vel.y * 0.5, 0, 22) : clamp((hs - 6.5) * 2.2, 0, 6);
     this.rig.fovKick = damp(this.rig.fovKick, kick, 4, real);
     this.rig.update(real, { pos: p.pos, vel: p.vel, yaw: p.yaw, eye: EYE }, Math.hypot(this.input.move.x, this.input.move.y));
+    this.zone.npcs.update(dt, this.player.pos, this.engine.camera.position, this.talkingTo);
     this.enemyViews.update(dt, this.engine.camera.position, real);
     this.fx.update(dt, real);
     for (const f of this.onLate) f(dt);

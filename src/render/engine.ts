@@ -181,7 +181,8 @@ void main(){
   }
   vec3 bloom = texture2D(tBloom, uv).rgb;
   col += bloom * uBloom;
-  col += texture2D(tRays, uv).rgb * uRays;
+  vec3 ry = texture2D(tRays, uv).rgb;
+  col += ry / (1.0 + 0.9 * max(ry.r, max(ry.g, ry.b))) * uRays;
   col *= uExposure;
   col = tonemap(col);
 

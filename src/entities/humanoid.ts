@@ -136,7 +136,7 @@ function buildBody(b: MeshBuilder, bone: (n: string) => number, L: HumanLook): v
     b.push().translate(0, 1.44, 0).rotateX(Math.PI / 2);
     b.torus(0.105, 0.05, 7, 12, { color: [shade(L.scarf, 0.82), L.scarf] });
     b.pop();
-    b.blob(0.06, 0.05, 0.05, 1, { color: L.scarf }, 0.02, 1.43, -0.11);
+    b.blob(0.055, 0.045, 0.045, 1, { color: shade(L.scarf, 0.9) }, 0.055, 1.43, -0.11);
   }
 
   // head
@@ -284,18 +284,22 @@ function buildBody(b: MeshBuilder, bone: (n: string) => number, L: HumanLook): v
       ['sc2', -0.4, -0.68, 1.4, 1.36],
       ['sc3', -0.68, -0.98, 1.36, 1.3],
     ] as const;
+    // two slim tails from a knot behind the left shoulder, each tapering to a point
     for (let r = 0; r < 2; r++) {
-      const xo = r === 0 ? 0.035 : -0.03;
-      const yo = r === 0 ? 0 : -0.035;
-      const wd = r === 0 ? 0.06 : 0.05;
+      const xo = r === 0 ? 0.075 : 0.03;
+      const yo = r === 0 ? 0 : -0.03;
+      const wd = r === 0 ? 0.036 : 0.028;
       for (let i = 0; i < seg.length; i++) {
         const [bn, z0, z1, y0, y1] = seg[i];
         bone(bn);
-        const len = r === 0 ? 1 : 0.8;
+        const len = r === 0 ? 0.92 : 0.62;
         const za = -0.13 + (z0 + 0.13) * len;
         const zb = -0.13 + (z1 + 0.13) * len;
-        const taper = i === 2 ? 0.75 : 1;
-        b.quad(V(xo - wd, y0 + yo, za), V(xo + wd, y0 + yo, za), V(xo + wd * taper, y1 + yo, zb), V(xo - wd * taper, y1 + yo, zb), { color: i === 2 ? shade(c0, 1.12) : c0, sway: 0.12 + i * 0.1, sss: 0.5 }, true);
+        const w0 = wd * (1 - i * 0.16);
+        const w1 = i === 2 ? wd * 0.12 : wd * (1 - (i + 1) * 0.16);
+        // a slight twist along the ribbon catches the light
+        const tw = (r === 0 ? 0.012 : -0.01) * (i + 1);
+        b.quad(V(xo - w0, y0 + yo - tw + 0.012, za), V(xo + w0, y0 + yo + tw - 0.012, za), V(xo + w1, y1 + yo + tw, zb), V(xo - w1, y1 + yo - tw, zb), { color: [shade(c0, 0.86 + i * 0.1), shade(c0, 1.0 + i * 0.08)], sway: 0.12 + i * 0.1, sss: 0.5 }, true);
       }
     }
   }

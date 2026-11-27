@@ -16,41 +16,42 @@ type Hand = Omit<IslandDef, 'seed' | 'tier'> & { tier?: Tier; seed?: number };
 const HAND: Hand[] = [
   // ── road level: the calm middle ──
   {
-    id: 'westgate', name: 'Westgate Rest', x: -223, y: 250, z: 0, r: 25, biome: 'meadow', hill: 1.6, rough: 0.5, elong: 1.1, rot: 0,
-    pads: [{ x: -4, z: 0, r: 9, h: 0.5 }],
-    paths: [{ pts: [[-26, 0], [-8, 0], [6, 2], [22, 4]], w: 3.4 }],
+    id: 'westgate', name: 'Westgate Rest', x: -227, y: 250, z: 0, r: 21, biome: 'meadow', hill: 1.4, rough: 0.45, elong: 1.1, rot: 0,
+    pads: [{ x: -3, z: 0, r: 9, h: 0.5 }],
+    paths: [{ pts: [[-24, 0], [-8, 0], [6, 1], [22, 2]], w: 3.4 }],
   },
-  { id: 'orchard1', name: 'Orchard Steps', x: -188, y: 251.5, z: 6, r: 9.5, biome: 'orchard', hill: 0.8, rough: 0.4, depth: 14 },
-  { id: 'orchard2', x: -170, y: 253.5, z: 13, r: 7.5, biome: 'orchard', hill: 0.7, rough: 0.4, depth: 12 },
+  { id: 'orchard1', name: 'Orchard Steps', x: -188, y: 251, z: 3, r: 7, biome: 'orchard', hill: 0.6, rough: 0.35, depth: 13, paths: [{ pts: [[-8, 0], [8, 0]], w: 2.6 }] },
+  { id: 'orchard2', x: -187, y: 253, z: 27, r: 7, biome: 'orchard', hill: 0.7, rough: 0.35, depth: 12 },
   {
-    id: 'kitewick', name: 'Kitewick', x: -112, y: 252, z: 20, r: 53, biome: 'village', hill: 3.2, rough: 0.55, elong: 1.18, rot: 0.25, depth: 78,
+    id: 'kitewick', name: 'Kitewick', x: -110, y: 252, z: 20, r: 52, biome: 'village', hill: 3.0, rough: 0.5, elong: 1.16, rot: 0.2, depth: 78,
     pads: [
-      { x: 0, z: 0, r: 13, h: 1.2 }, // square
-      { x: -30, z: -8, r: 8, h: 1.0 },
-      { x: 22, z: -24, r: 8, h: 2.2 },
-      { x: 26, z: 18, r: 8.5, h: 1.6 },
-      { x: -14, z: 28, r: 8, h: 1.0 },
-      { x: 48, z: 2, r: 9, h: 0.8 }, // dock
+      { x: 0, z: 0, r: 14, h: 1.2 }, // square
+      { x: -31, z: -10, r: 8, h: 1.0 }, // board-wright
+      { x: 21, z: -23, r: 8, h: 2.0 }, // fan-maker
+      { x: 25, z: 19, r: 8.5, h: 1.5 }, // bounty hall
+      { x: -15, z: 27, r: 8, h: 1.0 }, // cottages
+      { x: 46, z: 3, r: 9.5, h: 0.8 }, // dock
     ],
-    mounds: [{ x: -6, z: -34, r: 16, h: 7 }],
+    mounds: [{ x: -6, z: -33, r: 15, h: 6.5 }],
     paths: [
-      { pts: [[-58, -6], [-30, -4], [0, 0], [30, 2], [56, 3]], w: 3.6 },
-      { pts: [[0, 0], [14, -14], [22, -24]], w: 2.6 },
-      { pts: [[0, 0], [-8, 16], [-14, 28]], w: 2.6 },
-      { pts: [[0, 0], [16, 12], [26, 18]], w: 2.6 },
-      { pts: [[0, 0], [-4, -18], [-6, -34]], w: 2.2 },
+      { pts: [[-60, -8], [-31, -3], [0, 0], [28, 2], [58, 4]], w: 3.6 },
+      { pts: [[0, 0], [13, -13], [21, -23]], w: 2.6 },
+      { pts: [[0, 0], [-8, 15], [-15, 27]], w: 2.6 },
+      { pts: [[0, 0], [15, 11], [25, 19]], w: 2.6 },
+      { pts: [[0, 0], [-4, -17], [-6, -33]], w: 2.2 },
+      { pts: [[-31, -3], [-31, -10]], w: 2.4 },
     ],
   },
   { id: 'goatfell', name: 'Goatfell Meadows', x: -152, y: 265, z: -74, r: 35, biome: 'meadow', hill: 5.5, rough: 0.75, elong: 1.3, rot: 0.9 },
   { id: 'millstone', name: 'Millstone Shelf', x: -70, y: 258, z: -114, r: 31, biome: 'farm', hill: 2.4, rough: 0.5 },
-  { id: 'lanternwood', name: 'Lanternwood', x: -64, y: 245, z: 120, r: 41, biome: 'forest', hill: 4.5, rough: 0.7 },
+  { id: 'lanternwood', name: 'Lanternwood', x: -76, y: 245, z: 128, r: 40, biome: 'forest', hill: 4.5, rough: 0.7 },
   {
     id: 'windfall', name: 'The Windfall', x: 22, y: 270, z: -72, r: 47, biome: 'lake', hill: 4, rough: 0.6, elong: 1.2, rot: -0.4, depth: 70,
     ponds: [{ x: -4, z: 2, r: 17, depth: 3.4 }],
     mounds: [{ x: 26, z: -16, r: 14, h: 9 }],
   },
   {
-    id: 'anchorhold', name: 'Anchorhold', x: 8, y: 250, z: 44, r: 62, biome: 'ruin', hill: 4, rough: 0.6, elong: 1.12, hole: 13, depth: 138, cliff: 14,
+    id: 'anchorhold', name: 'Anchorhold', x: 30, y: 250, z: 46, r: 56, biome: 'ruin', hill: 3.6, rough: 0.5, elong: 1.1, hole: 15, depth: 132, cliff: 14,
   },
   { id: 'northgate', name: 'Northgate', x: 0, y: 250, z: -224, r: 24, biome: 'meadow', hill: 1.5, rough: 0.5 },
   { id: 'southgate', name: 'Southgate', x: 0, y: 250, z: 224, r: 24, biome: 'orchard', hill: 1.5, rough: 0.5 },

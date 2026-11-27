@@ -13,7 +13,7 @@ async function boot() {
   addEventListener('pointerup', unlock);
   addEventListener('keydown', unlock);
   const params = new URLSearchParams(location.search);
-  if (params.has('fresh')) game.director.reset();
+  if (params.has('fresh')) game.newGame();
   else game.director.load();
   game.start();
 
@@ -68,6 +68,18 @@ async function boot() {
         const a = p.yaw + (i - (n - 1) / 2) * 0.5;
         game.combat.spawnOne(id, new Vector3(p.pos.x + Math.sin(a) * dist, p.pos.y + 0.5, p.pos.z + Math.cos(a) * dist), level, { engaged: true });
       }
+    },
+    /** Free camera for looks: eye and target; call with no args to release. */
+    fly(x?: number, y?: number, z?: number, lx = 0, ly = 0, lz = 0) {
+      const r = game.rig;
+      if (x === undefined) {
+        r.cineTarget = 0;
+        return;
+      }
+      r.cinePos.set(x, y!, z!);
+      r.cineLook.set(lx, ly, lz);
+      r.cineTarget = 1;
+      r.cine = 1;
     },
     slow(k: number) {
       game.timeScale = k;

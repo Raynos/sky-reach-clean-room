@@ -282,26 +282,27 @@ export class MeshBuilder {
     _m3.compose(_v3.addVectors(a, b).multiplyScalar(0.5), _q, _v4.set(r, len, r));
     return this.add(g, paint, _m3);
   }
-  /** Arbitrary quad a,b,c,d (counter-clockwise), flat normal. */
+  /** Arbitrary quad a,b,c,d (counter-clockwise), flat normal. Double-sided adds a back face with its own normals. */
   quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, paint: Paint, doubleSided = false): this {
-    const g = new BufferGeometry();
-    const arr = new Float32Array([a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, d.x, d.y, d.z]);
-    g.setAttribute('position', new BufferAttribute(arr, 3));
-    g.setIndex(doubleSided ? [0, 1, 2, 0, 2, 3, 2, 1, 0, 3, 2, 0] : [0, 1, 2, 0, 2, 3]);
-    g.computeVertexNormals();
-    this.add(g, paint);
-    g.dispose();
+    this.flatFace([a, b, c, d], [0, 1, 2, 0, 2, 3], paint);
+    if (doubleSided) this.flatFace([d, c, b, a], [0, 1, 2, 0, 2, 3], paint);
     return this;
   }
   /** Triangle a,b,c. */
   tri(a: Vector3, b: Vector3, c: Vector3, paint: Paint, doubleSided = false): this {
+    this.flatFace([a, b, c], [0, 1, 2], paint);
+    if (doubleSided) this.flatFace([c, b, a], [0, 1, 2], paint);
+    return this;
+  }
+  private flatFace(pts: Vector3[], index: number[], paint: Paint): void {
     const g = new BufferGeometry();
-    g.setAttribute('position', new BufferAttribute(new Float32Array([a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z]), 3));
-    g.setIndex(doubleSided ? [0, 1, 2, 2, 1, 0] : [0, 1, 2]);
+    const arr = new Float32Array(pts.length * 3);
+    pts.forEach((p, i) => arr.set([p.x, p.y, p.z], i * 3));
+    g.setAttribute('position', new BufferAttribute(arr, 3));
+    g.setIndex(index);
     g.computeVertexNormals();
     this.add(g, paint);
     g.dispose();
-    return this;
   }
 
   /** Merge another builder's contents (already in world space). */
