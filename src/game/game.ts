@@ -1,0 +1,171 @@
+/**
+ * The game: owns every system and runs the frame.
+ */
+import { Vector3 } from 'three';
+import { bus } from '../core/events';
+import { Input } from '../core/input';
+import { Physics } from '../core/physics';
+import { audio } from '../core/audio';
+import { Engine, QUALITY, type Quality } from '../render/engine';
+import { shared } from '../render/shared';
+import { Sky } from '../render/sky';
+import { World } from '../world/world';
+import { ZONE } from '../world/layout';
+import { Flows } from '../world/flow';
+import { CameraRig } from '../player/camera';
+import { EYE, Player } from '../player/player';
+import { createRpg, type Rpg } from './rpg';
+import { createCombat, type Combat } from './combat';
+import '../world/worldEvents';
+import { clamp, damp } from '../util/noise';
+
+export class Game {
+  readonly engine: Engine;
+  readonly sky: Sky;
+  readonly world: World;
+  readonly physics: Physics;
+  readonly flows = new Flows();
+  readonly input: Input;
+  readonly rpg: Rpg;
+  readonly rig: CameraRig;
+  readonly player: Player;
+  readonly combat: Combat;
+  time = 0;
+  /** Global time scale (hit-stop, the catch). */
+  timeScale = 1;
+  private hitStop = 0;
+  private slowT = 0;
+  private slowScale = 1;
+  fps = 60;
+  paused = false;
+  private last = performance.now();
+  private acc = 0;
+  readonly onUpdate: ((dt: number) => void)[] = [];
+  readonly onLate: ((dt: number) => void)[] = [];
+
+  static async create(canvas: HTMLCanvasElement, root: HTMLElement, quality?: Quality): Promise<Game> {
+    const physics = await Physics.create(ZONE.cloudY);
+    return new Game(canvas, root, physics, quality);
+  }
+
+  private constructor(canvas: HTMLCanvasElement, root: HTMLElement, physics: Physics, quality?: Quality) {
+    const coarse = matchMedia('(pointer: coarse)').matches;
+    this.engine = new Engine(canvas, quality ?? (coarse ? QUALITY.mid : QUALITY.high));
+    this.physics = physics;
+    this.sky = new Sky(this.engine.scene, { cloudY: ZONE.cloudY });
+    this.world = new World(this.engine.scene, { grassDensity: this.engine.quality.grassDensity });
+    this.world.dress();
+    for (const isl of this.world.islands) physics.addTrimesh(isl.colliderVerts, isl.colliderIndices, { surface: 'grass' });
+    for (const isl of this.world.rockIslands) physics.addTrimesh(isl.colliderVerts, isl.colliderIndices, { surface: 'stone' });
+    for (const t of this.world.trunkColliders) physics.addCylinder(t.x, t.y - 0.3, t.z, t.r, t.h + 0.3);
+    physics.windFn = this.flows.windAt;
+
+    this.input = new Input({ canvas, root });
+    this.rpg = createRpg();
+    this.rig = new CameraRig(this.engine, physics);
+    this.player = new Player(physics, this.input, this.rig, this.rpg);
+    this.player.flow = this.flows;
+    this.engine.scene.add(this.player.root);
+    this.engine.scene.add(this.engine.camera);
+    this.engine.camera.add(this.player.viewmodel);
+    this.engine.camera.near = 0.12;
+
+    this.combat = createCombat({ world: physics, player: this.player, stats: () => this.rpg.combatStats() });
+    this.player.combat = this.combat;
+
+    const wg = this.world.byId.get('westgate')!;
+    const sx = wg.def.x - 14;
+    const sz = wg.def.z;
+    const sy = wg.topY(sx, sz) ?? wg.def.y;
+    this.player.teleport(new Vector3(sx, sy + 0.05, sz), Math.PI / 2);
+    this.rig.snapBehind(Math.PI / 2, -0.1);
+    physics.step(1 / 60);
+
+    // feel: hit-stop and slow motion requests
+    bus.on('enemyHit', (e) => {
+      if (!e.fromPlayer) return;
+      const big = e.killed || e.crit || e.shove > 8;
+      this.requestHitStop(big ? 0.085 : 0.045);
+      this.rig.shake(big ? 0.32 : 0.14);
+    });
+    bus.on('playerCatch', () => this.requestSlow(0.35, 0.5));
+  }
+
+  requestHitStop(sec: number): void {
+    this.hitStop = Math.max(this.hitStop, sec);
+  }
+  requestSlow(scale: number, sec: number): void {
+    this.slowScale = scale;
+    this.slowT = sec;
+  }
+
+  start(): void {
+    const loop = (now: number) => {
+      const real = Math.min(0.05, (now - this.last) / 1000);
+      this.last = now;
+      this.frame(real);
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+
+  frame(real: number): void {
+    this.fps += (1 / Math.max(real, 1e-3) - this.fps) * 0.05;
+    this.engine.resize();
+    let dt = real;
+    if (this.paused) dt = 0;
+    // hit-stop freezes the world for a few frames; slow-mo stretches a moment
+    if (this.hitStop > 0) {
+      this.hitStop -= real;
+      dt *= 0.04;
+    }
+    if (this.slowT > 0) {
+      this.slowT -= real;
+      const k = clamp(this.slowT / 0.15, 0, 1);
+      dt *= 1 + (this.slowScale - 1) * k;
+    }
+    dt *= this.timeScale;
+    this.time += dt;
+
+    this.input.update(real);
+    if (dt > 0) {
+      for (const f of this.onUpdate) f(dt);
+      this.physics.step(dt);
+      this.player.update(dt);
+      this.combat.update(dt);
+      this.rpg.update(dt);
+    }
+    const p = this.player;
+    this.rig.fpTarget = p.firstPerson ? 1 : 0;
+    this.rig.mode = p.mode === 'board' ? 'board' : p.mode === 'dive' ? 'dive' : p.mode === 'vehicle' ? 'vehicle' : 'follow';
+    const hs = Math.hypot(p.vel.x, p.vel.z);
+    const kick = p.mode === 'board' ? clamp((hs - 8) * 1.0, 0, 20) + (p.boostT > 0 ? 6 : 0) : p.mode === 'dive' ? clamp(-p.vel.y * 0.5, 0, 22) : clamp((hs - 6.5) * 2.2, 0, 6);
+    this.rig.fovKick = damp(this.rig.fovKick, kick, 4, real);
+    this.rig.update(real, { pos: p.pos, vel: p.vel, yaw: p.yaw, eye: EYE }, Math.hypot(this.input.move.x, this.input.move.y));
+    for (const f of this.onLate) f(dt);
+
+    // post
+    const post = this.engine.post;
+    post.radialBlur = damp(post.radialBlur, p.mode === 'board' ? clamp((hs - 13) / 12, 0, 1) : p.mode === 'dive' ? clamp((-p.vel.y - 18) / 26, 0, 1) : 0, 5, real);
+    post.boostTint = damp(post.boostTint, p.boostT > 0 ? 1 : 0, 6, real);
+    post.dive = damp(post.dive, p.mode === 'dive' ? clamp((-p.vel.y - 20) / 30, 0, 1) : 0, 4, real);
+    post.lowHp = damp(post.lowHp, this.rpg.hp / this.rpg.maxHp < 0.28 && !this.rpg.dead ? 1 : 0, 4, real);
+    post.damage = damp(post.damage, 0, 5, real);
+
+    shared.uPlayerPos.value.copy(p.pos);
+    this.engine.shadowFocus.copy(p.pos).addScaledVector(this.rig.forward, this.engine.quality.shadowRange * 0.45).setY(p.pos.y);
+    this.sky.update(this.engine.camera.position);
+    this.world.update(this.engine.camera.position);
+
+    // audio beds
+    const cam = this.engine.camera.position;
+    audio.setListener(cam.x, cam.y, cam.z, this.rig.forward.x, this.rig.forward.z);
+    if (audio.ready) {
+      audio.setWind(p.speed01, clamp((p.pos.y - 12) / 430, 0, 1));
+      audio.setBoard(p.mode === 'board', clamp(hs / 26, 0, 1), p.boostT > 0);
+      audio.setDive(p.mode === 'dive' ? clamp((-p.vel.y - 15) / 30, 0, 1) : 0);
+    }
+    audio.update(real);
+    this.engine.render(real);
+  }
+}

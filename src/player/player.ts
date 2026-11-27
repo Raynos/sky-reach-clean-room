@@ -1,0 +1,1398 @@
+/**
+ * The Reachwarden: movement on foot, on the hoverboard and in free fall,
+ * melee combos, the fan's gust, and first-person ranged weapons.
+ */
+import { Group, Object3D, Vector3 } from 'three';
+import { bus } from '../core/events';
+import type { Input } from '../core/input';
+import { G, type MovingPlatform, type Physics } from '../core/physics';
+import type { IncomingHit, MeleeSweep, PlayerMode, PlayerPort, PlayerShot, WeaponClass } from '../game/contracts';
+import type { Combat } from '../game/combat';
+import type { Rpg } from '../game/rpg';
+import { audio } from '../core/audio';
+import { Humanoid, HERO_LOOK } from '../entities/humanoid';
+import { BOARD_STYLES, FAN_STYLES, makeBoard, makeCrossbow, makeFan, makeFlintlock, makeGlaive, makeHawkLauncher, makeMaul, type RangedModel } from '../entities/weapons';
+import { LAYER_SHADOW } from '../render/engine';
+import { angleDelta, clamp, damp, dampAngle, lerp, smoothstep } from '../util/noise';
+import type { CameraRig } from './camera';
+import type { FlowField, FlowSample } from '../world/flow';
+
+declare module '../core/events' {
+  interface GameEvents {
+    playerJump: { air: boolean; board: boolean };
+    playerLand: { speed: number; hard: boolean };
+    playerSwing: { weapon: WeaponClass; index: number; anim: string; dur: number };
+    playerSwingHit: { hits: number; tag: string; origin: Vector3; dir: Vector3; range: number; arcDeg: number; final: boolean };
+    playerGust: { origin: Vector3; dir: Vector3; air: boolean };
+    playerShot: { kind: 'bolt' | 'hawk' | 'spark'; charge: number; origin: Vector3; dir: Vector3 };
+    playerPump: { pumps: number; max: number };
+    playerDodge: { dir: Vector3 };
+    playerMode: { mode: PlayerMode; prev: PlayerMode };
+    /** Caught on the board out of a dive. `speed` = fall speed at the catch. */
+    playerCatch: { speed: number };
+    playerBoost: {};
+    playerHurt: { damage: number; heavy: boolean; dir: Vector3 };
+    playerStep: { surface: string };
+    playerWeaponOut: { slot: 'melee' | 'ranged' };
+    playerFlow: { kind: string; id: string; enter: boolean };
+  }
+}
+
+interface Swing {
+  anim: string;
+  dur: number;
+  /** Fraction of `dur` at which the hit lands. */
+  hit: number;
+  power: number;
+  arc: number;
+  range: number;
+  knock: number;
+  lift: number;
+  lunge: number;
+  stagger: number;
+  sfx: 'fan_swing1' | 'fan_swing2' | 'fan_swing3' | 'fan_swing4' | 'glaive_swing' | 'maul_swing' | 'whirl';
+}
+
+const MELEE: Record<'fan' | 'glaive' | 'maul', { tag: string; swings: Swing[]; skill: string }> = {
+  fan: {
+    tag: 'fan',
+    skill: 'gust',
+    swings: [
+      { anim: 'fan1', dur: 0.36, hit: 0.42, power: 1, arc: 150, range: 2.7, knock: 4.5, lift: 1, lunge: 5.5, stagger: 0.25, sfx: 'fan_swing1' },
+      { anim: 'fan2', dur: 0.34, hit: 0.42, power: 1, arc: 150, range: 2.7, knock: 4.5, lift: 1, lunge: 5, stagger: 0.25, sfx: 'fan_swing2' },
+      { anim: 'fan3', dur: 0.4, hit: 0.45, power: 1.25, arc: 110, range: 2.9, knock: 4, lift: 6, lunge: 5, stagger: 0.4, sfx: 'fan_swing3' },
+      { anim: 'fan4', dur: 0.62, hit: 0.5, power: 1.9, arc: 360, range: 3.3, knock: 9, lift: 3, lunge: 6.5, stagger: 0.6, sfx: 'fan_swing4' },
+    ],
+  },
+  glaive: {
+    tag: 'glaive',
+    skill: 'whirl',
+    swings: [
+      { anim: 'glaive1', dur: 0.56, hit: 0.5, power: 1.55, arc: 190, range: 3.8, knock: 6, lift: 1.5, lunge: 4.5, stagger: 0.4, sfx: 'glaive_swing' },
+      { anim: 'glaive2', dur: 0.54, hit: 0.5, power: 1.55, arc: 190, range: 3.8, knock: 6, lift: 1.5, lunge: 4.5, stagger: 0.4, sfx: 'glaive_swing' },
+      { anim: 'glaive3', dur: 0.72, hit: 0.55, power: 2.5, arc: 70, range: 4.2, knock: 10, lift: 4, lunge: 6, stagger: 0.8, sfx: 'glaive_swing' },
+    ],
+  },
+  maul: {
+    tag: 'maul',
+    skill: 'slam',
+    swings: [
+      { anim: 'maul1', dur: 0.86, hit: 0.62, power: 2.9, arc: 100, range: 3.2, knock: 11, lift: 2, lunge: 4, stagger: 1.0, sfx: 'maul_swing' },
+      { anim: 'maul2', dur: 0.9, hit: 0.62, power: 3.3, arc: 220, range: 3.5, knock: 9, lift: 8, lunge: 4, stagger: 1.0, sfx: 'maul_swing' },
+    ],
+  },
+};
+
+const GRAV = 29;
+const RUN = 6.3;
+const SPRINT = 8.8;
+const JUMP_V = 9.8;
+const AIR_JUMP_V = 9.0;
+const BOARD_CRUISE = 14.5;
+const BOARD_BOOST = 24;
+const HOVER = 0.55;
+export const EYE = 1.56;
+
+const _move = new Vector3();
+const _v = new Vector3();
+const _v2 = new Vector3();
+const _delta = new Vector3();
+const _n = new Vector3();
+const _down = new Vector3(0, -1, 0);
+const _flow: FlowSample = { strength: 0, vel: new Vector3(), kind: null, id: '', center: new Vector3() };
+
+export class Player implements PlayerPort {
+  readonly pos = new Vector3();
+  readonly vel = new Vector3();
+  yaw = Math.PI / 2;
+  readonly radius = 0.34;
+  readonly height = 1.7;
+  mode: PlayerMode = 'foot';
+  platform: MovingPlatform | null = null;
+
+  readonly root = new Group();
+  readonly hero: Humanoid;
+  private bodyTilt = new Object3D();
+  private boardMesh: Group;
+  private boardId = '';
+  private meleeMesh: Object3D | null = null;
+  private meleeId = '';
+  private rangedId = '';
+  /** First-person arms + weapon, parented to the camera. */
+  readonly viewmodel = new Group();
+  private vmWeapon: RangedModel | null = null;
+  private vmKick = 0;
+  private vmPump = 0;
+  private vmSway = new Vector3();
+  private vmDraw = 0;
+
+  grounded = false;
+  private airTime = 0;
+  private coyote = 0;
+  private jumpBuffer = 0;
+  private airJumps = 1;
+  private jumpHeld = false;
+  private softFall = 0;
+  private stagger = 0;
+  private iframes = 0;
+  private respawnGrace = 0;
+  stamina = 100;
+  maxStamina = 100;
+  private staminaDelay = 0;
+  private dodgeT = 0;
+  private dodgeDir = new Vector3();
+  private sprinting = false;
+  private stepT = 0;
+  private surface = 'grass';
+
+  // melee
+  weaponOut: 'melee' | 'ranged' = 'melee';
+  private swing: Swing | null = null;
+  private swingT = 0;
+  private swingDur = 0;
+  private swingHitDone = false;
+  private combo = 0;
+  private comboReset = 0;
+  private queued = false;
+  private skillCd = 0;
+  readonly skillCdMax = 4;
+  private skillAnim = '';
+  private skillT = 0;
+  private skillDur = 0;
+  private skillHit = false;
+  private target: { pos: Vector3 } | null = null;
+  private actionAnim = '';
+  private actionT = 0;
+  private actionDur = 0;
+  private hurtT = 9;
+  private guardT = 0;
+
+  // ranged
+  pumps = 0;
+  private pumpT = 0;
+  private pumping = false;
+  private fireCd = 0;
+  ammo = 6;
+  private reloadT = 0;
+
+  // board
+  private boardYaw = 0;
+  private boardSpeed = 0;
+  private boardLean = 0;
+  private boardPitch = 0;
+  boosts = 2;
+  maxBoosts = 2;
+  private boostRegen = 0;
+  boostT = 0;
+  private boardAir = 0;
+  private mountT = 0;
+  private hoverBob = 0;
+  private inFlow = '';
+  private flowT = 0;
+  private onGlow = false;
+
+  // dive
+  private diveT = 0;
+  private bodyPitch = 0;
+  private bodyRoll = 0;
+  private lastSafe = new Vector3();
+  private safeT = 0;
+  private fellT = 0;
+
+  /** Camera-relative input can be frozen by the game (dialog, cutscene). */
+  frozen = false;
+  /** Set by the vehicle while piloted. */
+  vehicle: { seat: Object3D; exit(): void } | null = null;
+  combat: Combat | null = null;
+  flow: FlowField | null = null;
+  /** Speed 0..1 for wind/fx. */
+  speed01 = 0;
+  /** Seconds since the player last dealt or took damage. */
+  sinceCombat = 99;
+
+  constructor(
+    private physics: Physics,
+    private input: Input,
+    private rig: CameraRig,
+    private rpg: Rpg,
+  ) {
+    this.hero = new Humanoid(HERO_LOOK);
+    this.root.add(this.bodyTilt);
+    this.bodyTilt.add(this.hero.root);
+    this.boardMesh = makeBoard();
+    this.boardMesh.visible = false;
+    this.root.add(this.boardMesh);
+    this.viewmodel.visible = false;
+    this.refreshGear();
+    bus.on('equipmentChanged', () => this.refreshGear());
+    bus.on('itemUsed', (e) => {
+      if (e.effect === 'stamina') this.stamina = this.maxStamina;
+    });
+  }
+
+  get alive(): boolean {
+    return this.mode !== 'dead';
+  }
+  get invulnerable(): boolean {
+    return this.iframes > 0 || this.respawnGrace > 0 || this.mode === 'cutscene' || this.mode === 'dead';
+  }
+  get firstPerson(): boolean {
+    return this.weaponOut === 'ranged' && (this.mode === 'foot' || this.mode === 'mount') && !!this.rangedClass;
+  }
+  get meleeClass(): 'fan' | 'glaive' | 'maul' | null {
+    const w = this.rpg.weapon('melee');
+    return w ? (w.weaponClass as 'fan' | 'glaive' | 'maul') : null;
+  }
+  get rangedClass(): 'crossbow' | 'hawk' | 'flintlock' | null {
+    const w = this.rpg.weapon('ranged');
+    return w ? (w.weaponClass as 'crossbow' | 'hawk' | 'flintlock') : null;
+  }
+  get skillReady(): number {
+    return 1 - clamp(this.skillCd / this.skillCdMax, 0, 1);
+  }
+  get skillName(): string {
+    const c = this.meleeClass;
+    if (!c) return '';
+    if (c === 'fan') return this.rpg.unlocked('gust') ? 'gust' : '';
+    return MELEE[c].skill;
+  }
+  get canBoard(): boolean {
+    return this.rpg.unlocked('board');
+  }
+  get maxPumps(): number {
+    return Math.max(1, this.rpg.combatStats().maxPumps || 3);
+  }
+  get isSwinging(): boolean {
+    return !!this.swing || !!this.skillAnim;
+  }
+
+  /** Swap meshes when equipment changes. */
+  refreshGear(): void {
+    const m = this.rpg.weapon('melee');
+    const mid = m?.itemId ?? '';
+    if (mid !== this.meleeId) {
+      this.meleeId = mid;
+      if (this.meleeMesh) this.meleeMesh.removeFromParent();
+      this.meleeMesh = null;
+      if (m) {
+        const cls = m.weaponClass;
+        if (cls === 'fan') this.meleeMesh = makeFan(FAN_STYLES[m.itemId] ?? FAN_STYLES.default);
+        else if (cls === 'glaive') this.meleeMesh = makeGlaive(m.itemId === 'glaive_tempest' ? [0xb8d8ff, 0xf6fbff] : [0xcfd6dc, 0xf6fbff], m.itemId === 'glaive_drift' ? 0 : 2.5);
+        else this.meleeMesh = makeMaul();
+      }
+    }
+    const r = this.rpg.weapon('ranged');
+    const rid = r?.itemId ?? '';
+    if (rid !== this.rangedId) {
+      this.rangedId = rid;
+      if (this.vmWeapon) this.vmWeapon.root.removeFromParent();
+      this.vmWeapon = null;
+      if (r) {
+        const cls = r.weaponClass;
+        this.vmWeapon = cls === 'crossbow' ? makeCrossbow(r.itemId === 'xbow_thunder') : cls === 'hawk' ? makeHawkLauncher(r.itemId === 'hawk_gilded') : makeFlintlock();
+        this.viewmodel.add(this.vmWeapon.root);
+      } else if (this.weaponOut === 'ranged') {
+        this.weaponOut = 'melee';
+      }
+      this.ammo = this.rpg.combatStats().magazine || 6;
+    }
+    const bid = this.rpg.equipped.board?.itemId ?? 'board_plank';
+    if (bid !== this.boardId) {
+      this.boardId = bid;
+      const vis = this.boardMesh.visible;
+      this.boardMesh.removeFromParent();
+      this.boardMesh = makeBoard(BOARD_STYLES[bid] ?? BOARD_STYLES.board_plank);
+      this.boardMesh.visible = vis;
+      this.root.add(this.boardMesh);
+    }
+    const st = this.rpg.combatStats();
+    this.maxBoosts = Math.max(1, st.boardBoosts || 2);
+    this.maxStamina = 100 * (1 + (st.staminaBonus || 0));
+    this.placeMelee();
+  }
+
+  private placeMelee(): void {
+    const m = this.meleeMesh;
+    if (!m) return;
+    const inHand = this.weaponOut === 'melee' && (this.mode === 'foot' || this.mode === 'mount') && (this.guardT > 0 || this.isSwinging);
+    const parent = inHand ? this.hero.gripR : this.hero.back;
+    if (m.parent !== parent) {
+      parent.add(m);
+      m.position.set(0, 0, 0);
+      m.rotation.set(0, 0, 0);
+      if (!inHand) {
+        // slung across the back
+        const cls = this.meleeClass;
+        m.rotation.set(0, Math.PI / 2, cls === 'fan' ? 2.6 : 2.9);
+        m.position.set(cls === 'fan' ? 0.05 : 0.2, cls === 'fan' ? -0.1 : 0.3, 0);
+        m.scale.setScalar(cls === 'fan' ? 0.7 : 1);
+      } else {
+        m.scale.setScalar(1);
+      }
+    }
+  }
+
+  teleport(p: Vector3, yaw?: number): void {
+    this.pos.copy(p);
+    this.vel.set(0, 0, 0);
+    this.platform = null;
+    if (yaw !== undefined) {
+      this.yaw = yaw;
+      this.boardYaw = yaw;
+    }
+    this.lastSafe.copy(p);
+    this.root.position.copy(p);
+  }
+
+  setMode(m: PlayerMode): void {
+    if (m === this.mode) return;
+    const prev = this.mode;
+    this.mode = m;
+    this.boardMesh.visible = m === 'board';
+    if (m !== 'foot') {
+      this.swing = null;
+      this.skillAnim = '';
+      this.pumping = false;
+      this.pumps = 0;
+    }
+    if (m === 'board') {
+      this.boardYaw = Math.hypot(this.vel.x, this.vel.z) > 2 ? Math.atan2(this.vel.x, this.vel.z) : this.yaw;
+      this.boardSpeed = Math.max(Math.hypot(this.vel.x, this.vel.z), 6);
+      this.mountT = 0.3;
+      this.boardAir = 0;
+    }
+    if (m === 'dive') this.diveT = 0;
+    bus.emit('playerMode', { mode: m, prev });
+  }
+
+  // ───────────────────────── PlayerPort ─────────────────────────
+
+  applyHit(hit: IncomingHit): boolean {
+    if (this.invulnerable) return false;
+    const dmg = this.rpg.takeDamage(hit.damage, hit.source);
+    this.sinceCombat = 0;
+    this.hurtT = 0;
+    const k = this.mode === 'board' ? 0.6 : 1;
+    this.vel.x += hit.knock.x * k;
+    this.vel.z += hit.knock.z * k;
+    if (hit.knock.y > 0) {
+      this.vel.y = Math.max(this.vel.y, hit.knock.y);
+      this.grounded = false;
+      this.coyote = 0;
+    }
+    this.stagger = hit.heavy ? 0.45 : 0.18;
+    if (hit.heavy) {
+      this.swing = null;
+      this.skillAnim = '';
+      this.pumping = false;
+      this.pumps = 0;
+      if (this.mode === 'board') this.setMode('foot');
+    }
+    this.iframes = Math.max(this.iframes, 0.25);
+    this.rig.shake(hit.heavy ? 0.6 : 0.3);
+    _v.copy(hit.knock).setY(0);
+    if (_v.lengthSq() < 0.01) _v.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)).negate();
+    bus.emit('playerHurt', { damage: dmg, heavy: hit.heavy, dir: _v.clone().normalize() });
+    if (this.rpg.dead) this.die();
+    return true;
+  }
+
+  die(): void {
+    if (this.mode === 'dead') return;
+    this.setMode('dead');
+    this.vel.set(0, 0, 0);
+  }
+
+  revive(p: Vector3, yaw: number): void {
+    this.mode = 'foot';
+    this.boardMesh.visible = false;
+    this.teleport(p, yaw);
+    this.respawnGrace = 2.5;
+    this.stamina = this.maxStamina;
+    this.airJumps = 1;
+    this.grounded = false;
+    this.airTime = 0;
+    this.stagger = 0;
+    bus.emit('playerMode', { mode: 'foot', prev: 'dead' });
+  }
+
+  // ───────────────────────── frame ─────────────────────────
+
+  update(dt: number): void {
+    const inp = this.input;
+    const rig = this.rig;
+    this.iframes = Math.max(0, this.iframes - dt);
+    this.respawnGrace = Math.max(0, this.respawnGrace - dt);
+    this.stagger = Math.max(0, this.stagger - dt);
+    this.skillCd = Math.max(0, this.skillCd - dt);
+    this.fireCd = Math.max(0, this.fireCd - dt);
+    this.softFall = Math.max(0, this.softFall - dt);
+    this.hurtT += dt;
+    this.sinceCombat += dt;
+    this.guardT = Math.max(0, this.guardT - dt);
+    this.boostT = Math.max(0, this.boostT - dt);
+    this.staminaDelay = Math.max(0, this.staminaDelay - dt);
+    if (this.staminaDelay <= 0) this.stamina = Math.min(this.maxStamina, this.stamina + 24 * dt);
+    if (this.boosts < this.maxBoosts) {
+      this.boostRegen += dt;
+      if (this.boostRegen > 4.5) {
+        this.boostRegen = 0;
+        this.boosts++;
+      }
+    }
+
+    // carried by whatever we stand on
+    if (this.platform && this.mode !== 'vehicle') {
+      const dy = this.platform.carry(this.pos);
+      this.yaw += dy;
+      this.boardYaw += dy;
+      rig.yaw += dy;
+    }
+
+    // camera-relative intent
+    const live = !this.frozen && this.mode !== 'dead' && this.mode !== 'cutscene';
+    let mx = live ? inp.move.x : 0;
+    let my = live ? inp.move.y : 0;
+    const mag = Math.min(1, Math.hypot(mx, my));
+    const sy = Math.sin(rig.yaw);
+    const cy = Math.cos(rig.yaw);
+    // forward = (sy, cy); right = (-cy, sy)
+    _move.set(sy * my - cy * mx, 0, cy * my + sy * mx);
+    if (mag > 1e-3) _move.multiplyScalar(mag / Math.max(_move.length(), 1e-4));
+    else _move.set(0, 0, 0);
+    if (live) rig.look(inp.look.x, inp.look.y);
+
+    if (live && inp.pressed('swap')) this.swapWeapon();
+    if (live && inp.pressed('board')) this.toggleBoard();
+    if (live && inp.pressed('use')) this.rpg.inventory.useTonic();
+
+    switch (this.mode) {
+      case 'foot':
+      case 'mount':
+        this.updateFoot(dt, mag, live);
+        break;
+      case 'board':
+        this.updateBoard(dt, mag, live);
+        break;
+      case 'dive':
+        this.updateDive(dt, mag, live);
+        break;
+      case 'vehicle':
+        if (this.vehicle) {
+          this.vehicle.seat.getWorldPosition(this.pos);
+          this.vel.set(0, 0, 0);
+        }
+        break;
+      case 'dead':
+        this.vel.x = damp(this.vel.x, 0, 6, dt);
+        this.vel.z = damp(this.vel.z, 0, 6, dt);
+        this.vel.y -= GRAV * dt;
+        _delta.copy(this.vel).multiplyScalar(dt);
+        this.physics.movePlayer(this.pos, _delta, { snap: false });
+        if (this.physics.result.grounded) this.vel.y = 0;
+        break;
+      default:
+        break;
+    }
+
+    // remember solid ground to come back to after a fall
+    if (this.grounded && this.mode === 'foot' && !this.platform) {
+      this.safeT += dt;
+      if (this.safeT > 0.6) {
+        this.lastSafe.copy(this.pos);
+        this.safeT = 0;
+      }
+    }
+    // the cloud sea always catches you
+    if (this.pos.y < this.physics.cloudY + 1.5 && this.mode !== 'cutscene' && this.fellT <= 0) {
+      this.fellT = 3;
+      bus.emit('playerFell', {});
+    }
+    this.fellT = Math.max(0, this.fellT - dt);
+
+    this.updateVisual(dt, mag);
+  }
+
+  // ───────────────────────── on foot ─────────────────────────
+
+  private updateFoot(dt: number, mag: number, live: boolean): void {
+    const inp = this.input;
+    const fp = this.firstPerson;
+    const st = this.rpg.combatStats();
+
+    // timers
+    this.jumpBuffer = Math.max(0, this.jumpBuffer - dt);
+    this.comboReset = Math.max(0, this.comboReset - dt);
+    if (this.comboReset <= 0 && !this.swing) this.combo = 0;
+    if (live && inp.pressed('jump')) this.jumpBuffer = 0.14;
+    this.jumpHeld = live && inp.held('jump');
+
+    // dodge
+    if (live && inp.pressed('dodge') && this.dodgeT <= 0 && this.stamina >= 22 && this.stagger <= 0) {
+      this.stamina -= 22;
+      this.staminaDelay = 0.7;
+      this.dodgeT = 0.36;
+      this.iframes = Math.max(this.iframes, 0.3);
+      if (mag > 0.2) this.dodgeDir.copy(_move).normalize();
+      else this.dodgeDir.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)).multiplyScalar(fp ? -1 : 1);
+      this.swing = null;
+      this.queued = false;
+      this.skillAnim = '';
+      this.pumping = false;
+      this.pumps = 0;
+      this.startAction('dodge', 0.36);
+      if (!fp) this.yaw = Math.atan2(this.dodgeDir.x, this.dodgeDir.z);
+      audio.play('dodge');
+      bus.emit('playerDodge', { dir: this.dodgeDir.clone() });
+    }
+    this.sprinting = live && inp.held('sprint') && mag > 0.5 && !fp;
+
+    // desired horizontal velocity
+    let speed = (this.sprinting ? SPRINT : RUN) * (1 + (st.moveSpeedBonus || 0));
+    if (fp) speed = this.rig.ads > 0.5 ? 2.8 : 4.9;
+    if (this.pumping) speed *= 0.75;
+    let ctl = 1;
+    if (this.swing || this.skillAnim) {
+      speed *= 0.22;
+      ctl = 0.5;
+    }
+    if (this.stagger > 0) ctl = 0.15;
+    const accel = (this.grounded ? 62 : 20) * ctl;
+    let wx = _move.x * speed;
+    let wz = _move.z * speed;
+
+    if (this.dodgeT > 0) {
+      this.dodgeT -= dt;
+      const k = smoothstep(0, 0.36, this.dodgeT);
+      const ds = lerp(5, 21, k);
+      this.vel.x = this.dodgeDir.x * ds;
+      this.vel.z = this.dodgeDir.z * ds;
+    } else {
+      // approach the wish velocity; keep momentum in the air (knockback, board dismounts)
+      const dx = wx - this.vel.x;
+      const dz = wz - this.vel.z;
+      const d = Math.hypot(dx, dz);
+      const hs = Math.hypot(this.vel.x, this.vel.z);
+      const over = hs > speed + 0.5;
+      const a = (over && !this.grounded ? 5 : over ? 28 : accel) * dt;
+      if (d <= a || d < 1e-4) {
+        this.vel.x = wx;
+        this.vel.z = wz;
+      } else {
+        this.vel.x += (dx / d) * a;
+        this.vel.z += (dz / d) * a;
+      }
+    }
+
+    // wind pushes you around on foot too
+    if (this.flow) {
+      this.flow.sample(this.pos, _flow);
+      if (_flow.strength > 0.01) {
+        const k = _flow.kind === 'updraft' ? 0.55 : 0.35;
+        if (!this.grounded || _flow.kind !== 'updraft') {
+          this.vel.x += _flow.vel.x * _flow.strength * k * dt * 1.4;
+          this.vel.z += _flow.vel.z * _flow.strength * k * dt * 1.4;
+        }
+        if (!this.grounded && _flow.vel.y > 0) this.vel.y = Math.min(_flow.vel.y * 0.7, this.vel.y + (GRAV * 1.45 * _flow.strength) * dt);
+      }
+    }
+
+    // jump / gravity
+    if (this.grounded) {
+      this.coyote = 0.12;
+      this.airJumps = 1;
+    } else {
+      this.coyote = Math.max(0, this.coyote - dt);
+    }
+    if (this.jumpBuffer > 0 && this.stagger <= 0) {
+      if (this.coyote > 0) {
+        this.vel.y = JUMP_V;
+        if (this.platform) {
+          this.vel.x += this.platform.velocity.x;
+          this.vel.z += this.platform.velocity.z;
+          this.vel.y += Math.max(0, this.platform.velocity.y);
+        }
+        this.grounded = false;
+        this.coyote = 0;
+        this.jumpBuffer = 0;
+        this.platform = null;
+        audio.play('jump');
+        bus.emit('playerJump', { air: false, board: false });
+      } else if (this.airJumps > 0) {
+        this.airJumps--;
+        this.vel.y = AIR_JUMP_V;
+        this.jumpBuffer = 0;
+        this.airTime = 0;
+        audio.play('air_jump');
+        bus.emit('playerJump', { air: true, board: false });
+      }
+    }
+    if (!this.grounded) {
+      let g = GRAV;
+      if (this.vel.y > 0 && !this.jumpHeld) g *= 1.9; // short hop
+      else if (this.vel.y < 0) g *= 1.12;
+      this.vel.y -= g * dt;
+      const term = this.softFall > 0 ? 7 : 46;
+      if (this.vel.y < -term) this.vel.y = damp(this.vel.y, -term, 6, dt);
+      this.airTime += dt;
+    } else {
+      this.vel.y = -3;
+      this.airTime = 0;
+    }
+
+    // combat
+    if (live) this.updateCombatInput(dt, mag);
+
+    // move
+    const wasGrounded = this.grounded;
+    const vyBefore = this.vel.y;
+    _delta.copy(this.vel).multiplyScalar(dt);
+    const res = this.physics.movePlayer(this.pos, _delta, { snap: wasGrounded && this.vel.y <= 0 });
+    this.grounded = res.grounded && this.vel.y <= 0.01;
+    if (res.hitCeiling && this.vel.y > 0) this.vel.y = 0;
+    if (this.grounded) {
+      this.platform = this.physics.platformOf(res.groundHandle);
+      this.surface = this.physics.surfaceOf(res.groundHandle);
+      if (!wasGrounded) this.onLand(-vyBefore);
+    } else if (wasGrounded && this.vel.y <= 0) {
+      this.vel.y = 0;
+      if (this.platform) {
+        this.vel.x += this.platform.velocity.x;
+        this.vel.z += this.platform.velocity.z;
+        this.platform = null;
+      }
+    }
+
+    // a long fall becomes a dive
+    if (!this.grounded && this.vel.y < -16 && this.airTime > 0.5 && this.softFall <= 0 && !this.swing) {
+      const below = this.physics.cast(this.pos, _down, 16, G.WORLD | G.PLATFORM);
+      if (below < 0) this.setMode('dive');
+    }
+
+    // facing
+    if (fp) {
+      this.yaw = this.rig.yaw;
+    } else if (this.swing || this.skillAnim) {
+      if (this.target) {
+        const ty = Math.atan2(this.target.pos.x - this.pos.x, this.target.pos.z - this.pos.z);
+        this.yaw = dampAngle(this.yaw, ty, 18, dt);
+      }
+    } else if (mag > 0.1 && this.dodgeT <= 0 && this.stagger <= 0) {
+      this.yaw = dampAngle(this.yaw, Math.atan2(_move.x, _move.z), 16, dt);
+    }
+
+    // footsteps
+    const hs = Math.hypot(this.vel.x, this.vel.z);
+    if (this.grounded && hs > 1.5) {
+      this.stepT += dt * (2.1 + hs * 0.42);
+      if (this.stepT >= 1) {
+        this.stepT -= 1;
+        const s = this.surface === 'wood' ? 'step_wood' : this.surface === 'stone' ? 'step_stone' : 'step_grass';
+        audio.play(s, { volume: 0.5 + hs * 0.05 });
+        bus.emit('playerStep', { surface: this.surface });
+      }
+    }
+  }
+
+  private onLand(speed: number): void {
+    const hard = speed > 20;
+    audio.play(hard ? 'land_hard' : 'land', { power: clamp(speed / 30, 0.2, 1) });
+    this.rig.dip(clamp(speed * 0.012, 0.03, 0.45));
+    if (hard) {
+      this.rig.shake(clamp((speed - 16) * 0.03, 0.15, 0.7));
+      // falls hurt unless the fan softened them
+      if (speed > 27 && this.softFall <= 0 && this.respawnGrace <= 0) {
+        const frac = clamp((speed - 27) * 0.022, 0.04, 0.45);
+        this.rpg.takeDamage(this.rpg.maxHp * frac * (1 + this.rpg.combatStats().defense / 100), 'fall');
+        this.hurtT = 0;
+        this.stagger = 0.35;
+        if (this.rpg.dead) this.die();
+      }
+    }
+    bus.emit('playerLand', { speed, hard });
+  }
+
+  // ───────────────────────── combat input ─────────────────────────
+
+  private startAction(anim: string, dur: number): void {
+    this.actionAnim = anim;
+    this.actionT = 0;
+    this.actionDur = dur;
+  }
+
+  swapWeapon(): void {
+    if (this.mode !== 'foot' && this.mode !== 'mount') return;
+    if (this.weaponOut === 'melee') {
+      if (!this.rangedClass) return;
+      this.weaponOut = 'ranged';
+      this.swing = null;
+      this.skillAnim = '';
+      this.vmDraw = 0;
+      audio.play('draw');
+    } else {
+      this.weaponOut = 'melee';
+      this.pumping = false;
+      this.pumps = 0;
+      this.rig.adsTarget = 0;
+      audio.play('holster');
+    }
+    bus.emit('playerWeaponOut', { slot: this.weaponOut });
+  }
+
+  toggleBoard(): void {
+    if (!this.canBoard) return;
+    if (this.mode === 'board') {
+      this.setMode('foot');
+      this.vel.y = Math.max(this.vel.y, 2);
+      this.grounded = false;
+      audio.play('board_dismount');
+      return;
+    }
+    if (this.mode === 'dive') {
+      // the catch: the board takes the fall and turns it into flight
+      const fall = -this.vel.y;
+      const fwd = Math.hypot(this.vel.x, this.vel.z);
+      const dirYaw = fwd > 3 ? Math.atan2(this.vel.x, this.vel.z) : this.rig.yaw;
+      const sp = clamp(fwd + fall * 0.62, 12, 30);
+      this.vel.x = Math.sin(dirYaw) * sp;
+      this.vel.z = Math.cos(dirYaw) * sp;
+      this.vel.y = -fall * 0.42;
+      this.setMode('board');
+      this.boardSpeed = sp;
+      this.boardYaw = dirYaw;
+      this.boostT = 0.8;
+      audio.play('catch', { power: clamp(fall / 45, 0.3, 1) });
+      this.rig.shake(0.35);
+      bus.emit('playerCatch', { speed: fall });
+      return;
+    }
+    if (this.mode === 'foot') {
+      this.weaponOut = 'melee';
+      this.rig.adsTarget = 0;
+      this.setMode('board');
+      this.startAction('mount', 0.3);
+      if (this.grounded) this.vel.y = 3.5;
+      audio.play('board_mount');
+      bus.emit('questFlag', { flag: 'board_mounted' });
+    }
+  }
+
+  private pickTarget(range: number): void {
+    this.target = null;
+    const c = this.combat;
+    if (!c) return;
+    _v.set(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+    // prefer what the stick points at, else what we face, else whatever is nearest
+    if (_move.lengthSq() > 0.04) _v.copy(_move).normalize();
+    _v2.copy(this.pos).setY(this.pos.y + 1);
+    let e = c.nearest(_v2, range, { cone: { dir: _v, cos: 0.35 } });
+    if (!e) e = c.nearest(_v2, range * 0.75);
+    if (e) this.target = e;
+  }
+
+  private updateCombatInput(dt: number, mag: number): void {
+    const inp = this.input;
+    const st = this.rpg.combatStats();
+    const fp = this.firstPerson;
+
+    // generic action overlay clock
+    if (this.actionAnim) {
+      this.actionT += dt / this.actionDur;
+      if (this.actionT >= 1) this.actionAnim = '';
+    }
+
+    if (fp) {
+      this.rig.adsTarget = inp.held('aim') || inp.held('skill') ? 1 : 0;
+      this.updateRanged(dt);
+      return;
+    }
+    this.rig.adsTarget = 0;
+
+    const cls = this.meleeClass;
+    if (!cls) return;
+    const set = MELEE[cls];
+    const speedMul = st.meleeSpeed || 1;
+
+    // skill
+    if (inp.pressed('skill') && this.skillCd <= 0 && this.skillName && !this.skillAnim && this.stagger <= 0 && this.dodgeT <= 0) {
+      this.beginSkill(this.skillName);
+    }
+    if (this.skillAnim) {
+      this.skillT += dt / this.skillDur;
+      const hitAt = this.skillAnim === 'gust' ? 0.44 : this.skillAnim === 'whirl' ? 0.3 : 0.62;
+      if (!this.skillHit && this.skillT >= hitAt) {
+        this.skillHit = true;
+        this.resolveSkill();
+      }
+      if (this.skillAnim === 'whirl' && this.skillT > 0.3 && this.skillT < 0.8) {
+        // the whirl keeps biting
+        this.whirlTick -= dt;
+        if (this.whirlTick <= 0) {
+          this.whirlTick = 0.16;
+          this.resolveSkill();
+        }
+      }
+      if (this.skillT >= 1) this.skillAnim = '';
+      return;
+    }
+
+    if (inp.pressed('attack')) this.queued = true;
+    if (this.swing) {
+      this.swingT += dt / this.swingDur;
+      if (!this.swingHitDone && this.swingT >= this.swing.hit) {
+        this.swingHitDone = true;
+        this.resolveSwing(this.swing, set.tag);
+      }
+      // lunge during the wind-in
+      if (this.swingT < this.swing.hit && this.grounded) {
+        const k = this.swing.lunge * (this.target ? clamp((Math.hypot(this.target.pos.x - this.pos.x, this.target.pos.z - this.pos.z) - 1.5) / 2, 0.1, 1.4) : 0.7);
+        this.vel.x = Math.sin(this.yaw) * k;
+        this.vel.z = Math.cos(this.yaw) * k;
+      }
+      // cancel window after the hit lands
+      const cancel = this.swingT > this.swing.hit + 0.2;
+      if (this.swingT >= 1 || (cancel && this.queued)) {
+        this.swing = null;
+        this.comboReset = 0.55;
+      }
+    }
+    if (!this.swing && this.queued && this.stagger <= 0 && this.dodgeT <= 0) {
+      this.queued = false;
+      const idx = this.combo % set.swings.length;
+      const sw = set.swings[idx];
+      this.combo = idx + 1;
+      this.swing = sw;
+      this.swingT = 0;
+      this.swingDur = sw.dur / speedMul;
+      this.swingHitDone = false;
+      this.guardT = 6;
+      this.pickTarget(6.5);
+      if (!this.target && mag > 0.2) this.yaw = Math.atan2(_move.x, _move.z);
+      audio.play(sw.sfx);
+      bus.emit('playerSwing', { weapon: cls, index: idx, anim: sw.anim, dur: this.swingDur });
+    }
+  }
+  private whirlTick = 0;
+
+  private resolveSwing(sw: Swing, tag: string): void {
+    const c = this.combat;
+    const origin = _v.set(this.pos.x, this.pos.y + 1.05, this.pos.z).clone();
+    const dir = new Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+    const sweep: MeleeSweep = { origin, dir, range: sw.range, arcDeg: sw.arc, height: 2.4, power: sw.power, knock: sw.knock, lift: sw.lift, stagger: sw.stagger, tag };
+    const hits = c ? c.playerMelee(sweep) : 0;
+    if (hits > 0) this.sinceCombat = 0;
+    bus.emit('playerSwingHit', { hits, tag, origin, dir, range: sw.range, arcDeg: sw.arc, final: sw.power > 1.6 });
+  }
+
+  private beginSkill(name: string): void {
+    this.skillAnim = name;
+    this.skillT = 0;
+    this.skillHit = false;
+    this.swing = null;
+    this.queued = false;
+    this.guardT = 6;
+    this.skillCd = name === 'gust' ? 3.5 : 6;
+    this.skillDur = name === 'gust' ? 0.62 : name === 'whirl' ? 0.95 : 0.9;
+    this.pickTarget(10);
+    audio.play(name === 'gust' ? 'gust' : name === 'whirl' ? 'whirl' : 'maul_swing');
+    if (name === 'gust' && !this.grounded) {
+      // in the air the gust moves *you*: a softer fall and a burst along the stick
+      this.softFall = 1.6;
+      this.vel.y = Math.max(this.vel.y, this.vel.y < -8 ? -2 : 5.5);
+      const d = _move.lengthSq() > 0.04 ? _v.copy(_move).normalize() : _v.set(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+      this.vel.x = d.x * 15;
+      this.vel.z = d.z * 15;
+      this.yaw = Math.atan2(d.x, d.z);
+      this.airTime = 0;
+    }
+  }
+
+  private resolveSkill(): void {
+    const c = this.combat;
+    const origin = new Vector3(this.pos.x, this.pos.y + 1.05, this.pos.z);
+    const dir = new Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+    let sweep: MeleeSweep;
+    if (this.skillAnim === 'gust') {
+      sweep = { origin, dir, range: 10, arcDeg: 85, height: 5, power: 0.3, knock: 17, lift: 4.5, stagger: 0.9, tag: 'gust', isGust: true };
+      bus.emit('playerGust', { origin, dir, air: !this.grounded });
+      this.rig.shake(0.3);
+      if (this.grounded && _move.lengthSq() > 0.2) {
+        // a burst of speed on the ground
+        this.vel.x = _move.x * 15;
+        this.vel.z = _move.z * 15;
+      }
+    } else if (this.skillAnim === 'whirl') {
+      sweep = { origin, dir, range: 4.4, arcDeg: 360, height: 2.6, power: 0.8, knock: 5, lift: 1.5, stagger: 0.4, tag: 'glaive' };
+    } else {
+      sweep = { origin, dir, range: 5, arcDeg: 360, height: 3, power: 3.2, knock: 12, lift: 7, stagger: 1.4, tag: 'maul' };
+      this.rig.shake(0.6);
+      audio.play('maul_slam');
+    }
+    const hits = c ? c.playerMelee(sweep) : 0;
+    if (hits > 0) this.sinceCombat = 0;
+    bus.emit('playerSwingHit', { hits, tag: sweep.tag, origin, dir, range: sweep.range, arcDeg: sweep.arcDeg, final: true });
+  }
+
+  private updateRanged(dt: number): void {
+    const inp = this.input;
+    const cls = this.rangedClass;
+    if (!cls) return;
+    const st = this.rpg.combatStats();
+    this.vmDraw = Math.min(1, this.vmDraw + dt * 3.2);
+    if (this.vmDraw < 0.7) return;
+
+    if (cls === 'crossbow') {
+      const max = this.maxPumps;
+      if (inp.pressed('attack') && this.fireCd <= 0) {
+        this.pumping = true;
+        this.pumps = 0;
+        this.pumpT = 0.16;
+      }
+      if (this.pumping) {
+        if (inp.held('attack')) {
+          this.pumpT += dt * (st.rangedSpeed || 1);
+          if (this.pumpT >= 0.42 && this.pumps < max) {
+            this.pumpT = 0;
+            this.pumps++;
+            this.vmPump = 1;
+            audio.play('xbow_pump', { power: this.pumps / max });
+            bus.emit('playerPump', { pumps: this.pumps, max });
+          }
+        } else {
+          this.pumping = false;
+          const charge = Math.max(0.12, this.pumps / max);
+          this.fire('bolt', charge);
+          this.pumps = 0;
+          this.fireCd = 0.28;
+        }
+      }
+    } else if (cls === 'hawk') {
+      if (inp.pressed('attack') && this.fireCd <= 0) {
+        this.fire('hawk', 1);
+        this.fireCd = 0.55 / (st.rangedSpeed || 1);
+      }
+    } else {
+      if (this.reloadT > 0) {
+        this.reloadT -= dt;
+        if (this.reloadT <= 0) this.ammo = st.magazine || 6;
+      } else if (inp.held('attack') && this.fireCd <= 0) {
+        if (this.ammo > 0) {
+          this.ammo--;
+          this.fire('spark', 1);
+          this.fireCd = 0.24 / (st.rangedSpeed || 1);
+        }
+        if (this.ammo <= 0) {
+          this.reloadT = 1.3;
+          audio.play('reload');
+        }
+      }
+    }
+  }
+
+  private fire(kind: 'bolt' | 'hawk' | 'spark', charge: number): void {
+    const rig = this.rig;
+    const origin = rig.aimOrigin.clone();
+    const dir = rig.forward.clone();
+    // gentle magnetism so a thumb can land shots: bend toward a foe near the crosshair
+    const c = this.combat;
+    if (c && kind !== 'hawk') {
+      const cone = this.input.scheme === 'touch' ? 0.9965 : 0.9992;
+      const e = c.nearest(origin, 70, { cone: { dir, cos: cone }, needLos: true });
+      if (e) {
+        c.aimPoint(e, origin, _v);
+        _v.sub(origin);
+        const dist = _v.length();
+        _v.multiplyScalar(1 / dist);
+        // lead a little for travel time
+        _v2.copy(e.vel).multiplyScalar(dist / 90);
+        _v.multiplyScalar(dist).add(_v2).normalize();
+        dir.lerp(_v, this.input.scheme === 'touch' ? 0.85 : 0.5).normalize();
+      }
+    }
+    origin.addScaledVector(dir, 0.6);
+    const shot: PlayerShot = { kind, origin, dir, charge };
+    if (c) c.playerShoot(shot);
+    this.sinceCombat = 0;
+    if (kind === 'bolt') {
+      audio.play('xbow_fire', { power: charge });
+      rig.recoil(0.03 + charge * 0.07, (Math.random() - 0.5) * 0.02);
+      rig.shake(0.08 + charge * 0.35);
+      this.vmKick = 0.4 + charge * 0.6;
+    } else if (kind === 'hawk') {
+      audio.play('hawk_launch');
+      rig.recoil(0.03);
+      this.vmKick = 0.5;
+    } else {
+      audio.play('spark_fire');
+      rig.recoil(0.035, (Math.random() - 0.5) * 0.02);
+      rig.shake(0.12);
+      this.vmKick = 0.6;
+    }
+    bus.emit('playerShot', { kind, charge, origin, dir });
+  }
+
+  // ───────────────────────── hoverboard ─────────────────────────
+
+  private updateBoard(dt: number, mag: number, live: boolean): void {
+    const inp = this.input;
+    const st = this.rpg.combatStats();
+    const bs = st.boardSpeed || 1;
+    this.mountT = Math.max(0, this.mountT - dt);
+    if (this.actionAnim) {
+      this.actionT += dt / this.actionDur;
+      if (this.actionT >= 1) this.actionAnim = '';
+    }
+
+    // steer: the board turns toward where the stick points
+    let turn = 0;
+    if (mag > 0.12) {
+      const want = Math.atan2(_move.x, _move.z);
+      const d = angleDelta(this.boardYaw, want);
+      const rate = lerp(4.2, 2.3, clamp(this.boardSpeed / 24, 0, 1));
+      turn = clamp(d * 3.2, -rate, rate);
+      this.boardYaw += turn * dt;
+    }
+    this.boardLean = damp(this.boardLean, clamp(-turn / 2.6, -1, 1), 7, dt);
+
+    // throttle
+    const back = mag > 0.3 && Math.abs(angleDelta(this.boardYaw, Math.atan2(_move.x, _move.z))) > 2.4;
+    let target = mag > 0.12 ? BOARD_CRUISE * bs * lerp(0.55, 1, mag) : 5.5;
+    if (back) target = 2.5;
+    if (this.boostT > 0) target = Math.max(target, BOARD_BOOST * bs);
+    if (this.onGlow) target *= 1.18;
+    if (live && (inp.pressed('dodge') || inp.pressed('sprint')) && this.boosts > 0) {
+      this.boosts--;
+      this.boostRegen = 0;
+      this.boostT = 1.25;
+      this.boardSpeed = Math.max(this.boardSpeed + 7, BOARD_BOOST * bs * 0.9);
+      audio.play('board_boost');
+      this.rig.shake(0.2);
+      bus.emit('playerBoost', {});
+    }
+    const acc = this.boardSpeed < target ? 11 : this.boostT > 0 ? 2 : 4.5;
+    this.boardSpeed += clamp(target - this.boardSpeed, -acc * dt, acc * dt);
+
+    // ground under the board?
+    const mask = G.WORLD | G.PLATFORM | G.GLOW;
+    _v.set(this.pos.x, this.pos.y + 0.6, this.pos.z);
+    const gd = this.physics.cast(_v, _down, 5.5, mask, _n);
+    const groundDist = gd >= 0 ? gd - 0.6 : Infinity;
+    const hovering = groundDist < HOVER + 1.0 && this.boardAir <= 0;
+    this.boardAir = Math.max(0, this.boardAir - dt);
+    const handle = gd >= 0 ? this.physics.lastHandle : -1;
+    const wasGlow = this.onGlow;
+    this.onGlow = hovering && handle >= 0 && this.physics.surfaceOf(handle) === 'glow';
+    if (this.onGlow && !wasGlow) {
+      audio.play('glow_enter');
+      bus.emit('questFlag', { flag: 'glowbridge_ridden' });
+    }
+
+    // flows: wind rivers carry the board, updrafts throw it
+    let flowed = false;
+    if (this.flow) {
+      this.flow.sample(this.pos, _flow);
+      if (_flow.strength > 0.02) {
+        flowed = true;
+        const id = _flow.id;
+        if (this.inFlow !== id) {
+          this.inFlow = id;
+          this.flowT = 0;
+          audio.play(_flow.kind === 'updraft' ? 'updraft' : 'windriver_enter');
+          bus.emit('playerFlow', { kind: _flow.kind ?? '', id, enter: true });
+          bus.emit('questFlag', { flag: _flow.kind === 'updraft' ? 'updraft_ridden' : 'windriver_ridden' });
+        }
+        this.flowT += dt;
+      }
+    }
+    if (!flowed && this.inFlow) {
+      bus.emit('playerFlow', { kind: '', id: this.inFlow, enter: false });
+      this.inFlow = '';
+    }
+
+    const fx = Math.sin(this.boardYaw);
+    const fz = Math.cos(this.boardYaw);
+    let vx = fx * this.boardSpeed;
+    let vz = fz * this.boardSpeed;
+
+    if (flowed && _flow.kind === 'river') {
+      // ride the river: its current adds to your own speed, and it holds you in the stream
+      const k = _flow.strength;
+      vx = lerp(vx, _flow.vel.x + fx * this.boardSpeed * 0.35, k * 0.85);
+      vz = lerp(vz, _flow.vel.z + fz * this.boardSpeed * 0.35, k * 0.85);
+      const toC = _v2.copy(_flow.center).sub(this.pos);
+      const wantVy = _flow.vel.y + clamp(toC.y * 2.2, -9, 9);
+      this.vel.y = damp(this.vel.y, wantVy, 5 * k, dt);
+      vx += clamp(toC.x * 0.8, -5, 5) * k;
+      vz += clamp(toC.z * 0.8, -5, 5) * k;
+      this.boardYaw = dampAngle(this.boardYaw, Math.atan2(_flow.vel.x, _flow.vel.z), 1.2 * k, dt);
+      this.boardSpeed = Math.max(this.boardSpeed, Math.min(BOARD_BOOST, Math.hypot(_flow.vel.x, _flow.vel.z) * 0.8));
+    } else if (flowed && _flow.kind === 'updraft') {
+      this.vel.y = Math.min(_flow.vel.y, this.vel.y + 55 * _flow.strength * dt);
+      this.boardAir = 0.3;
+    } else if (hovering) {
+      // spring to hover height; follow the slope
+      const err = HOVER - groundDist;
+      const want = clamp(err * 16, -9, 14);
+      this.vel.y = damp(this.vel.y, want, 16, dt);
+      if (live && inp.pressed('jump')) {
+        this.vel.y = 8.8;
+        this.boardAir = 0.35;
+        audio.play('jump');
+        bus.emit('playerJump', { air: false, board: true });
+      }
+      this.airJumps = 1;
+    } else {
+      // gliding: the faster you go the flatter you fall
+      const sink = lerp(8.5, 1.7, clamp((this.boardSpeed - 4) / 12, 0, 1));
+      const g = this.vel.y > -sink ? 15 : 0;
+      this.vel.y -= g * dt;
+      if (this.vel.y < -sink) this.vel.y = damp(this.vel.y, -sink, 2.4, dt);
+      // air hop: spend a boost to climb
+      if (live && inp.pressed('jump') && this.boosts > 0) {
+        this.boosts--;
+        this.boostRegen = 0;
+        this.vel.y = Math.max(this.vel.y, 0) + 9.5;
+        audio.play('air_jump');
+        bus.emit('playerJump', { air: true, board: true });
+      }
+    }
+    this.boardPitch = damp(this.boardPitch, clamp(this.vel.y / 14, -1, 1), 6, dt);
+
+    this.vel.x = vx;
+    this.vel.z = vz;
+    _delta.copy(this.vel).multiplyScalar(dt);
+    const before = _v.copy(this.pos);
+    const res = this.physics.movePlayer(this.pos, _delta, { glow: true, snap: false });
+    // walls: scrub speed instead of sticking
+    const moved = Math.hypot(this.pos.x - before.x, this.pos.z - before.z);
+    const wanted = Math.hypot(_delta.x, _delta.z);
+    if (res.hitWall && wanted > 1e-4 && moved < wanted * 0.55) {
+      if (this.boardSpeed > 12) {
+        this.rig.shake(0.35);
+        audio.play('land_hard', { power: 0.6 });
+      }
+      this.boardSpeed *= 0.55;
+    }
+    if (res.grounded && this.vel.y < 0) this.vel.y = 0;
+    this.grounded = false;
+    this.platform = hovering && handle >= 0 ? this.physics.platformOf(handle) : null;
+    this.yaw = this.boardYaw;
+    this.hoverBob += dt;
+
+    // attack from the board: leap off into a swing
+    if (live && inp.pressed('attack')) {
+      this.setMode('foot');
+      this.vel.y = Math.max(this.vel.y, 4);
+      this.queued = true;
+      audio.play('board_dismount');
+    }
+    void wasGlow;
+  }
+
+  // ───────────────────────── the dive ─────────────────────────
+
+  private updateDive(dt: number, mag: number, live: boolean): void {
+    const inp = this.input;
+    this.diveT += dt;
+    if (this.diveT < dt * 1.5) audio.play('dive_start');
+    // stick forward = stoop (fast, steep); otherwise spread out and steer
+    const sy = Math.sin(this.rig.yaw);
+    const cy = Math.cos(this.rig.yaw);
+    const fwd = _move.x * sy + _move.z * cy;
+    const stoop = clamp(fwd, 0, 1);
+    const term = lerp(30, 52, stoop);
+    this.vel.y -= GRAV * dt;
+    if (this.vel.y < -term) this.vel.y = damp(this.vel.y, -term, 2.2, dt);
+    const hs = lerp(17, 24, stoop);
+    this.vel.x = damp(this.vel.x, _move.x * hs, 2.6, dt);
+    this.vel.z = damp(this.vel.z, _move.z * hs, 2.6, dt);
+
+    if (this.flow) {
+      this.flow.sample(this.pos, _flow);
+      if (_flow.strength > 0.02) {
+        if (_flow.kind === 'updraft') {
+          this.vel.y = Math.min(_flow.vel.y * 0.8, this.vel.y + 70 * _flow.strength * dt);
+          if (this.vel.y > 0) {
+            this.mode = 'foot';
+            this.airTime = 0;
+            this.airJumps = 1;
+            bus.emit('playerMode', { mode: 'foot', prev: 'dive' });
+            bus.emit('questFlag', { flag: 'updraft_ridden' });
+            audio.play('updraft');
+          }
+        } else {
+          this.vel.x += _flow.vel.x * _flow.strength * dt * 0.8;
+          this.vel.z += _flow.vel.z * _flow.strength * dt * 0.8;
+        }
+      }
+    }
+
+    // the fan softens the fall
+    if (live && inp.pressed('skill') && this.skillName === 'gust' && this.skillCd <= 0) {
+      this.mode = 'foot';
+      bus.emit('playerMode', { mode: 'foot', prev: 'dive' });
+      this.beginSkill('gust');
+      this.skillHit = false;
+      this.airTime = 0;
+      return;
+    }
+    if (live && inp.pressed('jump') && this.airJumps > 0) {
+      this.airJumps--;
+      this.vel.y = Math.max(this.vel.y * 0.35, -9) + 6;
+      this.softFall = 0.5;
+      this.mode = 'foot';
+      this.airTime = 0;
+      audio.play('air_jump');
+      bus.emit('playerMode', { mode: 'foot', prev: 'dive' });
+      bus.emit('playerJump', { air: true, board: false });
+      return;
+    }
+
+    const vy = this.vel.y;
+    _delta.copy(this.vel).multiplyScalar(dt);
+    const res = this.physics.movePlayer(this.pos, _delta, { snap: false });
+    if (res.grounded) {
+      this.mode = 'foot';
+      this.grounded = true;
+      bus.emit('playerMode', { mode: 'foot', prev: 'dive' });
+      this.onLand(-vy);
+      this.vel.y = 0;
+      return;
+    }
+    const hsp = Math.hypot(this.vel.x, this.vel.z);
+    if (hsp > 2) this.yaw = dampAngle(this.yaw, Math.atan2(this.vel.x, this.vel.z), 5, dt);
+    else this.yaw = dampAngle(this.yaw, this.rig.yaw, 3, dt);
+    void mag;
+  }
+
+  // ───────────────────────── looks ─────────────────────────
+
+  private updateVisual(dt: number, mag: number): void {
+    const a = this.hero.anim;
+    const hs = Math.hypot(this.vel.x, this.vel.z);
+    this.speed01 = clamp(Math.hypot(hs, this.vel.y) / 40, 0, 1);
+    a.speed = this.mode === 'foot' ? hs : 0;
+    a.grounded = this.grounded || this.mode === 'board' || this.mode === 'vehicle';
+    a.vy = this.vel.y;
+    a.mode = this.mode === 'board' ? 'board' : this.mode === 'dive' ? 'dive' : this.mode === 'dead' ? 'dead' : this.mode === 'vehicle' ? 'pilot' : 'foot';
+    a.hurt = this.hurtT;
+    a.guard = this.guardT > 0 && this.weaponOut === 'melee' ? 1 : 0;
+    a.wind = 0.35 + this.speed01 * 1.5;
+    a.stride = this.sprinting ? 1.12 : 1;
+    if (this.swing) {
+      a.action = this.swing.anim;
+      a.actionT = this.swingT;
+    } else if (this.skillAnim) {
+      a.action = this.skillAnim === 'slam' ? 'maul1' : this.skillAnim;
+      a.actionT = this.skillT;
+    } else if (this.actionAnim) {
+      a.action = this.actionAnim;
+      a.actionT = this.actionT;
+    } else {
+      a.action = '';
+    }
+
+    let pitch = 0;
+    let roll = 0;
+    let lift = 0;
+    if (this.mode === 'board') {
+      a.lean = this.boardLean;
+      a.pitch = this.boardPitch;
+      roll = -this.boardLean * 0.5;
+      pitch = -this.boardPitch * 0.45;
+      lift = Math.sin(this.hoverBob * 2.4) * 0.03;
+      this.boardMesh.position.set(0, lift - 0.06, 0);
+      this.boardMesh.rotation.set(pitch, 0, roll, 'YXZ');
+    } else if (this.mode === 'dive') {
+      const sy = Math.sin(this.rig.yaw);
+      const cy = Math.cos(this.rig.yaw);
+      const stoop = clamp(_move.x * sy + _move.z * cy, 0, 1);
+      a.pitch = stoop;
+      const side = -(_move.x * cy - _move.z * sy);
+      a.lean = clamp(side, -1, 1);
+      pitch = lerp(1.25, 1.95, stoop);
+      roll = clamp(side, -1, 1) * 0.5;
+      lift = 0.9;
+    } else {
+      // lean into turns and acceleration on foot
+      a.lean = damp(a.lean, clamp(angleDelta(this.yaw, Math.atan2(_move.x, _move.z)) * (mag > 0.2 ? 1 : 0), -1, 1), 8, dt);
+      a.pitch = 0;
+    }
+    this.bodyPitch = damp(this.bodyPitch, pitch, 9, dt);
+    this.bodyRoll = damp(this.bodyRoll, roll, 9, dt);
+    this.root.position.copy(this.pos);
+    this.root.rotation.set(0, this.yaw, 0);
+    this.bodyTilt.position.set(0, this.mode === 'dive' ? lift : lift, 0);
+    this.bodyTilt.rotation.set(this.bodyPitch, 0, this.bodyRoll, 'YXZ');
+    this.placeMelee();
+    if (this.meleeMesh && this.meleeClass === 'fan') {
+      // the fan snaps open for a swing
+      const open = this.meleeMesh.parent === this.hero.gripR ? 1 : 0.7;
+      this.meleeMesh.scale.x = damp(this.meleeMesh.scale.x, open, 20, dt);
+    }
+
+    // first person: hide the body from the main camera but keep its shadow
+    const fpNow = this.rig.fp > 0.6;
+    const mesh = this.hero.rig.mesh;
+    if (fpNow) mesh.layers.set(LAYER_SHADOW);
+    else {
+      mesh.layers.set(0);
+      mesh.layers.enable(LAYER_SHADOW);
+    }
+    if (this.meleeMesh) this.meleeMesh.visible = !fpNow;
+    this.hero.update(dt);
+    this.updateViewmodel(dt, hs, fpNow);
+  }
+
+  private updateViewmodel(dt: number, hs: number, fpNow: boolean): void {
+    const vm = this.viewmodel;
+    const w = this.vmWeapon;
+    vm.visible = fpNow && !!w && this.firstPerson;
+    if (!vm.visible || !w) return;
+    const rig = this.rig;
+    const cam = rig.camera;
+    const ads = rig.ads;
+    this.vmKick = damp(this.vmKick, 0, 11, dt);
+    this.vmPump = damp(this.vmPump, 0, 7, dt);
+    // in portrait the frame is narrow: bring the weapon toward the middle
+    const half = Math.tan((cam.fov * Math.PI) / 360) * cam.aspect;
+    const side = lerp(Math.min(0.2, half * 0.34), 0, ads);
+    const down = lerp(-0.2, -0.105, ads);
+    const fwd = lerp(-0.46, -0.36, ads);
+    // sway: lag behind the look, bob with the stride
+    const lx = this.input.look.x;
+    const ly = this.input.look.y;
+    this.vmSway.x = damp(this.vmSway.x, clamp(-lx * 1.6, -0.05, 0.05), 10, dt);
+    this.vmSway.y = damp(this.vmSway.y, clamp(ly * 1.6, -0.05, 0.05), 10, dt);
+    const bob = Math.min(1, hs / 5) * (1 - ads * 0.8);
+    const t = performance.now() / 1000;
+    const bx = Math.sin(t * 6.5) * 0.008 * bob;
+    const by = Math.abs(Math.cos(t * 6.5)) * 0.012 * bob;
+    const draw = 1 - smoothstep(0, 1, this.vmDraw);
+    vm.position.set(side + this.vmSway.x + bx, down + this.vmSway.y - by - draw * 0.35 + (this.grounded ? 0 : clamp(this.vel.y * 0.004, -0.04, 0.04)), fwd + this.vmKick * 0.09);
+    vm.rotation.set(-this.vmKick * 0.22 + draw * 0.9 - this.vmSway.y * 1.2, Math.PI + this.vmSway.x * 1.5 + lerp(0.06, 0, ads), this.vmSway.x * -1.5);
+    // weapon parts
+    if (w.kind === 'crossbow') {
+      const pumpPhase = this.pumping ? this.pumpT / 0.42 : 0;
+      const squeeze = this.pumping ? Math.sin(Math.min(1, pumpPhase) * Math.PI) : this.vmPump;
+      w.pump.scale.z = 1 - squeeze * 0.45;
+      w.pump.position.z = 0.2 - squeeze * 0.03;
+      if (w.charge) {
+        const c = this.pumps / this.maxPumps;
+        const pulse = c >= 0.99 ? 1.4 + Math.sin(t * 22) * 0.5 : c;
+        (w.charge as never as { material: { uniforms: { uTintMul: { value: Vector3 } } } }).material.uniforms.uTintMul.value.setScalar(0.12 + pulse * 1.3);
+      }
+      // a full charge makes the whole bow tremble
+      if (this.pumps >= this.maxPumps) {
+        vm.position.x += (Math.random() - 0.5) * 0.004;
+        vm.position.y += (Math.random() - 0.5) * 0.004;
+      }
+    } else if (w.kind === 'hawk') {
+      const ready = this.fireCd <= 0.1 ? 1 : 0;
+      w.pump.scale.setScalar(damp(w.pump.scale.x, ready, 14, dt));
+    } else if (w.charge) {
+      (w.charge as never as { material: { uniforms: { uTintMul: { value: Vector3 } } } }).material.uniforms.uTintMul.value.setScalar(this.reloadT > 0 ? 0.1 : 1);
+      if (this.reloadT > 0) vm.rotation.x += Math.sin((1 - this.reloadT / 1.3) * Math.PI) * 0.7;
+    }
+  }
+}

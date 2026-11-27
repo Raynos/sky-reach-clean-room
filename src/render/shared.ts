@@ -90,7 +90,7 @@ uniform vec3 uFogSun;
 uniform vec3 uFogAway;
 uniform vec3 uFogLow;
 uniform vec4 uFogParams;
-uniform highp sampler2D uShadowMap;
+uniform highp sampler2DShadow uShadowMap;
 uniform mat4 uShadowMatrix;
 uniform vec4 uShadowParams;
 uniform vec4 uWind;
@@ -148,35 +148,32 @@ vec3 applyFog(vec3 col, vec3 wpos){
 `;
 
 export const GLSL_SHADOW = /* glsl */ `
-float shadowTap(vec2 uv, float z){
-  return step(z, texture2D(uShadowMap, uv).r);
-}
+// one tap = hardware 2x2 comparison filtering
 float shadowBilinear(vec2 uv, float z){
-  float ts = uShadowParams.x;
-  vec2 st = uv / ts - 0.5;
-  vec2 base = (floor(st) + 0.5) * ts;
-  vec2 f = fract(st);
-  float a = shadowTap(base, z);
-  float b = shadowTap(base + vec2(ts, 0.0), z);
-  float c = shadowTap(base + vec2(0.0, ts), z);
-  float d = shadowTap(base + vec2(ts, ts), z);
-  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+  return texture(uShadowMap, vec3(uv, z));
 }
 float getShadow(vec3 wpos, vec3 N){
   float ndl = dot(N, uSunDir);
-  vec3 p = wpos + N * uShadowParams.y * (1.5 - clamp(ndl, 0.0, 1.0));
+  vec3 p = wpos + N * uShadowParams.y * (1.6 - clamp(ndl, 0.0, 1.0));
   vec4 sc = uShadowMatrix * vec4(p, 1.0);
   vec3 s = sc.xyz;
   vec2 e = abs(s.xy - 0.5) * 2.0;
   float edge = max(e.x, e.y);
   if (edge >= 1.0 || s.z >= 1.0 || s.z <= 0.0) return 1.0;
-  float z = s.z - 0.0006;
-  float ts = uShadowParams.x * 1.25;
-  float sh = shadowBilinear(s.xy + vec2(-ts, -ts*0.4), z)
-           + shadowBilinear(s.xy + vec2( ts*0.4, -ts), z)
-           + shadowBilinear(s.xy + vec2( ts,  ts*0.4), z)
-           + shadowBilinear(s.xy + vec2(-ts*0.4,  ts), z);
-  sh *= 0.25;
+  float z = s.z - 0.0007;
+  // rotate the kernel per pixel so the low sun's stretched texels melt into a soft edge
+  float a = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2831853;
+  float ca = cos(a), sa = sin(a);
+  mat2 R = mat2(ca, -sa, sa, ca);
+  float ts = uShadowParams.x * 2.1;
+  float sh = shadowBilinear(s.xy, z) * 2.0;
+  sh += shadowBilinear(s.xy + R * vec2( 0.94,  0.34) * ts, z);
+  sh += shadowBilinear(s.xy + R * vec2(-0.34,  0.94) * ts, z);
+  sh += shadowBilinear(s.xy + R * vec2(-0.94, -0.34) * ts, z);
+  sh += shadowBilinear(s.xy + R * vec2( 0.34, -0.94) * ts, z);
+  sh += shadowBilinear(s.xy + R * vec2( 0.45, -0.38) * ts, z);
+  sh += shadowBilinear(s.xy + R * vec2(-0.42,  0.4) * ts, z);
+  sh *= 0.125;
   float fade = smoothstep(0.82, 1.0, edge);
   return mix(mix(1.0, sh, uShadowParams.w), 1.0, fade);
 }
@@ -215,3 +212,13 @@ vec3 shadeToon(vec3 albedo, vec3 N, vec3 wpos, float ao, float sss, float emissi
 `;
 
 export const GLSL_COMMON = GLSL_UNIFORMS + GLSL_NOISE + GLSL_FOG + GLSL_SHADOW + GLSL_LIGHT;
+
+/** For vertex shaders: uniforms, noise and a single shadow tap (no gl_FragCoord). */
+export const GLSL_VCOMMON =
+  GLSL_UNIFORMS +
+  GLSL_NOISE +
+  /* glsl */ `
+float shadowBilinear(vec2 uv, float z){
+  return texture(uShadowMap, vec3(uv, z));
+}
+`;

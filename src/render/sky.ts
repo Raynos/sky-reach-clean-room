@@ -19,7 +19,7 @@ import {
   Vector3,
   type Scene,
 } from 'three';
-import { GLSL_COMMON, PAL, shared, withShared } from './shared';
+import { GLSL_COMMON, GLSL_VCOMMON, PAL, shared, withShared } from './shared';
 import { Rng } from '../util/rng';
 import { noise3 } from '../util/noise';
 
@@ -71,7 +71,7 @@ void main(){
 `;
 
 const CLOUD_VERT = /* glsl */ `
-${GLSL_COMMON}
+${GLSL_VCOMMON}
 varying vec3 vWpos;
 varying vec3 vNormal;
 varying float vLocalY;

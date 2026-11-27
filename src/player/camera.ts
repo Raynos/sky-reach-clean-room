@@ -1,0 +1,240 @@
+/**
+ * Camera rig: a third-person action camera that folds smoothly into first
+ * person whenever a ranged weapon is in hand, and back out again.
+ */
+import { MathUtils, Vector3, type PerspectiveCamera } from 'three';
+import type { Physics } from '../core/physics';
+import type { Engine } from '../render/engine';
+import { angleDelta, clamp, damp, dampAngle, lerp, smoothstep } from '../util/noise';
+
+export interface CameraTarget {
+  /** Feet position. */
+  pos: Vector3;
+  vel: Vector3;
+  /** Facing (forward = sin, cos). */
+  yaw: number;
+  /** Eye height above the feet. */
+  eye: number;
+}
+
+export type CamMode = 'follow' | 'board' | 'dive' | 'vehicle' | 'boss';
+
+const _pivot = new Vector3();
+const _dir = new Vector3();
+const _want = new Vector3();
+const _eye = new Vector3();
+const _tmp = new Vector3();
+
+export class CameraRig {
+  /** Camera look direction: forward = (sin yaw * cos pitch, sin pitch, cos yaw * cos pitch). */
+  yaw = Math.PI / 2;
+  pitch = -0.12;
+  /** 0 = third person, 1 = first person. */
+  fp = 0;
+  /** Target for `fp`; the game sets this when a ranged weapon is drawn/holstered. */
+  fpTarget = 0;
+  /** 0..1 aim-down-sights. */
+  ads = 0;
+  adsTarget = 0;
+  mode: CamMode = 'follow';
+  /** Extra pull-back requested by the game (boss arenas, vistas). */
+  extraDist = 0;
+  /** Extra FOV (speed, dive). */
+  fovKick = 0;
+  /** Seconds since the player last steered the camera. */
+  idleLook = 9;
+  /** When set, the camera drifts to look at this point (lock-on / cinematic). */
+  focus: Vector3 | null = null;
+  focusWeight = 0;
+  /** Scripted override: when > 0 the rig blends to `cinePos`/`cineLook`. */
+  cine = 0;
+  cineTarget = 0;
+  readonly cinePos = new Vector3();
+  readonly cineLook = new Vector3();
+
+  readonly forward = new Vector3(0, 0, 1);
+  readonly position = new Vector3();
+  /** Where shots originate and what the crosshair points along. */
+  readonly aimOrigin = new Vector3();
+  private pivot = new Vector3();
+  private dist = 5;
+  private trauma = 0;
+  private shakeT = 0;
+  private recoilPitch = 0;
+  private recoilYaw = 0;
+  private bobT = 0;
+  private landDip = 0;
+  private inited = false;
+  private roll = 0;
+  rollTarget = 0;
+
+  constructor(
+    private engine: Engine,
+    private physics: Physics,
+  ) {}
+
+  get camera(): PerspectiveCamera {
+    return this.engine.camera;
+  }
+
+  /** Apply look input (radians). */
+  look(dyaw: number, dpitch: number): void {
+    if (dyaw === 0 && dpitch === 0) return;
+    this.yaw -= dyaw;
+    this.pitch = clamp(this.pitch + dpitch, -1.45, 1.45);
+    this.idleLook = 0;
+  }
+
+  shake(amount: number): void {
+    this.trauma = Math.min(1, this.trauma + amount);
+  }
+  recoil(pitch: number, yaw = 0): void {
+    this.recoilPitch += pitch;
+    this.recoilYaw += yaw;
+  }
+  dip(amount: number): void {
+    this.landDip = Math.min(0.6, this.landDip + amount);
+  }
+  snapBehind(yaw: number, pitch = -0.12): void {
+    this.yaw = yaw;
+    this.pitch = pitch;
+    this.inited = false;
+  }
+
+  update(dt: number, t: CameraTarget, moving: number): void {
+    const cam = this.engine.camera;
+    const portrait = cam.aspect < 1;
+    this.idleLook += dt;
+    this.fp = damp(this.fp, this.fpTarget, this.fpTarget > this.fp ? 9 : 7, dt);
+    if (Math.abs(this.fp - this.fpTarget) < 0.002) this.fp = this.fpTarget;
+    this.ads = damp(this.ads, this.adsTarget * this.fpTarget, 14, dt);
+    this.cine = damp(this.cine, this.cineTarget, 3.2, dt);
+    const fpE = smoothstep(0, 1, this.fp);
+
+    const speed = Math.hypot(t.vel.x, t.vel.z);
+    // ── auto-follow: one thumb is on the stick, so help it steer the view ──
+    if (this.fpTarget === 0 && !this.focus) {
+      const velYaw = Math.atan2(t.vel.x, t.vel.z);
+      if (this.mode === 'board' || this.mode === 'vehicle') {
+        if (speed > 3) {
+          const k = (this.idleLook > 0.6 ? 2.4 : 0.5) * clamp(speed / 12, 0.3, 1.2);
+          this.yaw = dampAngle(this.yaw, velYaw, k, dt);
+        }
+        if (this.idleLook > 1.2) this.pitch = damp(this.pitch, clamp(-0.16 + t.vel.y * 0.022, -0.75, 0.35), 1.6, dt);
+      } else if (this.mode === 'dive') {
+        if (this.idleLook > 0.8) this.pitch = damp(this.pitch, -0.95, 1.8, dt);
+      } else if (speed > 1.5 && this.idleLook > 1.4 && moving > 0.3) {
+        // swing gently behind sideways movement; never fight a player running toward the camera
+        const d = angleDelta(this.yaw, velYaw);
+        if (Math.abs(d) < 2.3) this.yaw += d * Math.min(1, dt * 0.85);
+        this.pitch = damp(this.pitch, -0.14, 0.5, dt);
+      }
+    }
+    if (this.focus && this.focusWeight > 0) {
+      _tmp.copy(this.focus).sub(t.pos);
+      const fy = Math.atan2(_tmp.x, _tmp.z);
+      this.yaw = dampAngle(this.yaw, fy, 3.2 * this.focusWeight, dt);
+    }
+    this.yaw = MathUtils.euclideanModulo(this.yaw + Math.PI, Math.PI * 2) - Math.PI;
+
+    // recoil springs back
+    this.recoilPitch = damp(this.recoilPitch, 0, 9, dt);
+    this.recoilYaw = damp(this.recoilYaw, 0, 9, dt);
+    const yaw = this.yaw + this.recoilYaw;
+    const pitch = clamp(this.pitch + this.recoilPitch, -1.5, 1.5);
+    const cp = Math.cos(pitch);
+    _dir.set(Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp);
+    this.forward.copy(_dir);
+
+    // ── third-person boom ──
+    const baseDist =
+      this.mode === 'board' ? (portrait ? 7.4 : 6.6) : this.mode === 'dive' ? (portrait ? 8.5 : 7.5) : this.mode === 'vehicle' ? 11 : this.mode === 'boss' ? (portrait ? 7.4 : 7.0) : portrait ? 4.9 : 5.0;
+    const wantDist = (baseDist + this.extraDist + Math.min(2.2, speed * 0.07)) * (1 - fpE);
+    const pivotUp = this.mode === 'vehicle' ? 2.6 : lerp(portrait ? 1.85 : 1.6, t.eye, fpE);
+    _pivot.set(t.pos.x, t.pos.y + pivotUp, t.pos.z);
+    if (!this.inited) {
+      this.pivot.copy(_pivot);
+      this.dist = wantDist;
+      this.inited = true;
+    }
+    // the pivot trails vertically a touch so jumps and landings read; horizontally it is tight
+    const kx = lerp(26, 60, fpE);
+    const ky = lerp(this.mode === 'follow' ? 11 : 16, 60, fpE);
+    this.pivot.x = damp(this.pivot.x, _pivot.x, kx, dt);
+    this.pivot.z = damp(this.pivot.z, _pivot.z, kx, dt);
+    this.pivot.y = damp(this.pivot.y, _pivot.y, ky, dt);
+    if (this.pivot.distanceToSquared(_pivot) > 400) this.pivot.copy(_pivot);
+
+    // shoulder offset: none in portrait (narrow frame), a little in landscape
+    const shoulder = (portrait ? 0.0 : 0.55) * (1 - fpE);
+    const rx = Math.cos(yaw);
+    const rz = -Math.sin(yaw);
+    _eye.copy(this.pivot);
+    _eye.x -= rx * shoulder;
+    _eye.z -= rz * shoulder;
+
+    // collision: sweep a small sphere from the pivot back along the boom
+    let d = wantDist;
+    if (wantDist > 0.05) {
+      _want.copy(_dir).negate();
+      const hit = this.physics.sweepSphere(_eye, _want, wantDist, 0.28);
+      d = Math.max(0.35, hit - 0.05);
+    }
+    // pull in fast, ease out slow
+    this.dist = d < this.dist ? damp(this.dist, d, 30, dt) : damp(this.dist, d, 4.5, dt);
+    if (fpE >= 0.999) this.dist = 0;
+
+    this.position.copy(_eye).addScaledVector(_dir, -this.dist);
+    this.landDip = damp(this.landDip, 0, 7, dt);
+    this.position.y -= this.landDip * (1 - fpE * 0.5);
+
+    // first-person head bob
+    if (fpE > 0.5) {
+      this.bobT += dt * speed * 1.9;
+      const bob = Math.min(1, speed / 5) * fpE * (1 - this.ads * 0.7);
+      this.position.y += Math.sin(this.bobT * 2) * 0.022 * bob;
+      this.position.x += rx * Math.sin(this.bobT) * 0.016 * bob;
+      this.position.z += rz * Math.sin(this.bobT) * 0.016 * bob;
+    }
+
+    // shake
+    this.trauma = Math.max(0, this.trauma - dt * 1.7);
+    this.shakeT += dt * 38;
+    const sh = this.trauma * this.trauma;
+    let sx = 0;
+    let sy = 0;
+    let sr = 0;
+    if (sh > 0.0001) {
+      sx = (Math.sin(this.shakeT * 1.3) + Math.sin(this.shakeT * 2.9 + 1.7)) * 0.5 * sh;
+      sy = (Math.sin(this.shakeT * 1.7 + 4.1) + Math.sin(this.shakeT * 3.3)) * 0.5 * sh;
+      sr = Math.sin(this.shakeT * 2.1 + 2.2) * sh;
+    }
+
+    cam.position.copy(this.position);
+    _tmp.copy(this.position).add(_dir);
+    cam.up.set(0, 1, 0);
+    cam.lookAt(_tmp);
+    cam.rotateX(sy * 0.05);
+    cam.rotateY(sx * 0.05);
+    this.roll = damp(this.roll, this.rollTarget, 5, dt);
+    cam.rotateZ(sr * 0.04 + this.roll);
+
+    if (this.cine > 0.002) {
+      const k = smoothstep(0, 1, this.cine);
+      cam.position.lerp(this.cinePos, k);
+      const q0 = cam.quaternion.clone();
+      cam.lookAt(this.cineLook);
+      cam.quaternion.slerpQuaternions(q0, cam.quaternion.clone(), k);
+    }
+
+    // field of view: wider in first person at the hip, tight when aiming, kicked by speed
+    const tpFov = 56;
+    const fpFov = lerp(74, 46, this.ads);
+    const fov = lerp(tpFov, fpFov, fpE) + this.fovKick * (1 - this.ads);
+    if (Math.abs(this.engine.baseFov - fov) > 0.01) {
+      this.engine.baseFov = fov;
+      this.engine.applyFov();
+    }
+    this.aimOrigin.copy(cam.position);
+  }
+}

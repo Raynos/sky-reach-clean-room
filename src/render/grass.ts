@@ -14,7 +14,7 @@ import {
   Vector2,
   Vector3,
 } from 'three';
-import { GLSL_COMMON, withShared } from './shared';
+import { GLSL_COMMON, GLSL_VCOMMON, withShared } from './shared';
 import type { BiomePalette } from '../world/island';
 
 const lin = (hex: number) => {
@@ -23,7 +23,7 @@ const lin = (hex: number) => {
 };
 
 const GRASS_VERT = /* glsl */ `
-${GLSL_COMMON}
+${GLSL_VCOMMON}
 attribute vec4 aPos;   // xyz root, w scale
 attribute vec4 aInfo;  // x rotation, y tint, z nx, w nz
 uniform vec2 uFade;

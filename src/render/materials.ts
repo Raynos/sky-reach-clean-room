@@ -3,7 +3,7 @@
  * the whole frame shares one light, one fog and one hand.
  */
 import { Color, DoubleSide, FrontSide, ShaderMaterial, Vector3, type Side } from 'three';
-import { GLSL_COMMON, withShared } from './shared';
+import { GLSL_COMMON, GLSL_VCOMMON, withShared } from './shared';
 import type { BiomePalette } from '../world/island';
 
 const lin = (hex: number) => {
@@ -73,8 +73,9 @@ void main(){
   // moss and sun-bleach catching the up-facing chips
   r = mix(r, mix(r, uGrass * 0.9, 0.55), smoothstep(0.55, 0.9, fN.y) * (1.0 - under) * 0.6 * step(0.5, n2 + 0.2));
 
-  vec3 dirt = uDirt * (0.82 + 0.3 * n2) ;
-  dirt = mix(dirt, dirt * 0.8, smoothstep(0.6, 0.8, vnoise(vWpos.xz * 4.0)) * 0.5);
+  vec3 dirt = uDirt * (0.92 + 0.12 * n2);
+  dirt = mix(dirt, dirt * 0.88, smoothstep(0.55, 0.8, vnoise(vWpos.xz * 2.2)) * 0.5);
+  dirt = mix(dirt, dirt * 1.08, smoothstep(0.6, 0.9, vnoise(vWpos.xz * 9.0)) * 0.4);
 
   vec3 albedo = mix(g, dirt, pathM * (1.0 - rockM));
   albedo = mix(albedo, r, rockM);
@@ -109,7 +110,7 @@ export function makeTerrainMaterial(pal: BiomePalette): ShaderMaterial {
 const PROP_VERT = /* glsl */ `
 #include <common>
 #include <skinning_pars_vertex>
-${GLSL_COMMON}
+${GLSL_VCOMMON}
 attribute vec4 aMat;
 varying vec3 vWpos;
 varying vec3 vNormal;

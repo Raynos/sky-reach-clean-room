@@ -9,7 +9,7 @@ import {
   LinearFilter,
   Matrix4,
   Mesh,
-  NearestFilter,
+  LessEqualCompare,
   OrthographicCamera,
   PerspectiveCamera,
   PlaneGeometry,
@@ -349,8 +349,9 @@ export class Engine {
   private buildShadow(): void {
     const s = this.quality.shadowSize;
     const depth = new DepthTexture(s, s, UnsignedIntType);
-    depth.minFilter = NearestFilter;
-    depth.magFilter = NearestFilter;
+    depth.minFilter = LinearFilter;
+    depth.magFilter = LinearFilter;
+    depth.compareFunction = LessEqualCompare;
     this.shadowRT = new WebGLRenderTarget(s, s, { depthTexture: depth, depthBuffer: true, format: RGBAFormat });
     shared.uShadowMap.value = depth;
     shared.uShadowParams.value.set(1 / s, 0.1, this.quality.shadowRange, 1);

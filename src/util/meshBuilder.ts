@@ -84,6 +84,9 @@ export class MeshBuilder {
   private col: number[] = [];
   private mat: number[] = [];
   private idx: number[] = [];
+  private skin: number[] = [];
+  /** Bone index written to every vertex added from now on (skinned builds only). */
+  bone = 0;
   private stack: Matrix4[] = [];
   /** Current transform applied to everything added. */
   readonly m = new Matrix4();
@@ -204,6 +207,7 @@ export class MeshBuilder {
         clamp255(ao0 + (ao1 - ao0) * t),
       );
       this.mat.push(kind, sway, emis, sss);
+      this.skin.push(this.bone);
     }
     if (index) {
       for (let i = 0; i < index.count; i++) this.idx.push(base + index.getX(i));
@@ -307,6 +311,7 @@ export class MeshBuilder {
     for (const v of o.nor) this.nor.push(v);
     for (const v of o.col) this.col.push(v);
     for (const v of o.mat) this.mat.push(v);
+    for (const v of o.skin) this.skin.push(v);
     for (const v of o.idx) this.idx.push(v + base);
     return this;
   }
@@ -317,6 +322,7 @@ export class MeshBuilder {
     this.nor.push(nx, ny, nz);
     this.col.push(clamp255(r), clamp255(g), clamp255(b), clamp255(ao));
     this.mat.push(kind * 32, Math.round(sway * 255), Math.round(Math.min(1, emissive / 8) * 255), Math.round(sss * 255));
+    this.skin.push(this.bone);
     return this.pos.length / 3 - 1;
   }
   rawTri(a: number, b: number, c: number): void {
@@ -332,9 +338,19 @@ export class MeshBuilder {
     return { vertices: new Float32Array(this.pos), indices: new Uint32Array(this.idx) };
   }
 
-  build(): BufferGeometry {
+  build(skinned = false): BufferGeometry {
     const geo = new BufferGeometry();
     const n = this.pos.length / 3;
+    if (skinned) {
+      const si = new Uint16Array(n * 4);
+      const sw = new Float32Array(n * 4);
+      for (let i = 0; i < n; i++) {
+        si[i * 4] = this.skin[i];
+        sw[i * 4] = 1;
+      }
+      geo.setAttribute('skinIndex', new BufferAttribute(si, 4));
+      geo.setAttribute('skinWeight', new BufferAttribute(sw, 4));
+    }
     geo.setAttribute('position', new BufferAttribute(new Float32Array(this.pos), 3));
     const nor = new Int8Array(n * 4);
     for (let i = 0; i < n; i++) {
