@@ -22,7 +22,9 @@ import { NpcActors } from './npcs';
 import type { Sites } from './sites';
 import { glowBridge, haloMesh, ropeBridge, updateWind, updraftVisual, windRiverVisual, type WindVisual, softLights } from './skyways';
 import type { World } from './world';
+import { buildCrown } from './zoneCrown';
 import { buildDeep } from './zoneDeep';
+import { buildExtras } from './zoneExtras';
 import { buildHeights } from './zoneHigh';
 import { buildMovers } from './zoneMovers';
 import { buildRoadTier } from './zoneRoad';
@@ -236,6 +238,8 @@ export class Zone {
     buildDeep(this);
     buildHeights(this);
     buildMovers(this);
+    buildCrown(this);
+    buildExtras(this);
     this.finish();
   }
 
@@ -399,6 +403,7 @@ export class Zone {
     this.put(id, 41, 6.5, 2.4).lampPost(3.6);
     this.put(id, 48.5, -1.2, 0.4).signpost(2);
     this.site('kitewick_dock', V(dockEdge.x - 3, dockEdge.y + 0.3, dockEdge.z), 13, Math.PI / 2, 10);
+    this.site('kitewick_ferry', V(dockEdge.x + 17.5, dockEdge.y + 0.25, dockEdge.z), 0);
     this.npc('corwin', id, 45.2, 1.2, face(45.2, 1.2, 30, 2));
     // mooring flags along the pier
     const fl = this.kit(id).at(dockEdge.x - 1.5, dockEdge.y + 0.25, dockEdge.z, Math.PI / 2);
@@ -510,7 +515,7 @@ export class Zone {
       });
     }
   }
-  private frame = 0;
+  frame = 0;
 
   /** A gust vent: step on it and the wind throws you to `to`. */
   vent(isl: string, lx: number, lz: number, to: Vector3, height: number, dur = 2.1): void {
@@ -525,7 +530,7 @@ export class Zone {
       b.blob(0.42, 0.3, 0.36, 1, { color: C.stoneCool, kind: 2, ao: [0.6, 1], lump: [0.1, 1] }, Math.cos(a) * 1.45, 0.12, Math.sin(a) * 1.45);
     }
     b.cyl(1.2, 1.2, 0.06, 16, { color: [0x7ae8ff, 0xd0fbff], kind: 4, emissive: 2.4 }, 0, 0.05, 0);
-    b.torus(1.3, 0.07, 6, 20, { color: C.glowCyan, kind: 4, emissive: 3 }, 0, 0.12, 0);
+    b.ring(1.3, 0.07, 6, 20, { color: C.glowCyan, kind: 4, emissive: 3 }, 0, 0.12, 0);
     for (let i = 0; i < 3; i++) {
       const a = (i / 3) * TAU + 0.4;
       b.cyl(0.035, 0.05, 2.2, 5, { color: C.timber }, Math.cos(a) * 1.5, 0, Math.sin(a) * 1.5);

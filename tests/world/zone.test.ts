@@ -34,30 +34,14 @@ import { Zone } from '../../src/world/zone';
 
 /** Site ids the data refers to that the world does not register yet. */
 const PENDING_SITES = new Set<string>([
-  'cinder_gull',
-  'ferry_deck',
-  'gull_deck',
-  'gull_gundeck',
-  'gull_hold',
-  'gull_rigging',
-  'merchant_balloon',
-  'storm_crown_arena',
-  'stormwall',
 ]);
 
 /** Interactable ids (npcs, quest objects, shrines) the data refers to that do not exist yet. */
 const PENDING_INTERACTABLES = new Set<string>([
-  'bartleby',
-  'chime_gale',
-  'merchant_balloon',
-  'windheart',
 ]);
 
 /** Collectible kinds whose count is still short of COLLECTIBLES[kind].total. */
 const PENDING_COLLECTIBLES = new Set<string>([
-  'cache',
-  'chime',
-  'vista',
 ]);
 
 /** Geometry problems: `npc:<id>`, `shrine:<siteId>`, `spawn:<groupId>`, `pair:<a>~<b>`, `reach:<siteId>`. */

@@ -26,10 +26,10 @@ function vaultFloor(k: Kit, r: number, wallR: number, rng: Zone['rng'], warm: bo
   b.cyl(r, r - 1.2, 1.6, 28, { color: C.stoneCool, kind: 2, ao: [0.5, 1], jitter: 0.05 }, 0, -1.6, 0);
   b.cyl(r - 0.3, r - 0.3, 0.06, 28, { color: [0x8a6c78, 0xa88890], kind: 2, jitter: 0.05 }, 0, -0.02, 0);
   const glow = warm ? 0xffb860 : 0x4ad8f0;
-  b.torus(r - 1.4, 0.16, 5, 40, { color: glow, kind: 4, emissive: 0.9 }, 0, 0.0, 0);
-  b.torus(r * 0.5, 0.13, 5, 30, { color: glow, kind: 4, emissive: 0.8 }, 0, 0.0, 0);
+  b.ring(r - 1.4, 0.16, 5, 40, { color: glow, kind: 4, emissive: 0.9 }, 0, 0.0, 0);
+  b.ring(r * 0.5, 0.13, 5, 30, { color: glow, kind: 4, emissive: 0.8 }, 0, 0.0, 0);
   b.cyl(1.5, 1.5, 0.05, 14, { color: [0x6a5068, 0x8a6c80], kind: 2 }, 0, 0.03, 0);
-  b.torus(1.5, 0.1, 5, 18, { color: glow, kind: 4, emissive: 0.9 }, 0, 0.03, 0);
+  b.ring(1.5, 0.1, 5, 18, { color: glow, kind: 4, emissive: 0.9 }, 0, 0.03, 0);
   pools.push({ pos: k.world(0, 0.1, 0), r: r * 0.95, color: glow, power: 0.3 });
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * TAU;
@@ -142,7 +142,7 @@ function rootvault(z: Zone): void {
     b.cone(0.5, 3.4, 5, { color: [0xffffff, 0x7ae8ff], kind: 4, emissive: 2.2 });
     b.pop();
   }
-  for (const [rr, e] of [[HR - 1.6, 2.4], [HR * 0.62, 1.8], [HR * 0.3, 1.6]] as const) b.torus(rr, 0.2, 5, 44, { color: 0x4ad8f0, kind: 4, emissive: e * 0.5 }, 0, 0.0, 0);
+  for (const [rr, e] of [[HR - 1.6, 2.4], [HR * 0.62, 1.8], [HR * 0.3, 1.6]] as const) b.ring(rr, 0.2, 5, 44, { color: 0x4ad8f0, kind: 4, emissive: e * 0.5 }, 0, 0.0, 0);
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * TAU;
     b.push().translate(Math.cos(a) * HR * 0.8, 0.06, Math.sin(a) * HR * 0.8).rotateY(-a);
@@ -329,10 +329,10 @@ function belfry(z: Zone): void {
   b.cyl(0.08, 0.08, 2.2, 5, { color: C.iron }, 0, 5.5, 0);
   // the bell itself: big, bronze, humming with light
   b.lathe([[0.01, 2.2], [1.9, 0.0], [2.1, 0.0], [1.55, 1.2], [1.3, 2.8], [0.7, 3.6], [0.01, 3.6]], 16, { color: [0xc8862f, 0xffd878], kind: 7, ao: [0.7, 1] }, 0, 2.0, 0);
-  b.torus(2.05, 0.1, 6, 28, { color: C.glowCyan, kind: 4, emissive: 2.2 }, 0, 2.05, 0);
+  b.ring(2.05, 0.1, 6, 28, { color: C.glowCyan, kind: 4, emissive: 2.2 }, 0, 2.05, 0);
   b.sphere(0.34, 8, 6, { color: C.iron }, 0, 1.9, 0);
   b.cyl(3.2, 3.6, 0.5, 16, { color: C.stone, kind: 2, ao: [0.6, 1] }, 0, -0.1, 0);
-  b.torus(3.0, 0.08, 5, 30, { color: C.glowCyan, kind: 4, emissive: 1.8 }, 0, 0.42, 0);
+  b.ring(3.0, 0.08, 5, 30, { color: C.glowCyan, kind: 4, emissive: 1.8 }, 0, 0.42, 0);
   k.light(0, 3.4, 0, 4, C.glowCyan);
   // fallen blocks and a second, broken arch
   for (let i = 0; i < 7; i++) {

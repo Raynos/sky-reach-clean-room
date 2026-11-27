@@ -105,7 +105,8 @@ export function leviathanPath(t: number, out: Vector3): Vector3 {
 /** The Cinder Gull's patrol. t in [0,1). */
 export function gullPath(t: number, out: Vector3): Vector3 {
   const a = t * Math.PI * 2;
-  return out.set(-16 + Math.cos(a) * 112, 398 + 7 * Math.sin(a * 2), 14 + Math.sin(a) * 100);
+  // she circles the Storm Crown, a little below its rim
+  return out.set(Math.cos(a) * 60, 448 + 3 * Math.sin(a * 2), -10 + Math.sin(a) * 56);
 }
 
 export const GREAT_UPDRAFT = { x: 106, z: 106, y0: 98, y1: 372, r: 15 };

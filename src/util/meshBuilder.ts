@@ -251,6 +251,12 @@ export class MeshBuilder {
     const g = cached(`tor:${(tube / r).toFixed(3)}:${rseg}:${tseg}:${arc.toFixed(3)}`, () => new TorusGeometry(1, tube / r, rseg, tseg, arc));
     return this.add(g, paint, _m3.makeScale(r, r, r).setPosition(x, y, z));
   }
+  /** A torus lying flat (its hole points up): floor rings, rims, haloes. */
+  ring(r: number, tube: number, rseg: number, tseg: number, paint: Paint, x = 0, y = 0, z = 0): this {
+    this.push().translate(x, y, z).rotateX(Math.PI / 2);
+    this.torus(r, tube, rseg, tseg, paint);
+    return this.pop();
+  }
   /** Surface of revolution from [radius, y] pairs. */
   lathe(profile: [number, number][], seg: number, paint: Paint, x = 0, y = 0, z = 0): this {
     const g = new LatheGeometry(

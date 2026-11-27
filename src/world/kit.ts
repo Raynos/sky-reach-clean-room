@@ -417,7 +417,7 @@ export class Kit {
     const b = this.b;
     b.cyl(2.3, 2.6, 0.35, 12, { color: C.stoneCool, kind: KIND.rock, ao: [0.6, 1], jitter: 0.05 }, 0, -0.1, 0);
     b.cyl(1.5, 1.7, 0.3, 12, { color: C.stone, kind: KIND.rock, ao: [0.7, 1] }, 0, 0.25, 0);
-    b.torus(1.25, 0.06, 6, 24, { color: C.glowCyan, kind: KIND.glow, emissive: 2.2 }, 0, 0.56, 0);
+    b.ring(1.25, 0.06, 6, 24, { color: C.glowCyan, kind: KIND.glow, emissive: 2.2 }, 0, 0.56, 0);
     // three leaning pillars, tied with prayer ribbons
     for (let i = 0; i < 3; i++) {
       const a = (i / 3) * Math.PI * 2 + 0.5;
@@ -737,7 +737,7 @@ export class Kit {
       b.cyl(0.75, 0.85, 0.5, 8, { color: C.stoneDark, kind: KIND.rock }, 0, -0.3, 0);
       b.cyl(0.5, 0.58, h, 8, sp, 0, 0.1, 0);
       if (rng.chance(0.6)) b.cyl(0.78, 0.6, 0.45, 8, { color: C.stoneDark, kind: KIND.rock }, 0, h + 0.05, 0);
-      b.torus(0.56, 0.05, 5, 12, { color: C.glowCyan, kind: KIND.glow, emissive: 1.2 }, 0, h * 0.62, 0);
+      b.ring(0.56, 0.05, 5, 12, { color: C.glowCyan, kind: KIND.glow, emissive: 1.2 }, 0, h * 0.62, 0);
       this.solid(0, h / 2, 0, 0.5, h / 2 + 0.2, 0.5, 'stone');
     }
     return this;

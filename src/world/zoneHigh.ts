@@ -73,8 +73,8 @@ function beacon(z: Zone, id: string, name: string, color: number, style: number)
   b.cyl(10.4, 11.2, 0.5, 26, { color: C.stoneCool, kind: 2, ao: [0.55, 1], jitter: 0.05 }, 0, -0.3, 0);
   b.cyl(7.2, 7.8, 0.45, 22, { color: [0xb8a0a4, 0xdccac0], kind: 2, ao: [0.7, 1], jitter: 0.04 }, 0, 0.2, 0);
   b.cyl(4.2, 4.6, 0.4, 18, { color: C.stone, kind: 2, ao: [0.7, 1], jitter: 0.04 }, 0, 0.65, 0);
-  b.torus(6.9, 0.12, 5, 36, { color: C.glowCyan, kind: 4, emissive: 1.1 }, 0, 0.66, 0);
-  b.torus(3.9, 0.1, 5, 28, { color: C.glowCyan, kind: 4, emissive: 1.1 }, 0, 1.06, 0);
+  b.ring(6.9, 0.12, 5, 36, { color: C.glowCyan, kind: 4, emissive: 1.1 }, 0, 0.66, 0);
+  b.ring(3.9, 0.1, 5, 28, { color: C.glowCyan, kind: 4, emissive: 1.1 }, 0, 1.06, 0);
   k.walk.cyl(10.4, 11.2, 0.5, 16, { color: 0 }, 0, -0.3, 0).cyl(7.2, 7.8, 0.45, 14, { color: 0 }, 0, 0.2, 0).cyl(4.2, 4.6, 0.4, 12, { color: 0 }, 0, 0.65, 0);
   const tops: Vector3[] = [];
   for (let i = 0; i < 9; i++) {

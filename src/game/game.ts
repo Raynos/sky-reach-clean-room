@@ -25,6 +25,7 @@ import { bindAudio, MoodDirector } from './audioBindings';
 import { createDirector, type Director } from './director';
 import { Hud } from '../hud/hud';
 import { createMenus } from '../hud/menus';
+import { OrbView } from '../fx/orbView';
 import { Zone } from '../world/zone';
 
 export class Game {
@@ -59,6 +60,7 @@ export class Game {
   /** A full-screen card (title, ending) is up: input belongs to it. */
   overlay = false;
   readonly menus: ReturnType<typeof createMenus>;
+  readonly orbView: OrbView;
   private last = performance.now();
   private acc = 0;
   readonly onUpdate: ((dt: number) => void)[] = [];
@@ -127,6 +129,10 @@ export class Game {
     this.hud.onMenu = (n) => this.menus.toggle(n);
     this.hud.onShop = (id) => this.menus.open('shop', id);
     this.hud.onBounty = () => this.menus.open('bounty');
+    bus.on('interacted', (e) => {
+      if (e.id === 'bounty_board') this.menus.open('bounty');
+    });
+    this.orbView = new OrbView(this.engine.scene, () => this.director.orbs, this.fx.fx);
 
     // feel: hit-stop and slow motion requests
     bus.on('enemyHit', (e) => {
@@ -202,6 +208,7 @@ export class Game {
     this.rig.update(real, { pos: p.pos, vel: p.vel, yaw: p.yaw, eye: EYE }, Math.hypot(this.input.move.x, this.input.move.y));
     this.zone.npcs.update(dt, this.player.pos, this.engine.camera.position, this.talkingTo);
     this.enemyViews.update(dt, this.engine.camera.position, real);
+    this.orbView.update(dt);
     this.fx.update(dt, real);
     for (const f of this.onLate) f(dt);
     this.hud.update(real);

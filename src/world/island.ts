@@ -86,7 +86,7 @@ export const BIOME_PAL: Record<Biome, BiomePalette> = {
   heights: { grass: 0xa9b048, grass2: 0xe6c858, rock: 0xeee2d0, rock2: 0xc0ac9a, dirt: 0xe2d0b0, under: 0xae968c },
   shrine: { grass: 0x8fb048, grass2: 0xdcc85c, rock: 0xf4ecde, rock2: 0xc8b8a8, dirt: 0xe8dabc, under: 0xb09c94 },
   crag: { grass: 0xa4a44c, grass2: 0xdcbc5c, rock: 0xe2d4c2, rock2: 0xb09c8c, dirt: 0xd6c4a6, under: 0xa48c84 },
-  storm: { grass: 0xb6ae7c, grass2: 0xd8c890, rock: 0xc8c0d0, rock2: 0x8e86a4, dirt: 0xbcb0b0, under: 0x7e7496 },
+  storm: { grass: 0x7c8468, grass2: 0xb4a878, rock: 0xc8c0d0, rock2: 0x8e86a4, dirt: 0xbcb0b0, under: 0x7e7496 },
   pirate: { grass: 0x8ea44c, grass2: 0xcab85c, rock: 0xd6c8b8, rock2: 0xa49284, dirt: 0xc8b698, under: 0x988278 },
 };
 
