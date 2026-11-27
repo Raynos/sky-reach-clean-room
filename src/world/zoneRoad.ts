@@ -32,7 +32,8 @@ export function buildRoadTier(z: Zone): void {
     const m = a.clone().lerp(b, 0.5);
     m.y += 2.2;
     z.glow([a, m, b]);
-    z.site('hint_glowbridge_ridden', a, 0);
+    // the lesson's marker stands a couple of strides onto the light, not on its very first edge
+    z.site('hint_glowbridge_ridden', a.clone().lerp(m, 0.1), 0);
     glowGate(z, 'kitewick', a, b);
     glowGate(z, 'anchorhold', b, a);
   }
