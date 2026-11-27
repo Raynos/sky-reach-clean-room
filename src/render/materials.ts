@@ -181,7 +181,10 @@ uniform vec3 uTintMul;
 uniform float uFlash;
 uniform vec3 uFlashColor;
 uniform float uDissolve;
+uniform float uGhost;
 void main(){
+  // a body the camera is squeezed against thins to a fine dither instead of filling the screen
+  if (uGhost > 0.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < uGhost) discard;
   float kind = floor(vMat.x * 7.97 + 0.5);
   vec3 albedo = pow(vColor.rgb, vec3(2.2)) * uTintMul;
   vec3 N = normalize(vNormal);
@@ -262,6 +265,7 @@ export function makePropMaterial(opts: PropMatOpts = {}): ShaderMaterial {
       uFlash: { value: 0 },
       uFlashColor: { value: new Vector3(1, 0.95, 0.85) },
       uDissolve: { value: 0 },
+      uGhost: { value: 0 },
     }),
     vertexColors: true,
     side,

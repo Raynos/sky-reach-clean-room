@@ -92,6 +92,10 @@ export class Rig {
   set dissolve(v: number) {
     this.material.uniforms.uDissolve.value = v;
   }
+  /** 0..1: how much of the body is dithered away (the camera pressed up against it). */
+  set ghost(v: number) {
+    this.material.uniforms.uGhost.value = v;
+  }
   setTint(r: number, g: number, b: number): void {
     (this.material.uniforms.uTintMul.value as Vector3).set(r, g, b);
   }

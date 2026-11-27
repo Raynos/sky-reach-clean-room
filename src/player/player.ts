@@ -1522,7 +1522,13 @@ export class Player implements PlayerPort {
       mesh.layers.set(0);
       mesh.layers.enable(LAYER_SHADOW);
     }
-    if (this.meleeMesh) this.meleeMesh.visible = !fpNow;
+    // third person with the camera squeezed against her (a low deck, a wall at her back):
+    // she thins out so the fight stays readable past her shoulders
+    const cp = this.rig.position;
+    const camD = Math.hypot(cp.x - this.pos.x, cp.y - (this.pos.y + 1.3), cp.z - this.pos.z);
+    const squeeze = fpNow ? 0 : Math.min(1, Math.max(0, (1.9 - camD) / 0.9));
+    this.hero.rig.ghost = squeeze * 0.82;
+    if (this.meleeMesh) this.meleeMesh.visible = !fpNow && squeeze < 0.7;
     this.hero.update(dt);
     this.updateViewmodel(dt, hs, fpNow);
   }
