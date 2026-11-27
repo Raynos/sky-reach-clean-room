@@ -437,6 +437,20 @@ describe('waypoint', () => {
     expect(r.director.waypoint).toBe(null);
   });
 
+  it('picks the nearest of several open objectives', () => {
+    r = makeRig();
+    r.npc('shrine_ember', -100, 0, 'object');
+    r.npc('shrine_gale', 100, 0, 'object');
+    r.npc('shrine_echo', 0, 100, 'object');
+    advanceTo(r, 'mq08', 'shrines');
+    r.at(90, 0);
+    r.run(0.3);
+    expect(r.director.waypoint?.label).toBe('Light the Gale Shrine');
+    r.at(0, 90);
+    r.run(0.3);
+    expect(r.director.waypoint?.pos.toArray()).toEqual([0, ISLAND_Y, 100]);
+  });
+
   it('flags the player controller raises use hint_<flag> sites', () => {
     r = makeRig();
     advanceTo(r, 'mq03', 'roads');

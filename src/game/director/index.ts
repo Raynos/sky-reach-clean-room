@@ -69,6 +69,7 @@ interface DirectorSave {
 }
 
 const _v = new Vector3();
+const _w = new Vector3();
 const byRadiusDesc = (a: ZoneRt, b: ZoneRt) => b.site.radius - a.site.radius;
 
 export class Director {
@@ -493,6 +494,7 @@ export class Director {
     r.t = 0;
     r.dur = RESPAWN_SECONDS[reason];
     if (reason === 'died') this.host.player.die();
+    this.host.rpg.dialog.close();
     this.bus.emit('respawnBegin', { reason, seconds: r.dur });
     // fights in progress reset (cleared galleries stay cleared)
     this.spawner.resetEncounters();
@@ -628,26 +630,33 @@ export class Director {
       return;
     }
     const qp = rpg.quests.progress(tq.id);
-    let idx = -1;
-    for (let pass = 0; pass < 2 && idx < 0; pass++) {
+    const wp = this.wp;
+    const p = this.host.player.pos;
+    const hint = step.hint ?? null;
+    // nearest open objective (required ones first; optional only when nothing else is open)
+    let any = false;
+    let found = false;
+    let bd = Infinity;
+    for (let pass = 0; pass < 2 && !any; pass++) {
       for (let i = 0; i < step.objectives.length; i++) {
         const o = step.objectives[i];
         if (!!o.optional !== (pass === 1) || tq.objectives[i]?.done) continue;
-        idx = i;
-        break;
+        any = true;
+        if (!this.resolve(o, qp?.progress[i] ?? 0, hint, _w)) continue;
+        const d = _w.distanceToSquared(p);
+        if (d < bd) {
+          bd = d;
+          wp.pos.copy(_w);
+          wp.label = o.text;
+          found = true;
+        }
       }
     }
-    const wp = this.wp;
-    let ok: boolean;
-    if (idx < 0) {
-      ok = this.placePos(step.hint ?? null, wp.pos);
+    if (!any) {
+      found = this.placePos(hint, wp.pos);
       wp.label = step.title;
-    } else {
-      const o = step.objectives[idx];
-      ok = this.resolve(o, qp?.progress[idx] ?? 0, step.hint ?? null, wp.pos);
-      wp.label = o.text;
     }
-    this.waypoint = ok ? wp : null;
+    this.waypoint = found ? wp : null;
   }
 
   private resolve(o: Objective, prog: number, hint: string | null, out: Vector3): boolean {
