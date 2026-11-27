@@ -24,6 +24,7 @@ import { EnemyViews } from '../entities/enemyViews';
 import { bindAudio, MoodDirector } from './audioBindings';
 import { createDirector, type Director } from './director';
 import { Hud } from '../hud/hud';
+import { createMenus } from '../hud/menus';
 import { Zone } from '../world/zone';
 
 export class Game {
@@ -55,6 +56,9 @@ export class Game {
   private slowScale = 1;
   fps = 60;
   paused = false;
+  /** A full-screen card (title, ending) is up: input belongs to it. */
+  overlay = false;
+  readonly menus: ReturnType<typeof createMenus>;
   private last = performance.now();
   private acc = 0;
   readonly onUpdate: ((dt: number) => void)[] = [];
@@ -98,6 +102,7 @@ export class Game {
     this.player.combat = this.combat;
     this.fx = new GameFx(this.engine.scene, this.player, this.rig, this.combat, coarse ? 1100 : 1800);
     this.enemyViews = new EnemyViews(this.engine.scene, this.fx.fx);
+    this.zone.bind({ player: this.player, combat: this.combat, rpg: this.rpg, fx: this.fx.fx });
     bindAudio(audio);
 
     this.player.teleport(this.zone.start, this.zone.startYaw);
@@ -107,6 +112,21 @@ export class Game {
     this.director = createDirector({ rpg: this.rpg, combat: this.combat, sites: this.sites, player: this.player, input: this.input, islands: this.world.byId, world: physics });
     this.hud = new Hud({ root: root.querySelector('#hud') as HTMLElement, input: this.input, rpg: this.rpg, player: this.player, rig: this.rig, combat: this.combat, world: this.world, sites: this.sites });
     this.hud.director = this.director;
+    this.menus = createMenus({
+      root: this.hud.root, rpg: this.rpg, director: this.director, world: this.world, sites: this.sites, player: this.player, input: this.input, audio,
+      quality: () => this.engine.quality.name,
+      setQuality: (n) => this.engine.setQuality(QUALITY[n]),
+      layout: () => this.hud.layout,
+      onTeleport: (yaw) => this.rig.snapBehind(yaw),
+    });
+    this.menus.onChange = (open) => {
+      this.paused = open;
+      this.hud.menuOpen = open;
+      this.input.uiOpen = open || this.rpg.dialog.current !== null || this.overlay;
+    };
+    this.hud.onMenu = (n) => this.menus.toggle(n);
+    this.hud.onShop = (id) => this.menus.open('shop', id);
+    this.hud.onBounty = () => this.menus.open('bounty');
 
     // feel: hit-stop and slow motion requests
     bus.on('enemyHit', (e) => {
@@ -185,6 +205,7 @@ export class Game {
     this.fx.update(dt, real);
     for (const f of this.onLate) f(dt);
     this.hud.update(real);
+    this.menus.update(real);
 
     // post
     const post = this.engine.post;

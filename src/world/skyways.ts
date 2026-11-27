@@ -460,3 +460,119 @@ export function haloMesh(scene: Scene, lights: { pos: Vector3; size: number; col
   scene.add(mesh);
   return mesh;
 }
+
+// ───────────────────────── soft light: shafts and pools ─────────────────────────
+
+const SOFT_VERT = /* glsl */ `
+  ${GLSL_UNIFORMS}
+  attribute vec4 aColor;
+  attribute vec2 aUv;
+  varying vec4 vColor;
+  varying vec2 vUv;
+  varying vec3 vWorld;
+  varying vec3 vN;
+  void main() {
+    vColor = aColor;
+    vUv = aUv;
+    vec4 w = modelMatrix * vec4(position, 1.0);
+    vWorld = w.xyz;
+    vN = normalize(mat3(modelMatrix) * normal);
+    gl_Position = projectionMatrix * viewMatrix * w;
+  }
+`;
+const SOFT_FRAG = /* glsl */ `
+  ${GLSL_UNIFORMS}
+  ${GLSL_NOISE}
+  varying vec4 vColor;
+  varying vec2 vUv;
+  varying vec3 vWorld;
+  varying vec3 vN;
+  void main() {
+    float a;
+    if (vColor.a > 0.5) {
+      // pool: radial falloff on a flat disc
+      float d = length(vUv);
+      a = pow(max(1.0 - d, 0.0), 1.8);
+    } else {
+      // shaft: soft at the silhouette, fading down its length, slow dust drifting through
+      vec3 v = normalize(cameraPosition - vWorld);
+      float f = abs(dot(normalize(vN), v));
+      float dust = 0.75 + 0.25 * sin(vUv.x * 40.0 + uTime * 0.3 + vWorld.y * 0.6);
+      a = f * f * (1.0 - vUv.y) * dust * smoothstep(0.0, 0.06, vUv.y);
+    }
+    gl_FragColor = vec4(vColor.rgb * a, 1.0);
+  }
+`;
+
+/**
+ * Fake local light in a world lit only by the sun: `pools` are additive discs
+ * laid on floors, `shafts` are soft cones of light hanging in the air.
+ */
+export function softLights(
+  scene: Scene,
+  pools: { pos: Vector3; r: number; color: number; power?: number }[],
+  shafts: { top: Vector3; height: number; rTop: number; rBot: number; color: number; power?: number }[],
+): Mesh | null {
+  const pos: number[] = [];
+  const nor: number[] = [];
+  const col: number[] = [];
+  const uv: number[] = [];
+  const idx: number[] = [];
+  const rgb = (c: number, p: number) => {
+    const r = ((c >> 16) & 255) / 255;
+    const g = ((c >> 8) & 255) / 255;
+    const b = (c & 255) / 255;
+    return [r * r * p, g * g * p, b * b * p];
+  };
+  for (const p of pools) {
+    const c = rgb(p.color, p.power ?? 0.5);
+    const i0 = pos.length / 3;
+    const cs = [-1, -1, 1, -1, 1, 1, -1, 1];
+    for (let k = 0; k < 4; k++) {
+      pos.push(p.pos.x + cs[k * 2] * p.r, p.pos.y, p.pos.z + cs[k * 2 + 1] * p.r);
+      nor.push(0, 1, 0);
+      col.push(c[0], c[1], c[2], 1);
+      uv.push(cs[k * 2], cs[k * 2 + 1]);
+    }
+    idx.push(i0, i0 + 2, i0 + 1, i0, i0 + 3, i0 + 2);
+  }
+  const SEG = 20;
+  for (const s of shafts) {
+    const c = rgb(s.color, s.power ?? 0.35);
+    const i0 = pos.length / 3;
+    for (let i = 0; i <= SEG; i++) {
+      const a = (i / SEG) * Math.PI * 2;
+      const cx = Math.cos(a);
+      const cz = Math.sin(a);
+      pos.push(s.top.x + cx * s.rTop, s.top.y, s.top.z + cz * s.rTop, s.top.x + cx * s.rBot, s.top.y - s.height, s.top.z + cz * s.rBot);
+      nor.push(cx, 0, cz, cx, 0, cz);
+      col.push(c[0], c[1], c[2], 0, c[0], c[1], c[2], 0);
+      uv.push(i / SEG, 0, i / SEG, 1);
+    }
+    for (let i = 0; i < SEG; i++) {
+      const a = i0 + i * 2;
+      idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3);
+    }
+  }
+  if (!idx.length) return null;
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute('normal', new BufferAttribute(new Float32Array(nor), 3));
+  g.setAttribute('aColor', new BufferAttribute(new Float32Array(col), 4));
+  g.setAttribute('aUv', new BufferAttribute(new Float32Array(uv), 2));
+  g.setIndex(idx);
+  const mat = new ShaderMaterial({
+    vertexShader: SOFT_VERT,
+    fragmentShader: SOFT_FRAG,
+    uniforms: withShared({}),
+    transparent: true,
+    depthWrite: false,
+    side: DoubleSide,
+    blending: AdditiveBlending,
+  });
+  const mesh = new Mesh(g, mat);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 1870;
+  scene.add(mesh);
+  return mesh;
+}

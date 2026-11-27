@@ -3,7 +3,13 @@
  * placed on the islands the layout grew. Build before the world is dressed
  * so flora keeps clear of what stands here.
  */
-import { Mesh, Vector3, type Scene } from 'three';
+import { Group, Mesh, Vector3, type Object3D, type Scene } from 'three';
+import { bus } from '../core/events';
+import type { Combat } from '../game/combat';
+import { QUESTS } from '../game/data/quests';
+import type { Rpg } from '../game/rpg';
+import { COL, type Fx } from '../fx/fx';
+import type { Player } from '../player/player';
 import type { Physics } from '../core/physics';
 import { G } from '../core/physics';
 import { LAYER_SHADOW } from '../render/engine';
@@ -14,8 +20,10 @@ import type { Island } from './island';
 import { C, Kit, ROOFS } from './kit';
 import { NpcActors } from './npcs';
 import type { Sites } from './sites';
-import { glowBridge, haloMesh, ropeBridge, updateWind, updraftVisual, windRiverVisual, type WindVisual } from './skyways';
+import { glowBridge, haloMesh, ropeBridge, updateWind, updraftVisual, windRiverVisual, type WindVisual, softLights } from './skyways';
 import type { World } from './world';
+import { buildDeep } from './zoneDeep';
+import { buildRoadTier } from './zoneRoad';
 
 export interface ZoneHost {
   scene: Scene;
@@ -25,39 +33,78 @@ export interface ZoneHost {
   flows: Flows;
 }
 
-const V = (x: number, y: number, z: number) => new Vector3(x, y, z);
-const TAU = Math.PI * 2;
+/** Live systems the zone talks to once the game exists. */
+export interface ZoneCtx {
+  player: Player;
+  combat: Combat;
+  rpg: Rpg;
+  fx: Fx;
+}
+
+interface Vent {
+  pos: Vector3;
+  to: Vector3;
+  h: number;
+  dur: number;
+  cool: number;
+}
+
+interface Target {
+  node: Object3D;
+  pos: Vector3;
+  base: Vector3;
+  alive: boolean;
+  t: number;
+  phase: number;
+}
+
+export const V = (x: number, y: number, z: number) => new Vector3(x, y, z);
+export const TAU = Math.PI * 2;
+const _a = new Vector3();
 
 export class Zone {
   readonly npcs: NpcActors;
   readonly winds = new Map<string, WindVisual>();
   private kits = new Map<string, Kit>();
-  private rng = new Rng(90210);
+  readonly rng = new Rng(90210);
+  readonly windmills: Object3D[] = [];
+  /** Loose things that turn slowly and bob (chimes, relics). */
+  readonly spin: Object3D[] = [];
+  /** Fake local light (see softLights). */
+  readonly pools: { pos: Vector3; r: number; color: number; power?: number }[] = [];
+  readonly shafts: { top: Vector3; height: number; rTop: number; rBot: number; color: number; power?: number }[] = [];
+  readonly onBind: ((ctx: ZoneCtx) => void)[] = [];
   /** Start point of a new game. */
   readonly start = new Vector3();
   startYaw = Math.PI / 2;
+  ctx: ZoneCtx | null = null;
+  private vents: Vent[] = [];
+  private targets: Target[] = [];
+  /** Per-frame hooks from the bigger pieces (movers, dungeons). */
+  readonly ticks: ((dt: number, ctx: ZoneCtx) => void)[] = [];
+  time = 0;
 
-  constructor(private h: ZoneHost) {
+  constructor(readonly h: ZoneHost) {
     this.npcs = new NpcActors(h.scene, h.sites);
   }
 
   // ───────────────────────── helpers ─────────────────────────
 
-  private isl(id: string): Island {
+  isl(id: string): Island {
     const i = this.h.world.byId.get(id);
     if (!i) throw new Error(`no island ${id}`);
     return i;
   }
 
   /** Kit for an island's structures (one mesh per island, so it culls). */
-  private kit(id: string): Kit {
+  kit(id: string): Kit {
     let k = this.kits.get(id);
     if (!k) this.kits.set(id, (k = new Kit()));
     return k;
   }
 
   /** World point on an island from local coords (y on the ground). */
-  private pt(id: string, lx: number, lz: number, lift = 0): Vector3 {
+  pt(id: string, lx: number, lz: number, lift = 0): Vector3 {
     const i = this.isl(id);
     const x = i.def.x + lx;
     const z = i.def.z + lz;
@@ -65,19 +112,19 @@ export class Zone {
   }
 
   /** Begin a piece on an island at local coords; keeps flora `clear` metres away. */
-  private put(id: string, lx: number, lz: number, yaw = 0, clear = 0, lift = 0): Kit {
+  put(id: string, lx: number, lz: number, yaw = 0, clear = 0, lift = 0): Kit {
     const p = this.pt(id, lx, lz, lift);
     if (clear > 0) this.h.world.addClearing(id, p.x, p.z, clear);
     return this.kit(id).at(p.x, p.y, p.z, yaw);
   }
 
   /** Yaw that makes a piece at (lx,lz) face the local point (tx,tz). */
-  private face(lx: number, lz: number, tx = 0, tz = 0): number {
+  face(lx: number, lz: number, tx = 0, tz = 0): number {
     return Math.atan2(tx - lx, tz - lz);
   }
 
   /** The walkable edge of an island toward a world point. */
-  private rim(id: string, tx: number, tz: number, inset = 0.9): Vector3 {
+  rim(id: string, tx: number, tz: number, inset = 0.9): Vector3 {
     const i = this.isl(id);
     const d = i.def;
     const dx = tx - d.x;
@@ -93,16 +140,16 @@ export class Zone {
     return V(x, i.topY(x, z) ?? d.y, z);
   }
 
-  private site(id: string, pos: Vector3, radius: number, yaw = 0, halfHeight = 30): void {
+  site(id: string, pos: Vector3, radius: number, yaw = 0, halfHeight = 30): void {
     this.h.sites.set(id, pos, { radius, halfHeight, yaw });
   }
 
-  private npc(id: string, isl: string, lx: number, lz: number, yaw: number): void {
+  npc(id: string, isl: string, lx: number, lz: number, yaw: number): void {
     this.npcs.add(id, this.pt(isl, lx, lz), yaw);
   }
 
   /** A rope bridge between two islands (rim to rim), optionally aimed at local points. */
-  private bridge(a: string, b: string, aimA?: [number, number], aimB?: [number, number]): void {
+  bridge(a: string, b: string, aimA?: [number, number], aimB?: [number, number]): void {
     const ia = this.isl(a).def;
     const ib = this.isl(b).def;
     const ta = aimB ? [ib.x + aimB[0], ib.z + aimB[1]] : [ib.x, ib.z];
@@ -117,12 +164,12 @@ export class Zone {
   }
 
   /** A glow bridge through world points. */
-  private glow(points: Vector3[], width = 3.4): void {
+  glow(points: Vector3[], width = 3.4): void {
     const gb = glowBridge(this.h.scene, points, width);
     this.h.physics.addTrimesh(gb.vertices, gb.indices, { group: G.GLOW, surface: 'glow' });
   }
 
-  private river(id: string, pts: Vector3[], radius = 7, speed = 26, active = true): void {
+  river(id: string, pts: Vector3[], radius = 7, speed = 26, active = true): void {
     const r = this.h.flows.addRiver(id, pts, radius, speed, active);
     const v = windRiverVisual(this.h.scene, r.curve, radius, speed, this.winds.size + 1);
     v.on = v.target = active ? 1 : 0;
@@ -131,7 +178,7 @@ export class Zone {
     this.winds.set(id, v);
   }
 
-  private updraft(id: string, x: number, z: number, y0: number, y1: number, radius: number, speed = 16, active = true): void {
+  updraft(id: string, x: number, z: number, y0: number, y1: number, radius: number, speed = 16, active = true): void {
     this.h.flows.addUpdraft(id, x, z, y0, y1, radius, speed, active);
     const v = updraftVisual(this.h.scene, x, z, y0, y1, radius, speed, this.winds.size + 1);
     v.on = v.target = active ? 1 : 0;
@@ -150,7 +197,7 @@ export class Zone {
     if (u) u.active = on;
   }
 
-  private shrine(isl: string, lx: number, lz: number, siteId: string, radius: number, yawOut: number, name: string): void {
+  shrine(isl: string, lx: number, lz: number, siteId: string, radius: number, yawOut: number, name: string): void {
     const k = this.put(isl, lx, lz, 0, 3.4);
     k.windShrine();
     const p = this.pt(isl, lx, lz);
@@ -162,12 +209,29 @@ export class Zone {
     this.h.sites.addInteractable({ id: `windshrine_${siteId}`, kind: 'shrine', pos: V(p.x, p.y + 1, p.z), name, verb: 'Attune', radius: 3.6, markerY: 2.2 });
   }
 
+  /** The road beyond a gate: a causeway out into the haze, barred a little way along. */
+  roadOut(id: string, edge: Vector3, dx: number, dz: number): void {
+    const k = this.kit(id);
+    const far = V(edge.x + dx * 46, edge.y - 3, edge.z + dz * 46);
+    const span = ropeBridge(k, edge, far, { width: 2.6, sag: 2.4, lanterns: true });
+    this.h.physics.addTrimesh(span.vertices, span.indices, { surface: 'wood' });
+    for (const r of span.rails) this.h.physics.addBox(r.x, r.y, r.z, r.hx, r.hy, r.hz, r.yaw);
+    const yaw = Math.atan2(dx, dz);
+    k.at(edge.x + dx * 7, edge.y - 0.75, edge.z + dz * 7, yaw);
+    k.fence(-1.4, 0, 1.4, 0, 1.2, false);
+    k.banner(0, 1.9, 0, 1.1, 0.9, C.red, C.mustard, 0);
+    k.b.boxOn(0.1, 2.0, 0.1, { color: C.timber }, 0, 0, 0);
+    this.h.physics.addBox(edge.x + dx * 7, edge.y + 1, edge.z + dz * 7, 2.2, 3, 0.3, yaw);
+  }
+
   // ───────────────────────── build ─────────────────────────
 
   build(): void {
     this.westgate();
     this.orchards();
     this.kitewick();
+    buildRoadTier(this);
+    buildDeep(this);
     this.finish();
   }
 
@@ -176,19 +240,7 @@ export class Zone {
     const rng = this.rng;
     // the west road comes in through the great arch
     this.put(id, -18.5, 0, Math.PI / 2, 6).gateArch(C.teal);
-    // the road beyond: a causeway out into the haze, barred a little way along
-    const k = this.kit(id);
-    const edge = this.rim(id, -400, this.isl(id).def.z, 0.9);
-    const far = V(edge.x - 46, edge.y - 3, edge.z);
-    const span = ropeBridge(k, edge, far, { width: 2.6, sag: 2.4, lanterns: true });
-    this.h.physics.addTrimesh(span.vertices, span.indices, { surface: 'wood' });
-    for (const r of span.rails) this.h.physics.addBox(r.x, r.y, r.z, r.hx, r.hy, r.hz, r.yaw);
-    // the bar across it
-    k.at(edge.x - 7, edge.y - 0.75, edge.z, Math.PI / 2);
-    k.fence(-1.4, 0, 1.4, 0, 1.2, false);
-    k.banner(0, 1.9, 0, 1.1, 0.9, C.red, C.mustard, 0);
-    k.b.boxOn(0.1, 2.0, 0.1, { color: C.timber }, 0, 0, 0);
-    this.h.physics.addBox(edge.x - 7, edge.y + 1, edge.z, 0.3, 3, 2.2, 0);
+    this.roadOut(id, this.rim(id, -400, this.isl(id).def.z, 0.9), -1, 0);
 
     this.shrine(id, -8.5, 5.5, 'westgate', 26, 1.2, 'Westgate Shrine');
     // the warden's post: a little guardhouse, a fire, crates off the last cart
@@ -376,9 +428,177 @@ export class Zone {
       for (const l of k.lights) lights.push(l);
     }
     haloMesh(this.h.scene, lights);
+    softLights(this.h.scene, this.pools, this.shafts);
+  }
+
+  // ───────────────────────── interactive pieces ─────────────────────────
+
+  /** Build a loose object (its own meshes) from a fresh kit at the origin. */
+  piece(build: (k: Kit) => void, shadow = true): Group {
+    const k = new Kit();
+    k.at(0, 0, 0, 0);
+    build(k);
+    const g = new Group();
+    if (!k.b.isEmpty()) {
+      const m = new Mesh(k.b.build(), propMaterial());
+      if (shadow) m.layers.enable(LAYER_SHADOW);
+      g.add(m);
+    }
+    if (!k.cloth.isEmpty()) {
+      const m = new Mesh(k.cloth.build(), propMaterialDouble());
+      if (shadow) m.layers.enable(LAYER_SHADOW);
+      g.add(m);
+    }
+    this.h.scene.add(g);
+    return g;
+  }
+
+  /** Does an active quest step still want this interactable used? */
+  wants(id: string): boolean {
+    const rpg = this.ctx?.rpg;
+    if (!rpg) return false;
+    for (const qid in QUESTS) {
+      const qp = rpg.quests.progress(qid);
+      if (!qp) continue;
+      const step = rpg.quests.currentStep(qp);
+      if (!step) continue;
+      for (let i = 0; i < step.objectives.length; i++) {
+        const o = step.objectives[i];
+        if (o.type !== 'interact') continue;
+        const k = o.ids.indexOf(id);
+        if (k >= 0 && !((qp.progress[i] ?? 0) & (1 << k))) return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * A quest object: prompts only while a quest wants it. `node` (optional)
+   * is shown while wanted and hidden once used.
+   */
+  questObject(id: string, pos: Vector3, name: string, verb: string, opts: { node?: Object3D; radius?: number; onUse?: () => void; anchor?: Object3D; keep?: boolean } = {}): void {
+    const it = this.h.sites.addInteractable({ id, kind: 'object', pos, name, verb, radius: opts.radius ?? 2.8, markerY: 1.6, anchor: opts.anchor ?? null, canUse: () => this.wants(id), onUse: opts.onUse ?? null });
+    if (opts.node && !opts.keep) {
+      const node = opts.node;
+      this.ticks.push(() => {
+        if ((this.frame & 15) === 0) node.visible = it.canUse!();
+      });
+    }
+  }
+  private frame = 0;
+
+  /** A gust vent: step on it and the wind throws you to `to`. */
+  vent(isl: string, lx: number, lz: number, to: Vector3, height: number, dur = 2.1): void {
+    this.ventAt(this.put(isl, lx, lz, 0, 2.2), this.pt(isl, lx, lz), to, height, dur);
+  }
+
+  /** A gust vent anywhere: `k` must already be placed at `p`. */
+  ventAt(k: Kit, p: Vector3, to: Vector3, height: number, dur = 2.1): void {
+    const b = k.b;
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * TAU;
+      b.blob(0.42, 0.3, 0.36, 1, { color: C.stoneCool, kind: 2, ao: [0.6, 1], lump: [0.1, 1] }, Math.cos(a) * 1.45, 0.12, Math.sin(a) * 1.45);
+    }
+    b.cyl(1.2, 1.2, 0.06, 16, { color: [0x7ae8ff, 0xd0fbff], kind: 4, emissive: 2.4 }, 0, 0.05, 0);
+    b.torus(1.3, 0.07, 6, 20, { color: C.glowCyan, kind: 4, emissive: 3 }, 0, 0.12, 0);
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * TAU + 0.4;
+      b.cyl(0.035, 0.05, 2.2, 5, { color: C.timber }, Math.cos(a) * 1.5, 0, Math.sin(a) * 1.5);
+      k.banner(Math.cos(a) * 1.5, 2.2, Math.sin(a) * 1.5, 0.3, 1.2, [C.glowCyan, 0xfff0d8, C.sky][i], 0xfff0d8, -a);
+    }
+    k.light(0, 0.6, 0, 2.2, C.glowCyan);
+    updraftVisual(this.h.scene, p.x, p.z, p.y + 0.2, p.y + 7, 1.25, 9, this.vents.length + 3);
+    this.vents.push({ pos: p, to, h: height, dur, cool: 0 });
+  }
+
+  /** A paper kite to shoot for practice; pops and comes back. */
+  kiteTarget(pos: Vector3, c1: number, c2: number): void {
+    const node = this.piece((k) => {
+      const c = k.cloth;
+      const pa = (col: number) => ({ color: col, kind: 3 as const, sway: 0.2, sss: 0.9, ao: 1 });
+      c.tri(V(0, 1.1, 0), V(-0.75, 0.2, 0), V(0, 0.2, 0), pa(c1), true);
+      c.tri(V(0, 1.1, 0), V(0, 0.2, 0), V(0.75, 0.2, 0), pa(c2), true);
+      c.tri(V(-0.75, 0.2, 0), V(0, -1.1, 0), V(0, 0.2, 0), pa(c2), true);
+      c.tri(V(0, 0.2, 0), V(0, -1.1, 0), V(0.75, 0.2, 0), pa(c1), true);
+      k.b.cyl(0.26, 0.26, 0.05, 10, { color: 0xfff4e0 }, 0, 0.2, 0.03).cyl(0.14, 0.14, 0.06, 10, { color: C.red, kind: 4, emissive: 1.2 }, 0, 0.2, 0.05);
+      for (let i = 0; i < 4; i++) c.tri(V(-0.12, -1.3 - i * 0.45, 0), V(0.12, -1.3 - i * 0.45, 0), V(0, -1.6 - i * 0.45, 0), { ...pa(i % 2 ? c1 : c2), sway: 0.9 }, true);
+    }, false);
+    // face the dock (west)
+    node.rotation.y = -Math.PI / 2;
+    node.position.copy(pos);
+    this.targets.push({ node, pos: pos.clone(), base: pos.clone(), alive: true, t: 0, phase: this.targets.length * 1.7 });
+  }
+
+  /** Bind the live game systems. */
+  bind(ctx: ZoneCtx): void {
+    this.ctx = ctx;
+    for (const f of this.onBind) f(ctx);
+    bus.on('unlocked', (e) => this.onUnlock(e.id));
+    for (const id of ['great_updraft', 'cinder_gull']) if (ctx.rpg.unlocked(id)) this.onUnlock(id);
+  }
+
+  /** Story switches: winds that wake, ships that appear. */
+  readonly unlockHooks = new Map<string, (() => void)[]>();
+  onUnlock(id: string): void {
+    for (const f of this.unlockHooks.get(id) ?? []) f();
+  }
+  whenUnlocked(id: string, f: () => void): void {
+    let l = this.unlockHooks.get(id);
+    if (!l) this.unlockHooks.set(id, (l = []));
+    l.push(f);
   }
 
   update(dt: number): void {
+    this.time += dt;
+    this.frame++;
     for (const v of this.winds.values()) updateWind(v, dt);
+    for (const w of this.windmills) w.rotation.z += dt * 0.55;
+    for (const o of this.spin) o.rotation.y += dt * 0.9;
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const p = ctx.player;
+    // gust vents
+    for (const v of this.vents) {
+      v.cool = Math.max(0, v.cool - dt);
+      if (v.cool > 0 || p.launched) continue;
+      const dx = p.pos.x - v.pos.x;
+      const dz = p.pos.z - v.pos.z;
+      if (dx * dx + dz * dz < 1.5 * 1.5 && Math.abs(p.pos.y - v.pos.y) < 2.2 && (p.mode === 'foot' || p.mode === 'board')) {
+        v.cool = 2.5;
+        p.rideGust(v.to, v.h, v.dur);
+        ctx.fx.ring(v.pos, 0.6, 4.5, 0.5, COL.cyan, 0.5);
+        ctx.fx.burst(_a.copy(v.pos).setY(v.pos.y + 0.6), 26, COL.cyan, 9, 0.09, 0.7, -4);
+      }
+    }
+    // practice kites bob on the wind; a bolt pops them
+    for (const t of this.targets) {
+      if (!t.alive) {
+        t.t -= dt;
+        if (t.t <= 0) {
+          t.alive = true;
+          t.node.visible = true;
+          ctx.fx.burst(t.pos, 10, COL.white, 3, 0.06, 0.4);
+        }
+        continue;
+      }
+      t.pos.set(t.base.x + Math.sin(this.time * 0.5 + t.phase) * 1.6, t.base.y + Math.sin(this.time * 0.8 + t.phase * 2) * 1.0, t.base.z + Math.cos(this.time * 0.37 + t.phase) * 2.2);
+      t.node.position.copy(t.pos);
+      t.node.rotation.z = Math.sin(this.time * 1.1 + t.phase) * 0.2;
+      if (p.pos.distanceToSquared(t.pos) > 90 * 90) continue;
+      for (const pr of ctx.combat.projectiles) {
+        if (!pr.fromPlayer || !pr.alive) continue;
+        if (pr.pos.distanceToSquared(t.pos) < 1.5 * 1.5) {
+          t.alive = false;
+          t.t = 7;
+          t.node.visible = false;
+          ctx.fx.burst(t.pos, 30, COL.gold, 8, 0.1, 0.8, 6);
+          ctx.fx.flutter(t.pos, 14, COL.petal, 4, 0.8);
+          ctx.fx.ring(t.pos, 0.3, 2.6, 0.35, COL.warm, 0.4);
+          bus.emit('questFlag', { flag: 'kite_target_shot' });
+          break;
+        }
+      }
+    }
+    for (const f of this.ticks) f(dt, ctx);
   }
 }

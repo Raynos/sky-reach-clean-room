@@ -153,15 +153,15 @@ export function mushroom(b: MeshBuilder, rng: Rng, x: number, y: number, z: numb
   // cap: a squashed dome with a paler rim, gills glowing underneath
   b.lathe(
     [
-      [0.001, R * 0.52],
-      [R * 0.35, R * 0.48],
-      [R * 0.72, R * 0.32],
-      [R * 0.96, R * 0.1],
-      [R * 1.0, 0],
       [R * 0.9, -0.05 * R],
+      [R * 1.0, 0],
+      [R * 0.96, R * 0.1],
+      [R * 0.72, R * 0.32],
+      [R * 0.35, R * 0.48],
+      [0.001, R * 0.52],
     ],
     12,
-    { color: [cap.hi, cap.lo], kind: KIND.foliage, sss: 0.35, ao: [0.8, 1], jitter: 0.04 },
+    { color: [cap.lo, cap.hi], kind: KIND.foliage, sss: 0.35, ao: [0.8, 1], jitter: 0.04 },
   );
   b.cyl(R * 0.9, r0 * 0.8, R * 0.16, 12, { color: glow, kind: KIND.glow, emissive: 2.2 }, 0, -0.2 * R, 0, true);
   // spots

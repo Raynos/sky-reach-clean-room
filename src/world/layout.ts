@@ -51,7 +51,7 @@ const HAND: Hand[] = [
     mounds: [{ x: 26, z: -16, r: 14, h: 9 }],
   },
   {
-    id: 'anchorhold', name: 'Anchorhold', x: 30, y: 250, z: 46, r: 56, biome: 'ruin', hill: 3.6, rough: 0.5, elong: 1.1, hole: 15, depth: 132, cliff: 14,
+    id: 'anchorhold', name: 'Anchorhold', x: 30, y: 250, z: 46, r: 56, biome: 'ruin', hill: 3.6, rough: 0.5, elong: 1.1, hole: 19, depth: 132, cliff: 14,
   },
   { id: 'northgate', name: 'Northgate', x: 0, y: 250, z: -224, r: 24, biome: 'meadow', hill: 1.5, rough: 0.5 },
   { id: 'southgate', name: 'Southgate', x: 0, y: 250, z: 224, r: 24, biome: 'orchard', hill: 1.5, rough: 0.5 },

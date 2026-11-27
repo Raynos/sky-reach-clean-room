@@ -110,7 +110,7 @@ export const AMBIENT_SPAWNS: readonly AmbientSpawn[] = [
   A('lanternwood_glade', 'lanternwood', 'wisp', 3, 4, 10, [-0.4, -0.3]),
   A('lanternwood_meg', 'lanternwood', 'elite_meg', 1, 5, 10, [-0.5, 0.35]),
   A('windfall_kites', 'windfall', 'kite_raider', 3, 4, 14, [0.45, 0.3]),
-  A('windfall_jory', 'windfall', 'elite_jory', 1, 6, 10, [0.55, -0.34]),
+  A('windfall_jory', 'windfall', 'elite_jory', 1, 6, 10, [-0.5, 0.45]),
   A('harrowmere_kites', 'harrowmere', 'kite_raider', 3, 4, 14, [0.1, -0.1]),
   A('eastmarch_kites', 'eastmarch', 'kite_raider', 3, 3, 12, [0.3, 0.2]),
   A('eastmarch_goats', 'eastmarch', 'goat', 3, 3, 12, [-0.35, -0.2]),

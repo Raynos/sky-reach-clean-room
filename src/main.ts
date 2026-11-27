@@ -1,6 +1,9 @@
 import { Vector3 } from 'three';
 import { Game } from './game/game';
 import { audio } from './core/audio';
+import { bus } from './core/events';
+import { DIRECTOR_SAVE_KEY } from './game/director';
+import { endingStats, showEnding, showTitle } from './hud/title';
 
 const canvas = document.getElementById('gl') as HTMLCanvasElement;
 const root = document.getElementById('app') as HTMLElement;
@@ -13,8 +16,40 @@ async function boot() {
   addEventListener('pointerup', unlock);
   addEventListener('keydown', unlock);
   const params = new URLSearchParams(location.search);
+  const hudRoot = game.hud.root;
+  let hasSave = false;
+  try {
+    hasSave = !!localStorage.getItem(DIRECTOR_SAVE_KEY);
+  } catch {
+    hasSave = false;
+  }
+  const overlay = (on: boolean) => {
+    game.overlay = on;
+    game.input.uiOpen = on;
+  };
   if (params.has('fresh')) game.newGame();
-  else game.director.load();
+  else if (params.has('continue') || params.has('play')) game.director.load();
+  else {
+    // the title sits over the live world: the camera drifts while you choose
+    if (hasSave) game.director.load();
+    else game.newGame();
+    overlay(true);
+    showTitle(hudRoot, {
+      hasSave,
+      onContinue: () => overlay(false),
+      onNew: () => {
+        game.newGame();
+        overlay(false);
+      },
+    });
+  }
+  bus.on('questCompleted', (e) => {
+    if (e.questId !== 'mq10') return;
+    setTimeout(() => {
+      overlay(true);
+      showEnding(hudRoot, { stats: endingStats(game.rpg, game.director.discovered.size), onClose: () => overlay(false) });
+    }, 2600);
+  });
   game.start();
 
   // automation / debugging surface

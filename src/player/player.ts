@@ -344,6 +344,49 @@ export class Player implements PlayerPort {
     this.root.position.copy(p);
   }
 
+  private arc: { a: Vector3; b: Vector3; h: number; t: number; dur: number } | null = null;
+
+  /** A gust throws you: carried along an arc to `to`, peaking `height` above the straight line. */
+  rideGust(to: Vector3, height: number, dur: number): void {
+    if (this.mode === 'dead' || this.mode === 'vehicle') return;
+    if (this.mode === 'dive') this.setMode('foot');
+    this.arc = { a: this.pos.clone(), b: to.clone(), h: height, t: 0, dur };
+    this.platform = null;
+    this.grounded = false;
+    this.swing = null;
+    audio.play('gust');
+    bus.emit('playerJump', { air: true, board: this.mode === 'board' });
+  }
+
+  get launched(): boolean {
+    return this.arc !== null;
+  }
+
+  private updateArc(dt: number): void {
+    const a = this.arc!;
+    a.t = Math.min(1, a.t + dt / a.dur);
+    // ease out of the launch, ease into the landing
+    const t = a.t;
+    const prev = _delta.copy(this.pos);
+    this.pos.lerpVectors(a.a, a.b, t);
+    this.pos.y += a.h * 4 * t * (1 - t);
+    this.vel.copy(this.pos).sub(prev).divideScalar(Math.max(dt, 1e-4));
+    const hs = Math.hypot(this.vel.x, this.vel.z);
+    if (hs > 0.5) {
+      this.yaw = Math.atan2(this.vel.x, this.vel.z);
+      this.boardYaw = this.yaw;
+    }
+    this.grounded = false;
+    this.airTime = 0.3;
+    if (t >= 1) {
+      this.arc = null;
+      this.vel.multiplyScalar(0.45);
+      this.vel.y = Math.max(this.vel.y, -6);
+      this.softFall = 1.4;
+      this.airJumps = 1;
+    }
+  }
+
   setMode(m: PlayerMode): void {
     if (m === this.mode) return;
     const prev = this.mode;
@@ -466,7 +509,9 @@ export class Player implements PlayerPort {
     if (live && inp.pressed('board')) this.toggleBoard();
     if (live && inp.pressed('use')) this.rpg.inventory.useTonic();
 
-    switch (this.mode) {
+    if (this.arc) {
+      this.updateArc(dt);
+    } else switch (this.mode) {
       case 'foot':
       case 'mount':
         this.updateFoot(dt, mag, live);

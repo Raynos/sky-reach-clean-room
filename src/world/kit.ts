@@ -767,7 +767,7 @@ export class Kit {
     const b = this.b;
     for (const sx of [-1, 1]) b.boxOn(0.22 * s, 3.4 * s, 0.22 * s, { color: [C.timberDark, C.timber] }, sx * 1.1 * s, -0.2, 0);
     b.box(2.7 * s, 0.24 * s, 0.3 * s, { color: C.timber }, 0, 3.2 * s, 0);
-    b.lathe([[0.01, 1.0], [0.25, 1.0], [0.5, 0.75], [0.62, 0.3], [0.8, 0.0], [0.7, 0.0], [0.01, 0.6]].map(([r, y]) => [r * s, y * s] as [number, number]), 12, { color: glow ? [0xffd070, 0xfff0b0] : [0xd89a3a, 0xf8d070], kind: glow ? KIND.glow : KIND.metal, emissive: glow ? 1.4 : 0 }, 0, 1.9 * s, 0);
+    b.lathe([[0.01, 0.6], [0.7, 0.0], [0.8, 0.0], [0.62, 0.3], [0.5, 0.75], [0.25, 1.0], [0.01, 1.0]].map(([r, y]) => [r * s, y * s] as [number, number]), 12, { color: glow ? [0xffd070, 0xfff0b0] : [0xd89a3a, 0xf8d070], kind: glow ? KIND.glow : KIND.metal, emissive: glow ? 1.4 : 0 }, 0, 1.9 * s, 0);
     b.sphere(0.13 * s, 6, 5, { color: C.iron }, 0, 1.85 * s, 0);
     this.solid(0, 1.6 * s, 0, 1.2 * s, 1.7 * s, 0.3 * s);
     return this;
