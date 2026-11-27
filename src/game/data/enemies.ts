@@ -264,7 +264,7 @@ const GOAT = base({
   height: 1.3,
   walkSpeed: 2.2,
   runSpeed: 5.5,
-  aggroRange: 16,
+  aggroRange: 8, // a grazing herd: it minds its own business until you walk into it
   mass: 1.2,
   attacks: [
     atk('ram', 'charge', {
