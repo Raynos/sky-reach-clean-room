@@ -59,6 +59,9 @@ export class Game {
   paused = false;
   /** A full-screen card (title, ending) is up: input belongs to it. */
   overlay = false;
+  /** While the title card is up the camera cranes slowly over the Reach instead of sitting behind the hero. */
+  titleCam = false;
+  private titleT = 0;
   readonly menus: ReturnType<typeof createMenus>;
   readonly orbView: OrbView;
   private bossT = 0;
@@ -212,6 +215,21 @@ export class Game {
     const p = this.player;
     this.rig.fpTarget = p.firstPerson ? 1 : 0;
     this.rig.mode = p.mode === 'board' ? 'board' : p.mode === 'dive' ? 'dive' : p.mode === 'vehicle' ? 'vehicle' : 'follow';
+    if (this.titleCam) {
+      // a slow crane from over the gate up to a view of the whole sky, sun ahead; it eases down behind the hero on Begin
+      const u = 0.5 - 0.5 * Math.cos(this.titleT * 0.09);
+      this.rig.cinePos.set(p.pos.x - 42 - 15 * u, p.pos.y + 21.5 + 28 * u, p.pos.z - 30 + 70 * u);
+      this.rig.cineLook.set(p.pos.x + 123 + 60 * u, p.pos.y + 11.5 + 34 * u, p.pos.z + 20 - 40 * u);
+      this.rig.cineTarget = 1;
+      if (this.titleT === 0) this.rig.cine = 1;
+      this.titleT += real;
+    } else if (this.titleT > 0) {
+      // Begin: a long, deliberate glide from the vista down to the hero's shoulder
+      this.titleT = 0;
+      this.rig.cine = 1;
+      this.rig.cineRate = 1.5;
+      this.rig.cineTarget = 0;
+    }
     // lowering a ranged weapon: the view you were aiming with (often up at the sky) settles back behind the shoulder
     if (this.wasFp && !p.firstPerson) this.settleT = 0.7;
     this.wasFp = p.firstPerson;

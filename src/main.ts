@@ -34,11 +34,16 @@ async function boot() {
     if (hasSave) game.director.load();
     else game.newGame();
     overlay(true);
+    game.titleCam = true;
     showTitle(hudRoot, {
       hasSave,
-      onContinue: () => overlay(false),
+      onContinue: () => {
+        game.titleCam = false;
+        overlay(false);
+      },
       onNew: () => {
         game.newGame();
+        game.titleCam = false;
         overlay(false);
       },
     });

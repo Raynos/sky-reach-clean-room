@@ -49,6 +49,8 @@ export class CameraRig {
   /** Scripted override: when > 0 the rig blends to `cinePos`/`cineLook`. */
   cine = 0;
   cineTarget = 0;
+  /** How fast the rig blends to and from the scripted view; resets to 3.2 once it has let go. */
+  cineRate = 3.2;
   readonly cinePos = new Vector3();
   readonly cineLook = new Vector3();
 
@@ -108,7 +110,8 @@ export class CameraRig {
     this.fp = damp(this.fp, this.fpTarget, this.fpTarget > this.fp ? 9 : 7, dt);
     if (Math.abs(this.fp - this.fpTarget) < 0.002) this.fp = this.fpTarget;
     this.ads = damp(this.ads, this.adsTarget * this.fpTarget, 14, dt);
-    this.cine = damp(this.cine, this.cineTarget, 3.2, dt);
+    this.cine = damp(this.cine, this.cineTarget, this.cineRate, dt);
+    if (this.cine < 0.002 && this.cineTarget === 0) this.cineRate = 3.2;
     const fpE = smoothstep(0, 1, this.fp);
 
     const speed = Math.hypot(t.vel.x, t.vel.z);
