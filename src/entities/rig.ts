@@ -2,11 +2,14 @@
  * Rigid-skinned rigs: every character is one draw call, built from the
  * MeshBuilder with one bone per vertex, posed by writing Euler angles.
  */
-import { Bone, Euler, Object3D, ShaderMaterial, Skeleton, SkinnedMesh, Vector3 } from 'three';
+import { Bone, type BufferGeometry, Euler, Object3D, ShaderMaterial, Skeleton, SkinnedMesh, Vector3 } from 'three';
 import { MeshBuilder } from '../util/meshBuilder';
 import { makePropMaterial } from '../render/materials';
 import { LAYER_SHADOW } from '../render/engine';
 import { DoubleSide } from 'three';
+
+/** Bodies of the same kind share one geometry. */
+const GEO_CACHE = new Map<string, BufferGeometry>();
 
 export interface BoneSpec {
   name: string;
@@ -25,7 +28,9 @@ export class Rig {
   readonly bind: Vector3[] = [];
   private restLocal: Vector3[] = [];
 
-  constructor(specs: BoneSpec[], build: (b: MeshBuilder, bone: (name: string) => number) => void, opts: { doubleSided?: boolean } = {}) {
+  private cached = false;
+
+  constructor(specs: BoneSpec[], build: (b: MeshBuilder, bone: (name: string) => number) => void, opts: { doubleSided?: boolean; cacheKey?: string } = {}) {
     specs.forEach((s, i) => this.index.set(s.name, i));
     for (const s of specs) {
       const b = new Bone();
@@ -44,15 +49,20 @@ export class Rig {
       }
       this.restLocal.push(b.position.clone());
     });
-    const mb = new MeshBuilder();
-    build(mb, (name) => {
-      const i = this.index.get(name);
-      if (i === undefined) throw new Error(`no bone ${name}`);
-      mb.bone = i;
-      mb.reset();
-      return i;
-    });
-    const geo = mb.build(true);
+    let geo = opts.cacheKey ? GEO_CACHE.get(opts.cacheKey) : undefined;
+    if (!geo) {
+      const mb = new MeshBuilder();
+      build(mb, (name) => {
+        const i = this.index.get(name);
+        if (i === undefined) throw new Error(`no bone ${name}`);
+        mb.bone = i;
+        mb.reset();
+        return i;
+      });
+      geo = mb.build(true);
+      if (opts.cacheKey) GEO_CACHE.set(opts.cacheKey, geo);
+    }
+    this.cached = !!opts.cacheKey;
     this.material = makePropMaterial(opts.doubleSided === false ? {} : { side: DoubleSide });
     this.mesh = new SkinnedMesh(geo, this.material);
     for (let i = 0; i < specs.length; i++) if (!specs[i].parent) this.mesh.add(this.bones[i]);
@@ -90,7 +100,7 @@ export class Rig {
   }
 
   dispose(): void {
-    this.mesh.geometry.dispose();
+    if (!this.cached) this.mesh.geometry.dispose();
     this.material.dispose();
     this.mesh.skeleton.dispose();
   }

@@ -87,7 +87,7 @@ void main(){
   } else if (kind < 3.5) {
     a = smoothstep(0.16, 0.0, abs(r - 0.8)) * smoothstep(1.0, 0.95, r);
   } else if (kind < 4.5) {
-    a = smoothstep(1.0, 0.8, abs(vUv.x) + abs(vUv.y) * 0.75);
+    a = smoothstep(1.0, 0.85, abs(vUv.x) * 1.7 + vUv.y * vUv.y);
   } else {
     vec2 p = abs(vUv);
     a = smoothstep(1.0, 0.0, r) * smoothstep(0.22, 0.0, min(p.x, p.y)) + smoothstep(0.35, 0.0, r);

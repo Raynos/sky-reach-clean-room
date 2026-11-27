@@ -19,6 +19,9 @@ import { createRpg, type Rpg } from './rpg';
 import { createCombat, type Combat } from './combat';
 import '../world/worldEvents';
 import { clamp, damp } from '../util/noise';
+import { GameFx } from '../fx/gameFx';
+import { EnemyViews } from '../entities/enemyViews';
+import { bindAudio, MoodDirector } from './audioBindings';
 
 export class Game {
   readonly engine: Engine;
@@ -32,6 +35,11 @@ export class Game {
   readonly rig: CameraRig;
   readonly player: Player;
   readonly combat: Combat;
+  readonly fx: GameFx;
+  readonly enemyViews: EnemyViews;
+  readonly moods = new MoodDirector();
+  /** Set by the world/director: what the music should know. */
+  readonly moodCtx = { inCombat: false, bossActive: false, tier: 'road' as 'low' | 'road' | 'high' | 'crown', inVillage: false, inDungeon: false, flying: false, title: false, victory: false };
   time = 0;
   /** Global time scale (hit-stop, the catch). */
   timeScale = 1;
@@ -74,6 +82,9 @@ export class Game {
 
     this.combat = createCombat({ world: physics, player: this.player, stats: () => this.rpg.combatStats() });
     this.player.combat = this.combat;
+    this.fx = new GameFx(this.engine.scene, this.player, this.rig, this.combat, coarse ? 1100 : 1800);
+    this.enemyViews = new EnemyViews(this.engine.scene, this.fx.fx);
+    bindAudio(audio);
 
     const wg = this.world.byId.get('westgate')!;
     const sx = wg.def.x - 14;
@@ -144,6 +155,9 @@ export class Game {
     const kick = p.mode === 'board' ? clamp((hs - 8) * 1.0, 0, 20) + (p.boostT > 0 ? 6 : 0) : p.mode === 'dive' ? clamp(-p.vel.y * 0.5, 0, 22) : clamp((hs - 6.5) * 2.2, 0, 6);
     this.rig.fovKick = damp(this.rig.fovKick, kick, 4, real);
     this.rig.update(real, { pos: p.pos, vel: p.vel, yaw: p.yaw, eye: EYE }, Math.hypot(this.input.move.x, this.input.move.y));
+    this.sites.update();
+    this.enemyViews.update(dt, this.engine.camera.position, real);
+    this.fx.update(dt, real);
     for (const f of this.onLate) f(dt);
 
     // post
@@ -167,6 +181,11 @@ export class Game {
       audio.setBoard(p.mode === 'board', clamp(hs / 26, 0, 1), p.boostT > 0);
       audio.setDive(p.mode === 'dive' ? clamp((-p.vel.y - 15) / 30, 0, 1) : 0);
     }
+    const mc = this.moodCtx;
+    mc.inCombat = this.combat.inCombat();
+    mc.flying = p.mode === 'board' || p.mode === 'dive' || p.mode === 'vehicle';
+    mc.tier = p.pos.y > 440 ? 'crown' : p.pos.y > 300 ? 'high' : p.pos.y < 205 ? 'low' : 'road';
+    if (audio.ready) audio.setMood(this.moods.update(real, mc));
     audio.update(real);
     this.engine.render(real);
   }

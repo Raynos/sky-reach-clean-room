@@ -605,7 +605,7 @@ export class Humanoid {
 
   constructor(look: HumanLook) {
     this.look = look;
-    this.rig = new Rig(SPECS, (b, bone) => buildBody(b, bone, look));
+    this.rig = new Rig(SPECS, (b, bone) => buildBody(b, bone, look), { cacheKey: 'human:' + JSON.stringify(look) });
     this.root = this.rig.root;
     this.scale = look.height ?? 1;
     this.rig.mesh.scale.setScalar(this.scale);

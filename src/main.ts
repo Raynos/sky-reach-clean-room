@@ -46,6 +46,29 @@ async function boot() {
       r.core.unlock('board');
       r.core.unlock('gust');
     },
+    /** Line up one of each foe in front of the player, frozen, for a look. */
+    gallery(ids: string[], state = 'idle', spacing = 2.2, attackId = '') {
+      const p = game.player;
+      const fwd = new Vector3(Math.sin(p.yaw), 0, Math.cos(p.yaw));
+      const right = new Vector3(-fwd.z, 0, fwd.x);
+      ids.forEach((id, i) => {
+        const def = game.combat.def(id);
+        const pos = p.pos.clone().addScaledVector(fwd, 5).addScaledVector(right, (i - (ids.length - 1) / 2) * spacing);
+        if (def.flying) pos.y += 1.2;
+        const e = { id: 9000 + i + Math.floor(Math.random() * 1e6), kind: def.kind, defId: id, name: def.name, level: 3, rank: def.rank, pos, vel: new Vector3(), yaw: p.yaw + Math.PI, hp: 10, maxHp: 10, state, stateTime: 0.3, stateDur: 0.6, attackId, grounded: !def.flying, radius: def.radius, height: def.height, scale: def.scale, flying: def.flying, alive: true, engaged: false, spawnId: 'gallery', platform: null, fx: {} };
+        game.enemyViews.add(e as never);
+      });
+    },
+    spawn(id: string, n = 1, level = 1, dist = 7) {
+      const p = game.player;
+      for (let i = 0; i < n; i++) {
+        const a = p.yaw + (i - (n - 1) / 2) * 0.5;
+        game.combat.spawnOne(id, new Vector3(p.pos.x + Math.sin(a) * dist, p.pos.y + 0.5, p.pos.z + Math.cos(a) * dist), level, { engaged: true });
+      }
+    },
+    slow(k: number) {
+      game.timeScale = k;
+    },
     stats() {
       const i = game.engine.renderer.info;
       const p = game.player;

@@ -1,0 +1,465 @@
+/**
+ * Game feel: turns what happens in the game into what you see — trails,
+ * sparks, dust, wind, projectiles, shockwaves and the air itself.
+ */
+import { Mesh, Object3D, Vector3, type Scene } from 'three';
+import { bus } from '../core/events';
+import type { Projectile } from '../game/contracts';
+import type { Combat } from '../game/combat';
+import type { Player } from '../player/player';
+import type { CameraRig } from '../player/camera';
+import { makeBolt, makeBomb, makePaperHawk } from '../entities/weapons';
+import { COL, Fx, type Rgb } from './fx';
+import { P } from './particles';
+
+const _v = new Vector3();
+const _v2 = new Vector3();
+const _d = new Vector3();
+
+interface Pending {
+  t: number;
+  fn: () => void;
+}
+
+interface ProjView {
+  p: Projectile;
+  obj: Object3D | null;
+  kind: string;
+}
+
+export class GameFx {
+  readonly fx: Fx;
+  private pending: Pending[] = [];
+  private projs = new Map<number, ProjView>();
+  private pools: Record<string, Object3D[]> = { bolt: [], hawk: [], bomb: [] };
+  private seenHazards = new Map<number, number>();
+  private moteT = 0;
+  private windT = 0;
+  private trailT = 0;
+  /** 0..1 how much ambient life to draw (quality). */
+  ambient = 1;
+
+  constructor(
+    private scene: Scene,
+    private player: Player,
+    private rig: CameraRig,
+    private combat: Combat,
+    maxParticles = 1400,
+  ) {
+    const fx = (this.fx = new Fx(scene, maxParticles));
+
+    // ── the player's own moves ──
+    bus.on('playerSwing', (e) => {
+      const delay = Math.max(0, e.dur * e.hit - 0.075);
+      this.after(delay, () => {
+        const p = this.player;
+        _v.set(p.pos.x, p.pos.y + 1.05, p.pos.z);
+        const yaw = p.yaw;
+        const hot: Rgb = e.weapon === 'maul' ? COL.ember : COL.white;
+        const cool: Rgb = e.weapon === 'maul' ? COL.gold : COL.cyan;
+        const a = e.anim;
+        if (a === 'fan1' || a === 'glaive1') fx.slash(_v, yaw, e.range + 0.5, e.arc, 1, hot, { tilt: 0.14, color2: cool, dur: 0.22 });
+        else if (a === 'fan2' || a === 'glaive2') fx.slash(_v, yaw, e.range + 0.5, e.arc, -1, hot, { tilt: -0.14, color2: cool, dur: 0.22 });
+        else if (a === 'fan3') fx.slash(_v, yaw, e.range + 0.6, 150, 1, hot, { tilt: Math.PI / 2, color2: cool, dur: 0.22 });
+        else if (a === 'fan4') {
+          fx.slash(_v, yaw, e.range + 0.7, 360, 1, hot, { color2: cool, dur: 0.34, inner: 0.3 });
+          this.after(0.06, () => fx.ring(_v2.set(p.pos.x, p.pos.y + 0.2, p.pos.z), 0.6, e.range + 1.2, 0.4, COL.cyan, 0.35));
+        } else if (a === 'glaive3' || a === 'maul1') fx.slash(_v, yaw, e.range + 0.6, 170, -1, hot, { tilt: Math.PI / 2, color2: cool, dur: 0.24 });
+        else fx.slash(_v, yaw, e.range + 0.6, e.arc, 1, hot, { tilt: 0.3, color2: cool, dur: 0.28 });
+      });
+    });
+    bus.on('playerSwingHit', (e) => {
+      if (e.tag === 'maul' && e.final) {
+        _v.copy(e.origin).setY(e.origin.y - 0.9);
+        fx.ring(_v, 0.5, e.range + 1, 0.45, COL.ember, 0.5);
+        fx.dust(_v, 16, 2.2);
+      } else if (e.tag === 'glaive' && e.arcDeg >= 360) {
+        fx.slash(e.origin, this.player.yaw + Math.random() * 6, e.range + 0.4, 300, 1, COL.white, { color2: COL.cyan, dur: 0.2 });
+      }
+    });
+    bus.on('playerGust', (e) => {
+      fx.gust(e.origin, e.dir);
+      if (e.air) {
+        _v.copy(this.player.pos);
+        fx.ring(_v, 0.3, 2.6, 0.4, COL.cyan, 0.4);
+      } else {
+        _v.copy(e.origin).setY(e.origin.y - 1).addScaledVector(e.dir, 1.5);
+        fx.dust(_v, 4, 1.2);
+        fx.flutter(_v, 10, COL.leaf, 7, 1.5);
+      }
+    });
+    bus.on('playerShot', (e) => {
+      const c = e.kind === 'spark' ? COL.ember : e.kind === 'hawk' ? COL.warm : COL.cyan;
+      const power = e.kind === 'bolt' ? e.charge : 0.5;
+      fx.parts.glow.emit({ x: e.origin.x, y: e.origin.y, z: e.origin.z, life: 0.09, size: 0.25 + power * 0.5, size1: 0.9 + power, r: c[0], g: c[1], b: c[2], a: 0.8 });
+      if (e.kind === 'bolt' && e.charge > 0.9) {
+        fx.ring(e.origin, 0.2, 2.2, 0.3, COL.cyan, 0.25, undefined, e.dir);
+        for (let i = 0; i < 10; i++) {
+          _v.set(e.dir.x + (Math.random() - 0.5) * 0.5, e.dir.y + (Math.random() - 0.5) * 0.5, e.dir.z + (Math.random() - 0.5) * 0.5);
+          fx.parts.soft.emit({ x: e.origin.x, y: e.origin.y, z: e.origin.z, vx: _v.x * 9, vy: _v.y * 9, vz: _v.z * 9, life: 0.5, size: 0.15, size1: 0.8, r: 1, g: 0.97, b: 0.92, a: 0.4, kind: P.puff, drag: 4 });
+        }
+      } else if (e.kind === 'spark') {
+        fx.burst(e.origin, 6, COL.ember, 8, 0.04, 0.25, 6, P.streak);
+      }
+    });
+    bus.on('playerJump', (e) => {
+      const p = this.player.pos;
+      if (e.air) {
+        fx.ring(p, 0.25, 1.5, 0.32, COL.cyan, 0.22);
+        for (let i = 0; i < 8; i++) {
+          const a = Math.random() * 6.283;
+          fx.parts.glow.emit({ x: p.x + Math.cos(a) * 0.3, y: p.y, z: p.z + Math.sin(a) * 0.3, vx: Math.cos(a) * 2, vy: -4 - Math.random() * 3, vz: Math.sin(a) * 2, life: 0.3, size: 0.05, r: COL.cyan[0], g: COL.cyan[1], b: COL.cyan[2], kind: P.streak, stretch: 0.06 });
+        }
+      } else if (!e.board) fx.dust(p, 4, 0.8);
+    });
+    bus.on('playerLand', (e) => {
+      const p = this.player.pos;
+      fx.dust(p, e.hard ? 16 : 5, e.hard ? 2 : 1);
+      if (e.hard) fx.ring(_v.set(p.x, p.y + 0.12, p.z), 0.4, 3.2, 0.4, COL.warm, 0.3);
+      if (e.speed > 8) fx.flutter(p, e.hard ? 8 : 3, COL.leaf, 4, 0.8);
+    });
+    bus.on('playerStep', (e) => {
+      const p = this.player.pos;
+      if (e.surface === 'grass') {
+        if (Math.random() < 0.5) fx.flutter(p, 1, COL.leaf, 1.6, 0.3);
+      } else fx.dust(p, 1, 0.55);
+    });
+    bus.on('playerDodge', (e) => {
+      const p = this.player.pos;
+      fx.dust(p, 6, 1.1);
+      for (let i = 0; i < 6; i++) fx.parts.glow.emit({ x: p.x, y: p.y + 0.3 + Math.random() * 1.2, z: p.z, vx: e.dir.x * 4, vz: e.dir.z * 4, life: 0.25, size: 0.04, r: 2, g: 2, b: 1.8, a: 0.5, kind: P.streak, stretch: 0.09 });
+    });
+    bus.on('playerCatch', () => {
+      const p = this.player.pos;
+      fx.ring(p, 0.5, 5, 0.5, COL.cyan, 0.6);
+      fx.ring(p, 0.3, 3, 0.35, COL.white, 0.3);
+      fx.burst(p, 26, COL.cyan, 12, 0.07, 0.5, 0, P.streak);
+    });
+    bus.on('playerBoost', () => {
+      const p = this.player;
+      _d.set(-Math.sin(p.yaw), 0, -Math.cos(p.yaw));
+      fx.ring(_v.set(p.pos.x, p.pos.y + 0.4, p.pos.z), 0.3, 2.4, 0.35, COL.cyan, 0.3, undefined, _d);
+      for (let i = 0; i < 14; i++) fx.parts.glow.emit({ x: p.pos.x, y: p.pos.y + 0.2, z: p.pos.z, vx: _d.x * (8 + Math.random() * 10) + (Math.random() - 0.5) * 4, vy: (Math.random() - 0.3) * 3, vz: _d.z * (8 + Math.random() * 10) + (Math.random() - 0.5) * 4, life: 0.4, size: 0.06, r: COL.cyan[0], g: COL.cyan[1], b: COL.cyan[2], kind: P.streak, stretch: 0.05, drag: 2 });
+    });
+    bus.on('playerHurt', (e) => {
+      const p = this.player.pos;
+      _v.set(p.x, p.y + 1.1, p.z);
+      fx.spark(_v, e.dir, e.heavy ? 1 : 0.5, COL.blood);
+    });
+    bus.on('playerMode', (e) => {
+      if (e.mode === 'board') fx.ring(this.player.pos, 0.3, 1.8, 0.3, COL.cyan, 0.25);
+    });
+
+    // ── combat ──
+    bus.on('enemyHit', (e) => {
+      const c: Rgb = e.tag === 'gust' ? COL.cyan : e.crit ? COL.gold : e.tag === 'maul' ? COL.ember : COL.warm;
+      const power = Math.min(1.4, (e.crit ? 0.8 : 0.4) + e.shove * 0.03 + (e.killed ? 0.3 : 0));
+      fx.spark(e.pos, e.dir, power, c);
+      if (e.fromPlayer && (e.crit || e.killed)) fx.ring(e.pos, 0.15, 0.9 + power * 0.5, 0.2, c, 0.1, undefined, e.dir);
+    });
+    bus.on('enemyKilled', (e) => {
+      const en = e.enemy;
+      _v.copy(e.pos).setY(e.pos.y + en.height * 0.5);
+      const big = en.rank === 'boss' ? 3 : en.rank === 'elite' ? 1.8 : 1;
+      this.after(en.rank === 'boss' ? 1.2 : 0.35, () => {
+        _v2.copy(en.pos).setY(en.pos.y + en.height * 0.5);
+        fx.poof(_v2, Math.max(0.9, en.height * 0.8) * big);
+        if (en.kind === 'wisp' || en.kind === 'zephra') fx.burst(_v2, 20, COL.cyan, 8, 0.09, 0.7);
+        if (en.kind === 'rootling') fx.flutter(_v2, 10, COL.leaf, 5);
+        if (en.kind === 'gloomwing' || en.kind === 'stormcrow' || en.kind === 'skyray') fx.flutter(_v2, 8, COL.petal, 5);
+        if (en.rank !== 'normal') fx.pillar(_v2.setY(en.pos.y), en.rank === 'rare' ? COL.gold : COL.ember, 4 * big, 30);
+      });
+    });
+    bus.on('enemyLeftEdge', (e) => {
+      const en = e.enemy;
+      _v.copy(en.pos).setY(en.pos.y + en.height * 0.5);
+      _d.copy(en.vel).normalize();
+      fx.ring(_v, 0.4, 3, 0.4, COL.cyan, 0.4, undefined, _d);
+      fx.burst(_v, 12, COL.cyan, 6, 0.06, 0.5, 0, P.streak);
+    });
+    bus.on('aoeTelegraph', (t) => {
+      fx.telegraph(t.kind, t.pos, t.radius, t.time, { dir: t.dir, length: t.length, arcDeg: t.arcDeg });
+    });
+    bus.on('enemyAttack', (e) => {
+      const en = e.enemy;
+      if (e.phase !== 'active') return;
+      _v.copy(en.pos);
+      const id = e.attackId;
+      if (id === 'slam' || id === 'fist' || id === 'leap') {
+        _v.x += Math.sin(en.yaw) * en.radius * 1.5;
+        _v.z += Math.cos(en.yaw) * en.radius * 1.5;
+        fx.dust(_v, 14, 1.4 + en.radius);
+        fx.ring(_v.setY(_v.y + 0.15), 0.5, 3 + en.radius * 2, 0.45, COL.ember, 0.5);
+      } else if (id === 'ram') fx.dust(_v, 6, 1.3);
+      else if (id === 'gust') fx.ring(_v.setY(_v.y + 0.3), 0.5, 9, 0.6, COL.cyan, 0.8);
+    });
+    bus.on('bossPhase', (e) => {
+      if (e.phase <= 1) return;
+      const en = e.enemy;
+      _v.copy(en.pos).setY(en.pos.y + 0.2);
+      fx.ring(_v, 1, 14, 0.9, COL.ember, 1.2);
+      fx.pillar(_v, COL.ember, 10, 60);
+    });
+
+    // ── projectiles ──
+    bus.on('projectileSpawned', ({ p }) => this.addProj(p));
+    bus.on('projectileRemoved', ({ p }) => this.removeProj(p));
+    bus.on('projectileHit', (e) => {
+      const p = e.p;
+      const n = e.normal;
+      switch (p.kind) {
+        case 'bolt':
+          fx.spark(e.pos, n, 0.5 + p.charge * 0.7, p.charge > 0.9 ? COL.cyan : COL.warm);
+          if (p.charge > 0.9) {
+            fx.ring(e.pos, 0.3, 3.5, 0.35, COL.cyan, 0.4, undefined, n);
+            fx.burst(e.pos, 14, COL.cyan, 10, 0.06, 0.45, 0, P.streak);
+          }
+          if (!e.enemy) fx.dust(e.pos, 3, 0.7);
+          break;
+        case 'spark':
+          fx.spark(e.pos, n, 0.35, COL.ember);
+          break;
+        case 'hawk':
+          fx.spark(e.pos, n, 0.8, COL.warm);
+          fx.flutter(e.pos, 12, [1.0, 0.95, 0.85], 6, 0.3);
+          fx.ring(e.pos, 0.3, 2.6, 0.3, COL.warm, 0.3);
+          break;
+        case 'enemyBomb':
+          fx.parts.glow.emit({ x: e.pos.x, y: e.pos.y + 0.4, z: e.pos.z, life: 0.22, size: 1.5, size1: 5, r: 3.2, g: 1.8, b: 0.7, a: 0.9 });
+          fx.burst(e.pos, 26, COL.ember, 13, 0.09, 0.6, 14, P.streak);
+          fx.dust(e.pos, 16, 2.6, [0.7, 0.6, 0.58]);
+          fx.ring(_v.copy(e.pos).setY(e.pos.y + 0.15), 0.5, 4.2, 0.4, COL.ember, 0.6);
+          break;
+        case 'enemyPuff':
+          fx.burst(e.pos, 12, COL.cyan, 6, 0.08, 0.4);
+          fx.dust(e.pos, 6, 1.4, COL.cloud);
+          fx.ring(e.pos, 0.2, 1.8, 0.28, COL.cyan, 0.25, undefined, n);
+          break;
+        case 'lightning':
+          fx.parts.glow.emit({ x: e.pos.x, y: e.pos.y, z: e.pos.z, life: 0.14, size: 1, size1: 3.5, r: 2.4, g: 2.8, b: 3.2, a: 0.9 });
+          fx.burst(e.pos, 16, COL.cyan, 12, 0.05, 0.3, 0, P.streak);
+          break;
+        default:
+          fx.spark(e.pos, n, 0.45, COL.ember);
+      }
+    });
+
+    // ── progress ──
+    bus.on('levelUp', () => {
+      fx.pillar(this.player.pos, COL.gold, 7, 70);
+      this.after(0.25, () => fx.ring(_v.copy(this.player.pos).setY(this.player.pos.y + 0.2), 0.5, 8, 0.8, COL.gold, 0.8));
+    });
+  }
+
+  private after(t: number, fn: () => void): void {
+    if (t <= 0) fn();
+    else this.pending.push({ t, fn });
+  }
+
+  private addProj(p: Projectile): void {
+    const key = p.kind === 'bolt' ? 'bolt' : p.kind === 'hawk' ? 'hawk' : p.kind === 'enemyBomb' ? 'bomb' : '';
+    let obj: Object3D | null = null;
+    if (key) {
+      obj = this.pools[key].pop() ?? null;
+      if (!obj) {
+        obj = key === 'bolt' ? makeBolt() : key === 'hawk' ? makePaperHawk(1.5) : makeBomb();
+        (obj as Mesh).frustumCulled = false;
+        this.scene.add(obj);
+      }
+      obj.visible = true;
+      obj.position.copy(p.pos);
+      if (key === 'bolt') obj.scale.setScalar(1.6);
+      if (key === 'bomb') obj.scale.setScalar(1.25);
+    }
+    this.projs.set(p.id, { p, obj, kind: key });
+  }
+
+  private removeProj(p: Projectile): void {
+    const v = this.projs.get(p.id);
+    if (!v) return;
+    if (v.obj) {
+      v.obj.visible = false;
+      this.pools[v.kind].push(v.obj);
+    }
+    this.projs.delete(p.id);
+  }
+
+  update(dt: number, real: number): void {
+    const fx = this.fx;
+    const glow = fx.parts.glow;
+    const soft = fx.parts.soft;
+    for (let i = this.pending.length - 1; i >= 0; i--) {
+      const q = this.pending[i];
+      q.t -= dt;
+      if (q.t <= 0) {
+        this.pending.splice(i, 1);
+        q.fn();
+      }
+    }
+
+    // projectiles
+    for (const v of this.projs.values()) {
+      const p = v.p;
+      const o = v.obj;
+      const sp = p.vel.length();
+      if (o) {
+        o.position.copy(p.pos);
+        if (sp > 0.1) {
+          _v.copy(p.pos).add(p.vel);
+          if (v.kind === 'bomb') o.rotation.set(p.age * 7, p.age * 5, 0);
+          else o.lookAt(_v);
+        }
+        if (v.kind === 'hawk') o.rotateZ(Math.sin(p.age * 18) * 0.25);
+      }
+      switch (p.kind) {
+        case 'bolt': {
+          const c = p.charge > 0.9 ? COL.cyan : COL.warm;
+          glow.emit({ x: p.pos.x, y: p.pos.y, z: p.pos.z, vx: p.vel.x * 0.02, vy: p.vel.y * 0.02, vz: p.vel.z * 0.02, life: 0.14 + p.charge * 0.2, size: 0.05 + p.charge * 0.09, size1: 0.01, r: c[0], g: c[1], b: c[2], a: 0.8 });
+          if (p.charge > 0.9) soft.emit({ x: p.pos.x, y: p.pos.y, z: p.pos.z, life: 0.5, size: 0.12, size1: 0.5, r: 1, g: 0.98, b: 0.95, a: 0.28, kind: P.puff });
+          break;
+        }
+        case 'hawk':
+          if (p.fx.phase === 1) glow.emit({ x: p.pos.x, y: p.pos.y, z: p.pos.z, life: 0.22, size: 0.09, size1: 0.01, r: COL.warm[0], g: COL.warm[1], b: COL.warm[2], a: 0.7 });
+          else if (Math.random() < 0.3) glow.emit({ x: p.pos.x, y: p.pos.y, z: p.pos.z, life: 0.4, size: 0.05, r: COL.gold[0], g: COL.gold[1], b: COL.gold[2], kind: P.star, spin: 3 });
+          break;
+        case 'spark':
+          glow.emit({ x: p.pos.x, y: p.pos.y, z: p.pos.z, vx: p.vel.x, vy: p.vel.y, vz: p.vel.z, life: 0.05, size: 0.07, r: 3.4, g: 2.0, b: 0.8, kind: P.streak, stretch: 0.012 });
+          break;
+        case 'enemyShot':
+          glow.emit({ x: p.pos.x, y: p.pos.y, z: p.pos.z, life: 0.06, size: 0.22, r: 3.4, g: 1.3, b: 0.4 });
+          glow.emit({ x: p.pos.x, y: p.pos.y, z: p.pos.z, life: 0.2, size: 0.1, size1: 0.01, r: 3, g: 1.0, b: 0.3, a: 0.7 });
+          break;
+        case 'enemyBomb':
+          glow.emit({ x: p.pos.x, y: p.pos.y + 0.4, z: p.pos.z, vx: (Math.random() - 0.5) * 2, vy: 1 + Math.random() * 2, vz: (Math.random() - 0.5) * 2, life: 0.25, size: 0.06, r: 3.4, g: 2.0, b: 0.6, gravity: 6 });
+          break;
+        case 'enemyPuff':
+          glow.emit({ x: p.pos.x, y: p.pos.y, z: p.pos.z, life: 0.07, size: 0.42, r: 0.4, g: 1.5, b: 1.9, a: 0.9 });
+          soft.emit({ x: p.pos.x + (Math.random() - 0.5) * 0.2, y: p.pos.y + (Math.random() - 0.5) * 0.2, z: p.pos.z + (Math.random() - 0.5) * 0.2, life: 0.35, size: 0.3, size1: 0.1, r: 1, g: 1, b: 1, a: 0.5, kind: P.puff, spin: 3 });
+          break;
+        case 'lightning':
+          glow.emit({ x: p.pos.x, y: p.pos.y, z: p.pos.z, life: 0.06, size: 0.5, r: 2.2, g: 2.8, b: 3.4 });
+          glow.emit({ x: p.pos.x + (Math.random() - 0.5) * 0.5, y: p.pos.y + (Math.random() - 0.5) * 0.5, z: p.pos.z + (Math.random() - 0.5) * 0.5, life: 0.18, size: 0.12, size1: 0.01, r: 1.6, g: 2.4, b: 3.2, kind: P.star, spin: 9 });
+          break;
+      }
+    }
+
+    // travelling shockwaves and delayed strikes
+    const hz = this.combat.hazards;
+    for (let i = 0; i < hz.length; i++) {
+      const h = hz[i];
+      if (!h.alive) continue;
+      if (h.kind === 'ring' || h.kind === 'gust') {
+        const c = h.kind === 'gust' ? COL.cyan : COL.ember;
+        const n = Math.min(14, 3 + Math.round(h.r * 0.8));
+        for (let k = 0; k < n; k++) {
+          const a = Math.random() * 6.283;
+          const x = h.pos.x + Math.cos(a) * h.r;
+          const z = h.pos.z + Math.sin(a) * h.r;
+          glow.emit({ x, y: h.pos.y + 0.15 + Math.random() * 0.5, z, vx: Math.cos(a) * 3, vy: 1.5 + Math.random() * 2, vz: Math.sin(a) * 3, life: 0.28, size: 0.09, size1: 0.01, r: c[0], g: c[1], b: c[2], kind: P.streak, stretch: 0.08 });
+          if (k % 3 === 0) soft.emit({ x, y: h.pos.y + 0.2, z, vx: Math.cos(a) * 1.5, vy: 1, vz: Math.sin(a) * 1.5, life: 0.5, size: 0.3, size1: 0.9, r: COL.dust[0], g: COL.dust[1], b: COL.dust[2], a: 0.4, kind: P.puff });
+        }
+      } else if (h.kind === 'line') {
+        const sx = h.dir.z;
+        const sz = -h.dir.x;
+        for (let k = 0; k < 6; k++) {
+          const w = (Math.random() - 0.5) * h.width;
+          const x = h.pos.x + h.dir.x * h.r + sx * w;
+          const z = h.pos.z + h.dir.z * h.r + sz * w;
+          glow.emit({ x, y: h.pos.y + 0.2 + Math.random() * 0.8, z, vy: 3 + Math.random() * 3, life: 0.3, size: 0.1, size1: 0.01, r: COL.ember[0], g: COL.ember[1], b: COL.ember[2], kind: P.streak, stretch: 0.08 });
+          if (k % 2 === 0) soft.emit({ x, y: h.pos.y + 0.2, z, vy: 1.2, life: 0.55, size: 0.35, size1: 1.1, r: COL.dust[0], g: COL.dust[1], b: COL.dust[2], a: 0.45, kind: P.puff });
+        }
+      } else if (h.kind === 'strike') {
+        const prev = this.seenHazards.get(h.id);
+        if (prev === undefined) fx.telegraph('circle', h.pos, h.r, Math.max(0.1, h.delay), { color: COL.cyan });
+        else if (prev > 0 && h.delay <= 0) {
+          // the bolt lands
+          for (let k = 0; k < 14; k++) glow.emit({ x: h.pos.x + (Math.random() - 0.5) * 0.8, y: h.pos.y + k * 2.2, z: h.pos.z + (Math.random() - 0.5) * 0.8, life: 0.2, size: 0.9, size1: 0.2, r: 2.0, g: 2.8, b: 3.4, a: 0.9 });
+          fx.ring(_v.copy(h.pos).setY(h.pos.y + 0.15), 0.4, h.r * 1.3, 0.35, COL.cyan, 0.5);
+          fx.burst(h.pos, 18, COL.cyan, 12, 0.06, 0.4, 0, P.streak);
+          this.rig.shake(Math.max(0, 0.5 - h.pos.distanceTo(this.player.pos) * 0.02));
+        }
+        this.seenHazards.set(h.id, h.delay);
+      }
+    }
+    if (this.seenHazards.size > 64) this.seenHazards.clear();
+
+    this.playerTrails(dt);
+    this.air(real);
+    fx.update(dt);
+  }
+
+  private playerTrails(dt: number): void {
+    const p = this.player;
+    const glow = this.fx.parts.glow;
+    const soft = this.fx.parts.soft;
+    const hs = Math.hypot(p.vel.x, p.vel.z);
+    if (p.mode === 'board') {
+      this.trailT += dt;
+      // the board leaves a ribbon of cyan light; boosting tears it brighter
+      const boost = p.boostT > 0 ? 1 : 0;
+      const bx = -Math.sin(p.yaw);
+      const bz = -Math.cos(p.yaw);
+      const n = 1 + boost * 2 + (hs > 16 ? 1 : 0);
+      for (let i = 0; i < n; i++) {
+        glow.emit({ x: p.pos.x + bx * 0.7 + (Math.random() - 0.5) * 0.2, y: p.pos.y + 0.05, z: p.pos.z + bz * 0.7 + (Math.random() - 0.5) * 0.2, vx: bx * 1.5, vy: -0.4, vz: bz * 1.5, life: 0.45 + boost * 0.3, size: 0.16 + boost * 0.1, size1: 0.02, r: COL.cyan[0] * 0.8, g: COL.cyan[1] * 0.8, b: COL.cyan[2] * 0.8, a: 0.6 });
+      }
+      if (this.trailT > 0.05) {
+        this.trailT = 0;
+        soft.emit({ x: p.pos.x + bx * 0.9, y: p.pos.y - 0.2, z: p.pos.z + bz * 0.9, vx: (Math.random() - 0.5) * 1.5, vy: 0.3, vz: (Math.random() - 0.5) * 1.5, life: 0.7, size: 0.2, size1: 0.9, r: COL.cloud[0], g: COL.cloud[1], b: COL.cloud[2], a: 0.22, kind: P.puff, spin: 1 });
+      }
+    }
+    // speed and falling: the air streaks past
+    const speed = Math.hypot(hs, p.vel.y);
+    if ((p.mode === 'board' && hs > 15) || p.mode === 'dive' || speed > 22) {
+      const k = Math.min(1, (speed - 12) / 22);
+      const n = Math.round(1 + k * 3);
+      _d.copy(p.vel).normalize();
+      // any vector not parallel to the motion gives a ring around its axis
+      _v.set(_d.z, 0.3, -_d.x).normalize();
+      _v2.crossVectors(_d, _v).normalize();
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * 6.283;
+        const r = 1.8 + Math.random() * 4.5;
+        const ahead = 14 + Math.random() * 16;
+        const x = p.pos.x + _d.x * ahead + (_v.x * Math.cos(a) + _v2.x * Math.sin(a)) * r;
+        const y = p.pos.y + 1 + _d.y * ahead + (_v.y * Math.cos(a) + _v2.y * Math.sin(a)) * r;
+        const z = p.pos.z + _d.z * ahead + (_v.z * Math.cos(a) + _v2.z * Math.sin(a)) * r;
+        glow.emit({ x, y, z, vx: -_d.x * 6, vy: -_d.y * 6, vz: -_d.z * 6, life: 0.55, size: 0.035, r: 1.3, g: 1.5, b: 1.6, a: 0.35 + k * 0.3, kind: P.streak, stretch: 0.45, inOut: 1 });
+      }
+    }
+  }
+
+  /** The air is never empty: pollen, petals and threads of wind. */
+  private air(dt: number): void {
+    if (this.ambient <= 0) return;
+    const cam = this.rig.camera.position;
+    const f = this.rig.forward;
+    const glow = this.fx.parts.glow;
+    const soft = this.fx.parts.soft;
+    this.moteT += dt * 16 * this.ambient;
+    while (this.moteT >= 1) {
+      this.moteT -= 1;
+      const d = 3 + Math.random() * 14;
+      const x = cam.x + f.x * d + (Math.random() - 0.5) * 16;
+      const y = cam.y + (Math.random() - 0.4) * 7;
+      const z = cam.z + f.z * d + (Math.random() - 0.5) * 16;
+      if (Math.random() < 0.72) glow.emit({ x, y, z, vx: 0.9 + Math.random() * 0.6, vy: (Math.random() - 0.3) * 0.5, vz: 0.5 + Math.random() * 0.3, life: 3 + Math.random() * 2.5, size: 0.022 + Math.random() * 0.02, r: 1.9, g: 1.5, b: 0.8, a: 0.55, inOut: 1, ay: 0.05 });
+      else {
+        const petal = Math.random() < 0.5;
+        const c = petal ? COL.petal : COL.leaf;
+        soft.emit({ x, y: y + 2, z, vx: 1.8 + Math.random(), vy: -0.5 - Math.random() * 0.4, vz: 1 + Math.random() * 0.6, life: 4 + Math.random() * 2, size: 0.05 + Math.random() * 0.03, r: c[0], g: c[1], b: c[2], a: 0.95, kind: P.leaf, spin: 3 + Math.random() * 4, inOut: 1 });
+      }
+    }
+    // threads of wind out in the open sky
+    this.windT += dt * 5 * this.ambient;
+    while (this.windT >= 1) {
+      this.windT -= 1;
+      const d = 18 + Math.random() * 50;
+      const a = Math.atan2(f.x, f.z) + (Math.random() - 0.5) * 1.6;
+      const x = cam.x + Math.sin(a) * d;
+      const y = cam.y + (Math.random() - 0.35) * 26;
+      const z = cam.z + Math.cos(a) * d;
+      glow.emit({ x, y, z, vx: 15, vy: Math.sin(x * 0.1) * 1.5, vz: 8.7, life: 1.6 + Math.random(), size: 0.05 + d * 0.0016, r: 0.75, g: 1.15, b: 1.25, a: 0.35, kind: P.streak, stretch: 0.42, inOut: 1 });
+    }
+  }
+}

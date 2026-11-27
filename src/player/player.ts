@@ -21,7 +21,7 @@ declare module '../core/events' {
   interface GameEvents {
     playerJump: { air: boolean; board: boolean };
     playerLand: { speed: number; hard: boolean };
-    playerSwing: { weapon: WeaponClass; index: number; anim: string; dur: number };
+    playerSwing: { weapon: WeaponClass; index: number; anim: string; dur: number; hit: number; range: number; arc: number };
     playerSwingHit: { hits: number; tag: string; origin: Vector3; dir: Vector3; range: number; arcDeg: number; final: boolean };
     playerGust: { origin: Vector3; dir: Vector3; air: boolean };
     playerShot: { kind: 'bolt' | 'hawk' | 'spark'; charge: number; origin: Vector3; dir: Vector3 };
@@ -869,7 +869,7 @@ export class Player implements PlayerPort {
       this.pickTarget(6.5);
       if (!this.target && mag > 0.2) this.yaw = Math.atan2(_move.x, _move.z);
       audio.play(sw.sfx);
-      bus.emit('playerSwing', { weapon: cls, index: idx, anim: sw.anim, dur: this.swingDur });
+      bus.emit('playerSwing', { weapon: cls, index: idx, anim: sw.anim, dur: this.swingDur, hit: sw.hit, range: sw.range, arc: sw.arc });
     }
   }
   private whirlTick = 0;
