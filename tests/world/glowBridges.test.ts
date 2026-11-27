@@ -29,9 +29,6 @@ const fmt = (p: Vector3) => `(${p.x.toFixed(1)}, ${p.y.toFixed(2)}, ${p.z.toFixe
 describe('glow bridges (real world, headless)', () => {
   beforeAll(async () => {
     B = await buildRealWorld();
-    // the game also gives mushrooms a cap collider (src/game/game.ts); the harness leaves them out
-    for (const t of B.world.trunkColliders) if (t.cap) B.physics.addCylinder(t.cap.x, t.cap.y, t.cap.z, t.cap.r, t.cap.h);
-    B.physics.step(1 / 60);
     const o = new Vector3();
     for (let x = -250; x <= 250; x += 2) {
       for (let z = -250; z <= 250; z += 2) {
