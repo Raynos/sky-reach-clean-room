@@ -295,6 +295,12 @@ export function createCombat(deps: CombatDeps): Combat {
       if (m.platform && !m.kinematic) {
         m.yaw += m.platform.carry(m.pos);
         m.platform.carry(m.home);
+      } else if (m.platform && m.state === 'spawn' && m.attackId === 'glide') {
+        // a raider swooping onto a moving deck: the whole glide path rides with the ship,
+        // or he lands where the ship was and drops into the clouds
+        m.platform.carry(m.home);
+        m.platform.carry(m.aux);
+        m.platform.carry(m.aux2);
       }
       think(sim, m, dt);
       integrate(sim, m, dt);
