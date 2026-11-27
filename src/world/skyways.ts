@@ -355,7 +355,9 @@ export function updraftVisual(scene: Scene, x: number, z: number, y0: number, y1
   const hgt = y1 - y0;
   const n = Math.max(10, Math.round(hgt / 3));
   const lines: Parameters<typeof ribbonGeometry>[0] = [];
-  const count = Math.round(10 + radius * 1.4);
+  // a great column (the set-piece updrafts) is a storm of ribbons, not a few wisps
+  const great = radius >= 10;
+  const count = Math.round((10 + radius * 1.4) * (great ? 2.4 : 1));
   let h = seed * 7919 + 13;
   const rnd = () => ((h = (h * 9301 + 49297) % 233280), h / 233280);
   for (let r = 0; r < count; r++) {
@@ -371,7 +373,7 @@ export function updraftVisual(scene: Scene, x: number, z: number, y0: number, y1
       pts.push(V(x + Math.cos(a) * rr, y0 + u * hgt, z + Math.sin(a) * rr));
       sides.push(V(-Math.sin(a), 0, Math.cos(a)));
     }
-    lines.push({ pts, sides, width: 0.3 + rnd() * 0.6, phase: rnd(), u0: 0, du: hgt / n });
+    lines.push({ pts, sides, width: (0.3 + rnd() * 0.6) * (great ? 1.9 : 1), phase: rnd(), u0: 0, du: hgt / n });
   }
   const mat = windMaterial(speed, hgt, new Vector3(0.6, 2.0, 2.3));
   const mesh = new Mesh(ribbonGeometry(lines), mat);

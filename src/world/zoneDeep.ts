@@ -356,6 +356,25 @@ function belfry(z: Zone): void {
   // the Great Updraft wakes when the bell rings
   z.updraft('great_updraft', g.x, g.z, g.y0, g.y1, g.r, 30, false);
   z.whenUnlocked('great_updraft', () => z.setWind('great_updraft', true));
+  // awake, it roars: rings of wind climb the column and the ruin's dust goes up with them
+  let roar = 0;
+  const _u = V(0, 0, 0);
+  const up = V(0, 26, 0);
+  z.ticks.push((dt, ctx) => {
+    if (!z.h.flows.updraft('great_updraft')?.active) return;
+    const p = ctx.player.pos;
+    const d = Math.hypot(p.x - g.x, p.z - g.z);
+    if (d > 160) return;
+    roar -= dt;
+    if (roar > 0) return;
+    roar = 0.22;
+    // one ring at the foot, one near the rider so the climb never goes quiet
+    const y = d < g.r + 6 ? Math.max(g.y0 + 1, Math.min(g.y1 - 20, p.y + 9 + Math.random() * 30)) : g.y0 + 1 + Math.random() * 40;
+    ctx.fx.ring(_u.set(g.x, y, g.z), g.r * 0.5, g.r * 1.05, 1.1, [0.45, 1.7, 2.0], 0.4, up);
+    const a = Math.random() * TAU;
+    const r = g.r * (0.3 + Math.random() * 0.7);
+    ctx.fx.burst(_u.set(g.x + Math.cos(a) * r, g.y0 + 0.5 + (d < g.r + 6 ? Math.max(0, p.y - g.y0 - 8) : 0), g.z + Math.sin(a) * r), 3, [2.6, 2.3, 1.8], 2.5, 0.09, 1.4, -14);
+  });
 }
 
 // ───────────────────────── Smugglers' Hollow ─────────────────────────

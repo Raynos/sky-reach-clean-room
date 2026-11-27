@@ -662,6 +662,15 @@ export class Player implements PlayerPort {
           this.vel.z += _flow.vel.z * _flow.strength * k * dt * 1.4;
         }
         if (!this.grounded && _flow.vel.y > 0) this.vel.y = Math.min(_flow.vel.y * 0.7, this.vel.y + (GRAV * 1.45 * _flow.strength) * dt);
+        // a strong updraft takes you off your feet: walk in and it has you
+        if (this.grounded && live && _flow.kind === 'updraft' && _flow.strength > 0.35 && this.stagger <= 0 && !this.swing) {
+          this.vel.y = JUMP_V * 1.1;
+          this.grounded = false;
+          this.coyote = 0;
+          this.platform = null;
+          this.noCatchT = 0;
+          bus.emit('playerJump', { air: false, board: false });
+        }
       }
     }
 
@@ -1289,6 +1298,19 @@ export class Player implements PlayerPort {
     } else if (flowed && _flow.kind === 'updraft') {
       this.vel.y = Math.min(_flow.vel.y, this.vel.y + 55 * _flow.strength * dt);
       this.boardAir = 0.3;
+      // hands off the stick, the column keeps you: you spiral up its core instead of sliding out of its side
+      if (mag < 0.25) {
+        const cx = _flow.center.x - this.pos.x;
+        const cz = _flow.center.z - this.pos.z;
+        const d = Math.hypot(cx, cz) || 1;
+        const reach = d / Math.max(0.2, Math.cbrt(Math.max(0.008, 1 - _flow.strength)));
+        const pull = clamp((d - reach * 0.38) * 0.9, -3, 9);
+        const sp = Math.min(8, reach * 0.55);
+        vx = (-cz / d) * sp + (cx / d) * pull;
+        vz = (cx / d) * sp + (cz / d) * pull;
+        this.boardYaw = dampAngle(this.boardYaw, Math.atan2(vx, vz), 6, dt);
+        this.boardSpeed = damp(this.boardSpeed, sp, 4, dt);
+      }
     } else if (hovering) {
       // spring to hover height; follow the slope
       const err = HOVER - groundDist;
