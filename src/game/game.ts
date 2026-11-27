@@ -18,7 +18,7 @@ import { EYE, Player } from '../player/player';
 import { createRpg, type Rpg } from './rpg';
 import { createCombat, type Combat } from './combat';
 import '../world/worldEvents';
-import { clamp, damp } from '../util/noise';
+import { clamp, damp, dampAngle } from '../util/noise';
 import { GameFx } from '../fx/gameFx';
 import { EnemyViews } from '../entities/enemyViews';
 import { bindAudio, MoodDirector } from './audioBindings';
@@ -62,6 +62,9 @@ export class Game {
   overlay = false;
   /** While the title card is up the camera cranes slowly over the Reach instead of sitting behind the hero. */
   titleCam = false;
+  private talkCam = false;
+  private talkSide = 1;
+  private talkAt = new Vector3();
   private titleT = 0;
   readonly menus: ReturnType<typeof createMenus>;
   readonly orbView: OrbView;
@@ -238,6 +241,34 @@ export class Game {
       this.rig.cine = 1;
       this.rig.cineRate = 1.5;
       this.rig.cineTarget = 0;
+    }
+    // talking: the view comes round over the hero's shoulder onto whoever is speaking, and the hero turns to them
+    const actor = this.talkingTo ? this.zone.npcs.get(this.talkingTo) : undefined;
+    const who = actor ? actor.node.getWorldPosition(this.talkAt) : null;
+    if (who && !this.titleCam && p.mode === 'foot') {
+      const dx = who.x - p.pos.x;
+      const dz = who.z - p.pos.z;
+      const d = Math.max(0.6, Math.hypot(dx, dz));
+      const fx = dx / d;
+      const fz = dz / d;
+      // the shoulder away from any wall: the side the camera is already on
+      if (!this.talkCam) {
+        const c = this.engine.camera.position;
+        this.talkSide = (c.x - p.pos.x) * fz - (c.z - p.pos.z) * fx >= 0 ? 1 : -1;
+      }
+      const s = this.talkSide;
+      this.rig.cinePos.set(p.pos.x - fx * 2.1 + fz * 1.05 * s, p.pos.y + 1.75, p.pos.z - fz * 2.1 - fx * 1.05 * s);
+      this.rig.cineLook.set(who.x - fx * 0.2 - fz * 0.25 * s, who.y + 1.38, who.z - fz * 0.2 + fx * 0.25 * s);
+      this.rig.cineRate = 4;
+      this.rig.cineTarget = 1;
+      this.talkCam = true;
+      p.yaw = dampAngle(p.yaw, Math.atan2(fx, fz), 8, real);
+    } else if (this.talkCam) {
+      this.talkCam = false;
+      this.rig.cineTarget = 0;
+      // the follow camera picks up from behind the hero, looking the way they were talking
+      this.rig.yaw = p.yaw;
+      this.rig.pitch = -0.12;
     }
     // lowering a ranged weapon: the view you were aiming with (often up at the sky) settles back behind the shoulder
     if (this.wasFp && !p.firstPerson) this.settleT = 0.7;

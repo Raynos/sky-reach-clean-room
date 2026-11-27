@@ -85,6 +85,8 @@ void main(){
   float shadow = getShadow(vWpos, N);
   float sss = (1.0 - rockM) * (1.0 - pathM) * 0.22;
   vec3 col = shadeToon(albedo, N, vWpos, ao, sss, 0.0, shadow);
+  // a road in shade keeps the day's warmth (bounce off the lit grass and stone), never a cold mauve
+  col *= mix(vec3(1.0), vec3(1.3, 1.06, 0.8), pathM * (1.0 - rockM) * (1.0 - shadow));
   col = applyFog(col, vWpos);
   gl_FragColor = vec4(col, 1.0);
 }
