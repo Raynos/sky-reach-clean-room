@@ -128,6 +128,8 @@ export class Player implements PlayerPort {
 
   grounded = false;
   private airTime = 0;
+  /** After stepping off the board on purpose, the wind leaves you alone for a moment. */
+  private noCatchT = 0;
   private coyote = 0;
   private jumpBuffer = 0;
   private airJumps = 1;
@@ -507,6 +509,12 @@ export class Player implements PlayerPort {
 
     if (live && inp.pressed('swap')) this.swapWeapon();
     if (live && inp.pressed('board')) this.toggleBoard();
+    // the wind catches you: fall into a wind river or an updraft and the board is under your feet
+    this.noCatchT = Math.max(0, this.noCatchT - dt);
+    if (live && this.noCatchT <= 0 && this.flow && this.canBoard && !this.grounded && ((this.mode === 'foot' && this.airTime > 0.3) || this.mode === 'dive')) {
+      this.flow.sample(this.pos, _flow);
+      if (_flow.strength > 0.3) this.toggleBoard();
+    }
     if (live && inp.pressed('use')) this.rpg.inventory.useTonic();
 
     if (this.arc) {
@@ -790,6 +798,7 @@ export class Player implements PlayerPort {
       this.setMode('foot');
       this.vel.y = Math.max(this.vel.y, 2);
       this.grounded = false;
+      this.noCatchT = 3.5;
       audio.play('board_dismount');
       return;
     }
@@ -1167,9 +1176,11 @@ export class Player implements PlayerPort {
       const toC = _v2.copy(_flow.center).sub(this.pos);
       const wantVy = _flow.vel.y + clamp(toC.y * 2.2, -9, 9);
       this.vel.y = damp(this.vel.y, wantVy, 5 * k, dt);
-      vx += clamp(toC.x * 0.8, -5, 5) * k;
-      vz += clamp(toC.z * 0.8, -5, 5) * k;
-      this.boardYaw = dampAngle(this.boardYaw, Math.atan2(_flow.vel.x, _flow.vel.z), 1.2 * k, dt);
+      // the stream holds on hardest near its edge, so a bend never spills you out
+      const hold = Math.min(1, k * 2.5);
+      vx += clamp(toC.x * 1.8, -12, 12) * hold;
+      vz += clamp(toC.z * 1.8, -12, 12) * hold;
+      this.boardYaw = dampAngle(this.boardYaw, Math.atan2(_flow.vel.x, _flow.vel.z), 3.2 * hold, dt);
       this.boardSpeed = Math.max(this.boardSpeed, Math.min(BOARD_BOOST, Math.hypot(_flow.vel.x, _flow.vel.z) * 0.8));
     } else if (flowed && _flow.kind === 'updraft') {
       this.vel.y = Math.min(_flow.vel.y, this.vel.y + 55 * _flow.strength * dt);

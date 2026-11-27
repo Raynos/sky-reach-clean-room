@@ -109,6 +109,25 @@ export function gullPath(t: number, out: Vector3): Vector3 {
   return out.set(Math.cos(a) * 60, 448 + 3 * Math.sin(a * 2), -10 + Math.sin(a) * 56);
 }
 
+/**
+ * The Gale Road: from the Shrine of Gales it climbs round the outside of the
+ * Stormwall with the whole Reach below, then punches through the wall and dives
+ * onto the Storm Crown's south lip. t in [0,1]; (a0, r0, y0) is where it leaves
+ * the shrine, measured round the Crown's centre.
+ */
+export function galeRoad(t: number, a0: number, r0: number, y0: number, yLand: number, out: Vector3): Vector3 {
+  const sm = (x: number) => {
+    const c = Math.min(1, Math.max(0, x));
+    return c * c * (3 - 2 * c);
+  };
+  const tau = Math.PI * 2;
+  const sweep = (((a0 - Math.PI / 2) % tau) + tau) % tau;
+  const a = a0 - t * sweep;
+  const r = r0 + (98 - r0) * sm((t - 0.12) / 0.3) + (34 - 98) * sm((t - 0.6) / 0.4);
+  const y = y0 + (498 - y0) * sm(t / 0.8) - (498 - yLand) * sm((t - 0.8) / 0.2);
+  return out.set(Math.cos(a) * r, y, -10 + Math.sin(a) * r);
+}
+
 export const GREAT_UPDRAFT = { x: 106, z: 106, y0: 98, y1: 372, r: 15 };
 
 const _p = new Vector3();
@@ -266,5 +285,18 @@ export function buildLayout(seed = 4177): ZoneLayout {
       if (rockOk(x, y, z, r)) rocks.push({ x, y, z, r, seed: rocks.length + 1, tier: tierOf(y) });
     }
   }
-  return { islands, rocks };
+  // nothing drifts in the Gale Road: a rock in a wind river is a wall at thirty metres a second
+  const sg = islands.find((i) => i.id === 'shrine_gale');
+  let clear = rocks;
+  if (sg) {
+    const d = Math.hypot(sg.x, sg.z + 10);
+    const gx = sg.x - (sg.x / d) * sg.r * 0.94;
+    const gz = sg.z - ((sg.z + 10) / d) * sg.r * 0.94;
+    const a0 = Math.atan2(gz + 10, gx);
+    const r0 = Math.hypot(gx, gz + 10);
+    const line: Vector3[] = [];
+    for (let i = 0; i <= 60; i++) line.push(galeRoad(i / 60, a0, r0, sg.y + 3, 469, new Vector3()));
+    clear = rocks.filter((o) => !line.some((q) => Math.hypot(q.x - o.x, q.y - (o.y - o.r), q.z - o.z) < o.r * 2.2 + 13));
+  }
+  return { islands, rocks: clear };
 }
