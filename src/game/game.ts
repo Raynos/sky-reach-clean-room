@@ -224,13 +224,19 @@ export class Game {
     const boss = this.director.boss;
     if (boss && boss.alive && this.rig.mode === 'follow') {
       this.bossT += real;
+      // a giant needs room in the frame: the boom lets out with the boss's size
+      this.rig.extraDist = damp(this.rig.extraDist, clamp(boss.height * 0.9 - 1.8, 0, 6), 2, real);
       if (!p.firstPerson) this.rig.mode = 'boss';
       this.rig.focus = boss.pos;
       this.rig.focusWeight = p.firstPerson ? 0 : this.bossT < 1.4 ? 1.6 : this.rig.idleLook > 1.1 ? 0.5 : 0;
       if (this.bossT < 1.4) this.rig.pitch = damp(this.rig.pitch, -0.12, 4, real);
       else if (this.rig.focusWeight > 0) this.rig.pitch = damp(this.rig.pitch, -0.12, 1.2, real);
+    } else if (this.bossT > 0 && this.slowT > 0) {
+      // hold the framing through the boss's last slow-motion moment
+      if (!p.firstPerson && this.rig.mode === 'follow') this.rig.mode = 'boss';
     } else if (this.bossT > 0) {
       this.bossT = 0;
+      this.rig.extraDist = 0;
       this.rig.focus = null;
       this.rig.focusWeight = 0;
     }
