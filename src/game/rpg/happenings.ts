@@ -54,8 +54,8 @@ export class Happenings {
     if (!def || this.running.has(id)) return false;
     this.running.set(id, { def, have: 0, timeLeft: def.duration, tier: -1 });
     this.version++;
+    // no toast: the HUD shows a banner with the description from this event
     this.core.emit('happeningStarted', { id, title: def.title, description: def.description, duration: def.duration });
-    this.core.toast(`${def.title} ${def.description}`, 'discovery');
     return true;
   }
 
@@ -96,7 +96,9 @@ export class Happenings {
     });
     if (tier > r.tier) {
       r.tier = tier;
-      this.core.toast(`${r.def.title}: ${r.def.tiers[tier].name} reached!`, 'reward');
+      // one short line ("Kite Raid: Silver!"); skipped when this tier also ends it, the result says it
+      const ends = r.have >= need && !r.def.shop;
+      if (!ends) this.core.toast(`${r.def.title.replace(/[!?.]+$/, '')}: ${r.def.tiers[tier].name}!`, 'reward');
     }
     this.version++;
     this.core.emit('happeningUpdated', { id: r.def.id, have: r.have, need, timeLeft: Math.ceil(r.timeLeft) });

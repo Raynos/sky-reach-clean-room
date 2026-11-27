@@ -19,6 +19,27 @@ import type { World } from '../world/world';
 import type { Interactable, Sites } from '../world/sites';
 import { PLACE_NAMES } from '../world/names';
 import { ICON } from './icons';
+import { HAPPENINGS } from '../game/data/quests';
+import { clock, HAP_URGENT, isHapOverToast, resultLine, tierPips, urgentFirst } from './hapView';
+import type { HappeningView } from '../game/rpg';
+
+/** One happening card; remembers what it shows so a frame touches the DOM only on change. */
+interface HapCard {
+  root: HTMLElement;
+  title: HTMLElement;
+  time: HTMLElement;
+  bar: HTMLElement;
+  obj: HTMLElement;
+  objText: HTMLElement;
+  count: HTMLElement;
+  tiers: HTMLElement;
+  pips: HTMLElement[];
+  id: string;
+  timeLeft: number;
+  have: number;
+  need: number;
+  tier: number;
+}
 
 export interface HudDirector {
   prompt: Interactable | null;
@@ -86,6 +107,9 @@ export class Hud {
   private xpRing: SVGCircleElement;
   private vitals: HTMLElement;
   private tracker: HTMLElement;
+  private haps: HapCard[] = [];
+  private hapMore: HTMLElement;
+  private hapV = -1;
   private mapCanvas: HTMLCanvasElement;
   private mapCtx: CanvasRenderingContext2D;
   private marks: HTMLElement;
@@ -177,6 +201,13 @@ export class Hud {
     this.tracker = el('div', 'tracker hidden');
     this.tracker.setAttribute('data-ui', '');
     this.tracker.addEventListener('click', () => this.onMenu('quests'));
+    // the quest tracker and up to two happening cards stack in one column
+    const side = el('div', 'side');
+    for (let i = 0; i < 2; i++) this.haps.push(this.hapCard());
+    this.hapMore = el('div', 'hapmore hidden');
+    const haps = el('div', 'haps');
+    haps.append(...this.haps.map((c) => c.root), this.hapMore);
+    side.append(this.tracker, haps);
 
     // ── minimap + menus ──
     const map = el('div', 'map');
@@ -197,7 +228,7 @@ export class Hud {
 
     // ── centre ──
     this.banner = el('div', 'banner', '<small></small><b></b><i></i>');
-    this.note = el('div', 'note', '<small></small><b></b>');
+    this.note = el('div', 'note', '<small></small><b></b><p></p>');
     this.boss = el('div', 'boss hidden', '<b></b><div class="bar"><i></i></div><div class="poise"><i></i></div>');
     this.bossName = this.boss.children[0] as HTMLElement;
     this.bossI = this.boss.querySelector('.bar i')!;
@@ -269,7 +300,7 @@ export class Hud {
       this.advance();
     });
 
-    root.append(this.hurt, plates, nums, this.wp, this.vitals, this.tracker, map, menus, this.feed, this.boss, this.cross, this.banner, this.note, this.hint, this.prompt, this.actions, this.hotbar, this.dialog, this.veil);
+    root.append(this.hurt, plates, nums, this.wp, this.vitals, side, map, menus, this.feed, this.boss, this.cross, this.banner, this.note, this.hint, this.prompt, this.actions, this.hotbar, this.dialog, this.veil);
 
     d.input.onSchemeChange = () => this.relayout();
     addEventListener('resize', () => this.relayout());
@@ -340,6 +371,7 @@ export class Hud {
     });
     bus.on('toast', (e) => {
       if (e.kind === 'loot') return;
+      if (isHapOverToast(e.text)) return; // the happeningEnded result line says it once
       this.toast(e.text, e.kind === 'warn' ? 'var(--danger)' : e.kind === 'quest' || e.kind === 'reward' ? 'var(--gold)' : e.kind === 'discovery' ? 'var(--cyan)' : '');
     });
     bus.on('levelUp', (e) => this.announce('Level up', `Level ${e.level}`, 'level'));
@@ -372,6 +404,16 @@ export class Hud {
     });
     bus.on('playerRespawned', () => this.veil.classList.remove('show'));
     bus.on('bossEngaged', () => this.boss.classList.remove('hidden'));
+    bus.on('happeningStarted', (e) => {
+      this.centre.push({ place: false, small: 'Happening', big: e.title, cls: 'hap', sub: e.description });
+    });
+    bus.on('happeningEnded', (e) => {
+      const def = HAPPENINGS[e.id];
+      if (!def) return;
+      const tier = e.success ? (def.tiers[e.tier]?.name ?? null) : null;
+      if (tier) this.centre.push({ place: false, small: 'Happening complete', big: resultLine(def.title, tier), cls: 'hapend' });
+      else this.toast(resultLine(def.title, null), 'var(--ink-dim)');
+    });
   }
 
   private onKey(ev: KeyboardEvent): void {
@@ -416,23 +458,37 @@ export class Hud {
     this.centre.push({ place: true, small: discovered ? `Discovered · ${sub}` : sub, big: name, cls: '' });
   }
 
-  /** Centre announcements wait their turn so two never overlap. */
-  private centre: { place: boolean; small: string; big: string; cls: string }[] = [];
+  /**
+   * Centre announcements wait their turn so two never overlap. `sub` is a wrapped
+   * line under the title (a happening's description); it stays up long enough to read.
+   */
+  private centre: { place: boolean; small: string; big: string; cls: string; sub?: string }[] = [];
   private centreT = 0;
+  /** While a description card is up the portrait feed steps down out of its way. */
+  private subT = 0;
 
   private updateCentre(dt: number): void {
     this.centreT -= dt;
+    if (this.subT > 0) {
+      this.subT -= dt;
+      if (this.subT <= 0) this.root.classList.remove('hapnote');
+    }
     if (this.centreT > 0 || !this.centre.length || this.view) return;
     const c = this.centre.shift()!;
     const n = c.place ? this.banner : this.note;
     n.className = (c.place ? 'banner ' : 'note ') + c.cls;
     (n.children[0] as HTMLElement).textContent = c.small;
     (n.children[1] as HTMLElement).textContent = c.big;
+    if (!c.place) (n.children[2] as HTMLElement).textContent = c.sub ?? '';
     const quick = this.centre.length > 0;
-    n.style.animationDuration = quick ? '2.2s' : '';
+    n.style.animationDuration = c.sub ? (quick ? '5s' : '') : quick ? '2.2s' : '';
     void n.offsetWidth;
     n.classList.add('show');
-    this.centreT = quick ? 1.9 : c.place ? 3.6 : 2.9;
+    this.centreT = c.sub ? (quick ? 4.6 : 6.2) : quick ? 1.9 : c.place ? 3.6 : 2.9;
+    if (c.sub) {
+      this.subT = quick ? 5 : 6.6;
+      this.root.classList.add('hapnote');
+    }
   }
 
   /** A coaching line above the controls; pass '' to clear. */
@@ -603,6 +659,7 @@ export class Hud {
       this.updatePrompt();
     }
     this.updateBoss();
+    this.updateHaps();
     this.updateWaypoint();
     this.mapT -= dt;
     if (this.mapT <= 0) {
@@ -785,6 +842,95 @@ export class Hud {
     }
     this.tracker.innerHTML = h;
     this.tracker.classList.remove('hidden');
+  }
+
+  // ───────────────────────── happenings ─────────────────────────
+
+  private hapCard(): HapCard {
+    const root = el('div', 'hapcard hidden', '<h5><span></span><time></time></h5><div class="clock"><i></i></div><p><span></span> <b></b></p><div class="tiers"></div>');
+    const h5 = root.children[0];
+    const obj = root.children[2] as HTMLElement;
+    return {
+      root,
+      title: h5.children[0] as HTMLElement,
+      time: h5.children[1] as HTMLElement,
+      bar: root.querySelector('.clock i')!,
+      obj,
+      objText: obj.children[0] as HTMLElement,
+      count: obj.children[1] as HTMLElement,
+      tiers: root.children[3] as HTMLElement,
+      pips: [],
+      id: '',
+      timeLeft: -1,
+      have: -1,
+      need: -1,
+      tier: -2,
+    };
+  }
+
+  /** Cards follow rpg.happenings.version, which ticks once a second while any runs. */
+  private updateHaps(): void {
+    const h = this.d.rpg.happenings;
+    if (h.version === this.hapV) return;
+    this.hapV = h.version;
+    const list = h.active.length > 1 ? urgentFirst(h.active) : h.active;
+    for (let i = 0; i < this.haps.length; i++) this.fillHap(this.haps[i], list[i] ?? null);
+    const more = list.length - this.haps.length;
+    this.hapMore.classList.toggle('hidden', more <= 0);
+    if (more > 0) this.hapMore.textContent = `+${more} more happening${more > 1 ? 's' : ''}`;
+  }
+
+  private fillHap(c: HapCard, v: HappeningView | null): void {
+    if (!v) {
+      if (c.id) {
+        c.id = '';
+        c.root.classList.add('hidden');
+      }
+      return;
+    }
+    const fresh = c.id !== v.id;
+    if (fresh) {
+      c.id = v.id;
+      c.title.textContent = v.title;
+      c.objText.textContent = v.objectiveText;
+      c.tiers.innerHTML = v.tiers.map((t) => `<span>${t.name}<em>${t.at}</em></span>`).join('');
+      c.pips = [...c.tiers.children] as HTMLElement[];
+      c.timeLeft = c.have = c.need = -1;
+      c.tier = -2;
+      c.root.classList.remove('hidden');
+    }
+    if (v.timeLeft !== c.timeLeft) {
+      c.timeLeft = v.timeLeft;
+      c.time.textContent = clock(v.timeLeft);
+      c.root.classList.toggle('urgent', v.timeLeft <= HAP_URGENT);
+      // the shown whole second runs from timeLeft down to timeLeft − 1: glide there over that second
+      const to = `scaleX(${(Math.max(0, v.timeLeft - 1) / v.duration).toFixed(4)})`;
+      if (fresh) {
+        c.bar.style.transition = 'none';
+        c.bar.style.transform = `scaleX(${(v.timeLeft / v.duration).toFixed(4)})`;
+        void c.bar.offsetWidth;
+        c.bar.style.transition = '';
+      }
+      c.bar.style.transform = to;
+    }
+    if (v.have !== c.have || v.need !== c.need) {
+      const up = !fresh && v.have > c.have;
+      c.have = v.have;
+      c.need = v.need;
+      c.count.textContent = `${v.have}/${v.need}`;
+      c.obj.classList.toggle('done', v.have >= v.need);
+      if (up) c.count.animate([{ transform: 'scale(1.45)', color: '#fff8ea' }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(0.2,0.9,0.3,1)' });
+    }
+    if (v.tier !== c.tier) {
+      const was = c.tier;
+      c.tier = v.tier;
+      tierPips(v.tiers, v.tier).forEach((p, i) => {
+        const s = c.pips[i];
+        if (!s) return;
+        s.className = p.on ? 'on' : p.next ? 'next' : '';
+        if (p.on && i > was && !fresh) s.animate([{ transform: 'scale(1.5)', filter: 'brightness(1.8)' }, { transform: 'scale(1)' }], { duration: 520, easing: 'cubic-bezier(0.2,0.9,0.3,1)' });
+      });
+    }
   }
 
   private updatePrompt(): void {

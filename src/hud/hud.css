@@ -318,11 +318,27 @@
   }
 }
 
-/* ───────── quest tracker ───────── */
-#hud .tracker {
+/* ───────── quest tracker + happening cards (one column) ───────── */
+#hud .side {
   position: absolute;
   left: calc(12px + var(--sal));
   top: calc(62px + var(--sat));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  transition: opacity 0.3s;
+}
+#hud .haps {
+  display: flex;
+  flex-direction: column;
+  align-items: inherit;
+  gap: inherit;
+}
+#hud .haps:not(:has(> :not(.hidden))) {
+  display: none;
+}
+#hud .tracker {
   max-width: 200px;
   padding: 6px 10px 7px 12px;
   border-left: 2px solid var(--gold);
@@ -373,6 +389,160 @@
     filter: brightness(2.2);
     transform: translateX(6px);
   }
+}
+
+/* a running happening: title + clock, a draining gold bar, the objective, reward tiers */
+#hud .hapcard {
+  width: 204px;
+  padding: 6px 10px 7px;
+  border-radius: 12px;
+  background: linear-gradient(rgba(64, 38, 72, 0.74), rgba(42, 23, 50, 0.8));
+  border: 1px solid rgba(248, 210, 126, 0.55);
+  box-shadow: 0 4px 14px rgba(30, 12, 36, 0.32), inset 0 1px 0 rgba(255, 235, 200, 0.16);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: hud-hap-in 0.35s both;
+}
+@keyframes hud-hap-in {
+  0% { opacity: 0; transform: translateX(-12px); }
+}
+#hud .hapcard h5 {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font: 700 13px/1.15 var(--serif);
+  color: var(--gold);
+  letter-spacing: 0.01em;
+}
+#hud .hapcard h5 span {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#hud .hapcard time {
+  flex: none;
+  font: 700 12px/1 ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+#hud .hapcard.urgent time {
+  color: #ffb08a;
+  animation: hud-hap-tick 1s infinite;
+}
+@keyframes hud-hap-tick {
+  50% { opacity: 0.55; }
+}
+#hud .hapcard .clock {
+  height: 4px;
+  margin: 5px 0 4px;
+  border-radius: 2px;
+  background: rgba(42, 20, 48, 0.62);
+  box-shadow: inset 0 0 0 1px rgba(255, 232, 196, 0.18);
+  overflow: hidden;
+}
+#hud .hapcard .clock i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--gold-deep), var(--gold));
+  transform-origin: 0 50%;
+  transition: transform 1s linear;
+  will-change: transform;
+}
+#hud .hapcard.urgent .clock i {
+  background: linear-gradient(90deg, #e2603e, var(--gold));
+}
+#hud .hapcard p {
+  margin: 0;
+  padding-left: 12px;
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink);
+}
+#hud .hapcard p span {
+  flex: 1;
+  min-width: 0;
+}
+#hud .hapcard p::before {
+  content: '';
+  position: absolute;
+  left: 1px;
+  top: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  transform: rotate(45deg);
+  border: 1.5px solid var(--gold);
+}
+#hud .hapcard p b {
+  flex: none;
+  display: inline-block;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#hud .hapcard p.done {
+  color: var(--ink-mute);
+}
+#hud .hapcard p.done::before {
+  background: var(--gold);
+}
+#hud .hapcard .tiers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin-top: 3px;
+  padding-left: 1px;
+  font-size: 10.5px;
+  line-height: 1.3;
+  letter-spacing: 0.03em;
+  color: var(--ink-mute);
+}
+#hud .hapcard .tiers span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+#hud .hapcard .tiers span::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  transform: rotate(45deg);
+  border: 1.3px solid currentColor;
+}
+#hud .hapcard .tiers em {
+  display: none;
+  margin-left: -1px;
+  font-style: normal;
+  letter-spacing: 0;
+  color: var(--ink-mute);
+}
+#hud .hapcard .tiers .next {
+  color: var(--ink-dim);
+}
+#hud .hapcard .tiers .next em {
+  display: inline;
+}
+#hud .hapcard .tiers .on {
+  color: var(--gold);
+}
+#hud .hapcard .tiers .on::before {
+  background: var(--gold);
+  border-color: var(--gold);
+  box-shadow: 0 0 6px rgba(248, 210, 126, 0.85);
+}
+#hud .hapmore {
+  padding: 0 4px;
+  font-size: 10.5px;
+  color: var(--ink-dim);
+  text-shadow: 0 1px 3px rgba(42, 20, 48, 0.9);
 }
 
 /* ───────── minimap & menu buttons ───────── */
@@ -709,6 +879,83 @@
 #hud .note.level b {
   font-size: 34px;
 }
+#hud .note p {
+  display: none;
+}
+/* a happening begins: gold kicker, the title, a gold rule, the description wrapped on a glass card */
+#hud .note.hap small,
+#hud .note.hapend small {
+  color: var(--gold);
+}
+#hud .note.hap small {
+  font-size: 11px;
+  letter-spacing: 0.34em;
+  margin-bottom: 3px;
+}
+#hud .note.hap small,
+#hud .note.hapend small {
+  text-shadow: 0 1px 3px rgba(42, 20, 48, 0.95), 0 0 12px rgba(42, 20, 48, 0.6);
+}
+#hud .note.hapend b {
+  font-size: 24px;
+  color: var(--ink);
+  text-shadow: 0 1px 3px rgba(42, 20, 48, 0.9), 0 2px 14px rgba(42, 20, 48, 0.7), 0 0 30px rgba(255, 190, 120, 0.5);
+}
+#hud .note.hap b {
+  font-size: 27px;
+  line-height: 1.1;
+  color: var(--ink);
+  letter-spacing: 0.02em;
+  text-shadow: 0 2px 14px rgba(42, 20, 48, 0.7), 0 0 30px rgba(255, 190, 120, 0.5);
+}
+#hud .note.hap b::after {
+  content: '';
+  display: block;
+  height: 2px;
+  width: 170px;
+  margin: 7px auto 0;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+#hud .note.hap p {
+  display: block;
+  width: min(calc(100vw - 48px - var(--sal) - var(--sar)), 340px);
+  margin: 8px auto 0;
+  padding: 8px 13px 9px;
+  border-radius: 12px;
+  background: var(--glass-strong);
+  border: 1px solid rgba(248, 210, 126, 0.5);
+  box-shadow: 0 4px 16px rgba(30, 12, 36, 0.35);
+  white-space: normal;
+  font: 500 14px/1.38 var(--serif);
+  color: var(--ink);
+  text-shadow: none;
+}
+#hud .note.hap.show {
+  animation-duration: 6.6s;
+}
+/* happening cards fill the left column under the tracker: centre news drops below
+   them (further under a boss bar, which pushes the column down), and while a
+   description card is up the feed steps below it */
+#hud.portrait:has(.hapcard:not(.hidden)) {
+  --note-top: 36%;
+  --feed-top: 42%;
+}
+#hud.portrait:has(.boss:not(.hidden)):has(.hapcard:not(.hidden)) {
+  --note-top: 42%;
+  --feed-top: calc(42% + 64px);
+}
+#hud.portrait:has(.hapcard:not(.hidden)) .note {
+  top: calc(var(--note-top) + var(--sat));
+}
+#hud .feed {
+  transition: top 0.3s;
+}
+#hud.portrait:has(.hapcard:not(.hidden)) .feed {
+  top: calc(var(--feed-top) + var(--sat));
+}
+#hud.portrait.hapnote:has(.note.hap) .feed {
+  top: calc(var(--note-top, 31%) + var(--sat) + 172px);
+}
 @keyframes hud-note {
   0% { opacity: 0; transform: translateX(-50%) scale(1.25); }
   10% { opacity: 1; transform: translateX(-50%) scale(1); }
@@ -1038,10 +1285,37 @@
   right: 20px;
   top: 20px;
 }
-#hud.desk .tracker {
+#hud.desk .side {
   left: auto;
   right: 20px;
   top: 244px;
+  align-items: flex-end;
+  gap: 9px;
+}
+#hud.desk .hapcard {
+  width: 230px;
+  padding: 8px 12px 9px;
+}
+#hud.desk .hapcard h5 {
+  font-size: 15px;
+}
+#hud.desk .hapcard time {
+  font-size: 13px;
+}
+#hud.desk .hapcard p {
+  font-size: 13px;
+}
+#hud.desk .hapcard .tiers {
+  font-size: 10px;
+}
+#hud.desk .note.hap b {
+  font-size: 36px;
+}
+#hud.desk .note.hap p {
+  width: 440px;
+  font-size: 16px;
+}
+#hud.desk .tracker {
   width: 230px;
   max-width: 230px;
   border-left: 0;
@@ -1115,10 +1389,49 @@
   width: 96px;
   height: 96px;
 }
+/* landscape: the tracker sits beside the minimap; happening cards take the free
+   right-hand column under the menu row, clear of the boss bar and the buttons */
+#hud.landscape .side {
+  position: static;
+  display: block;
+}
 #hud.landscape .tracker {
+  position: absolute;
   left: calc(122px + var(--sal));
   top: calc(12px + var(--sat));
   max-width: 230px;
+}
+#hud.landscape .haps {
+  position: absolute;
+  right: calc(14px + var(--sar));
+  top: calc(56px + var(--sat));
+  align-items: flex-end;
+  gap: 5px;
+}
+#hud.landscape .haps {
+  top: calc(54px + var(--sat));
+}
+#hud.landscape .hapcard {
+  width: 236px;
+  padding: 4px 10px 5px;
+}
+#hud.landscape .hapcard .clock {
+  margin: 3px 0 2px;
+}
+#hud.landscape .hapcard .tiers {
+  margin-top: 0;
+  line-height: 1.2;
+}
+/* "+N more" sits beside the first card so the column stays clear of the buttons */
+#hud.landscape .hapmore {
+  position: absolute;
+  right: 100%;
+  top: 2px;
+  margin-right: 6px;
+  white-space: nowrap;
+}
+#hud.landscape .note.hap p {
+  width: min(46vw, 400px);
 }
 #hud.landscape .menus {
   top: calc(10px + var(--sat));
@@ -1156,7 +1469,7 @@
 #hud.talking .actions,
 #hud.talking .joy,
 #hud.talking .prompt,
-#hud.talking .tracker,
+#hud.talking .side,
 #hud.talking .feed,
 #hud.talking .hotbar,
 #hud.talking .vitals {
@@ -1171,9 +1484,10 @@
 }
 
 /* a boss's bar takes the top of a portrait screen; the quest steps tuck in under it */
-#hud.portrait:has(.boss:not(.hidden)) .tracker {
+#hud.portrait:has(.boss:not(.hidden)) .side {
   top: calc(122px + var(--sat));
 }
-#hud.portrait:has(.boss:not(.hidden)) .tracker h4 {
+#hud.portrait:has(.boss:not(.hidden)) .tracker h4,
+#hud.portrait:has(.boss:not(.hidden)) .hapcard .tiers {
   display: none;
 }
