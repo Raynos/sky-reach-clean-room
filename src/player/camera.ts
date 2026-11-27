@@ -178,7 +178,8 @@ export class CameraRig {
     if (wantDist > 0.05) {
       _want.copy(_dir).negate();
       const hit = this.physics.sweepSphere(_eye, _want, wantDist, 0.28);
-      d = Math.max(0.35, hit - 0.05);
+      // on a skiff the view never pulls in under her own sail
+      d = Math.max(this.mode === 'vehicle' ? 5.5 : 0.35, hit - 0.05);
     }
     // pull in fast, ease out slow
     this.dist = d < this.dist ? damp(this.dist, d, 30, dt) : damp(this.dist, d, 4.5, dt);

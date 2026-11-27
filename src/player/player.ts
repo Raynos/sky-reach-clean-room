@@ -101,6 +101,24 @@ const _n = new Vector3();
 const _down = new Vector3(0, -1, 0);
 const _flow: FlowSample = { strength: 0, vel: new Vector3(), kind: null, id: '', center: new Vector3() };
 
+/** A craft the hero can fly. The player moves it while piloting; the world owns it otherwise. */
+export interface Vehicle {
+  node: Object3D;
+  /** Height of the seat above the node's origin. */
+  seatY: number;
+  yaw: number;
+  speed: number;
+  vy: number;
+  turn: number;
+  /** Cruising speed, m/s. */
+  cruise: number;
+  /** Lowest and highest she will fly. */
+  floor: number;
+  ceil: number;
+  /** Called when the pilot steps off. */
+  exit(): void;
+}
+
 export class Player implements PlayerPort {
   readonly pos = new Vector3();
   readonly vel = new Vector3();
@@ -203,8 +221,8 @@ export class Player implements PlayerPort {
 
   /** Camera-relative input can be frozen by the game (dialog, cutscene). */
   frozen = false;
-  /** Set by the vehicle while piloted. */
-  vehicle: { seat: Object3D; exit(): void } | null = null;
+  /** The craft being flown (see `pilot`). */
+  vehicle: Vehicle | null = null;
   combat: Combat | null = null;
   flow: FlowField | null = null;
   /** Speed 0..1 for wind/fx. */
@@ -531,10 +549,7 @@ export class Player implements PlayerPort {
         this.updateDive(dt, mag, live);
         break;
       case 'vehicle':
-        if (this.vehicle) {
-          this.vehicle.seat.getWorldPosition(this.pos);
-          this.vel.set(0, 0, 0);
-        }
+        this.updatePilot(dt, mag, live);
         break;
       case 'dead':
         this.vel.x = damp(this.vel.x, 0, 6, dt);
@@ -790,6 +805,95 @@ export class Player implements PlayerPort {
       audio.play('holster');
     }
     bus.emit('playerWeaponOut', { slot: this.weaponOut });
+  }
+
+  /** Take the tiller of a craft. */
+  pilot(v: Vehicle): void {
+    if (this.mode === 'vehicle' || this.mode === 'dead') return;
+    this.vehicle = v;
+    v.speed = 0;
+    v.vy = 0;
+    v.turn = 0;
+    this.setMode('vehicle');
+    this.vel.set(0, 0, 0);
+    this.grounded = false;
+    this.platform = null;
+  }
+
+  /** Step off: you keep a little of her way and the wind can catch you. */
+  leaveVehicle(): void {
+    const v = this.vehicle;
+    if (!v) return;
+    this.vehicle = null;
+    this.setMode('foot');
+    // hop clear over her starboard rail so you are not left standing in the hull
+    const rx = -Math.cos(v.yaw);
+    const rz = Math.sin(v.yaw);
+    _delta.set(rx * 2.3, 0.7, rz * 2.3);
+    this.physics.movePlayer(this.pos, _delta, { snap: false });
+    this.vel.set(Math.sin(v.yaw) * v.speed * 0.5 + rx * 2.5, 4.5, Math.cos(v.yaw) * v.speed * 0.5 + rz * 2.5);
+    this.grounded = false;
+    this.airTime = 0;
+    this.noCatchT = 0.6;
+    v.exit();
+  }
+
+  /**
+   * Flying a skiff: the stick points her bow (camera-relative), she climbs when
+   * you look up and sinks when you look down, jump / dodge held lift and drop
+   * her straight, sprint opens the fans. The board button steps off.
+   */
+  private updatePilot(dt: number, mag: number, live: boolean): void {
+    const v = this.vehicle;
+    if (!v) {
+      this.setMode('foot');
+      return;
+    }
+    const inp = this.input;
+    if (live && (inp.pressed('board') || inp.pressed('interact'))) {
+      this.leaveVehicle();
+      return;
+    }
+    let back = false;
+    if (live && mag > 0.12) {
+      const d = angleDelta(v.yaw, Math.atan2(_move.x, _move.z));
+      back = Math.abs(d) > 2.5;
+      v.turn = damp(v.turn, clamp(d * 2.4, -1.7, 1.7), 6, dt);
+    } else v.turn = damp(v.turn, 0, 5, dt);
+    v.yaw += v.turn * dt;
+    const fast = live && (inp.held('sprint') || mag > 0.96);
+    const target = mag > 0.12 && !back ? v.cruise * (fast ? 1.3 : 1) * lerp(0.45, 1, mag) : 0;
+    v.speed = damp(v.speed, target, target > v.speed ? 1.5 : 1.0, dt);
+    // lift: look up to climb, look down to sink; the buttons move her straight up and down
+    let lift = 0;
+    const tilt = this.rig.pitch + 0.2;
+    if (Math.abs(tilt) > 0.14) lift += v.speed * clamp((tilt - Math.sign(tilt) * 0.14) * 1.3, -0.6, 0.6);
+    if (live && inp.held('jump')) lift += 10;
+    if (live && inp.held('dodge')) lift -= 10;
+    // she will not climb past her ceiling or sink into the cloud sea
+    if (lift > 0) lift *= clamp((v.ceil - this.pos.y) / 10, 0, 1);
+    else lift *= clamp((this.pos.y - v.floor) / 10, 0, 1);
+    v.vy = damp(v.vy, lift, 3, dt);
+    _delta.set(Math.sin(v.yaw) * v.speed * dt, v.vy * dt, Math.cos(v.yaw) * v.speed * dt);
+    // the edge of the Reach turns her back
+    const nx = this.pos.x + _delta.x;
+    const nz = this.pos.z + _delta.z;
+    if (Math.abs(nx) > 246) _delta.x = 0;
+    if (Math.abs(nz) > 246) _delta.z = 0;
+    const px = this.pos.x;
+    const py = this.pos.y;
+    const pz = this.pos.z;
+    this.physics.movePlayer(this.pos, _delta, { snap: false });
+    const r = this.physics.result;
+    if (r.hitWall) v.speed = damp(v.speed, 3, 6, dt);
+    if (r.grounded && v.vy < 0) v.vy = 0;
+    if (r.hitCeiling && v.vy > 0) v.vy = 0;
+    const idt = 1 / Math.max(dt, 1e-4);
+    this.vel.set((this.pos.x - px) * idt, (this.pos.y - py) * idt, (this.pos.z - pz) * idt);
+    this.yaw = v.yaw;
+    this.grounded = false;
+    v.node.position.set(this.pos.x, this.pos.y - v.seatY, this.pos.z);
+    v.node.rotation.set(clamp(-v.vy * 0.022, -0.3, 0.3), v.yaw, clamp(-v.turn * 0.22, -0.4, 0.4), 'YXZ');
   }
 
   toggleBoard(): void {

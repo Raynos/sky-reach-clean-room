@@ -6,6 +6,7 @@
 import { Vector3, type Object3D } from 'three';
 import { COL } from '../fx/fx';
 import { Rng } from '../util/rng';
+import type { Vehicle } from '../player/player';
 import { C, type Kit } from './kit';
 import { TAU, V, type Zone } from './zone';
 
@@ -15,6 +16,7 @@ export function buildExtras(z: Zone): void {
   ferry(z);
   balloon(z);
   collectibles(z);
+  skiffs(z);
 }
 
 // ───────────────────────── the ferry ─────────────────────────
@@ -290,5 +292,154 @@ function collectibles(z: Zone): void {
       z.ctx?.fx.ring(at, 0.5, 9, 0.9, COL.gold, 0.5);
     } });
     glint(node, at, [3, 2.4, 1]);
+  });
+}
+
+// ───────────────────────── windskiffs ─────────────────────────
+
+const SKIFF_SEAT = 0.3;
+const _sk = new Vector3();
+
+/** A one-seat sky boat under a kite sail, carried on two cyan lift fans. Bow is +z. */
+function skiffMesh(k: Kit): void {
+  const b = k.b;
+  const paint = { color: [0x1f7a80, 0x58c0b4] as [number, number], ao: [0.75, 1] as [number, number] };
+  const cream = { color: [0xf0d8a8, 0xfff0d0] as [number, number] };
+  const plank = { color: [0x9a6c50, 0xc49870] as [number, number], jitter: 0.05 };
+  // hull and deck
+  b.blob(1.12, 0.62, 2.95, 2, { color: [0x7a4030, 0xc88250], ao: [0.55, 1] }, 0, -0.4, 0.15);
+  b.box(1.72, 0.1, 3.7, plank, 0, 0.25, -0.1);
+  b.box(1.0, 0.04, 1.3, { color: 0x5a3a30 }, 0, 0.31, 0.5);
+  for (const s of [-1, 1]) {
+    b.box(0.12, 0.34, 3.7, paint, s * 0.86, 0.47, -0.1);
+    b.box(0.16, 0.08, 3.74, cream, s * 0.86, 0.66, -0.1);
+    b.beam(V(s * 0.86, 0.47, 1.75), V(0, 0.62, 3.25), 0.12, paint, 0.34);
+    b.beam(V(s * 0.86, 0.66, 1.75), V(0, 0.82, 3.25), 0.16, cream, 0.08);
+  }
+  b.tri(V(-0.86, 0.3, 1.75), V(0.86, 0.3, 1.75), V(0, 0.45, 3.25), plank, true);
+  b.box(1.84, 0.42, 0.12, paint, 0, 0.47, -1.98);
+  // brass prow curl and the bow lantern
+  b.torus(0.2, 0.05, 6, 12, { color: [0xd8a23a, 0xffe090], kind: 7 }, 0, 1.0, 3.2);
+  b.cyl(0.035, 0.05, 1.0, 5, { color: C.timber }, 0, 0.3, 2.3);
+  k.lantern(0, 1.3, 2.3, 1.0);
+  // bench and tiller
+  b.box(1.0, 0.1, 0.4, plank, 0, 0.66, -0.2);
+  for (const s of [-1, 1]) b.box(0.1, 0.36, 0.34, { color: C.timber }, s * 0.4, 0.46, -0.2);
+  b.beam(V(0, 0.8, -1.95), V(0, 1.05, -0.55), 0.05, { color: C.timber });
+  // rudder fin
+  k.cloth.tri(V(0, 0.55, -2.0), V(0, 1.7, -3.2), V(0, 0.15, -3.0), { color: [0xc8482a, 0xf0d8a8], kind: 3, sway: 0.08, sss: 0.6, ao: 1 }, true);
+  b.beam(V(0, 0.55, -2.0), V(0, 1.7, -3.2), 0.04, { color: C.timber });
+  // mast and the kite sail: two wings swept back over the stern
+  b.cyl(0.05, 0.08, 3.7, 6, { color: [C.timberDark, C.timber] }, 0, 0.3, 1.2);
+  const top = V(0, 4.0, 1.2);
+  const tail = V(0, 2.8, -2.9);
+  for (const s of [-1, 1]) {
+    const tip = V(s * 2.7, 2.7, -1.4);
+    k.cloth.tri(top, tip, tail, { color: [0xc8482a, 0xe8b83a], kind: 3, sway: 0.12, sss: 0.75, ao: 1 }, true);
+    k.cloth.tri(V(0, 3.8, 0.5), V(s * 1.5, 3.05, -1.1), V(0, 3.1, -2.0), { color: [0xf0d8a8, 0xfff0d0], kind: 3, sway: 0.12, sss: 0.75, ao: 1 }, true);
+    b.beam(top, tip, 0.045, { color: C.timber });
+    b.beam(tip, V(s * 0.86, 0.66, -1.6), 0.025, { color: C.rope });
+    // lift fans on outriggers
+    b.beam(V(s * 0.86, 0.15, -0.9), V(s * 1.75, 0.0, -0.9), 0.1, { color: C.timber });
+    b.cyl(0.62, 0.62, 0.24, 12, { color: [0xd8a23a, 0xffe090], kind: 7 }, s * 1.85, -0.12, -0.9);
+    b.cyl(0.48, 0.48, 0.28, 12, { color: [0x2ac8e8, 0x7aeaff], kind: 4, emissive: 1.0 }, s * 1.85, -0.14, -0.9);
+    k.light(s * 1.85, -0.5, -0.9, 1.4, C.glowCyan);
+  }
+  b.beam(top, tail, 0.045, { color: C.timber });
+  k.bunting(top, V(0, 0.82, 3.25), 5, 0.35);
+}
+
+/** Windskiffs: fly them anywhere below the Heights. Left alone they drift home to their mooring. */
+function skiffs(z: Zone): void {
+  const moor: { p: Vector3; yaw: number }[] = [];
+  const kd = z.h.sites.get('kitewick_ferry');
+  if (kd) moor.push({ p: V(kd.pos.x - 0.2, kd.pos.y - 0.4, kd.pos.z - 8.4), yaw: Math.PI / 2 });
+  const el = z.h.sites.get('eastgate_landing');
+  if (el) moor.push({ p: V(el.pos.x + 4, el.pos.y - 0.7, el.pos.z + 4.8), yaw: -Math.PI / 2 });
+  let told = false;
+  moor.forEach((m, i) => {
+    const node = z.piece(skiffMesh);
+    node.position.copy(m.p);
+    node.rotation.order = 'YXZ';
+    node.rotation.y = m.yaw;
+    let home = true;
+    let idle = 0;
+    let baseY = m.p.y;
+    let wash = 0;
+    const veh: Vehicle = {
+      node,
+      seatY: SKIFF_SEAT,
+      yaw: m.yaw,
+      speed: 0,
+      vy: 0,
+      turn: 0,
+      cruise: 21,
+      floor: z.h.physics.cloudY + 14,
+      ceil: 296,
+      exit: () => {
+        home = false;
+        idle = 0;
+        baseY = node.position.y;
+      },
+    };
+    z.h.sites.addInteractable({
+      id: 'skiff_' + i,
+      kind: 'vehicle',
+      pos: V(0, 0.6, -0.2),
+      anchor: node,
+      name: 'Windskiff',
+      verb: 'Fly',
+      radius: 5.2,
+      markerY: 1.9,
+      canUse: () => !!z.ctx?.player.canBoard,
+      onUse: () => {
+        const ctx = z.ctx;
+        if (!ctx) return;
+        veh.yaw = node.rotation.y;
+        ctx.player.pos.set(node.position.x, node.position.y + SKIFF_SEAT, node.position.z);
+        ctx.player.pilot(veh);
+        ctx.fx.ring(node.position, 0.6, 3.2, 0.5, COL.cyan, 0.5);
+        if (!told) {
+          told = true;
+          ctx.rpg.core.toast('Look up to climb, down to sink', 'info');
+          ctx.rpg.core.toast('Windskiff: the stick steers her', 'info');
+        }
+      },
+    });
+    z.ticks.push((dt, ctx) => {
+      const pl = ctx.player;
+      if (pl.vehicle === veh) {
+        // the pilot fell, died or was pulled away
+        if (pl.mode !== 'vehicle') {
+          pl.vehicle = null;
+          veh.exit();
+          return;
+        }
+        wash -= dt;
+        if (wash <= 0 && veh.speed > 3) {
+          wash = 0.07;
+          for (const s of [-1, 1]) {
+            node.localToWorld(_sk.set(s * 1.85, -0.3, -0.9));
+            ctx.fx.burst(_sk, 1, COL.cyan, 1.5, 0.07, 0.45, -3);
+          }
+        }
+        return;
+      }
+      // nobody aboard: she levels out, bobs, and after a while finds her own way home
+      const k = Math.min(1, dt * 3);
+      node.rotation.x += (0 - node.rotation.x) * k;
+      node.rotation.z += (Math.sin(z.time * 0.9 + i) * 0.03 - node.rotation.z) * k;
+      node.position.y = baseY + Math.sin(z.time * 1.3 + i * 2) * 0.07;
+      if (home) return;
+      idle += dt;
+      if (idle > 40 || (idle > 6 && pl.pos.distanceToSquared(node.position) > 70 * 70)) {
+        ctx.fx.poof(node.position, 1.6);
+        node.position.copy(m.p);
+        node.rotation.set(0, m.yaw, 0);
+        baseY = m.p.y;
+        home = true;
+        ctx.fx.ring(m.p, 0.6, 3.2, 0.6, COL.cyan, 0.4);
+      }
+    });
   });
 }

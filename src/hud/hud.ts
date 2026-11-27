@@ -668,9 +668,13 @@ export class Hud {
       this.cls(skill, 'gone', !name);
     }
     const onBoard = p.mode === 'board';
-    this.setIcon(dodge, onBoard ? 'boost' : 'dodge');
-    this.cls(dodge, 'cool', onBoard);
-    this.cls(dodge, 'off', onBoard ? p.boosts <= 0 : p.stamina < 22);
+    // at the tiller of a skiff: jump lifts, dodge sinks, board steps off; no weapons
+    const pilot = p.mode === 'vehicle';
+    this.cls(atk, 'gone', pilot);
+    if (pilot) this.cls(skill, 'gone', true);
+    this.setIcon(dodge, pilot ? 'sink' : onBoard ? 'boost' : 'dodge');
+    this.cls(dodge, 'cool', onBoard || pilot);
+    this.cls(dodge, 'off', pilot ? false : onBoard ? p.boosts <= 0 : p.stamina < 22);
     const pc = onBoard ? p.maxBoosts : 0;
     if (pc !== this.pipCount || p.boosts !== this.pipOn) {
       this.pipCount = pc;
@@ -680,10 +684,10 @@ export class Hud {
       this.pips.innerHTML = h;
     }
     this.cls(board, 'gone', !p.canBoard);
-    this.setIcon(board, p.mode === 'dive' ? 'catch' : 'board');
+    this.setIcon(board, pilot ? 'stepoff' : p.mode === 'dive' ? 'catch' : 'board');
     this.cls(board, 'down', onBoard && false);
     board.touch.style.animation = p.mode === 'dive' ? 'hud-pulse 0.5s infinite' : '';
-    this.cls(swap, 'gone', !ranged);
+    this.cls(swap, 'gone', !ranged || pilot);
     const tonic = d.rpg.inventory.nextTonic();
     const n = tonic ? d.rpg.inventory.count(tonic) : 0;
     const any = this.anyTonic();

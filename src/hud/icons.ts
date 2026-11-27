@@ -11,6 +11,8 @@ export const ICON: Record<string, string> = {
   slam: svg('<path d="M12 3v10M7.5 9 12 13.5 16.5 9"/><path d="M3.5 19.5 7 16l2.5 3 2.5-4 2.5 4 2.5-3 3.5 3.5"/>'),
   dodge: svg('<path d="m5 6 6 6-6 6M12.5 6l6 6-6 6"/>'),
   boost: svg('<path d="M13 2.5 5.5 13.5H11l-1.5 8 8.5-12H12.5Z" fill="currentColor" fill-opacity=".3"/>'),
+  sink: svg('<path d="m5.5 11.5 6.5 7 6.5-7"/><path d="m8 5.5 4 4.2 4-4.2"/>'),
+  stepoff: svg('<path d="M12 3.5v9M8 9l4 4 4-4"/><path d="M4 17.5c2.6 2.4 13.4 2.4 16 0"/><path d="M12 13v4"/>'),
   jump: svg('<path d="m5.5 12.5 6.5-7 6.5 7"/><path d="m8 18.5 4-4.2 4 4.2"/>'),
   board: svg('<path d="M2.5 14.5c3.2 2.4 15 2.6 19-1.2-3.5-.4-6.5-1.4-9-3.2C9 12.6 6 14 2.5 14.5Z" fill="currentColor" fill-opacity=".3"/><path d="M6 19h7M16 19h2.5"/>'),
   swap: svg('<path d="M4 8.5h13.5l-3.2-3.3M20 15.5H6.5l3.2 3.3"/>'),
