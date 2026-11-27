@@ -1,0 +1,508 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { Vector3 } from 'three';
+import { bus } from '../../src/core/events';
+import type { Game } from '../../src/game/game';
+import type { DirectorHost } from '../../src/game/director';
+import { DIRECTOR_SAVE_KEY, ORB_AUTO_COLLECT } from '../../src/game/director';
+import { advanceTo, ambient, DISC_R, ISLAND_Y, makeRig, type Rig } from './helpers';
+
+// compile-time: the real Game provides everything the director needs
+export const hostFromGame = (g: Game): DirectorHost => ({
+  rpg: g.rpg, combat: g.combat, sites: g.sites, player: g.player, input: g.input, islands: g.world.byId, world: g.physics,
+});
+
+let r: Rig | null = null;
+afterEach(() => {
+  r?.dispose();
+  r = null;
+});
+
+describe('zones', () => {
+  it('emits locationReached once per entry (hysteresis) and zoneEntered for the innermost zone', () => {
+    r = makeRig();
+    r.site('kitewick', 0, 0, 40);
+    r.site('kitewick_dock', 30, 0, 6);
+    r.at(-100, 0);
+    r.run(0.1);
+    expect(r.of('locationReached')).toEqual([]);
+    r.at(-39.5, 0);
+    r.run(0.1);
+    expect(r.of('locationReached').map((p) => p.id)).toEqual(['kitewick']);
+    // jitter around the edge: no spam
+    for (let i = 0; i < 20; i++) {
+      r.at(i % 2 ? -40.5 : -39.5, 0);
+      r.run(1 / 60);
+    }
+    expect(r.of('locationReached')).toHaveLength(1);
+    expect(r.of('zoneEntered')).toEqual([{ id: 'kitewick', first: true }]);
+    r.at(30, 0);
+    r.run(0.1);
+    expect(r.director.zone).toBe('kitewick_dock');
+    expect(r.of('locationReached').map((p) => p.id)).toEqual(['kitewick', 'kitewick_dock']);
+    r.at(0, 0);
+    r.run(0.1);
+    expect(r.director.zone).toBe('kitewick');
+    expect(r.of('zoneEntered').at(-1)).toEqual({ id: 'kitewick', first: false });
+    r.at(-100, 0);
+    r.run(0.1);
+    expect(r.director.zone).toBe(null);
+    expect(r.of('zoneLeft').map((p) => p.id)).toEqual(['kitewick_dock', 'kitewick']);
+  });
+
+  it('moving sites are tracked live', () => {
+    r = makeRig();
+    r.site('mossback', 100, 0, 10);
+    r.at(0, 0);
+    r.run(0.1);
+    r.sites.get('mossback')!.pos.set(5, ISLAND_Y, 0);
+    r.run(0.1);
+    expect(r.of('locationReached').map((p) => p.id)).toEqual(['mossback']);
+  });
+
+  it('re-emits locationReached for zones the player is already in when a quest step changes', () => {
+    r = makeRig();
+    r.site('kitewick', 0, 0, 40);
+    r.site('westgate', -150, 0, 20);
+    r.npc('oda', -150, 0);
+    r.at(0, 0);
+    r.run(0.1);
+    // mq01: talk to Oda, then goats (4), then reach kitewick — the player is already standing in it
+    expect(r.rpg.trackedQuest?.stepIndex).toBe(0);
+    r.rpg.dev.completeStep(); // oda
+    r.rpg.dev.completeStep(); // goats → bridges: wants 'kitewick'
+    r.run(0.1);
+    expect(r.rpg.quests.isActive('mq01')).toBe(true);
+    expect(r.rpg.quests.currentStep(r.rpg.quests.progress('mq01')!)!.id).toBe('maren');
+    expect(r.of('locationReached').filter((p) => p.id === 'kitewick').length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('interaction', () => {
+  it('npc: prompt → interact → dialog (npcTalked once), player frozen until the dialog closes', () => {
+    r = makeRig();
+    r.npc('oda', 10, 0);
+    r.at(30, 0);
+    r.run(0.1);
+    expect(r.director.prompt).toBe(null);
+    r.at(11, 0);
+    r.run(0.05);
+    expect(r.director.prompt?.id).toBe('oda');
+    expect(r.of('promptChanged').at(-1)?.prompt?.id).toBe('oda');
+    r.press();
+    r.run(1 / 60);
+    expect(r.of('npcTalked')).toEqual([{ npcId: 'oda' }]);
+    expect(r.rpg.dialog.current?.npcId).toBe('oda');
+    expect(r.player.frozen).toBe(true);
+    // mq01 step 1 was the talk to Oda: she hands over the fan
+    expect(r.rpg.equipped.melee?.itemId).toBe('fan_reed');
+    r.run(0.1);
+    expect(r.director.prompt).toBe(null); // no prompt while talking
+    r.rpg.dialog.close();
+    r.run(1 / 60);
+    expect(r.player.frozen).toBe(false);
+    expect(r.director.prompt?.id).toBe('oda');
+  });
+
+  it('no prompt on the board, while dead, or when canUse says no; shrine attunes and heals', () => {
+    r = makeRig();
+    r.site('kitewick', 50, 0, 6, 1.2);
+    r.sites.addInteractable({ id: 'windshrine_kitewick', kind: 'shrine', pos: new Vector3(50, ISLAND_Y, 0), name: 'Wind Shrine' });
+    const gated = r.sites.addInteractable({ id: 'chest_a', kind: 'chest', pos: new Vector3(80, ISLAND_Y, 0), name: 'Chest' });
+    let open = false;
+    gated.canUse = () => open;
+    r.at(80.5, 0);
+    r.run(0.05);
+    expect(r.director.prompt).toBe(null);
+    open = true;
+    r.run(0.05);
+    expect(r.director.prompt?.id).toBe('chest_a');
+    r.player.mode = 'board';
+    r.run(0.05);
+    expect(r.director.prompt).toBe(null);
+    r.player.mode = 'foot';
+
+    r.rpg.takeDamage(50);
+    expect(r.rpg.hp).toBeLessThan(r.rpg.maxHp);
+    r.use('windshrine_kitewick');
+    expect(r.rpg.lastShrine).toBe('kitewick');
+    expect(r.rpg.shrines).toContain('kitewick');
+    expect(r.rpg.hp).toBe(r.rpg.maxHp);
+    expect(r.of('interacted')).toEqual([{ id: 'windshrine_kitewick' }]);
+  });
+
+  it('quest markers come from rpg.npcMarker for npc interactables', () => {
+    r = makeRig();
+    r.npc('oda', 10, 0);
+    r.npc('maren', 20, 0);
+    const m = r.director.questMarkers();
+    expect(m.map((x) => [x.npcId, x.kind])).toEqual([['oda', 'questTurnIn']]);
+    expect(r.director.markerFor('oda')).toBe('turnin');
+    expect(r.director.questMarkers()).toBe(m); // reused
+  });
+});
+
+describe('dungeon galleries', () => {
+  it('stay dormant until the player enters the zone; clearing emits the gallery flag', () => {
+    r = makeRig();
+    r.rpg.dev.setLevel(12);
+    advanceTo(r, 'mq05', 'galleries');
+    r.at(-150, 0);
+    r.run(0.6); // the gallery site does not exist yet: nothing happens
+    r.site('rootvault_g1', 0, 0, 10);
+    r.site('rootvault_g2', 60, 60, 10);
+    r.site('rootvault_g3', -60, 60, 10);
+    r.run(1);
+    expect(r.combat.enemies.filter((e) => e.spawnId.startsWith('rootvault_g1'))).toHaveLength(0);
+    r.goto('rootvault_g1');
+    r.run(0.5);
+    const g1 = r.combat.enemies.filter((e) => e.spawnId.startsWith('rootvault_g1_'));
+    expect(g1.length).toBe(5);
+    r.kill('rootvault_g1');
+    r.run(1);
+    expect(r.of('questFlag')).toContainEqual({ flag: 'rootvault_g1' });
+    expect(r.rpg.trackedQuest?.objectives[0].done).toBe(true);
+    for (const id of ['rootvault_g2', 'rootvault_g3']) {
+      r.goto(id);
+      r.run(0.5);
+      r.kill(id);
+      r.run(1);
+    }
+    expect(r.rpg.quests.currentStep(r.rpg.quests.progress('mq05')!)!.id).toBe('keelwarden');
+  });
+
+  it('an uncleared gallery resets when the player dies in it; cleared galleries stay cleared', () => {
+    r = makeRig();
+    r.site('westgate', -150, 0, 20, 0.5);
+    r.rpg.dev.setLevel(12);
+    advanceTo(r, 'mq05', 'galleries');
+    r.site('rootvault_g1', 0, 0, 10);
+    r.site('rootvault_g2', 60, 60, 10);
+    r.goto('rootvault_g1');
+    r.run(0.5);
+    r.kill('rootvault_g1');
+    r.goto('rootvault_g2');
+    r.run(0.5);
+    expect(r.combat.groupAlive('rootvault_g2_0')).toBeGreaterThan(0);
+    r.rpg.takeDamage(1e6);
+    r.run(0.1);
+    expect(r.of('respawnBegin')).toEqual([{ reason: 'died', seconds: 2.6 }]);
+    r.run(3);
+    expect(r.combat.enemies.filter((e) => e.alive && e.spawnId.startsWith('rootvault_g2'))).toHaveLength(0);
+    expect(r.player.pos.distanceTo(r.sites.get('westgate')!.pos)).toBeLessThan(0.2);
+    expect(r.of('questFlag').filter((f) => f.flag === 'rootvault_g1')).toHaveLength(1);
+    r.goto('rootvault_g1');
+    r.run(1);
+    expect(r.combat.enemies.filter((e) => e.spawnId.startsWith('rootvault_g1'))).toHaveLength(0);
+    r.goto('rootvault_g2');
+    r.run(0.5);
+    expect(r.combat.groupAlive('rootvault_g2_0')).toBeGreaterThan(0);
+  });
+});
+
+describe('encounters', () => {
+  it('windfall_raid: two waves glide in at the lookout; clearing emits encounterCleared and finishes the step', () => {
+    r = makeRig();
+    r.rpg.dev.setLevel(12);
+    r.site('windfall_lookout', 0, 0, 10);
+    advanceTo(r, 'mq04', 'raid');
+    r.at(-150, 0);
+    r.run(1);
+    expect(r.of('encounterStarted')).toEqual([]);
+    r.goto('windfall_lookout');
+    r.run(0.2);
+    expect(r.of('encounterStarted')).toEqual([{ id: 'windfall_raid', waves: 2 }]);
+    expect(r.combat.enemies.filter((e) => e.spawnId === 'windfall_raid_w1_0')).toHaveLength(3);
+    expect(r.combat.enemies.every((e) => e.state === 'spawn')).toBe(true); // gliding in
+    r.run(6);
+    r.kill('windfall_raid_w1');
+    r.run(3.5);
+    expect(r.of('encounterWave')).toEqual([{ id: 'windfall_raid', wave: 2, waves: 2 }]);
+    r.run(6);
+    r.kill('windfall_raid');
+    r.run(1);
+    expect(r.of('encounterCleared')).toEqual([{ id: 'windfall_raid' }]);
+    expect(r.rpg.has('pirate_orders')).toBe(true);
+    expect(r.rpg.quests.currentStep(r.rpg.quests.progress('mq04')!)!.id).toBe('ilse');
+  });
+
+  it('resets when the player falls mid-encounter and restarts on return', () => {
+    r = makeRig();
+    r.rpg.dev.setLevel(12);
+    r.site('westgate', -150, 0, 20);
+    r.site('windfall_lookout', 0, 0, 10);
+    advanceTo(r, 'mq04', 'raid');
+    r.goto('windfall_lookout');
+    r.run(0.5);
+    expect(r.combat.groupAlive('windfall_raid_w1_0')).toBe(3);
+    bus.emit('playerFell', {});
+    r.run(1);
+    expect(r.of('encounterReset')).toEqual([{ id: 'windfall_raid' }]);
+    expect(r.combat.enemies.filter((e) => e.alive && e.spawnId.startsWith('windfall_raid'))).toHaveLength(0);
+    expect(r.player.pos.distanceTo(r.sites.get('westgate')!.pos)).toBeLessThan(0.2);
+    r.run(1);
+    expect(r.of('encounterStarted')).toHaveLength(1);
+    r.goto('windfall_lookout');
+    r.run(0.3);
+    expect(r.of('encounterStarted')).toHaveLength(2);
+    expect(r.combat.groupAlive('windfall_raid_w1_0')).toBe(3);
+  });
+
+  it('re-requests pending encounters after load', () => {
+    const rig = makeRig();
+    r = rig;
+    rig.rpg.dev.setLevel(12);
+    advanceTo(rig, 'mq04', 'raid');
+    rig.director.save();
+    const rpgStorage = rig.rpgStorage;
+    const dirStorage = rig.dirStorage;
+    rig.dispose();
+    r = makeRig({ rpgStorage, dirStorage });
+    r.site('windfall_lookout', 0, 0, 10);
+    expect(r.director.load()).toBe(true);
+    r.goto('windfall_lookout');
+    r.run(0.3);
+    expect(r.of('encounterStarted')).toEqual([{ id: 'windfall_raid', waves: 2 }]);
+  });
+});
+
+describe('loot orbs', () => {
+  it('pop, settle, get magnetised and collected through rpg.collectLoot', () => {
+    r = makeRig();
+    r.rpg.dev.setLevel(5);
+    r.at(0, 0);
+    r.run(0.1);
+    const e = r.combat.spawnOne('goat', new Vector3(10, ISLAND_Y, 0), 1, { spawnId: 'test' });
+    r.at(30, 0); // far from the drop
+    e.hp = 1;
+    r.combat.playerMelee({
+      origin: new Vector3(e.pos.x - 1, ISLAND_Y + 1, e.pos.z), dir: new Vector3(1, 0, 0), range: 3, arcDeg: 360, height: 2,
+      power: 5, knock: 0, lift: 0, stagger: 0, tag: 'fan',
+    });
+    r.run(0.05);
+    expect(r.of('lootOrbSpawned')).toHaveLength(1);
+    const orb = r.of('lootOrbSpawned')[0].orb;
+    expect(r.director.orbs).toContain(orb);
+    r.run(2);
+    expect(orb.state).toBe('rest');
+    expect(orb.pos.y).toBeCloseTo(ISLAND_Y + 0.35, 1);
+    const marks = r.rpg.marks;
+    r.at(orb.pos.x + 3.5, orb.pos.z);
+    r.run(1);
+    expect(r.of('lootOrbCollected')).toHaveLength(1);
+    expect(r.of('lootCollected')).toEqual([expect.objectContaining({ auto: false })]);
+    expect(r.rpg.marks).toBeGreaterThan(marks);
+    expect(r.director.orbs).toHaveLength(0);
+  });
+
+  it('an orb with no ground under it flies to the player after a second', () => {
+    r = makeRig();
+    r.at(DISC_R - 10, 0);
+    r.run(0.1);
+    bus.emit('lootDropped', { dropId: 999, pos: new Vector3(DISC_R + 20, ISLAND_Y, 0), drops: [], marks: 3 });
+    r.run(0.5);
+    const orb = r.of('lootOrbSpawned')[0].orb;
+    expect(orb.state).toBe('pop');
+    r.run(0.7);
+    expect(['fly']).toContain(orb.state);
+    r.run(3);
+    expect(r.of('lootOrbCollected')).toHaveLength(1);
+    expect(ORB_AUTO_COLLECT).toBe(45);
+  });
+
+  it("rpg's own auto-collect sends the orb home without granting twice", () => {
+    r = makeRig();
+    r.at(0, 0);
+    const drop = r.rpg.loot.spawn(new Vector3(40, ISLAND_Y, 0), { drops: [], marks: 10 });
+    r.run(1.5);
+    const m0 = r.rpg.marks;
+    r.run(19);
+    expect(r.of('lootCollected')).toEqual([expect.objectContaining({ dropId: drop, auto: true })]);
+    expect(r.rpg.marks).toBe(m0 + 10);
+    r.run(4);
+    expect(r.director.orbs).toHaveLength(0);
+    expect(r.rpg.marks).toBe(m0 + 10);
+  });
+});
+
+describe('collectibles', () => {
+  it('walking into one calls rpg.collect and onFound', () => {
+    r = makeRig();
+    let found = 0;
+    r.sites.addCollectible({ id: 'chime_01', kind: 'chime', pos: new Vector3(10, ISLAND_Y + 1, 0), onFound: () => found++ });
+    r.run(0.1);
+    r.at(10, 0);
+    r.run(0.1);
+    expect(found).toBe(1);
+    expect(r.rpg.hasCollected('chime', 'chime_01')).toBe(true);
+    r.run(0.5);
+    expect(found).toBe(1);
+  });
+});
+
+describe('falling and death', () => {
+  it('a cloud-catch fades for 0.7 s and returns the player to the last shrine; rpg charges it once', () => {
+    r = makeRig();
+    r.site('westgate', -150, 0, 20, 0.5);
+    r.site('kitewick', 0, 0, 30, 2);
+    r.rpg.unlockShrine('kitewick');
+    r.rpg.dev.addMarks(975); // 1000
+    r.at(100, 0);
+    r.player.pos.y = 5;
+    bus.emit('playerFell', {});
+    expect(r.of('respawnBegin')).toEqual([{ reason: 'fell', seconds: 0.7 }]);
+    expect(r.rpg.marks).toBe(950); // 5 %, charged by rpg on the event
+    const hp = r.rpg.hp;
+    expect(hp).toBeLessThan(r.rpg.maxHp);
+    r.run(0.5);
+    expect(r.player.frozen).toBe(true);
+    expect(r.of('playerRespawned')).toHaveLength(0);
+    r.run(0.3);
+    expect(r.of('playerRespawned')).toHaveLength(1);
+    expect(r.player.pos.distanceTo(r.sites.get('kitewick')!.pos)).toBeLessThan(0.2);
+    expect(r.player.yaw).toBe(2);
+    expect(r.player.frozen).toBe(false);
+    expect(r.rpg.marks).toBe(950);
+    expect(r.rpg.hp).toBe(hp); // a fall is not a death: no free heal
+  });
+
+  it('death waits 2.6 s, revives at full hp at the shrine (Westgate fallback)', () => {
+    r = makeRig();
+    r.site('westgate', -150, 0, 20, 0.5);
+    r.at(50, 0);
+    r.run(0.1);
+    r.rpg.takeDamage(1e6);
+    expect(r.rpg.dead).toBe(true);
+    r.run(0.1);
+    expect(r.player.mode).toBe('dead');
+    expect(r.of('respawnBegin')).toEqual([{ reason: 'died', seconds: 2.6 }]);
+    r.run(2);
+    expect(r.of('playerRespawned')).toHaveLength(0);
+    r.run(0.6);
+    expect(r.of('playerRespawned')).toHaveLength(1);
+    expect(r.rpg.dead).toBe(false);
+    expect(r.rpg.hp).toBe(r.rpg.maxHp);
+    expect(r.player.mode).toBe('foot');
+    expect(r.player.pos.distanceTo(r.sites.get('westgate')!.pos)).toBeLessThan(0.2);
+  });
+
+  it('a boss resets to full when the player dies mid-fight', () => {
+    r = makeRig();
+    r.site('westgate', -150, 0, 20);
+    r.site('rootvault_heart', 0, 0, 16);
+    r.rpg.dev.setLevel(6);
+    advanceTo(r, 'mq05', 'keelwarden');
+    r.at(0, 30);
+    r.run(1);
+    const boss = r.combat.enemies.find((e) => e.defId === 'boss_keelwarden')!;
+    expect(boss).toBeTruthy();
+    r.at(0, 5);
+    r.run(1);
+    expect(r.director.boss).toBe(boss);
+    expect(r.of('bossEngaged')).toHaveLength(1);
+    boss.hp = boss.maxHp * 0.7;
+    r.rpg.takeDamage(1e6);
+    r.run(0.1);
+    expect(r.director.boss).toBe(null);
+    expect(r.of('bossDisengaged')).toHaveLength(1);
+    r.run(3);
+    r.at(0, 30);
+    r.run(1);
+    const fresh = r.combat.enemies.find((e) => e.defId === 'boss_keelwarden')!;
+    expect(fresh.alive).toBe(true);
+    expect(fresh.hp).toBe(fresh.maxHp);
+  });
+});
+
+describe('waypoint', () => {
+  it('points at the npc, the location, and the kill group the step wants', () => {
+    r = makeRig({ ambient: ambient('westgate_road'), islands: { westgate: [-150, 0] } });
+    r.npc('oda', -140, 5);
+    r.site('kitewick', 0, 0, 30);
+    r.at(-100, 60);
+    r.run(0.3);
+    expect(r.director.waypoint?.pos.toArray()).toEqual([-140, ISLAND_Y, 5]);
+    expect(r.director.waypoint?.label).toBe('Speak with Marshal Oda at Westgate Rest');
+    r.rpg.dev.completeStep();
+    r.run(0.3);
+    const g = r.director.spawner.ambient.find((x) => x.g.id === 'westgate_road')!;
+    expect(r.director.waypoint?.pos.distanceTo(g.g.center)).toBeLessThan(1e-6);
+    r.rpg.dev.completeStep();
+    r.run(0.3);
+    expect(r.director.waypoint?.pos.toArray()).toEqual([0, ISLAND_Y, 0]);
+    r.rpg.dev.completeStep(); // maren
+    r.rpg.dev.completeStep(); // mq02 tam
+    r.rpg.dev.completeStep(); // glass
+    r.rpg.dev.completeStep(); // return → mount: board_mounted has no waypoint
+    r.run(0.3);
+    expect(r.director.waypoint).toBe(null);
+  });
+
+  it('flags the player controller raises use hint_<flag> sites', () => {
+    r = makeRig();
+    advanceTo(r, 'mq03', 'roads');
+    r.run(0.3);
+    expect(r.director.waypoint).toBe(null);
+    r.site('hint_glowbridge_ridden', 70, 10, 0);
+    r.run(0.3);
+    expect(r.director.waypoint?.pos.toArray()).toEqual([70, ISLAND_Y, 10]);
+  });
+});
+
+describe('save / load', () => {
+  it('round-trips discovered zones, cleared galleries, collectibles and the shrine position', () => {
+    const rig = makeRig();
+    r = rig;
+    rig.site('westgate', -150, 0, 20);
+    rig.site('kitewick', 0, 0, 30, 1);
+    rig.site('rootvault_g1', 100, 100, 10);
+    rig.sites.addCollectible({ id: 'vista_1', kind: 'vista', pos: new Vector3(20, ISLAND_Y + 1, 0) });
+    rig.rpg.dev.setLevel(12);
+    advanceTo(rig, 'mq05', 'galleries');
+    rig.goto('rootvault_g1');
+    rig.run(0.5);
+    rig.kill('rootvault_g1');
+    rig.run(1);
+    rig.at(20, 0);
+    rig.run(0.2);
+    rig.rpg.unlockShrine('kitewick');
+    rig.at(5, 5);
+    rig.run(0.2);
+    rig.director.save();
+    expect(rig.dirStorage.data.get(DIRECTOR_SAVE_KEY)).toBeTruthy();
+    const rpgStorage = rig.rpgStorage;
+    const dirStorage = rig.dirStorage;
+    rig.dispose();
+
+    r = makeRig({ rpgStorage, dirStorage });
+    r.site('westgate', -150, 0, 20);
+    r.site('kitewick', 0, 0, 30, 1);
+    r.site('rootvault_g1', 100, 100, 10);
+    let hidden = 0;
+    r.sites.addCollectible({ id: 'vista_1', kind: 'vista', pos: new Vector3(20, ISLAND_Y + 1, 0), onFound: () => hidden++ });
+    r.at(-100, -100);
+    expect(r.director.load()).toBe(true);
+    expect([...r.director.discovered].sort()).toEqual(['kitewick', 'rootvault_g1']);
+    expect(hidden).toBe(1);
+    expect(r.sites.collectibles[0].found).toBe(true);
+    expect(r.player.pos.distanceTo(r.sites.get('kitewick')!.pos)).toBeLessThan(0.2);
+    expect(r.player.yaw).toBe(1);
+    r.run(0.5);
+    // g1 stays cleared: entering it spawns nothing
+    r.goto('rootvault_g1');
+    r.run(1);
+    expect(r.combat.enemies.filter((e) => e.spawnId.startsWith('rootvault_g1'))).toHaveLength(0);
+    expect(r.rpg.trackedQuest?.objectives[0].done).toBe(true);
+    r.director.reset();
+    expect(r.dirStorage.data.has(DIRECTOR_SAVE_KEY)).toBe(false);
+    expect(r.director.discovered.size).toBe(0);
+    expect(r.rpg.trackedQuest?.id).toBe('mq01');
+  });
+
+  it('autosaves on quest step changes', () => {
+    r = makeRig();
+    r.run(0.1);
+    r.rpg.dev.completeStep();
+    r.run(1.5);
+    expect(r.dirStorage.data.has(DIRECTOR_SAVE_KEY)).toBe(true);
+  });
+});

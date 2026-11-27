@@ -1,0 +1,946 @@
+/**
+ * The director: the non-visual glue between the built world (Sites, islands,
+ * the player) and the game systems (rpg, combat).
+ *
+ *   const director = createDirector({ rpg, combat, sites, player, input, islands: world.byId, world: physics });
+ *   director.load();
+ *   // each frame, after sites.update(), combat.update() and rpg.update():
+ *   director.update(dt);
+ *
+ * Locations & zones, interaction prompts, spawn tables, dungeon galleries,
+ * bosses, scripted encounters, loot orbs, collectibles, falling / death /
+ * respawn, the quest waypoint and markers, happenings and autosave.
+ */
+import { Vector3 } from 'three';
+import { bus as globalBus, type Emitter, type GameEvents } from '../../core/events';
+import type { Enemy } from '../contracts';
+import type { Interactable, Site } from '../../world/sites';
+import '../../world/worldEvents';
+import '../combat/events';
+import './events';
+import type { RespawnReason } from './events';
+import { QUESTS, type Objective } from '../data/quests';
+import { NPCS } from '../data/npcs';
+import { ENEMY_DEFS } from '../data/enemies';
+import { AMBIENT_SPAWNS, HELD_BY } from '../data/spawns';
+import type { NpcMarker, StorageLike } from '../rpg';
+import { defaultStorage } from '../rpg/save';
+import { LootOrbs, Starfall } from './loot';
+import { islandPoint, Spawner, type GroupRec } from './spawner';
+import type {
+  DirectorHost, DirectorOptions, LootOrb, QuestMarker, QuestMarkerKind, StarShard, Waypoint,
+} from './types';
+
+export type * from './types';
+export type { RespawnReason } from './events';
+export { Spawner } from './spawner';
+export { LootOrbs, Starfall, ORB_MAGNET_R, ORB_COLLECT_R, ORB_AUTO_COLLECT } from './loot';
+
+export const DIRECTOR_SAVE_KEY = 'skyreach.director.v1';
+export const RESPAWN_SECONDS: Readonly<Record<RespawnReason, number>> = { fell: 0.7, died: 2.6 };
+/** Interactable ids of wind shrines: `windshrine_<siteId>`. */
+export const SHRINE_PREFIX = 'windshrine_';
+export const AUTOSAVE_EVERY = 60;
+/** Flags the player controller raises; the waypoint points at a `hint_<flag>` site when one exists. */
+export const HINT_FLAGS: readonly string[] = ['windriver_ridden', 'glowbridge_ridden', 'updraft_ridden', 'mossback_landed'];
+
+const HAPPENING_IDS = ['kite_raid', 'starfall', 'mossback_song', 'merchant_balloon'] as const;
+const BALLOON_IDS = ['merchant_balloon', 'bartleby'] as const;
+const MARKER_KIND: Record<Exclude<NpcMarker, null>, QuestMarkerKind> = {
+  available: 'questAvailable',
+  turnin: 'questTurnIn',
+  progress: 'questActive',
+};
+/** Gallery trigger radius when its site is a plain point. */
+const POINT_TRIGGER_R = 14;
+const CHEST = 0.9;
+
+interface ZoneRt {
+  site: Site;
+  inside: boolean;
+}
+
+interface DirectorSave {
+  v: 1;
+  discovered: string[];
+  cleared: string[];
+  /** Shrine nearest to where the player saved. */
+  at: string | null;
+}
+
+const _v = new Vector3();
+const byRadiusDesc = (a: ZoneRt, b: ZoneRt) => b.site.radius - a.site.radius;
+
+export class Director {
+  /** Innermost zone the player stands in. */
+  zone: string | null = null;
+  /** Interactable the prompt offers (null = none). */
+  prompt: Interactable | null = null;
+  /** Boss whose fight is on (for the boss bar). */
+  boss: Enemy | null = null;
+  /** Where the tracked quest wants the player (refreshed ~4×/s). */
+  waypoint: Waypoint | null = null;
+  /** Zones entered at least once on this save. */
+  readonly discovered = new Set<string>();
+
+  readonly spawner: Spawner;
+  private readonly loot: LootOrbs;
+  private readonly starfall: Starfall;
+  private readonly bus: Emitter<GameEvents>;
+  private readonly storage: StorageLike;
+  private readonly rng: () => number;
+  private readonly runHappenings: boolean;
+  private offs: (() => void)[] = [];
+  private time = 0;
+
+  private zones: ZoneRt[] = [];
+  private zoneById = new Map<string, ZoneRt>();
+  private siteCount = -1;
+  private scratchZones: ZoneRt[] = [];
+  private collectibleCount = -1;
+
+  private froze = false;
+  private resp = { active: false, reason: 'fell' as RespawnReason, t: 0, dur: 0 };
+
+  private stepDirty = true;
+  private gateDirty = true;
+  private reemitPending = false;
+  private gateT = 0;
+  private tickT = 0;
+  private readonly wantedFlags = new Set<string>();
+  private readonly wantedKills = new Set<string>();
+  private readonly cleared: string[] = [];
+  private readonly done: string[] = [];
+
+  private waypointT = 0;
+  private readonly wp: Waypoint = { pos: new Vector3(), label: '' };
+
+  private readonly markers: QuestMarker[] = [];
+  private readonly markerPool: QuestMarker[] = [];
+  private markerKey = [-1, -1, -1, -1, -1];
+  private markerT = 0;
+
+  private nextHappening: number;
+  private balloonOpen: boolean | null = null;
+  private readonly candidates: string[] = [];
+
+  private saveAt = -1;
+  private sinceSave = 0;
+
+  constructor(readonly host: DirectorHost, opts: DirectorOptions = {}) {
+    this.bus = opts.bus ?? globalBus;
+    this.storage = opts.storage ?? defaultStorage();
+    this.rng = opts.rng ?? Math.random;
+    this.runHappenings = opts.happenings ?? true;
+    this.spawner = new Spawner(host, this.bus, opts.ambient ?? AMBIENT_SPAWNS);
+    this.loot = new LootOrbs(host, this.bus, this.rng);
+    this.starfall = new Starfall(host, this.bus, this.rng);
+    this.nextHappening = 200 + this.rng() * 100;
+    this.subscribe();
+  }
+
+  /** Live loot orbs (stable array; read-only). */
+  get orbs(): readonly LootOrb[] {
+    return this.loot.orbs;
+  }
+  /** Starfall shard pool (skip inactive entries). */
+  get shards(): readonly StarShard[] {
+    return this.starfall.shards;
+  }
+  /** A fall / death fade is running. */
+  get respawning(): boolean {
+    return this.resp.active;
+  }
+
+  // ───────────────────────── wiring ─────────────────────────
+
+  private subscribe(): void {
+    const on = <K extends keyof GameEvents>(k: K, fn: (p: GameEvents[K]) => void) => this.offs.push(this.bus.on(k, fn));
+    const stepChanged = () => {
+      this.stepDirty = true;
+      this.saveSoon(1);
+    };
+    on('questStarted', stepChanged);
+    on('questStepChanged', stepChanged);
+    on('questCompleted', () => {
+      this.gateDirty = true;
+      this.saveSoon(1);
+    });
+    on('encounterRequested', (p) => {
+      this.spawner.arm(p.id);
+      this.gateDirty = true;
+    });
+    on('interacted', () => (this.gateDirty = true));
+    on('shrineUnlocked', () => this.saveSoon(0.5));
+    on('levelUp', () => this.saveSoon(1));
+    on('lootDropped', (p) => void this.loot.spawn(p.dropId, p.pos, p.drops));
+    on('lootCollected', (p) => this.loot.granted(p.dropId));
+    on('playerFell', () => this.beginRespawn('fell'));
+    on('playerDied', () => this.beginRespawn('died'));
+    on('bossPhase', (p) => this.onBossPhase(p.enemy, p.phase));
+    on('enemyKilled', (p) => this.onEnemyKilled(p.enemy));
+    on('enemyRemoved', (p) => {
+      if (this.boss === p.enemy) {
+        this.boss = null;
+        this.bus.emit('bossDisengaged', { enemy: p.enemy });
+      }
+    });
+    on('happeningStarted', (p) => {
+      if (p.id === 'kite_raid' && !this.spawner.raid) this.spawner.startRaid(this.host.rpg.level);
+      if (p.id === 'starfall') this.starfall.start();
+      this.reemitPending = true; // reach-type happenings count zones you already stand in
+    });
+    on('happeningEnded', (p) => {
+      if (p.id === 'kite_raid') this.spawner.stopRaid();
+      if (p.id === 'starfall') this.starfall.stop();
+    });
+  }
+
+  dispose(): void {
+    for (const off of this.offs) off();
+    this.offs.length = 0;
+    this.spawner.dispose();
+    this.loot.clear();
+    this.starfall.stop();
+    if (this.froze) this.host.player.frozen = false;
+    this.froze = false;
+  }
+
+  // ───────────────────────── frame ─────────────────────────
+
+  update(dt: number): void {
+    if (!(dt > 0)) return;
+    if (dt > 0.25) dt = 0.25;
+    this.time += dt;
+    const pl = this.host.player;
+    const live = pl.alive && !this.resp.active && !this.host.rpg.dead;
+
+    this.spawner.update(dt);
+    if (this.resp.active) this.updateRespawn(dt);
+    if (live) this.updateZones();
+    if (this.stepDirty) {
+      this.stepDirty = false;
+      this.gateDirty = true;
+      this.reemitPending = true;
+      this.waypointT = 0;
+      this.markerT = 0;
+    }
+    if (this.reemitPending && live) {
+      this.reemitPending = false;
+      this.reemitZones();
+    }
+    this.updateInteract();
+    this.updateFreeze();
+    this.updateCollectibles(live);
+
+    this.gateT -= dt;
+    if (this.gateDirty || this.gateT <= 0) {
+      this.gateDirty = false;
+      this.gateT = 0.5;
+      this.refreshGates();
+    }
+    this.tickT += dt;
+    if (this.tickT >= 0.1) {
+      const step = this.tickT;
+      this.tickT = 0;
+      this.updateScripted(step, live);
+    }
+    this.spawner.updateRaid(dt);
+    this.loot.update(dt, live);
+    this.starfall.update(dt, live);
+
+    this.waypointT -= dt;
+    if (this.waypointT <= 0) {
+      this.waypointT = 0.25;
+      this.refreshWaypoint();
+    }
+    if (this.runHappenings) this.updateHappenings();
+    this.updateAutosave(dt);
+  }
+
+  // ───────────────────────── zones ─────────────────────────
+
+  private rebuildZones(): void {
+    const old = this.zoneById;
+    this.zones = [];
+    this.zoneById = new Map();
+    for (const s of this.host.sites.sites.values()) {
+      const prev = old.get(s.id);
+      const z = prev && prev.site === s ? prev : { site: s, inside: false };
+      this.zones.push(z);
+      this.zoneById.set(s.id, z);
+    }
+    this.siteCount = this.host.sites.sites.size;
+  }
+
+  private updateZones(): void {
+    if (this.host.sites.sites.size !== this.siteCount) this.rebuildZones();
+    const p = this.host.player.pos;
+    let inner: ZoneRt | null = null;
+    for (const z of this.zones) {
+      const s = z.site;
+      const r = s.radius;
+      if (r <= 0) {
+        if (z.inside) this.leave(z);
+        continue;
+      }
+      const dx = p.x - s.pos.x;
+      const dz = p.z - s.pos.z;
+      const dy = Math.abs(p.y - s.pos.y);
+      const hh = s.halfHeight > 0 ? s.halfHeight : r;
+      const d2 = dx * dx + dz * dz;
+      if (!z.inside) {
+        if (d2 <= r * r && dy <= hh) {
+          z.inside = true;
+          this.bus.emit('locationReached', { id: s.id });
+        }
+      } else {
+        // hysteresis: leave only well outside the edge
+        const ro = r * 1.1 + 1;
+        if (d2 > ro * ro || dy > hh * 1.1 + 1) this.leave(z);
+      }
+      if (z.inside && (!inner || r < inner.site.radius)) inner = z;
+    }
+    const id = inner ? inner.site.id : null;
+    if (id !== this.zone) {
+      this.zone = id;
+      if (id) {
+        const first = !this.discovered.has(id);
+        if (first) {
+          this.discovered.add(id);
+          this.saveSoon(3);
+        }
+        this.bus.emit('zoneEntered', { id, first });
+      }
+    }
+  }
+
+  private leave(z: ZoneRt): void {
+    z.inside = false;
+    this.bus.emit('zoneLeft', { id: z.site.id });
+  }
+
+  /** Re-announce every zone the player stands in (outermost first, so the innermost is rpg's last location). */
+  private reemitZones(): void {
+    const list = this.scratchZones;
+    list.length = 0;
+    for (const z of this.zones) if (z.inside) list.push(z);
+    list.sort(byRadiusDesc);
+    for (const z of list) this.bus.emit('locationReached', { id: z.site.id });
+    list.length = 0;
+  }
+
+  /** Is the player inside site `id`'s zone (plain points: within 14 m)? */
+  inZone(id: string): boolean {
+    const z = this.zoneById.get(id);
+    if (z && z.site.radius > 0) return z.inside;
+    const s = this.host.sites.get(id);
+    return !!s && s.pos.distanceToSquared(this.host.player.pos) <= POINT_TRIGGER_R * POINT_TRIGGER_R;
+  }
+
+  // ───────────────────────── interaction ─────────────────────────
+
+  private heldOk(it: Interactable): boolean {
+    const g = HELD_BY[it.id];
+    return !g || this.host.combat.groupAlive(g) === 0;
+  }
+
+  private updateInteract(): void {
+    const { rpg, player: pl, sites } = this.host;
+    let best: Interactable | null = null;
+    if (pl.mode === 'foot' && pl.alive && !rpg.dead && !this.resp.active && rpg.dialog.current === null) {
+      const p = pl.pos;
+      let bd = Infinity;
+      for (const it of sites.interactables) {
+        if (!it.enabled) continue;
+        const dy = it.pos.y - p.y;
+        if (dy > 2.5 || dy < -2.5) continue;
+        const dx = it.pos.x - p.x;
+        const dz = it.pos.z - p.z;
+        const d2 = dx * dx + dz * dz;
+        if (d2 > it.radius * it.radius || d2 >= bd) continue;
+        if (it.canUse && !it.canUse()) continue;
+        if (!this.heldOk(it)) continue;
+        bd = d2;
+        best = it;
+      }
+    }
+    if (best !== this.prompt) {
+      this.prompt = best;
+      this.bus.emit('promptChanged', { prompt: best });
+    }
+    if (best && this.host.input.pressed('interact')) this.use(best);
+  }
+
+  /** Use an interactable (what the interact button does). */
+  use(it: Interactable): void {
+    const rpg = this.host.rpg;
+    it.onUse?.();
+    switch (it.kind) {
+      case 'npc':
+        // dialog.open emits npcTalked itself (rpg's quests listen to that)
+        rpg.dialog.open(it.id);
+        if (it.id === 'bartleby') this.bus.emit('interacted', { id: 'merchant_balloon' });
+        break;
+      case 'shrine': {
+        const siteId = it.id.startsWith(SHRINE_PREFIX) ? it.id.slice(SHRINE_PREFIX.length) : it.id;
+        rpg.unlockShrine(siteId);
+        rpg.heal(rpg.maxHp);
+        this.bus.emit('interacted', { id: it.id });
+        this.saveSoon(0.3);
+        break;
+      }
+      default:
+        this.bus.emit('interacted', { id: it.id });
+    }
+    this.markerT = 0;
+  }
+
+  private updateFreeze(): void {
+    const pl = this.host.player;
+    const want = this.host.rpg.dialog.current !== null || this.resp.active;
+    if (want) {
+      if (!pl.frozen) {
+        pl.frozen = true;
+        this.froze = true;
+      }
+    } else if (this.froze) {
+      pl.frozen = false;
+      this.froze = false;
+    }
+  }
+
+  /** The npc's quest marker (proxy of rpg.npcMarker). */
+  markerFor(npcId: string): NpcMarker {
+    return this.host.rpg.npcMarker(npcId);
+  }
+
+  /** Quest markers over npc interactables (reused array; recomputed only when quests change). */
+  questMarkers(): readonly QuestMarker[] {
+    const rpg = this.host.rpg;
+    const its = this.host.sites.interactables;
+    const k = this.markerKey;
+    const k0 = rpg.quests.version, k1 = rpg.bounties.version, k2 = rpg.level, k3 = rpg.inventory.version(), k4 = its.length;
+    if (this.time - this.markerT < 1 && k[0] === k0 && k[1] === k1 && k[2] === k2 && k[3] === k3 && k[4] === k4) return this.markers;
+    k[0] = k0;
+    k[1] = k1;
+    k[2] = k2;
+    k[3] = k3;
+    k[4] = k4;
+    this.markerT = this.time;
+    this.markers.length = 0;
+    for (const it of its) {
+      if (it.kind !== 'npc' || !it.enabled) continue;
+      const m = rpg.npcMarker(it.id);
+      if (!m) continue;
+      const n = this.markers.length;
+      const qm = this.markerPool[n] ?? (this.markerPool[n] = { pos: it.pos, npcId: it.id, kind: 'questActive' });
+      qm.pos = it.pos;
+      qm.npcId = it.id;
+      qm.kind = MARKER_KIND[m];
+      this.markers.push(qm);
+    }
+    return this.markers;
+  }
+
+  // ───────────────────────── collectibles ─────────────────────────
+
+  private syncCollectibles(): void {
+    const rpg = this.host.rpg;
+    for (const c of this.host.sites.collectibles) {
+      if (c.found || !rpg.hasCollected(c.kind, c.id)) continue;
+      c.found = true;
+      c.onFound?.();
+    }
+    this.collectibleCount = this.host.sites.collectibles.length;
+  }
+
+  private updateCollectibles(live: boolean): void {
+    const list = this.host.sites.collectibles;
+    if (list.length !== this.collectibleCount) this.syncCollectibles();
+    if (!live) return;
+    const p = this.host.player.pos;
+    for (const c of list) {
+      if (c.found) continue;
+      const dx = c.pos.x - p.x;
+      const dy = c.pos.y - (p.y + CHEST);
+      const dz = c.pos.z - p.z;
+      if (dx * dx + dy * dy + dz * dz > c.radius * c.radius) continue;
+      c.found = true;
+      this.host.rpg.collect(c.kind, c.id, c.pos);
+      c.onFound?.();
+    }
+  }
+
+  // ───────────────────────── falling, death, respawn ─────────────────────────
+
+  private beginRespawn(reason: RespawnReason): void {
+    const r = this.resp;
+    if (r.active) {
+      if (reason === 'died' && r.reason === 'fell') {
+        r.reason = 'died';
+        r.dur = Math.max(r.dur, RESPAWN_SECONDS.died);
+        this.host.player.die();
+      }
+      return;
+    }
+    // rpg charges the cloud-catch itself on playerFell; a death is charged on playerDied
+    if (reason === 'fell' && this.host.rpg.dead) return;
+    r.active = true;
+    r.reason = reason;
+    r.t = 0;
+    r.dur = RESPAWN_SECONDS[reason];
+    if (reason === 'died') this.host.player.die();
+    this.bus.emit('respawnBegin', { reason, seconds: r.dur });
+    // fights in progress reset (cleared galleries stay cleared)
+    this.spawner.resetEncounters();
+    this.spawner.resetGalleries();
+    this.resetBossFight();
+  }
+
+  private resetBossFight(): void {
+    const b = this.boss;
+    this.spawner.resetBosses();
+    if (b) {
+      this.boss = null;
+      this.bus.emit('bossDisengaged', { enemy: b });
+    }
+  }
+
+  private updateRespawn(dt: number): void {
+    const r = this.resp;
+    r.t += dt;
+    if (r.t < r.dur) return;
+    const rpg = this.host.rpg;
+    const yaw = this.shrinePoint(_v);
+    if (r.reason === 'died' || rpg.dead) rpg.respawn();
+    this.host.player.revive(_v, yaw);
+    r.active = false;
+    this.bus.emit('playerRespawned', {});
+  }
+
+  /** Respawn point: the last wind shrine's site, else Westgate. Writes `out`, returns yaw. */
+  shrinePoint(out: Vector3, shrine = this.host.rpg.lastShrine): number {
+    const s = this.host.sites.get(shrine) ?? this.host.sites.get('westgate');
+    if (s) {
+      out.copy(s.pos);
+      out.y += 0.05;
+      return s.yaw;
+    }
+    const wg = this.host.islands.get('westgate');
+    if (wg) {
+      const x = wg.def.x - 14;
+      const z = wg.def.z;
+      out.set(x, (wg.topY(x, z) ?? wg.def.y) + 0.05, z);
+      return Math.PI / 2;
+    }
+    out.set(0, 260, 0);
+    return 0;
+  }
+
+  // ───────────────────────── bosses ─────────────────────────
+
+  private onBossPhase(enemy: Enemy, phase: number): void {
+    if (enemy.kind === 'zephra') return;
+    if (phase === 0) {
+      if (this.boss === enemy) {
+        this.boss = null;
+        this.bus.emit('bossDisengaged', { enemy });
+      }
+      return;
+    }
+    if (this.boss !== enemy && enemy.alive) {
+      this.boss = enemy;
+      this.bus.emit('bossEngaged', { enemy });
+    }
+  }
+
+  private onEnemyKilled(enemy: Enemy): void {
+    if (enemy.rank !== 'boss' || enemy.kind === 'zephra') return;
+    if (this.spawner.bossFor(enemy.spawnId)) this.spawner.spentBosses.add(enemy.spawnId);
+    if (this.boss === enemy) this.boss = null;
+    this.bus.emit('bossCleared', { defId: enemy.defId });
+    this.saveSoon(3);
+  }
+
+  // ───────────────────────── quest gates ─────────────────────────
+
+  /** Recompute what active quest steps want: gallery flags, boss kills, encounters. */
+  private refreshGates(): void {
+    const rpg = this.host.rpg;
+    const q = rpg.quests;
+    this.wantedFlags.clear();
+    this.wantedKills.clear();
+    for (const qp of rpg.core.state.quests.active) {
+      const step = q.currentStep(qp);
+      if (!step) continue;
+      for (let i = 0; i < step.objectives.length; i++) {
+        const o = step.objectives[i];
+        if (q.objectiveDone(o, qp.progress[i] ?? 0)) continue;
+        if (o.type === 'flag') this.wantedFlags.add(o.flag);
+        else if (o.type === 'kill' && o.defIds) for (const d of o.defIds) this.wantedKills.add(d);
+      }
+    }
+    this.spawner.updateBosses(this.killWanted);
+    const pending = rpg.pendingEncounters;
+    for (const e of this.spawner.encounters.values()) {
+      if (e.state === 'armed' && !pending.includes(e.def.id)) e.state = 'idle';
+    }
+    for (const id of pending) {
+      const e = this.spawner.encounters.get(id);
+      if (e && e.state === 'idle') e.state = 'armed';
+    }
+  }
+
+  private readonly killWanted = (defId: string): boolean => this.wantedKills.has(defId);
+  private readonly flagWanted = (flag: string): boolean => this.wantedFlags.has(flag);
+  private liveNow = false;
+  private readonly insideNow = (site: string): boolean => this.liveNow && this.inZone(site);
+
+  private updateScripted(dt: number, live: boolean): void {
+    const cleared = this.cleared;
+    cleared.length = 0;
+    this.liveNow = live;
+    this.spawner.updateGalleries(dt, this.flagWanted, this.insideNow, cleared);
+    for (const id of cleared) {
+      this.bus.emit('questFlag', { flag: id });
+      this.saveSoon(1);
+    }
+    const done = this.done;
+    done.length = 0;
+    this.spawner.updateEncounters(dt, live, done);
+    for (const id of done) {
+      this.bus.emit('encounterCleared', { id });
+      this.saveSoon(1);
+    }
+  }
+
+  // ───────────────────────── waypoint ─────────────────────────
+
+  private refreshWaypoint(): void {
+    const rpg = this.host.rpg;
+    const tq = rpg.trackedQuest;
+    const step = tq ? QUESTS[tq.id]?.steps[tq.stepIndex] : undefined;
+    if (!tq || !step) {
+      this.waypoint = null;
+      return;
+    }
+    const qp = rpg.quests.progress(tq.id);
+    let idx = -1;
+    for (let pass = 0; pass < 2 && idx < 0; pass++) {
+      for (let i = 0; i < step.objectives.length; i++) {
+        const o = step.objectives[i];
+        if (!!o.optional !== (pass === 1) || tq.objectives[i]?.done) continue;
+        idx = i;
+        break;
+      }
+    }
+    const wp = this.wp;
+    let ok: boolean;
+    if (idx < 0) {
+      ok = this.placePos(step.hint ?? null, wp.pos);
+      wp.label = step.title;
+    } else {
+      const o = step.objectives[idx];
+      ok = this.resolve(o, qp?.progress[idx] ?? 0, step.hint ?? null, wp.pos);
+      wp.label = o.text;
+    }
+    this.waypoint = ok ? wp : null;
+  }
+
+  private resolve(o: Objective, prog: number, hint: string | null, out: Vector3): boolean {
+    switch (o.type) {
+      case 'talk':
+        return this.npcPos(o.npc, out) || this.placePos(hint, out);
+      case 'reach':
+        return this.placePos(o.location, out) || this.placePos(hint, out);
+      case 'interact': {
+        const p = this.host.player.pos;
+        let bd = Infinity;
+        let found = false;
+        for (let i = 0; i < o.ids.length; i++) {
+          if (prog & (1 << i)) continue;
+          const it = this.host.sites.interactable(o.ids[i]);
+          const pos = it ? it.pos : this.host.sites.pos(o.ids[i]);
+          if (!pos) continue;
+          const d = pos.distanceToSquared(p);
+          if (d < bd) {
+            bd = d;
+            out.copy(pos);
+            found = true;
+          }
+        }
+        return found || this.placePos(hint, out);
+      }
+      case 'kill':
+        return this.killPos(o, out) || this.placePos(hint, out);
+      case 'encounter': {
+        const e = this.spawner.encounters.get(o.id);
+        return (!!e && this.placePos(e.def.site, out)) || this.placePos(hint, out);
+      }
+      case 'flag': {
+        if (o.flag === 'board_mounted') return false;
+        const h = this.host.sites.get(`hint_${o.flag}`);
+        if (h) {
+          out.copy(h.pos);
+          return true;
+        }
+        const gal = this.spawner.galleries.find((g) => g.def.id === o.flag);
+        if (gal) return this.placePos(gal.def.site, out) || this.placePos(hint, out);
+        if (HINT_FLAGS.includes(o.flag)) return false;
+        if (o.flag.endsWith('_found')) return this.collectiblePos(o.flag.slice(0, -6), out) || this.placePos(hint, out);
+        return this.placePos(hint, out);
+      }
+      default:
+        return this.placePos(hint, out);
+    }
+  }
+
+  /** Site, interactable or island by id. */
+  private placePos(id: string | null, out: Vector3): boolean {
+    if (!id) return false;
+    const s = this.host.sites.get(id);
+    if (s) {
+      out.copy(s.pos);
+      return true;
+    }
+    const it = this.host.sites.interactable(id);
+    if (it) {
+      out.copy(it.pos);
+      return true;
+    }
+    const isl = this.host.islands.get(id);
+    return !!isl && islandPoint(isl, 0, 0, out);
+  }
+
+  private npcPos(npc: string, out: Vector3): boolean {
+    const it = this.host.sites.interactable(npc);
+    if (it && it.kind === 'npc') {
+      out.copy(it.pos);
+      return true;
+    }
+    return this.placePos(NPCS[npc]?.location ?? null, out);
+  }
+
+  private killPos(o: Extract<Objective, { type: 'kill' }>, out: Vector3): boolean {
+    const p = this.host.player.pos;
+    let bd = Infinity;
+    let found = false;
+    for (const rec of this.spawner.all) {
+      if (o.area && !rec.g.id.startsWith(o.area)) continue;
+      if (!this.recMatches(rec, o)) continue;
+      let c: Vector3 | null = rec.g.center;
+      if (!rec.added) {
+        if (!rec.site) continue;
+        const s = this.host.sites.get(rec.site);
+        if (!s) continue;
+        c = _v.copy(s.pos).add(rec.off);
+      }
+      const d = c.distanceToSquared(p);
+      if (d < bd) {
+        bd = d;
+        out.copy(c);
+        found = true;
+      }
+    }
+    return found;
+  }
+
+  private recMatches(rec: GroupRec, o: { defIds?: string[]; kinds?: string[] }): boolean {
+    const def = ENEMY_DEFS[rec.g.defId];
+    if (!def) return false;
+    if (o.defIds && o.defIds.length) {
+      for (const id of o.defIds) if (rec.g.defId === id || def.baseId === id || rec.g.defId === `${id}_rare`) return true;
+    }
+    return !!o.kinds && o.kinds.includes(def.kind);
+  }
+
+  private collectiblePos(kind: string, out: Vector3): boolean {
+    const p = this.host.player.pos;
+    let bd = Infinity;
+    for (const c of this.host.sites.collectibles) {
+      if (c.found || c.kind !== kind) continue;
+      const d = c.pos.distanceToSquared(p);
+      if (d < bd) {
+        bd = d;
+        out.copy(c.pos);
+      }
+    }
+    return bd < Infinity;
+  }
+
+  // ───────────────────────── happenings ─────────────────────────
+
+  /** Start a happening now (scheduler / dev). Returns false if it cannot run here. */
+  startHappening(id: string): boolean {
+    const rpg = this.host.rpg;
+    if (rpg.happenings.isActive(id)) return false;
+    if (id === 'kite_raid' && !this.spawner.startRaid(rpg.level)) return false;
+    if (!rpg.happenings.start(id)) {
+      if (id === 'kite_raid') this.spawner.stopRaid();
+      return false;
+    }
+    return true;
+  }
+
+  private updateHappenings(): void {
+    const rpg = this.host.rpg;
+    const open = rpg.happenings.isActive('merchant_balloon');
+    if (open !== this.balloonOpen) {
+      this.balloonOpen = open;
+      for (const id of BALLOON_IDS) {
+        const it = this.host.sites.interactable(id);
+        if (it) it.enabled = open;
+      }
+    }
+    if (this.time < this.nextHappening) return;
+    this.nextHappening = this.time + 30; // retry soon when nothing fits
+    for (const id of HAPPENING_IDS) if (rpg.happenings.isActive(id)) return;
+    if (this.resp.active || rpg.dead || rpg.inCombat || rpg.level < 2) return;
+    const y = this.host.player.pos.y;
+    const tier = y < 212 ? 'low' : y < 292 ? 'road' : 'high';
+    const c = this.candidates;
+    c.length = 0;
+    if (tier === 'road' && rpg.level >= 3) c.push('kite_raid');
+    if (tier !== 'low') c.push('starfall');
+    if (rpg.quests.isComplete('mq07') && this.host.sites.get('mossback')) c.push('mossback_song');
+    if (tier === 'road' && (this.host.sites.interactable('merchant_balloon') || this.host.sites.interactable('bartleby'))) c.push('merchant_balloon');
+    while (c.length) {
+      const i = Math.floor(this.rng() * c.length);
+      if (this.startHappening(c[i])) {
+        this.nextHappening = this.time + 240 + this.rng() * 120;
+        return;
+      }
+      c.splice(i, 1);
+    }
+  }
+
+  // ───────────────────────── save / load ─────────────────────────
+
+  private saveSoon(delay: number): void {
+    const at = this.time + delay;
+    if (this.saveAt < 0 || at < this.saveAt) this.saveAt = at;
+  }
+
+  private updateAutosave(dt: number): void {
+    this.sinceSave += dt;
+    if (this.resp.active || this.host.rpg.dead || !this.host.player.alive) return;
+    if (this.saveAt >= 0 && this.time >= this.saveAt) {
+      this.save();
+      return;
+    }
+    if (this.sinceSave >= AUTOSAVE_EVERY && !this.host.combat.inCombat() && !this.host.rpg.inCombat) this.save();
+  }
+
+  private nearestShrine(): string | null {
+    const p = this.host.player.pos;
+    let best: string | null = null;
+    let bd = Infinity;
+    for (const id of this.host.rpg.shrines) {
+      const s = this.host.sites.get(id);
+      if (!s) continue;
+      const d = s.pos.distanceToSquared(p);
+      if (d < bd) {
+        bd = d;
+        best = id;
+      }
+    }
+    return best;
+  }
+
+  /** Save rpg + director state now. */
+  save(): void {
+    this.host.rpg.save();
+    const data: DirectorSave = {
+      v: 1,
+      discovered: [...this.discovered],
+      cleared: this.spawner.galleries.filter((g) => g.cleared).map((g) => g.def.id),
+      at: this.host.player.alive && !this.resp.active ? this.nearestShrine() : null,
+    };
+    try {
+      this.storage.setItem(DIRECTOR_SAVE_KEY, JSON.stringify(data));
+    } catch {
+      // storage full / blocked: keep playing
+    }
+    this.saveAt = -1;
+    this.sinceSave = 0;
+  }
+
+  private readSave(): DirectorSave | null {
+    try {
+      const raw = this.storage.getItem(DIRECTOR_SAVE_KEY);
+      if (!raw) return null;
+      const d = JSON.parse(raw) as Partial<DirectorSave>;
+      if (!d || d.v !== 1) return null;
+      return {
+        v: 1,
+        discovered: Array.isArray(d.discovered) ? d.discovered.filter((x) => typeof x === 'string') : [],
+        cleared: Array.isArray(d.cleared) ? d.cleared.filter((x) => typeof x === 'string') : [],
+        at: typeof d.at === 'string' ? d.at : null,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  /** Forget runtime state (encounters, galleries, orbs, zones). */
+  private resetRuntime(): void {
+    this.loot.clear();
+    this.starfall.stop();
+    this.spawner.clearScripted();
+    for (const z of this.zones) z.inside = false;
+    this.zone = null;
+    this.prompt = null;
+    if (this.boss) this.bus.emit('bossDisengaged', { enemy: this.boss });
+    this.boss = null;
+    this.resp.active = false;
+    this.stepDirty = true;
+    this.gateDirty = true;
+    this.markerT = -1e9;
+    this.saveAt = -1;
+    this.sinceSave = 0;
+  }
+
+  /** Load rpg + director state, place the player at the saved shrine. Returns whether a save existed. */
+  load(): boolean {
+    const rpg = this.host.rpg;
+    const had = rpg.load();
+    const d = this.readSave();
+    this.resetRuntime();
+    this.discovered.clear();
+    if (d) for (const id of d.discovered) this.discovered.add(id);
+    for (const g of this.spawner.galleries) {
+      if (rpg.flag(g.def.id) > 0 || d?.cleared.includes(g.def.id)) this.spawner.markCleared(g.def.id);
+    }
+    this.collectibleCount = -1;
+    this.syncCollectibles();
+    for (const id of rpg.pendingEncounters) this.spawner.arm(id);
+    const pl = this.host.player;
+    const yaw = this.shrinePoint(_v, d?.at ?? rpg.lastShrine);
+    if (pl.alive) pl.teleport(_v, yaw);
+    else pl.revive(_v, yaw);
+    return had || !!d;
+  }
+
+  /** Wipe the save and start over at Westgate. */
+  reset(): void {
+    this.host.rpg.reset();
+    try {
+      this.storage.removeItem(DIRECTOR_SAVE_KEY);
+    } catch {
+      // ignore
+    }
+    this.resetRuntime();
+    this.discovered.clear();
+    for (const c of this.host.sites.collectibles) c.found = false;
+    this.collectibleCount = this.host.sites.collectibles.length;
+    const yaw = this.shrinePoint(_v, 'westgate');
+    const pl = this.host.player;
+    if (pl.alive) pl.teleport(_v, yaw);
+    else pl.revive(_v, yaw);
+  }
+}
+
+export function createDirector(host: DirectorHost, opts?: DirectorOptions): Director {
+  return new Director(host, opts);
+}
