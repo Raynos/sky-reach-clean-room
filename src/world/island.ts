@@ -414,7 +414,7 @@ export class Island {
           const R0 = this.rimR(th) * hole01;
           const R = R0 * (1.25 + (1 - 1.25) * smoothstep(0, 0.25, t)) * wob;
           const [lx, lz] = local(th, R);
-          pushV(lx, y, lz, 0.5 - (1 - t) * 0.15, 0.55 + t * 0.3, 1, 0, 0.6, 0);
+          pushV(lx, y, lz, 0.5 - (1 - t) * 0.15, 0.55 + t * 0.3, 1, 0, 0.6 * (1 - t), 0.25 + 0.75 * t);
         }
       }
       // close the loop: last shaft row meets the top's first row (duplicate => crisp lip)

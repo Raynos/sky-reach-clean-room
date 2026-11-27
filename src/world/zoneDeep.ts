@@ -24,7 +24,7 @@ export function buildDeep(z: Zone): void {
 function vaultFloor(k: Kit, r: number, wallR: number, rng: Zone['rng'], warm: boolean, pools: Zone['pools']): void {
   const b = k.b;
   b.cyl(r, r - 1.2, 1.6, 28, { color: C.stoneCool, kind: 2, ao: [0.5, 1], jitter: 0.05 }, 0, -1.6, 0);
-  b.cyl(r - 0.3, r - 0.3, 0.06, 28, { color: [0x8a6c78, 0xa88890], kind: 2, jitter: 0.05 }, 0, -0.02, 0);
+  b.cyl(r - 0.3, r - 0.3, 0.06, 28, { color: [0x9a7c80, 0xb89a98], kind: 6, jitter: 0.05 }, 0, -0.02, 0);
   const glow = warm ? 0xffb860 : 0x4ad8f0;
   b.ring(r - 1.4, 0.16, 5, 40, { color: glow, kind: 4, emissive: 0.9 }, 0, 0.0, 0);
   b.ring(r * 0.5, 0.13, 5, 30, { color: glow, kind: 4, emissive: 0.8 }, 0, 0.0, 0);
@@ -124,7 +124,7 @@ function rootvault(z: Zone): void {
   const b = k.b;
   const HR = 17;
   b.cyl(HR, HR - 2.5, 2.4, 32, { color: C.stoneDark, kind: 2, ao: [0.45, 1], jitter: 0.05 }, 0, -2.4, 0);
-  b.cyl(HR - 0.4, HR - 0.4, 0.06, 32, { color: [0x6e5468, 0x8e7084], kind: 2, jitter: 0.05 }, 0, -0.02, 0);
+  b.cyl(HR - 0.4, HR - 0.4, 0.06, 32, { color: [0x7e6470, 0x9e8088], kind: 6, jitter: 0.05 }, 0, -0.02, 0);
   // the keel under it: a ragged cluster of hanging rock
   const rock = { color: [0x7a5a64, 0xc09a8c] as [number, number], kind: 2 as const, ao: [0.45, 0.95] as [number, number], lump: [0.22, 0.35] as [number, number], jitter: 0.08 };
   b.push().translate(0, -2.4, 0).rotateX(Math.PI);

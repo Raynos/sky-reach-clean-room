@@ -72,6 +72,25 @@ void main(){
   r = mix(r, uUnder * (0.8 + 0.4 * n3), under * 0.9);
   // moss and sun-bleach catching the up-facing chips
   r = mix(r, mix(r, uGrass * 0.9, 0.55), smoothstep(0.55, 0.9, fN.y) * (1.0 - under) * 0.6 * step(0.5, n2 + 0.2));
+  // the shaft of a ring island (flagged by fringe on bare rock): tight beds, water-worn flutes,
+  // warm light falling from the lip, and seams where the bound wind glows through
+  float shaftM = step(0.999, vMat.x) * smoothstep(0.0, 0.25, fringe);
+  float vein = 0.0;
+  if (shaftM > 0.0) {
+    float st = clamp((fringe - 0.25) / 0.75, 0.0, 1.0);
+    float s2 = vWpos.y * 0.42 + warp * 0.55;
+    float b2 = floor(s2);
+    float f2 = fract(s2);
+    vec3 wr = mix(uRock2 * 0.78, uRock * 1.12, hash11(b2 * 2.31 + 9.7));
+    wr *= 1.0 - 0.34 * (1.0 - smoothstep(0.0, 0.1, f2));
+    wr *= 0.8 + 0.34 * smoothstep(0.3, 0.7, vnoise(vWpos.xz * 0.55 + 3.0));
+    wr *= 0.9 + 0.2 * n3;
+    wr *= mix(vec3(0.6, 0.66, 0.92), vec3(1.3, 1.1, 0.84), smoothstep(0.05, 1.0, st));
+    r = mix(r, wr, shaftM);
+    vein = step(0.7, hash11(b2 * 5.13 + 1.7)) * (1.0 - smoothstep(0.0, 0.07, f2));
+    vein *= smoothstep(0.35, 0.6, vnoise(vWpos.xz * 0.16 + b2 * 3.7));
+    vein *= (0.6 + 0.4 * sin(uTime * 1.2 + b2 * 2.1 + vWpos.x * 0.25)) * shaftM;
+  }
 
   vec3 dirt = uDirt * (0.92 + 0.12 * n2);
   dirt = mix(dirt, dirt * 0.88, smoothstep(0.55, 0.8, vnoise(vWpos.xz * 2.2)) * 0.5);
@@ -87,6 +106,7 @@ void main(){
   vec3 col = shadeToon(albedo, N, vWpos, ao, sss, 0.0, shadow);
   // a road in shade keeps the day's warmth (bounce off the lit grass and stone), never a cold mauve
   col *= mix(vec3(1.0), vec3(1.36, 1.08, 0.76), pathM * (1.0 - rockM) * (1.0 - shadow));
+  col += vec3(0.22, 0.95, 1.1) * vein * 1.5;
   col = applyFog(col, vWpos);
   gl_FragColor = vec4(col, 1.0);
 }
@@ -185,7 +205,26 @@ void main(){
     float d = vnoise3(vWpos * 1.9);
     albedo *= 0.82 + 0.36 * d;
     albedo = mix(albedo, albedo * vec3(1.22, 1.1, 0.72), smoothstep(0.55, 0.85, vnoise3(vWpos * 0.6 + 7.0)) * 0.45);
-  } else if (kind == 0.0 || kind == 6.0) {
+  } else if (kind == 6.0) {
+    // paving: flagstones of uneven size, each its own tone, dark mortar between
+    albedo *= 0.93 + 0.14 * vnoise3(vWpos * 2.2);
+    if (N.y > 0.7) {
+      vec2 pp = vWpos.xz * 0.62;
+      vec2 ip = floor(pp);
+      vec2 fp = fract(pp);
+      float d1 = 8.0;
+      float d2 = 8.0;
+      float cell = 0.0;
+      for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+        vec2 g = vec2(float(i), float(j));
+        vec2 o = vec2(hash21(ip + g), hash21(ip + g + 17.3)) * 0.8 + 0.1;
+        vec2 rr = g + o - fp;
+        float dd = max(abs(rr.x), abs(rr.y));
+        if (dd < d1) { d2 = d1; d1 = dd; cell = hash21(ip + g + 5.1); } else if (dd < d2) { d2 = dd; }
+      }
+      albedo *= (0.82 + 0.34 * cell) * mix(0.6, 1.0, smoothstep(0.0, 0.08, d2 - d1));
+    }
+  } else if (kind == 0.0) {
     albedo *= 0.93 + 0.14 * vnoise3(vWpos * 2.2);
   }
   if (uDissolve > 0.0) {

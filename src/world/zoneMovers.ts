@@ -192,7 +192,7 @@ function mossback(z: Zone): void {
     // a worn path down the spine
     for (let i = 0; i < 16; i++) {
       const zz = -24 + i * 3.1;
-      b.cyl(1.5, 1.7, 0.12, 8, { color: [0xd8c098, 0xf0dcb4], kind: 6 }, Math.sin(i * 0.8) * 1.2, backY(Math.sin(i * 0.8) * 1.2, zz) - 0.06, zz);
+      b.cyl(1.5, 1.7, 0.12, 8, { color: [0xd8c098, 0xf0dcb4] }, Math.sin(i * 0.8) * 1.2, backY(Math.sin(i * 0.8) * 1.2, zz) - 0.06, zz);
     }
     // moss and vines trailing off the rim
     for (let i = 0; i < 40; i++) {
