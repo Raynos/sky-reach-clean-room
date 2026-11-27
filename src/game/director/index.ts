@@ -288,7 +288,8 @@ export class Director {
     const p = this.host.player.pos;
     let inner: ZoneRt | null = null;
     // nobody arrives anywhere while plunging through the sky; they arrive when they land or catch themselves
-    const plunging = this.host.player.mode === 'dive' && this.host.player.vel.y < -10;
+    const pm = this.host.player.mode;
+    const plunging = (pm === 'dive' || pm === 'foot') && this.host.player.vel.y < -10;
     for (const z of this.zones) {
       const s = z.site;
       const r = s.radius;
