@@ -250,7 +250,24 @@ export function createCombat(deps: CombatDeps): Combat {
         b.sep.x += nx * push * (1 - wa);
         b.sep.z += nz * push * (1 - wa);
       }
-      if (a.committed || a.boss) continue;
+      if (a.boss) {
+        // a boss does not give way, and nobody stands inside one: the hero is shouldered out of its body
+        const bx = p.pos.x - a.pos.x, bz = p.pos.z - a.pos.z;
+        const br = a.radius * 0.8 + p.radius;
+        const b2 = bx * bx + bz * bz;
+        if (b2 < br * br && p.pos.y - a.pos.y < a.height && a.pos.y - p.pos.y < 2) {
+          const bd = Math.sqrt(b2);
+          const nx = bd > 1e-3 ? bx / bd : Math.sin(a.yaw), nz = bd > 1e-3 ? bz / bd : Math.cos(a.yaw);
+          const want = Math.min(9, (br - bd) * 12);
+          const cur = p.vel.x * nx + p.vel.z * nz;
+          if (cur < want) {
+            p.vel.x += nx * (want - cur);
+            p.vel.z += nz * (want - cur);
+          }
+        }
+        continue;
+      }
+      if (a.committed) continue;
       const dx = a.pos.x - p.pos.x, dz = a.pos.z - p.pos.z;
       const rr = a.radius + p.radius;
       const d2 = dx * dx + dz * dz;
