@@ -561,8 +561,9 @@ const VANE = base({
   kind: 'vane',
   hpMul: 39,
   xpMul: 15,
-  radius: 0.55,
-  height: 1.9,
+  // he stands head and shoulders over the hero: a captain you look up at
+  radius: 0.7,
+  height: 2.5,
   walkSpeed: 4,
   runSpeed: 7.5,
   turnRate: 9,
