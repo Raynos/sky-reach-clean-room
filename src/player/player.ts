@@ -254,7 +254,8 @@ export class Player implements PlayerPort {
     return this.mode !== 'dead';
   }
   get invulnerable(): boolean {
-    return this.iframes > 0 || this.respawnGrace > 0 || this.mode === 'cutscene' || this.mode === 'dead';
+    // frozen = in a conversation or a respawn fade: you cannot fight back, so nothing may hurt you
+    return this.frozen || this.iframes > 0 || this.respawnGrace > 0 || this.mode === 'cutscene' || this.mode === 'dead';
   }
   get firstPerson(): boolean {
     return this.weaponOut === 'ranged' && (this.mode === 'foot' || this.mode === 'mount') && !!this.rangedClass;
