@@ -98,6 +98,7 @@ const _move = new Vector3();
 const _v = new Vector3();
 const _v2 = new Vector3();
 const _delta = new Vector3();
+const _brink = new Vector3();
 const _n = new Vector3();
 const _down = new Vector3(0, -1, 0);
 const _flow: FlowSample = { strength: 0, vel: new Vector3(), kind: null, id: '', center: new Vector3() };
@@ -155,6 +156,8 @@ export class Player implements PlayerPort {
   private jumpHeld = false;
   private softFall = 0;
   private stagger = 0;
+  /** Seconds a knock is still held back at a brink. */
+  private brink = 0;
   private iframes = 0;
   private respawnGrace = 0;
   stamina = 100;
@@ -446,6 +449,8 @@ export class Player implements PlayerPort {
       this.coyote = 0;
     }
     this.stagger = hit.heavy ? 0.45 : 0.18;
+    // an ordinary blow sends her sprawling, not over the edge (a boss still can)
+    if (this.mode === 'foot' && hit.source?.rank !== 'boss') this.brink = 0.9;
     if (hit.heavy) {
       this.swing = null;
       this.skillAnim = '';
@@ -537,6 +542,23 @@ export class Player implements PlayerPort {
     }
     if (live && inp.pressed('use')) this.rpg.inventory.useTonic();
 
+    if (this.brink > 0) {
+      this.brink -= dt;
+      const hv = Math.hypot(this.vel.x, this.vel.z);
+      if (hv > 1.5 && this.mode === 'foot') {
+        // ground under her now, none where the knock is carrying her: the knock dies at the brink
+        _brink.set(this.pos.x, this.pos.y + 1.5, this.pos.z);
+        if (this.physics.cast(_brink, _down, 9) >= 0) {
+          const look = Math.max(0.8, hv * 0.3) / hv;
+          _brink.x += this.vel.x * look;
+          _brink.z += this.vel.z * look;
+          if (this.physics.cast(_brink, _down, 9) < 0) {
+            this.vel.x = 0;
+            this.vel.z = 0;
+          }
+        }
+      }
+    }
     if (this.arc) {
       this.updateArc(dt);
     } else switch (this.mode) {
