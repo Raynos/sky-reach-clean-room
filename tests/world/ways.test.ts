@@ -175,6 +175,8 @@ describe('the ways across (real world, headless)', () => {
     expect(W.placeOf(B.sites.get('kitewick_square')!.pos)).toBe('kitewick');
     expect(W.placeOf(B.sites.get('rootvault_g2')!.pos)).toBe('rootvault_g2');
     expect(W.placeOf(new Vector3(-150, 300, 0)), 'open sky').toBe(null);
+    // on the plinth in the middle of the Shrine of Gales (3.4 m over the island's top there)
+    expect(W.placeOf(new Vector3(-82, 402.3, -76))).toBe('shrine_gale');
     // forgiving for goals: the ferry berth on the pier end is Kitewick's, the top of the Great Updraft is Mossback's
     expect(W.targetPlaces(B.sites.get('kitewick_ferry')!.pos)).toEqual(['kitewick']);
     expect(W.targetPlaces(B.sites.get('hint_mossback_landed')!.pos)).toEqual(['mossback']);

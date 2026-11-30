@@ -300,7 +300,8 @@ export class Ways {
       const d = i.island!.def;
       if (Math.abs(p.x - d.x) > d.r * 1.7 || Math.abs(p.z - d.z) > d.r * 1.7) continue;
       const t = i.island!.topY(p.x, p.z);
-      if (t === null || p.y < t - 2.5 || p.y > t + 3.5) continue;
+      // up to 5 m over the ground: she may stand on a shrine's plinth, a step or a low roof on it
+      if (t === null || p.y < t - 2.5 || p.y > t + 5) continue;
       const dy = Math.abs(p.y - t);
       if (dy < bd) {
         bd = dy;
