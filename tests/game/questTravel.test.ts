@@ -836,7 +836,8 @@ function takeWay(wp: Waypoint, step: string): void {
     const walk = taken?.() ? { ok: true, why: '' } : walkTo(() => entry, kind === 'vent' ? 1.2 : kind === 'glide' ? 3 : 1.8, 120, taken);
     if (!walk.ok) r = { ok: false, why: `could not walk to its entry ${fmt(entry)}: ${walk.why}` };
     else if (kind === 'rope') r = crossRope(entry, reversed ? way!.from.pos : way!.to.pos, dest, budget);
-    else if (kind === 'vent') r = takeVent(() => entry, dest, budget);
+    // Mossback's blowhole only throws her ashore while he lies at the dock, which can be a whole lap away
+    else if (kind === 'vent') r = takeVent(() => entry, dest, budget + (way!.from.place === 'mossback' ? 240 : 0));
     else if (kind === 'glow') r = rideGlow(way!, reversed, dest, budget);
     else if (kind === 'river') r = rideRiver(way!, dest, budget);
     else if (kind === 'updraft') r = rideUpdraft(way!, dest, budget);

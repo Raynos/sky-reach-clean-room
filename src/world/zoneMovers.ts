@@ -20,8 +20,12 @@ export function buildMovers(z: Zone): void {
 
 // ───────────────────────── Old Mossback ─────────────────────────
 
-/** Lap fractions where Mossback rests: over the Great Updraft, and beside Heights Dock. */
-export const STOP_UP = 0.125;
+/**
+ * Lap fractions where Mossback rests: by the Great Updraft, and beside Heights Dock.
+ * By the updraft he lies just past it, so the column climbs clear of his tail stock (it used to
+ * end against his belly) and comes out 25 m above the back of his island, a short glide away.
+ */
+export const STOP_UP = 0.2;
 export const STOP_DOCK = Math.atan2(110 * 165, 185 * 158) / (Math.PI * 2); // (no TAU here: zone.ts imports this module)
 const LAP = 1015; // metres round the loop, near enough
 const CRUISE = 9; // m/s
@@ -304,8 +308,8 @@ function mossback(z: Zone): void {
     });
   }
   z.h.sites.addInteractable({ id: 'windshrine_mossback_shrine', kind: 'shrine', pos: V(0, backY(0, 4) + 1, 4), name: "Mossback's Shrine", verb: 'Attune', radius: 3.6, markerY: 2.2, anchor: node });
-  // the waypoint for "catch him" sits on the lip of the Great Updraft
-  z.site('hint_mossback_landed', leviathanPath(STOP_UP, new Vector3()).setY(352), 0);
+  // the waypoint for "catch him" rides on the back of his island, the end nearest the Great Updraft
+  z.h.sites.set('hint_mossback_landed', V(-4, backY(-4, -16) + 1, -16), { anchor: node, platform: plat });
 
   // ── the swim ──
   let u = 0.62; // lap fraction
@@ -342,7 +346,7 @@ function mossback(z: Zone): void {
       const speed = holdUp ? CRUISE * 2.2 : CRUISE;
       u = (u + (speed * dt) / LAP) % 1;
       for (const stop of [STOP_DOCK, STOP_UP]) {
-        const crossed = before <= stop ? u >= stop && u - before < 0.5 : before > 0.9 && u >= stop && u < 0.5;
+        const crossed = before < stop ? u >= stop && u - before < 0.5 : before > 0.9 && u >= stop && u < 0.5;
         if (crossed) {
           u = stop;
           dwell = stop === STOP_UP ? 26 : 34;
