@@ -125,6 +125,8 @@ interface PlaceRt extends Place {
   readonly island: IslandLike | null;
   /** Movers: false while hidden (the Cinder Gull before the Stormwall thins). */
   present(): boolean;
+  /** Movers: live points you set off from on a board (a ship's rail each side); none = its centre. */
+  readonly off?: readonly Vector3[];
 }
 
 interface ShrineRec {
@@ -220,8 +222,14 @@ export class Ways {
    * A moving place (a leviathan's back, a ship). `site` is its live trigger
    * (centre, radius, half-height): a point inside it is on board.
    */
-  addMover(id: string, name: string, site: { pos: Vector3; radius: number; halfHeight: number }, present: () => boolean = ALWAYS): void {
-    const p: PlaceRt = { id, kind: 'mover', name, pos: site.pos, r: site.radius, halfHeight: site.halfHeight, island: null, present };
+  addMover(
+    id: string,
+    name: string,
+    site: { pos: Vector3; radius: number; halfHeight: number },
+    present: () => boolean = ALWAYS,
+    off: readonly Vector3[] = [],
+  ): void {
+    const p: PlaceRt = { id, kind: 'mover', name, pos: site.pos, r: site.radius, halfHeight: site.halfHeight, island: null, present, off };
     this.places.set(id, p);
     this.moverPlaces.push(p);
   }
@@ -441,13 +449,26 @@ export class Ways {
       };
       this.derivedCache.set(key, w);
     }
+    // a mover turns as it goes: the glide sets off from whichever of its leaving points faces the landing now
+    if (kind === 'glide' && src.off?.length) (w.from as { pos: Vector3 }).pos = this.edgeToward(src, w.to.pos);
     return { way: w, kind, from: w.from, to: w.to, reversed: false, cost };
   }
 
-  /** A point on a place's walkable edge facing `toward` (its centre for anything that moves). */
+  /** A point on a place's walkable edge facing `toward` (a mover: its nearest leaving point, else its centre). */
   private edgeToward(p: PlaceRt, toward: Vector3): Vector3 {
     const isl = p.island;
-    if (!isl) return p.pos;
+    if (!isl) {
+      let best = p.pos;
+      let bd = Infinity;
+      for (const o of p.off ?? []) {
+        const d = Math.hypot(o.x - toward.x, o.z - toward.z);
+        if (d < bd) {
+          bd = d;
+          best = o;
+        }
+      }
+      return best;
+    }
     const d = isl.def;
     const dx = toward.x - d.x;
     const dz = toward.z - d.z;

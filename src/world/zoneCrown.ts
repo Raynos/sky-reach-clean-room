@@ -127,6 +127,9 @@ function floor(k: Kit, x0: number, x1: number, z0: number, z1: number, y: number
 
 /** A ramp of planks from (y0 at z0) to (y1 at z1), centred on x. */
 function ramp(k: Kit, x: number, w: number, z0: number, y0: number, z1: number, y1: number): void {
+  // built toward +z, so its top stays its top (run toward -z it turned over: the collider stood 0.6 m proud of the
+  // decks, a lip too high to step, and the treads hung underneath)
+  if (z1 < z0) return ramp(k, x, w, z1, y1, z0, y0);
   const len = Math.hypot(z1 - z0, y1 - y0);
   const pitch = -Math.atan2(y1 - y0, z1 - z0);
   for (const bb of [k.b, k.walk]) {
@@ -596,7 +599,9 @@ function cinderGull(z: Zone): void {
 
   const sites = z.h.sites;
   const gs = sites.set('cinder_gull', V(0, 4, -10), { radius: 70, halfHeight: 40, anchor: node, platform: plat });
-  z.ways.addMover('cinder_gull', 'The Cinder Gull', gs, () => shown);
+  // you leave her on a board over the main deck's rail (the gun deck and the hold sit deep inside their bulwarks)
+  const off = [-1, 1].map((s) => sites.set(`gull_off_${s < 0 ? 'port' : 'starboard'}`, V(s * 8.2, MAIN_Y, 4), { anchor: node, platform: plat }).pos);
+  z.ways.addMover('cinder_gull', 'The Cinder Gull', gs, () => shown, off);
   sites.set('gull_rigging', V(0, RIG_Y, 27), { radius: 9, halfHeight: 5, anchor: node, platform: plat });
   sites.set('gull_deck', V(0, MAIN_Y, 8), { radius: 11, halfHeight: 4.5, anchor: node, platform: plat });
   sites.set('gull_gundeck', V(0, GUN_Y, -20), { radius: 9.5, halfHeight: 3.5, anchor: node, platform: plat });

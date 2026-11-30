@@ -928,9 +928,8 @@ export class Director {
     const plat = pl.platform;
     if (!plat || wp.pos.y < pl.pos.y + 2.5) return;
     let best: Vector3 | null = null;
-    for (const g of this.spawner.galleries) {
-      const way = this.host.sites.get(`${g.def.site}_way`);
-      if (!way || way.platform !== plat) continue;
+    for (const way of this.host.sites.sites.values()) {
+      if (way.platform !== plat || !way.id.endsWith('_way')) continue;
       if (way.pos.y < pl.pos.y + 1.5 || way.pos.y > wp.pos.y - 1) continue;
       if (!best || way.pos.y < best.y) best = way.pos;
     }
