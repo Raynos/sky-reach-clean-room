@@ -72,13 +72,17 @@ void main(){
   r *= 0.62 + tint * 0.76;
   // within arm's reach a cliff is not one flat tone: thin laminae inside each bed, and grain
   float nearK = 1.0 - smoothstep(3.0, 16.0, distance(vWpos, cameraPosition));
+  float nearMul = 1.0;
   if (nearK > 0.0) {
     float fs = vWpos.y * 2.3 + vnoise(vWpos.xz * 0.9) * 0.9 + warp * 3.0;
-    r *= 1.0 - nearK * (0.24 * (1.0 - smoothstep(0.0, 0.14, fract(fs))) + 0.2 * (hash11(floor(fs) * 3.7 + 1.3) - 0.5));
-    r *= 1.0 + nearK * 0.3 * (vnoise3(vWpos * 3.3) - 0.5);
+    nearMul = 1.0 - nearK * (0.24 * (1.0 - smoothstep(0.0, 0.14, fract(fs))) + 0.2 * (hash11(floor(fs) * 3.7 + 1.3) - 0.5));
+    nearMul *= 1.0 + nearK * 0.3 * (vnoise3(vWpos * 3.3) - 0.5);
+    r *= nearMul;
   }
-  // the keel cools and deepens toward its tips
-  r = mix(r, uUnder * (0.8 + 0.4 * n3), under * 0.9);
+  // the keel cools and deepens toward its tips, and keeps its beds, seams and grain (flown past at a
+  // board's length it was one flat wall of colour)
+  float relief = (0.74 + 0.52 * tone) * (1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.07, bf))) * nearMul;
+  r = mix(r, uUnder * (0.8 + 0.4 * n3) * relief, under * 0.9);
   // moss and sun-bleach catching the up-facing chips
   r = mix(r, mix(r, uGrass * 0.9, 0.55), smoothstep(0.55, 0.9, fN.y) * (1.0 - under) * 0.6 * step(0.5, n2 + 0.2));
   // the shaft of a ring island (flagged by fringe on bare rock): tight beds, water-worn flutes,
