@@ -601,6 +601,10 @@ function cinderGull(z: Zone): void {
   sites.set('gull_deck', V(0, MAIN_Y, 8), { radius: 11, halfHeight: 4.5, anchor: node, platform: plat });
   sites.set('gull_gundeck', V(0, GUN_Y, -20), { radius: 9.5, halfHeight: 3.5, anchor: node, platform: plat });
   sites.set('gull_hold', V(0, HOLD_Y, -46), { radius: 12, halfHeight: 5, anchor: node, platform: plat });
+  // the way down to each deck (half way down its ramp): the quest marker stands there while you are on the deck above
+  sites.set('gull_deck_way', V(5.2, (RIG_Y + MAIN_Y) / 2, 8.5), { anchor: node, platform: plat });
+  sites.set('gull_gundeck_way', V(0, (MAIN_Y + GUN_Y) / 2, -11.75), { anchor: node, platform: plat });
+  sites.set('gull_hold_way', V(0, (GUN_Y + HOLD_Y) / 2, -33.75), { anchor: node, platform: plat });
   const chime = chimeNode(z, 0xffb060);
   chime.position.set(0, HOLD_Y + 2.2, -57);
   node.add(chime);

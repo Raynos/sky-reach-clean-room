@@ -871,7 +871,16 @@ export class Director {
           return true;
         }
         const gal = this.spawner.galleries.find((g) => g.def.id === o.flag);
-        if (gal) return (gal.active && this.foePos(gal.recs, out)) || this.placePos(gal.def.site, out) || this.placePos(hint, out);
+        if (gal) {
+          // a deck below her on the same ship: the marker stands on the stairs down to it (a `<site>_way` point)
+          const way = this.host.sites.get(`${gal.def.site}_way`);
+          const pl = this.host.player;
+          if (way && way.platform && pl.platform === way.platform && pl.pos.y > way.pos.y + 1.5) {
+            out.copy(way.pos);
+            return true;
+          }
+          return (gal.active && this.foePos(gal.recs, out)) || this.placePos(gal.def.site, out) || this.placePos(hint, out);
+        }
         if (HINT_FLAGS.includes(o.flag)) return false;
         if (o.flag.endsWith('_found')) return this.collectiblePos(o.flag.slice(0, -6), out) || this.placePos(hint, out);
         return this.placePos(hint, out);
