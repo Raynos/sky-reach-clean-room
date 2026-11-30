@@ -26,6 +26,9 @@ import type { Mob } from './types';
 export const ACTIVATE_DIST = 110;
 export const DESPAWN_DIST = 150;
 export const RESPAWN_CLEAR = 25;
+/** Overdue this long (s), a slot respawns even with the player inside RESPAWN_CLEAR, unless she is within RESPAWN_NEAR of it. */
+export const RESPAWN_PATIENCE = 20;
+export const RESPAWN_NEAR = 8;
 const MAX_STEP = 1 / 30;
 
 const tmpP = new Vector3();
@@ -211,7 +214,10 @@ export function createCombat(deps: CombatDeps): Combat {
         const s = rt.slots[i];
         if (s.mob || !s.killed || sim.time < s.respawnAt) continue;
         tmpP.copy(rt.home).add(s.spawnPos);
-        if (tmpP.distanceTo(pp) <= RESPAWN_CLEAR) continue;
+        // never in the player's face; but a hunter waiting on the spot is not made to walk away for ever:
+        // well overdue, it comes back as long as she is not standing right on it
+        const pd = tmpP.distanceTo(pp);
+        if (pd <= RESPAWN_CLEAR && (pd < RESPAWN_NEAR || sim.time - s.respawnAt < RESPAWN_PATIENCE)) continue;
         spawnSlot(rt, i, true);
       }
     }
