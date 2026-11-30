@@ -125,7 +125,7 @@ export class Game {
     this.rig.snapBehind(this.zone.startYaw, -0.1);
     physics.step(1 / 60);
 
-    this.director = createDirector({ rpg: this.rpg, combat: this.combat, sites: this.sites, player: this.player, input: this.input, islands: this.world.byId, world: physics });
+    this.director = createDirector({ rpg: this.rpg, combat: this.combat, sites: this.sites, player: this.player, input: this.input, islands: this.world.byId, world: physics, ways: this.zone.ways });
     this.hud = new Hud({ root: root.querySelector('#hud') as HTMLElement, input: this.input, rpg: this.rpg, player: this.player, rig: this.rig, combat: this.combat, world: this.world, sites: this.sites });
     this.hud.director = this.director;
     this.menus = createMenus({
