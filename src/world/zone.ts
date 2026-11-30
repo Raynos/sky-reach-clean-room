@@ -28,6 +28,7 @@ import { buildExtras } from './zoneExtras';
 import { buildHeights } from './zoneHigh';
 import { buildMovers } from './zoneMovers';
 import { buildRoadTier } from './zoneRoad';
+import { Ways } from './ways';
 
 export interface ZoneHost {
   scene: Scene;
@@ -43,6 +44,19 @@ export interface ZoneCtx {
   combat: Combat;
   rpg: Rpg;
   fx: Fx;
+}
+
+/** What a builder knows about a way's ends and gate (anything left out is found from the world). */
+export interface WayOpts {
+  /** Place of the entry end / the exit end (island, floor or mover id; null = open sky). */
+  from?: string | null;
+  to?: string | null;
+  /** What opens it, when the story gates it (unlock id, or `quest:<id>`). */
+  gate?: string;
+  /** Way id (defaults to the wind's id, or one made from the ends). */
+  id?: string;
+  /** Label noun when the kind's own does not fit. */
+  noun?: string;
 }
 
 interface Vent {
@@ -79,6 +93,8 @@ function padBounds(geo: BufferGeometry): BufferGeometry {
 export class Zone {
   readonly npcs: NpcActors;
   readonly winds = new Map<string, WindVisual>();
+  /** Every way across, recorded by the builders below (see ways.ts). */
+  readonly ways: Ways;
   private kits = new Map<string, Kit>();
   readonly rng = new Rng(90210);
   readonly windmills: Object3D[] = [];
@@ -100,6 +116,7 @@ export class Zone {
 
   constructor(readonly h: ZoneHost) {
     this.npcs = new NpcActors(h.scene, h.sites);
+    this.ways = new Ways(h.world.islands);
   }
 
   // ───────────────────────── helpers ─────────────────────────
@@ -175,16 +192,31 @@ export class Zone {
     const span = ropeBridge(this.kit(a), pa, pb);
     this.h.physics.addTrimesh(span.vertices, span.indices, { surface: 'wood' });
     for (const r of span.rails) this.h.physics.addBox(r.x, r.y, r.z, r.hx, r.hy, r.hz, r.yaw, { surface: 'wood' });
+    this.ways.add({ id: `rope:${a}-${b}`, kind: 'rope', from: { place: a, pos: pa }, to: { place: b, pos: pb }, speed: 5 });
   }
 
-  /** A glow bridge through world points. */
-  glow(points: Vector3[], width = 3.4): void {
+  /** A glow bridge through world points (only the board rides it). */
+  glow(points: Vector3[], width = 3.4, o: WayOpts = {}): void {
     const gb = glowBridge(this.h.scene, points, width);
     this.h.physics.addTrimesh(gb.vertices, gb.indices, { group: G.GLOW, surface: 'glow' });
+    const a = points[0];
+    const b = points[points.length - 1];
+    this.ways.add({
+      id: o.id ?? `glow:${o.from ?? 'a'}-${o.to ?? 'b'}:${this.ways.ways.length}`, kind: 'glow',
+      from: { place: o.from, pos: a }, to: { place: o.to, pos: b }, needs: 'board', path: points, speed: 14,
+    });
   }
 
-  river(id: string, pts: Vector3[], radius = 7, speed = 26, active = true): void {
+  /** A wind river: carries the board one way along `pts` (a loop when it ends where it starts). */
+  river(id: string, pts: Vector3[], radius = 7, speed = 26, active = true, o: WayOpts = {}): void {
     const r = this.h.flows.addRiver(id, pts, radius, speed, active);
+    this.ways.add({
+      id: o.id ?? id, kind: 'river', needs: 'board', oneWay: true, gate: o.gate, noun: o.noun, speed,
+      // a loop has no mouths: it joins nothing by itself
+      from: { place: r.closed ? (o.from ?? null) : o.from, pos: r.pts[0] },
+      to: { place: r.closed ? (o.to ?? null) : o.to, pos: r.pts[r.pts.length - 1] },
+      path: r.pts, open: () => r.active,
+    });
     const v = windRiverVisual(this.h.scene, r.curve, radius, speed, this.winds.size + 1);
     v.on = v.target = active ? 1 : 0;
     v.mat.uniforms.uOn.value = v.on;
@@ -192,8 +224,15 @@ export class Zone {
     this.winds.set(id, v);
   }
 
-  updraft(id: string, x: number, z: number, y0: number, y1: number, radius: number, speed = 16, active = true): void {
-    this.h.flows.addUpdraft(id, x, z, y0, y1, radius, speed, active);
+  /** An updraft: a column of wind from y0 up to y1 that throws you high (on foot or on the board). */
+  updraft(id: string, x: number, z: number, y0: number, y1: number, radius: number, speed = 16, active = true, o: WayOpts = {}): void {
+    const u = this.h.flows.addUpdraft(id, x, z, y0, y1, radius, speed, active);
+    const foot = V(x, y0 + 1, z);
+    const top = V(x, y1, z);
+    this.ways.add({
+      id: o.id ?? id, kind: 'updraft', oneWay: true, gate: o.gate, noun: o.noun, speed: speed * 0.6,
+      from: { place: o.from, pos: foot }, to: { place: o.to, pos: top }, path: [foot, top], open: () => u.active,
+    });
     const v = updraftVisual(this.h.scene, x, z, y0, y1, radius, speed, this.winds.size + 1);
     v.on = v.target = active ? 1 : 0;
     v.mat.uniforms.uOn.value = v.on;
@@ -220,6 +259,7 @@ export class Zone {
     const i = this.isl(isl);
     wake.y = (i.topY(wake.x, wake.z) ?? p.y) + 0.05;
     this.site(siteId, wake, radius, yawOut);
+    this.ways.addShrine(siteId, wake, isl);
     this.h.sites.addInteractable({ id: `windshrine_${siteId}`, kind: 'shrine', pos: V(p.x, p.y + 1, p.z), name, verb: 'Attune', radius: 3.6, markerY: 2.2 });
   }
 
@@ -227,6 +267,8 @@ export class Zone {
   roadOut(id: string, edge: Vector3, dx: number, dz: number): void {
     const k = this.kit(id);
     const far = V(edge.x + dx * 46, edge.y - 3, edge.z + dz * 46);
+    // the road to the rest of the world: barred for now, it leads nowhere in the zone
+    this.ways.add({ id: `road:${id}`, kind: 'road', from: { place: id, pos: edge.clone() }, to: { place: null, pos: far }, open: () => false });
     const span = ropeBridge(k, edge, far, { width: 2.6, sag: 2.4, lanterns: true });
     this.h.physics.addTrimesh(span.vertices, span.indices, { surface: 'wood' });
     for (const r of span.rails) this.h.physics.addBox(r.x, r.y, r.z, r.hx, r.hy, r.hz, r.yaw);
@@ -251,6 +293,7 @@ export class Zone {
     buildCrown(this);
     buildExtras(this);
     this.finish();
+    this.ways.resolve();
   }
 
   private westgate(): void {
@@ -526,12 +569,18 @@ export class Zone {
   frame = 0;
 
   /** A gust vent: step on it and the wind throws you to `to`. */
-  vent(isl: string, lx: number, lz: number, to: Vector3, height: number, dur = 2.1): void {
-    this.ventAt(this.put(isl, lx, lz, 0, 2.2), this.pt(isl, lx, lz), to, height, dur);
+  vent(isl: string, lx: number, lz: number, to: Vector3, height: number, dur = 2.1, o: WayOpts = {}): void {
+    this.ventAt(this.put(isl, lx, lz, 0, 2.2), this.pt(isl, lx, lz), to, height, dur, { from: isl, ...o });
   }
 
   /** A gust vent anywhere: `k` must already be placed at `p`. */
-  ventAt(k: Kit, p: Vector3, to: Vector3, height: number, dur = 2.1): void {
+  ventAt(k: Kit, p: Vector3, to: Vector3, height: number, dur = 2.1, o: WayOpts = {}): void {
+    const mid = p.clone().lerp(to, 0.5);
+    mid.y = Math.max(p.y, to.y) + height;
+    this.ways.add({
+      id: o.id ?? `vent:${o.from ?? 'v'}:${this.vents.length}`, kind: 'vent', oneWay: true, noun: o.noun,
+      from: { place: o.from, pos: p.clone() }, to: { place: o.to, pos: to.clone() }, path: [p.clone(), mid, to.clone()], speed: p.distanceTo(to) / dur,
+    });
     const b = k.b;
     for (let i = 0; i < 7; i++) {
       const a = (i / 7) * TAU;

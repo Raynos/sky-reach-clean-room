@@ -15,6 +15,7 @@ import { Vector3 } from 'three';
 import { bus as globalBus, type Emitter, type GameEvents } from '../../core/events';
 import type { Enemy } from '../contracts';
 import type { Interactable, Site } from '../../world/sites';
+import type { Leg } from '../../world/ways';
 import '../../world/worldEvents';
 import '../combat/events';
 import './events';
@@ -114,7 +115,13 @@ export class Director {
   private readonly done: string[] = [];
 
   private waypointT = 0;
-  private readonly wp: Waypoint = { pos: new Vector3(), label: '' };
+  private readonly wp: Required<Waypoint> = {
+    pos: new Vector3(), label: '', finalLabel: '', target: new Vector3(), kind: null, wayId: null, exit: new Vector3(), legs: 0, onWay: false,
+  };
+  /** The way the waypoint is routing through (kept while she is between places). */
+  private leg: Leg | null = null;
+  private legKey = '';
+  private legEntered = false;
 
   private readonly markers: QuestMarker[] = [];
   private readonly markerPool: QuestMarker[] = [];
@@ -233,6 +240,7 @@ export class Director {
       this.reemitPending = true;
       this.waypointT = 0;
       this.markerT = 0;
+      this.leg = null;
     }
     if (this.reemitPending && live) {
       this.reemitPending = false;
@@ -717,7 +725,63 @@ export class Director {
       found = this.placePos(hint, wp.pos);
       wp.label = step.title;
     }
+    if (found) this.routeWaypoint(wp, `${tq.id}#${tq.stepIndex}`);
     this.waypoint = found ? wp : null;
+  }
+
+  /**
+   * `wp` holds the objective; when it is on another place than the one the
+   * player stands on, point at the first way of the cheapest open route
+   * instead. Between places (on a bridge, in a wind, in the air) the way she
+   * set out on is kept, pointing at where it comes out once she is on it.
+   */
+  private routeWaypoint(wp: Required<Waypoint>, key: string): void {
+    wp.target.copy(wp.pos);
+    wp.finalLabel = wp.label;
+    wp.exit.copy(wp.pos);
+    wp.kind = null;
+    wp.wayId = null;
+    wp.legs = 0;
+    wp.onWay = false;
+    const ways = this.host.ways;
+    if (!ways) return;
+    if (key !== this.legKey) {
+      this.legKey = key;
+      this.leg = null;
+    }
+    const pl = this.host.player;
+    const p = pl.pos;
+    let here = ways.placeOf(p, pl.platform?.id ?? null);
+    // standing still on a pier or a deck by an island counts as on it
+    if (!here && pl.mode === 'foot' && Math.abs(pl.vel.y) < 0.5 && !this.leg) here = ways.nearestPlace(p, false);
+    let leg: Leg | null = null;
+    let legs = 1;
+    if (here) {
+      const dest = ways.targetPlaces(wp.target);
+      const route = dest.length ? ways.route(here, dest, {
+        board: this.host.rpg.unlocked('board'),
+        shrines: this.host.rpg.shrines,
+        inCombat: this.host.rpg.inCombat,
+      }) : null;
+      leg = route?.[0] ?? null;
+      legs = route?.length ?? 0;
+      if (!leg || leg.way !== this.leg?.way || leg.reversed !== this.leg.reversed) this.legEntered = false;
+      this.leg = leg;
+    } else if (this.leg && this.leg.way.open()) {
+      // mid-way: keep the way she is on rather than flicker to the straight line
+      leg = this.leg;
+    }
+    if (!leg) return;
+    // within a few metres of the entry, or off it into the way: she is on it, show where it comes out
+    if (!this.legEntered && p.distanceTo(leg.from.pos) < 6) this.legEntered = true;
+    const on = !here && this.legEntered;
+    wp.pos.copy(on ? leg.to.pos : leg.from.pos);
+    wp.label = ways.label(leg);
+    wp.kind = leg.kind;
+    wp.wayId = leg.way.id;
+    wp.exit.copy(leg.to.pos);
+    wp.legs = legs;
+    wp.onWay = on;
   }
 
   private resolve(o: Objective, prog: number, hint: string | null, out: Vector3): boolean {

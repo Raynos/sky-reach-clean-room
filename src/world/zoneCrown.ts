@@ -595,7 +595,8 @@ function cinderGull(z: Zone): void {
   if (glow) node.add(glow);
 
   const sites = z.h.sites;
-  sites.set('cinder_gull', V(0, 4, -10), { radius: 70, halfHeight: 40, anchor: node, platform: plat });
+  const gs = sites.set('cinder_gull', V(0, 4, -10), { radius: 70, halfHeight: 40, anchor: node, platform: plat });
+  z.ways.addMover('cinder_gull', 'The Cinder Gull', gs, () => shown);
   sites.set('gull_rigging', V(0, RIG_Y, 27), { radius: 9, halfHeight: 5, anchor: node, platform: plat });
   sites.set('gull_deck', V(0, MAIN_Y, 8), { radius: 11, halfHeight: 4.5, anchor: node, platform: plat });
   sites.set('gull_gundeck', V(0, GUN_Y, -20), { radius: 9.5, halfHeight: 3.5, anchor: node, platform: plat });
@@ -614,7 +615,8 @@ function cinderGull(z: Zone): void {
     // the river runs a little outside and well above her mastheads
     wake.push(V(_p.x * 1.06, _p.y + 44, (_p.z + 10) * 1.06 - 10));
   }
-  z.river('ember_wake', wake, 8, 26, false);
+  // a loop round her patrol: it joins nothing by itself, you ride it in from the Shrine of Echoes
+  z.river('ember_wake', wake, 8, 26, false, { gate: 'cinder_gull' });
   // a feeder up from the Shrine of Echoes
   const echo = z.isl('shrine_echo').def;
   const e0 = z.rim('shrine_echo', 0, -10, 0.94);
@@ -622,7 +624,7 @@ function cinderGull(z: Zone): void {
   for (const w of wake) if (w.distanceToSquared(e0) < join.distanceToSquared(e0)) join = w;
   const ji = wake.indexOf(join);
   const next = wake[(ji + 2) % 24];
-  z.river('wake_rise', [V(e0.x - (e0.x - echo.x) * 0.1, e0.y + 1.6, e0.z - (e0.z - echo.z) * 0.1), V(e0.x, e0.y + 4, e0.z), e0.clone().lerp(join, 0.5).add(V(0, 8, 0)), join.clone().add(V(0, -2, 0)), next.clone()], 6.5, 26, false);
+  z.river('wake_rise', [V(e0.x - (e0.x - echo.x) * 0.1, e0.y + 1.6, e0.z - (e0.z - echo.z) * 0.1), V(e0.x, e0.y + 4, e0.z), e0.clone().lerp(join, 0.5).add(V(0, 8, 0)), join.clone().add(V(0, -2, 0)), next.clone()], 6.5, 26, false, { from: 'shrine_echo', to: 'cinder_gull', gate: 'cinder_gull' });
   for (const s of [-1, 1]) {
     const gk = z.kit('shrine_echo').at(e0.x, e0.y, e0.z, Math.atan2(join.x - e0.x, join.z - e0.z));
     gk.b.cyl(0.1, 0.16, 6.2, 6, { color: [C.timberDark, C.timber] }, s * 3, -0.3, 0);
@@ -804,7 +806,7 @@ function stormCrown(z: Zone): void {
   const N = 22;
   for (let i = 1; i <= N; i++) pts.push(galeRoad(i / N, a0, r0, g0.y + 3, land.y + 7, new Vector3()));
   pts.push(V(land.x, land.y + 5, land.z + 6), V(land.x, land.y + 3, land.z - 4));
-  z.river('gale_road', pts, 7, 30, false);
+  z.river('gale_road', pts, 7, 30, false, { from: 'shrine_gale', to: id, gate: 'quest:mq09' });
   z.site('stormwall', V(g0.x, g0.y + 1, g0.z), 0);
   // the gate stands square across the current, one pylon either side of it
   const gk = z.kit('shrine_gale').at(g0.x - tx * 2, g0.y, g0.z - tz * 2, Math.atan2(tx, tz));

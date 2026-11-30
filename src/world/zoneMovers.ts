@@ -286,8 +286,23 @@ function mossback(z: Zone): void {
   const suli = z.npcs.add('suli', V(3.2, backY(3.2, -1.5), -1.5), 0.4, node);
   void suli;
   const wake = V(0, backY(0, 8.6) + 0.05, 8.6);
-  z.h.sites.set('mossback_shrine', wake, { radius: 15, halfHeight: 12, yaw: 0, anchor: node, platform: plat });
-  z.h.sites.set('mossback', V(0, 0, 0), { radius: 36, halfHeight: 24, anchor: node, platform: plat });
+  const shrine = z.h.sites.set('mossback_shrine', wake, { radius: 15, halfHeight: 12, yaw: 0, anchor: node, platform: plat });
+  const back = z.h.sites.set('mossback', V(0, 0, 0), { radius: 36, halfHeight: 24, anchor: node, platform: plat });
+  // the ways on and off: the Great Updraft lifts you to him (zoneDeep), his blowhole throws you ashore at Heights Dock
+  z.ways.addMover('mossback', 'Old Mossback', back);
+  z.ways.addShrine('mossback_shrine', shrine.pos, 'mossback');
+  const landing = z.h.sites.get('heights_landing');
+  if (landing) {
+    const hole = z.h.sites.set('mossback_blowhole', blow, { anchor: node, platform: plat });
+    z.ways.add({
+      id: 'mossback:blowhole-heights_dock', kind: 'vent', noun: 'Blowhole', oneWay: true, speed: 8,
+      from: { place: 'mossback', pos: hole.pos }, to: { place: 'heights_dock', pos: landing.pos },
+    });
+    z.ways.add({
+      id: 'mossback:heights_dock-board', kind: 'mover', oneWay: true, label: 'Wait at the Heights Dock pier for Old Mossback',
+      from: { place: 'heights_dock', pos: landing.pos }, to: { place: 'mossback', pos: shrine.pos },
+    });
+  }
   z.h.sites.addInteractable({ id: 'windshrine_mossback_shrine', kind: 'shrine', pos: V(0, backY(0, 4) + 1, 4), name: "Mossback's Shrine", verb: 'Attune', radius: 3.6, markerY: 2.2, anchor: node });
   // the waypoint for "catch him" sits on the lip of the Great Updraft
   z.site('hint_mossback_landed', leviathanPath(STOP_UP, new Vector3()).setY(352), 0);

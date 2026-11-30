@@ -1,11 +1,12 @@
 /** Public types of the director: the narrow host it drives, and what it exposes to the view. */
 import type { Vector3 } from 'three';
 import type { Emitter, GameEvents } from '../../core/events';
-import type { PlayerMode, Rarity } from '../contracts';
+import type { Platform, PlayerMode, Rarity } from '../contracts';
 import type { Combat } from '../combat';
 import type { Rpg, StorageLike } from '../rpg';
 import type { Sites } from '../../world/sites';
 import type { AmbientSpawn } from '../data/spawns';
+import type { WayKind, Ways } from '../../world/ways';
 
 /** What the director may read / do to the player (the real Player satisfies it). */
 export interface DirectorPlayer {
@@ -14,6 +15,8 @@ export interface DirectorPlayer {
   readonly yaw: number;
   readonly mode: PlayerMode;
   readonly alive: boolean;
+  /** The moving deck she stands on (a ship, the leviathan), if any. */
+  readonly platform: Platform | null;
   /** Input freeze (dialog, respawn fade). */
   frozen: boolean;
   teleport(p: Vector3, yaw?: number): void;
@@ -40,6 +43,11 @@ export interface DirectorHost {
   readonly islands: { get(id: string): DirectorIsland | undefined };
   /** Ground query (the physics WorldQuery satisfies it). */
   readonly world: { groundY(x: number, z: number, yFrom: number, maxDrop?: number): number | null };
+  /**
+   * The ways across (zone.ways). With them the waypoint routes: while the
+   * objective is on another island it points at the first way to take.
+   */
+  readonly ways?: Ways | null;
 }
 
 export interface DirectorOptions {
@@ -79,9 +87,29 @@ export interface StarShard {
   age: number;
 }
 
+/**
+ * Where the tracked quest wants the player. While the objective is on another
+ * place (island, gallery, ship) than the one she stands on, `pos` is the entry
+ * of the first way of the shortest open route and `label` names it ("Rope
+ * bridge to Kitewick"); `finalLabel` / `target` are the objective itself.
+ */
 export interface Waypoint {
   readonly pos: Vector3;
   label: string;
+  /** The objective's own text. */
+  finalLabel?: string;
+  /** The objective's own position. */
+  readonly target?: Vector3;
+  /** Kind of way `pos` is the entry of (null: `pos` is the objective). */
+  kind?: WayKind | null;
+  /** Id of that way (zone.ways), null when pointing at the objective. */
+  wayId?: string | null;
+  /** Where that way comes out (equals `target` when pointing at the objective). */
+  readonly exit?: Vector3;
+  /** Ways left to take, this one included (0 once on the objective's place). */
+  legs?: number;
+  /** She is on the way now (left its entry): `pos` is then its exit. */
+  onWay?: boolean;
 }
 
 export type QuestMarkerKind = 'questAvailable' | 'questTurnIn' | 'questActive';
