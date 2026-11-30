@@ -216,14 +216,18 @@ export function buildLayout(seed = 4177): ZoneLayout {
     return true;
   };
 
+  // (numbered on through a tier's second pass: two islands once shared each id, and only one of the pair was a place)
+  const numbered = new Map<string, number>();
   const fill = (tier: Tier, count: number, y0: number, y1: number, rMin: number, rMax: number, gap: number) => {
     let placed = 0;
+    const first = numbered.get(tier) ?? 0;
+    numbered.set(tier, first + count);
     for (let tries = 0; tries < count * 220 && placed < count; tries++) {
       // bias sizes small: a few big ones, many little
       const r = rMin + (rMax - rMin) * Math.pow(rng.next(), 2.1);
       const y = rng.range(y0, y1);
       const def: IslandDef = {
-        id: `${tier}_${placed}`,
+        id: `${tier}_${first + placed}`,
         x: rng.range(-ZONE.half, ZONE.half),
         y,
         z: rng.range(-ZONE.half, ZONE.half),
