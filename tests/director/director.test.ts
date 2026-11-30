@@ -4,7 +4,8 @@ import { bus } from '../../src/core/events';
 import type { Game } from '../../src/game/game';
 import type { DirectorHost } from '../../src/game/director';
 import { DIRECTOR_SAVE_KEY, ORB_AUTO_COLLECT } from '../../src/game/director';
-import { ENCOUNTERS } from '../../src/game/data/spawns';
+import { ENEMY_DEFS } from '../../src/game/data/enemies';
+import { ENCOUNTERS, HELD_BY } from '../../src/game/data/spawns';
 import { ENCOUNTER_HOLD_MARGIN, GALLERY_HOLD_MARGIN } from '../../src/game/director/spawner';
 import { advanceTo, ambient, DISC_R, ISLAND_Y, makeRig, type Rig } from './helpers';
 
@@ -483,6 +484,113 @@ describe('waypoint', () => {
     r.at(0, 90);
     r.run(0.3);
     expect(r.director.waypoint?.pos.toArray()).toEqual([0, ISLAND_Y, 100]);
+  });
+
+  /** The live foe of `prefix` nearest the player. */
+  const nearestFoe = (prefix: string) => {
+    let best = null as null | { pos: Vector3 };
+    for (const e of r!.combat.enemies) {
+      if (!e.alive || !e.spawnId.startsWith(prefix)) continue;
+      if (!best || e.pos.distanceTo(r!.player.pos) < best.pos.distanceTo(r!.player.pos)) best = e;
+    }
+    return best;
+  };
+
+  it('in a running gallery it leads to the nearest foe still standing, not the site (the Gull deck marker sat in her mainmast)', () => {
+    r = makeRig();
+    r.rpg.dev.setLevel(12);
+    advanceTo(r, 'mq05', 'galleries');
+    r.site('rootvault_g1', 0, 0, 10);
+    r.site('rootvault_g2', 160, 0, 10);
+    r.site('rootvault_g3', -160, 0, 10);
+    r.player.invulnerable = true;
+    r.at(-3, 2);
+    r.run(0.6);
+    const gal = r.director.spawner.galleries.find((g) => g.def.id === 'rootvault_g1')!;
+    expect(gal.active).toBe(true);
+    // the nearest falls, and the marker moves on to the next, down to the last one
+    const site = r.sites.get('rootvault_g1')!.pos;
+    let checked = 0;
+    for (let guard = 0; guard < 20; guard++) {
+      // (refreshed every 0.25 s: freeze the fight between the refresh and the look)
+      r.run(0.3);
+      const foe = nearestFoe('rootvault_g1');
+      if (!foe) break;
+      const wp = r.director.waypoint!;
+      expect(wp.pos.distanceTo(foe.pos)).toBeLessThan(1);
+      expect(foe.pos.distanceTo(site), 'a foe off the site').toBeGreaterThan(1);
+      expect(wp.pos.distanceTo(site)).toBeGreaterThan(0.5);
+      checked++;
+      r.combat.playerMelee({
+        origin: foe.pos.clone().setY(foe.pos.y + 0.5), dir: new Vector3(1, 0, 0), range: 0.3, arcDeg: 360, height: 3,
+        power: 1e4, knock: 0, lift: 0, stagger: 0, tag: 'glaive',
+      });
+    }
+    expect(checked).toBeGreaterThanOrEqual(3);
+    expect(nearestFoe('rootvault_g1')).toBe(null);
+  });
+
+  it('in a running encounter it leads to the nearest raider of the wave', () => {
+    r = makeRig();
+    r.rpg.dev.setLevel(12);
+    r.site('windfall_lookout', 0, 0, 10);
+    advanceTo(r, 'mq04', 'raid');
+    r.player.invulnerable = true;
+    r.goto('windfall_lookout');
+    r.run(6); // glided in
+    expect(r.director.spawner.encounters.get('windfall_raid')!.state).toBe('running');
+    // she backs off 25 m (inside the encounter's hold): they follow, and the marker with them
+    r.at(-25, 0);
+    r.run(4);
+    const foe = nearestFoe('windfall_raid_w1')!;
+    expect(foe.pos.distanceTo(r.sites.get('windfall_lookout')!.pos)).toBeGreaterThan(8);
+    expect(r.director.waypoint!.pos.distanceTo(foe.pos)).toBeLessThan(1);
+  });
+
+  it('a shrine held by its warden names the warden while it lives, and nobody once it is dead', () => {
+    r = makeRig({ ambient: ambient('shrine_gale_warden'), islands: { shrine_gale: [100, 0] } });
+    r.npc('shrine_gale', 100, 0, 'object');
+    advanceTo(r, 'mq08', 'shrines');
+    r.at(80, 0);
+    r.run(0.6);
+    expect(r.combat.groupAlive(HELD_BY.shrine_gale)).toBe(1);
+    expect(r.director.waypoint?.label).toBe('Light the Gale Shrine');
+    expect(r.director.waypoint?.hold).toBe(ENEMY_DEFS.elite_gale.name);
+    expect(ENEMY_DEFS.elite_gale.name).toBe('Galecaller');
+    r.kill(HELD_BY.shrine_gale);
+    expect(r.combat.groupAlive(HELD_BY.shrine_gale)).toBe(0);
+    r.run(0.3);
+    expect(r.director.waypoint?.label).toBe('Light the Gale Shrine');
+    expect(r.director.waypoint?.hold).toBe('');
+  });
+
+  it('on a ship, on the deck above a gallery, it stands on the stairs down to that deck (`<site>_way`)', () => {
+    r = makeRig();
+    const ship = { id: 'ship', carry: () => 0 };
+    const deck = (id: string, y: number, z: number) => r!.sites.set(id, new Vector3(0, ISLAND_Y + y, z), { radius: 9, halfHeight: 4, platform: ship });
+    deck('gull_rigging', 13, 27);
+    deck('gull_deck', 0, 8);
+    deck('gull_gundeck', -5.5, -20);
+    r.sites.set('gull_deck_way', new Vector3(5.2, ISLAND_Y + 6.5, 8.5), { platform: ship });
+    r.sites.set('gull_gundeck_way', new Vector3(0, ISLAND_Y - 2.75, -11.75), { platform: ship });
+    advanceTo(r, 'mq09', 'deck');
+    r.player.invulnerable = true;
+    // in the rigging, the main deck below: its stairs
+    r.player.platform = ship;
+    r.player.teleport(new Vector3(0, ISLAND_Y + 13, 27));
+    r.run(0.3);
+    expect(r.director.waypoint!.pos.toArray()).toEqual(r.sites.get('gull_deck_way')!.pos.toArray());
+    // not on the ship (flying past above it): the deck itself
+    r.player.platform = null;
+    r.run(0.3);
+    expect(r.director.waypoint!.pos.toArray()).toEqual(r.sites.get('gull_deck')!.pos.toArray());
+    // the gun deck's step, on the main deck: the stairs down to the gun deck
+    r.rpg.dev.completeStep();
+    r.player.platform = ship;
+    r.player.teleport(new Vector3(0, ISLAND_Y, 30));
+    r.run(0.3);
+    expect(r.director.waypoint!.label).toBe('Silence the gun deck');
+    expect(r.director.waypoint!.pos.toArray()).toEqual(r.sites.get('gull_gundeck_way')!.pos.toArray());
   });
 
   it('flags the player controller raises use hint_<flag> sites', () => {
