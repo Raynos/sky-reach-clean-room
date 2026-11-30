@@ -266,8 +266,13 @@ export class Game {
         this.talkSide = (c.x - p.pos.x) * fz - (c.z - p.pos.z) * fx >= 0 ? 1 : -1;
       }
       const s = this.talkSide;
-      this.rig.cinePos.set(p.pos.x - fx * 2.1 + fz * 1.05 * s, p.pos.y + 1.75, p.pos.z - fz * 2.1 - fx * 1.05 * s);
-      this.rig.cineLook.set(who.x - fx * 0.2 - fz * 0.25 * s, who.y + 1.38, who.z - fz * 0.2 + fx * 0.25 * s);
+      // a tall frame is narrow: the view steps further round her shoulder so she is a sliver at the edge, never a back across the middle
+      const tall = this.engine.camera.aspect < 1;
+      const back = tall ? 1.45 : 2.1;
+      const side = tall ? 1.7 : 1.05;
+      const aim = tall ? 0.5 : 0.25;
+      this.rig.cinePos.set(p.pos.x - fx * back + fz * side * s, p.pos.y + 1.75, p.pos.z - fz * back - fx * side * s);
+      this.rig.cineLook.set(who.x - fx * 0.2 - fz * aim * s, who.y + 1.38, who.z - fz * 0.2 + fx * aim * s);
       this.rig.cineRate = 4;
       this.rig.cineTarget = 1;
       this.talkCam = true;
