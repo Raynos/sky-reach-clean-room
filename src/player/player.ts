@@ -537,7 +537,7 @@ export class Player implements PlayerPort {
     // the wind catches you: fall into a wind river or an updraft and the board is under your feet
     this.noCatchT = Math.max(0, this.noCatchT - dt);
     if (live && this.noCatchT <= 0 && this.flow && this.canBoard && !this.grounded && ((this.mode === 'foot' && this.airTime > 0.3) || this.mode === 'dive')) {
-      this.flow.sample(this.pos, _flow);
+      this.wind();
       if (_flow.strength > 0.3) this.toggleBoard();
     }
     if (live && inp.pressed('use')) this.rpg.inventory.useTonic();
@@ -678,7 +678,7 @@ export class Player implements PlayerPort {
 
     // wind pushes you around on foot too
     if (this.flow) {
-      this.flow.sample(this.pos, _flow);
+      this.wind();
       if (_flow.strength > 0.01) {
         const k = _flow.kind === 'updraft' ? 0.55 : 0.35;
         if (!this.grounded || _flow.kind !== 'updraft') {
@@ -927,6 +927,19 @@ export class Player implements PlayerPort {
     this.grounded = false;
     v.node.position.set(this.pos.x, this.pos.y - v.seatY, this.pos.z);
     v.node.rotation.set(clamp(-v.vy * 0.022, -0.3, 0.3), v.yaw, clamp(-v.turn * 0.22, -0.4, 0.4), 'YXZ');
+  }
+
+  /** The wind where she is. An updraft does not blow through a deck or the leviathan's back under her. */
+  private wind(): void {
+    if (!this.flow) return;
+    this.flow.sample(this.pos, _flow);
+    if (_flow.kind !== 'updraft' || _flow.strength <= 0) return;
+    _brink.set(this.pos.x, this.pos.y + 0.5, this.pos.z);
+    if (this.physics.cast(_brink, _down, 14, G.PLATFORM) < 0) return;
+    _flow.strength = 0;
+    _flow.kind = null;
+    _flow.id = '';
+    _flow.vel.set(0, 0, 0);
   }
 
   toggleBoard(): void {
@@ -1281,7 +1294,7 @@ export class Player implements PlayerPort {
     // flows: wind rivers carry the board, updrafts throw it
     let flowed = false;
     if (this.flow) {
-      this.flow.sample(this.pos, _flow);
+      this.wind();
       if (_flow.strength > 0.02) {
         flowed = true;
         const id = _flow.id;
@@ -1414,7 +1427,7 @@ export class Player implements PlayerPort {
     this.vel.z = damp(this.vel.z, _move.z * hs, 2.6, dt);
 
     if (this.flow) {
-      this.flow.sample(this.pos, _flow);
+      this.wind();
       if (_flow.strength > 0.02) {
         if (_flow.kind === 'updraft') {
           this.vel.y = Math.min(_flow.vel.y * 0.8, this.vel.y + 70 * _flow.strength * dt);
