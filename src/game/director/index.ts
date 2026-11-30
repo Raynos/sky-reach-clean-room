@@ -742,7 +742,10 @@ export class Director {
       found = this.placePos(hint, wp.pos);
       wp.label = step.title;
     }
-    if (found) this.routeWaypoint(wp, `${tq.id}#${tq.stepIndex}`);
+    if (found) {
+      this.routeWaypoint(wp, `${tq.id}#${tq.stepIndex}`);
+      this.stairsUp(wp);
+    }
     this.waypoint = found ? wp : null;
   }
 
@@ -914,6 +917,24 @@ export class Director {
       return true;
     }
     return this.placePos(NPCS[npc]?.location ?? null, out);
+  }
+
+  /**
+   * Below decks on a ship with the marker above her: it stands on the stairs up instead
+   * (the lowest `<deck site>_way` point that is above her and below where she is going).
+   */
+  private stairsUp(wp: Required<Waypoint>): void {
+    const pl = this.host.player;
+    const plat = pl.platform;
+    if (!plat || wp.pos.y < pl.pos.y + 2.5) return;
+    let best: Vector3 | null = null;
+    for (const g of this.spawner.galleries) {
+      const way = this.host.sites.get(`${g.def.site}_way`);
+      if (!way || way.platform !== plat) continue;
+      if (way.pos.y < pl.pos.y + 1.5 || way.pos.y > wp.pos.y - 1) continue;
+      if (!best || way.pos.y < best.y) best = way.pos;
+    }
+    if (best) wp.pos.copy(best);
   }
 
   /** In a running fight: the nearest of its foes still standing, so the marker leads to the last one rather than sitting on the site. */
