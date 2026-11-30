@@ -552,7 +552,8 @@ export class Player implements PlayerPort {
           const look = Math.max(0.8, hv * 0.3) / hv;
           _brink.x += this.vel.x * look;
           _brink.z += this.vel.z * look;
-          if (this.physics.cast(_brink, _down, 9) < 0) {
+          // a drop of more than a few metres ahead is the brink: an island's flank lies under its rim
+          if (this.physics.cast(_brink, _down, 5) < 0) {
             this.vel.x = 0;
             this.vel.z = 0;
           }
