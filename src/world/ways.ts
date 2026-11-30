@@ -52,6 +52,8 @@ export interface Way {
   readonly label: string | null;
   /** Typical speed along it (m/s), for the route cost. */
   readonly speed: number;
+  /** How far either side of `path` counts as on it (a bridge's half-width, a wind's radius). */
+  readonly width: number;
   /** Open right now (winds switched on, ships shown). */
   open(): boolean;
 }
@@ -106,8 +108,15 @@ export interface WaySpec {
   noun?: string;
   label?: string;
   speed?: number;
+  /** Half-width of the span (default by kind). */
+  width?: number;
   open?: () => boolean;
 }
+
+/** How far either side of its line a way of each kind reaches, unless the builder says. */
+const WIDTH: Record<WayKind, number> = {
+  rope: 1.6, glow: 2.2, river: 7, updraft: 7, vent: 2.5, ferry: 8, mover: 6, skiff: 4, road: 3, glide: 0, shrine: 0,
+};
 
 interface PlaceRt extends Place {
   readonly r: number;
@@ -242,6 +251,7 @@ export class Ways {
       noun: s.noun ?? null,
       label: s.label ?? null,
       speed: s.speed ?? 6,
+      width: s.width ?? WIDTH[s.kind],
       open: s.open ?? ALWAYS,
     };
     this.ways.push(w);
@@ -425,6 +435,7 @@ export class Ways {
         noun: null,
         label: null,
         speed: 14,
+        width: 0,
         open: ALWAYS,
       };
       this.derivedCache.set(key, w);
@@ -493,6 +504,45 @@ export class Ways {
         }
       }
     }
+  }
+
+  /**
+   * She is out on `leg`'s way, not merely beside it: on a bridge's planks
+   * between its ends, inside a wind, thrown by a vent (`s.launched`), or on
+   * the board for a glide. Standing on a rim near the entry is not on it.
+   */
+  onSpan(leg: Leg, p: Vector3, s: { mode?: string; launched?: boolean } = {}): boolean {
+    const w = leg.way;
+    if (w.kind === 'shrine' || w.kind === 'road' || w.kind === 'mover') return false;
+    if (w.kind === 'glide') return s.mode === 'board' || s.mode === 'dive';
+    if (w.kind === 'vent' && s.launched !== undefined) return s.launched;
+    const bridge = w.kind === 'rope' || w.kind === 'glow';
+    const pts = w.path;
+    let best = Infinity;
+    let past = false;
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const a = pts[i];
+      const b = pts[i + 1];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const dz = b.z - a.z;
+      // a bridge is judged across the ground (its line sags); a wind in the round
+      const len2 = bridge ? dx * dx + dz * dz : dx * dx + dy * dy + dz * dz;
+      const raw = len2 > 1e-6 ? ((p.x - a.x) * dx + (bridge ? 0 : (p.y - a.y) * dy) + (p.z - a.z) * dz) / len2 : 0;
+      const t = Math.max(0, Math.min(1, raw));
+      const cx = a.x + dx * t - p.x;
+      const cy = a.y + dy * t - p.y;
+      const cz = a.z + dz * t - p.z;
+      const d = bridge ? Math.hypot(cx, cz) : Math.hypot(cx, cy, cz);
+      if (bridge && (cy > 4 || cy < -3)) continue;
+      if (d < best) {
+        best = d;
+        // beyond the first or last end by more than a step: off it, not on it
+        const len = Math.sqrt(len2);
+        past = (i === 0 && raw * len < -1) || (i + 2 === pts.length && (raw - 1) * len > 1);
+      }
+    }
+    return best <= w.width && !past;
   }
 
   /** "Rope bridge to Kitewick", "Wind river to the Windfall", "Glow bridge to Anchorhold (needs your board)". */

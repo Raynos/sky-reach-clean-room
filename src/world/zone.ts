@@ -203,7 +203,7 @@ export class Zone {
     const b = points[points.length - 1];
     this.ways.add({
       id: o.id ?? `glow:${o.from ?? 'a'}-${o.to ?? 'b'}:${this.ways.ways.length}`, kind: 'glow',
-      from: { place: o.from, pos: a }, to: { place: o.to, pos: b }, needs: 'board', path: points, speed: 14,
+      from: { place: o.from, pos: a }, to: { place: o.to, pos: b }, needs: 'board', path: points, speed: 14, width: width / 2 + 0.5,
     });
   }
 
@@ -211,7 +211,7 @@ export class Zone {
   river(id: string, pts: Vector3[], radius = 7, speed = 26, active = true, o: WayOpts = {}): void {
     const r = this.h.flows.addRiver(id, pts, radius, speed, active);
     this.ways.add({
-      id: o.id ?? id, kind: 'river', needs: 'board', oneWay: true, gate: o.gate, noun: o.noun, speed,
+      id: o.id ?? id, kind: 'river', needs: 'board', oneWay: true, gate: o.gate, noun: o.noun, speed, width: radius,
       // a loop has no mouths: it joins nothing by itself
       from: { place: r.closed ? (o.from ?? null) : o.from, pos: r.pts[0] },
       to: { place: r.closed ? (o.to ?? null) : o.to, pos: r.pts[r.pts.length - 1] },
@@ -230,7 +230,7 @@ export class Zone {
     const foot = V(x, y0 + 1, z);
     const top = V(x, y1, z);
     this.ways.add({
-      id: o.id ?? id, kind: 'updraft', oneWay: true, gate: o.gate, noun: o.noun, speed: speed * 0.6,
+      id: o.id ?? id, kind: 'updraft', oneWay: true, gate: o.gate, noun: o.noun, speed: speed * 0.6, width: radius,
       from: { place: o.from, pos: foot }, to: { place: o.to, pos: top }, path: [foot, top], open: () => u.active,
     });
     const v = updraftVisual(this.h.scene, x, z, y0, y1, radius, speed, this.winds.size + 1);
