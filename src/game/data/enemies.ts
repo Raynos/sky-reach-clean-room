@@ -268,7 +268,8 @@ const GOAT = base({
   mass: 1.2,
   attacks: [
     atk('ram', 'charge', {
-      range: 14, minRange: 3.5, windup: 0.8, recover: 1.0, dmg: 1.2, knock: 15, lift: 6,
+      // the first thing a new warden fights, usually beside an edge: a ram bowls her over (about 4 m), it does not launch her off the island
+      range: 14, minRange: 3.5, windup: 0.8, recover: 1.0, dmg: 1.2, knock: 11, lift: 5,
       reach: 0.6, cooldown: 4, telegraph: 'paw', heavy: true, hitKind: 'ram', speed: 13, offset: 10,
     }),
     atk('butt', 'arc', { range: 2.2, windup: 0.5, active: 0.2, recover: 0.6, dmg: 0.8, knock: 7, lift: 2, arcDeg: 90, reach: 2.0, cooldown: 1.6 }),
