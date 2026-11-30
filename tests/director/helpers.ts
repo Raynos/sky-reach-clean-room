@@ -13,7 +13,7 @@ import { Sites, type InteractKind } from '../../src/world/sites';
 import { createDirector, type Director, type DirectorIsland, type DirectorPlayer } from '../../src/game/director';
 import { AMBIENT_SPAWNS, type AmbientSpawn } from '../../src/game/data/spawns';
 import { discWorld, ISLAND_Y, seeded } from '../combat/helpers';
-import type { PlayerPort } from '../../src/game/contracts';
+import type { Platform, PlayerPort } from '../../src/game/contracts';
 
 export { ISLAND_Y };
 export const DISC_R = 230;
@@ -23,6 +23,8 @@ export interface RigPlayer extends DirectorPlayer, PlayerPort {
   vel: Vector3;
   yaw: number;
   mode: PlayerMode;
+  /** The deck she stands on (a test sets it to stand her on a ship). */
+  platform: Platform | null;
   invulnerable: boolean;
   frozen: boolean;
   readonly alive: boolean;

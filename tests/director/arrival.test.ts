@@ -231,6 +231,31 @@ describe('wind shrines attune on arrival', () => {
     expect(r.rpg.lastShrine).toBe('westgate');
   });
 
+  it('on the deck of a ship passing over it, level with the shrine, does not attune; on a mover that is its own ground it does', () => {
+    // the Storm Crown's shrine attuned from the Cinder Gull's rigging sailing over it
+    r = fresh();
+    shrineSite('storm_crown', 0, 0);
+    const spy = vi.spyOn(r.rpg, 'unlockShrine');
+    const gull = { id: 'cinder_gull' } as never;
+    r.player.platform = gull;
+    hover(0, 0, 2, 3);
+    expect(reached('storm_crown')).toBe(1);
+    expect(spy).not.toHaveBeenCalled();
+    expect(r.rpg.lastShrine).toBe('westgate');
+    // off the deck, on the shrine's own ground: it attunes
+    r.player.platform = null;
+    r.run(1.6);
+    expect(spy).toHaveBeenCalledWith('storm_crown');
+    // a shrine whose site rides a mover (Mossback's) attunes from that mover's back
+    const mossback = { id: 'mossback' } as never;
+    r.sites.set('mossback_shrine', new Vector3(300, ISLAND_Y, 0), { radius: 30, platform: mossback });
+    r.sites.addInteractable({ id: SHRINE_PREFIX + 'mossback_shrine', kind: 'shrine', pos: new Vector3(300, ISLAND_Y, 0), name: 'Wind Shrine' });
+    r.player.platform = mossback;
+    hover(300, 0, 0, 1.6);
+    expect(spy).toHaveBeenLastCalledWith('mossback_shrine');
+    expect(r.rpg.lastShrine).toBe('mossback_shrine');
+  });
+
   it('within 8 m of the site height on foot does attune', () => {
     r = fresh();
     shrineSite('kitewick', 0, 0);
