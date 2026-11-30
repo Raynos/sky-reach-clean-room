@@ -21,6 +21,10 @@ export const G = {
 
 const groups = (member: number, filter: number) => ((member & 0xffff) << 16) | (filter & 0xffff);
 const SOLID = G.WORLD | G.PLATFORM;
+/** The gap the character controller keeps from what it touches. */
+const SKIN = 0.03;
+/** Contacts in one move that mean the controller ran out of iterations against one surface. */
+const JAM_HITS = 12;
 
 const _ray = { origin: { x: 0, y: 0, z: 0 }, dir: { x: 0, y: -1, z: 0 } };
 const _m = new Matrix4();
@@ -110,7 +114,7 @@ export class Physics implements WorldQuery {
     this.cloudY = cloudY;
     this.world = new RAPIER.World({ x: 0, y: 0, z: 0 });
     this.fixedBody = this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
-    this.kcc = this.world.createCharacterController(0.03);
+    this.kcc = this.world.createCharacterController(SKIN);
     this.kcc.setUp({ x: 0, y: 1, z: 0 });
     this.kcc.enableAutostep(0.42, 0.2, false);
     this.kcc.setMaxSlopeClimbAngle((52 * Math.PI) / 180);
@@ -221,7 +225,24 @@ export class Physics implements WorldQuery {
     if (opts.snap === false) this.kcc.disableSnapToGround();
     else this.kcc.enableSnapToGround(0.35);
     this.kcc.computeColliderMovement(this.playerCollider, delta, undefined, groups(0xffff, mask));
-    const mv = this.kcc.computedMovement();
+    let mv = this.kcc.computedMovement();
+    // The controller can jam on ground it already touches: it reports the same contact at zero
+    // distance until its iterations run out and moves nothing. On the decks of the moving ships
+    // that cost nearly half the frames on a stair, and she could not start up a gangway at all.
+    // Jammed on walkable ground: lift the capsule its skin's width off that ground and ask again.
+    const want = Math.hypot(delta.x, delta.z);
+    if (want > 1e-3 && Math.hypot(mv.x, mv.z) < want * 0.1 && this.kcc.numComputedCollisions() >= JAM_HITS) {
+      const c = this.kcc.computedCollision(0);
+      if (c && c.normal1.y > 0.5) {
+        feet.x += c.normal1.x * SKIN;
+        feet.y += c.normal1.y * SKIN;
+        feet.z += c.normal1.z * SKIN;
+        this.playerBody.setTranslation({ x: feet.x, y: feet.y + half, z: feet.z }, false);
+        this.playerCollider.setTranslation({ x: feet.x, y: feet.y + half, z: feet.z });
+        this.kcc.computeColliderMovement(this.playerCollider, delta, undefined, groups(0xffff, mask));
+        mv = this.kcc.computedMovement();
+      }
+    }
     feet.x += mv.x;
     feet.y += mv.y;
     feet.z += mv.z;

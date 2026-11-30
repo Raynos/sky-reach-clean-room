@@ -146,6 +146,61 @@ function ramp(k: Kit, x: number, w: number, z0: number, y0: number, z1: number, 
   }
 }
 
+/**
+ * The jump stage each side of the main deck: where it stands along her, how high (just over the
+ * gunwale), and how far it runs out over the side.
+ */
+const STAGE_Z0 = 10.03;
+const STAGE_Z1 = 12.3;
+const STAGE_X0 = 7;
+const STAGE_TOP = MAIN_Y + 1.32;
+const STAGE_OUT = 13.2;
+
+/**
+ * The jump stage on side `s`: a gangway up the inside of the bulwark to a staging that runs out
+ * over the side. It is how you leave her on a board. (Built as wide as her other gangways: the
+ * character controller will not start up a ramp barely wider than she is.)
+ */
+function jumpStage(k: Kit, s: number): void {
+  const b = k.b;
+  const wood: [number, number] = [0x7a5040, 0xb07850];
+  const zc = (STAGE_Z0 + STAGE_Z1) / 2;
+  const d = STAGE_Z1 - STAGE_Z0;
+  const xin = s * STAGE_X0;
+  const xout = s * STAGE_OUT;
+  const len = STAGE_OUT - STAGE_X0;
+  // up from the deck, at the pitch of the stairs between her decks
+  ramp(k, s * 8.1, 2.2, STAGE_Z0 - 1.8, MAIN_Y, STAGE_Z0, STAGE_TOP);
+  // the staging: planks laid athwart, a frame under them, trestle legs inboard
+  const n = 6;
+  for (let i = 0; i < n; i++) {
+    b.box(len, 0.12, d / n - 0.04, { color: PLANKS[(i * 3 + 1) % PLANKS.length], ao: 0.95, jitter: 0.06 }, (xin + xout) / 2, STAGE_TOP - 0.06, STAGE_Z0 + (i + 0.5) * (d / n));
+  }
+  for (const zz of [STAGE_Z0 + 0.12, STAGE_Z1 - 0.12]) b.box(len, 0.2, 0.2, { color: wood }, (xin + xout) / 2, STAGE_TOP - 0.22, zz);
+  for (let x = STAGE_X0 + 0.5; x < STAGE_OUT; x += 1.4) b.box(0.2, 0.16, d, { color: [0x5e3a30, 0x8a5a44] }, s * x, STAGE_TOP - 0.2, zc);
+  for (const zz of [STAGE_Z0 + 0.14, STAGE_Z1 - 0.14]) b.box(0.2, STAGE_TOP - 0.3, 0.2, { color: wood, ao: [0.7, 1] }, s * (STAGE_X0 + 0.14), (STAGE_TOP - 0.3) / 2, zz);
+  b.box(0.16, 0.22, d + 0.08, { color: [0xd8a23a, 0xffe090], kind: 7 }, s * (STAGE_OUT - 0.04), STAGE_TOP - 0.07, zc);
+  k.walk.box(len, 0.3, d, { color: 0 }, (xin + xout) / 2, STAGE_TOP - 0.15, zc);
+  // braces from the hull under it; iron stanchions and a rope along its forward edge
+  for (const zz of [STAGE_Z0 + 0.3, STAGE_Z1 - 0.3]) {
+    b.beam(V(s * 9.9, STAGE_TOP - 2.4, zz), V(s * (STAGE_OUT - 0.7), STAGE_TOP - 0.3, zz), 0.16, { color: wood });
+  }
+  for (const x of [9.6, 11.3, STAGE_OUT - 0.12]) {
+    b.cyl(0.05, 0.07, 1.05, 5, { color: C.iron, kind: 7 }, s * x, STAGE_TOP, STAGE_Z1 - 0.1);
+    b.sphere(0.09, 6, 5, { color: [0xd8a23a, 0xffe090], kind: 7 }, s * x, STAGE_TOP + 1.08, STAGE_Z1 - 0.1);
+  }
+  b.beam(V(s * 9.6, STAGE_TOP + 0.95, STAGE_Z1 - 0.1), V(s * (STAGE_OUT - 0.12), STAGE_TOP + 0.95, STAGE_Z1 - 0.1), 0.05, { color: C.rope });
+  // an ember pennant on the outer post so it reads from across the deck
+  b.cyl(0.04, 0.05, 1.3, 5, { color: C.iron, kind: 7 }, s * (STAGE_OUT - 0.12), STAGE_TOP + 1.05, STAGE_Z1 - 0.1);
+  b.tri(
+    V(s * (STAGE_OUT - 0.12), STAGE_TOP + 2.3, STAGE_Z1 - 0.1),
+    V(s * (STAGE_OUT - 0.12), STAGE_TOP + 1.7, STAGE_Z1 - 0.1),
+    V(s * (STAGE_OUT - 0.12), STAGE_TOP + 2.0, STAGE_Z1 + 1.0),
+    { color: [0xff7a2a, 0xffc060], kind: 4, emissive: 1.4 },
+    true,
+  );
+}
+
 function mast(k: Kit, x: number, zz: number, y: number, h: number, sails: number, w: number): void {
   const b = k.b;
   b.cyl(0.36, 0.6, h, 8, { color: [0x6a4434, 0xa87850], ao: [0.7, 1] }, x, y, zz);
@@ -329,15 +384,15 @@ function dressGull(k: Kit): void {
   coil(k, -2.6, MAIN_Y, -5.4, 0.55);
   // rail lanterns on short iron posts
   for (const s of [-1, 1]) {
-    for (const zz of [-4, 12, 24, 38]) {
+    for (const zz of [-4, 13.6, 24, 38]) {
       const x = s * (halfW(zz) - 0.35);
       b.cyl(0.06, 0.08, 1.9, 5, { color: C.iron, kind: 7 }, x, MAIN_Y + 1.15, zz);
       b.beam(V(x, MAIN_Y + 3.0, zz), V(x - s * 0.7, MAIN_Y + 3.0, zz), 0.07, { color: C.iron, kind: 7 });
       k.lantern(x - s * 0.7, MAIN_Y + 2.8, zz, 1.5);
     }
     // belaying racks with pins by the mast shrouds
-    b.box(0.2, 0.9, 3.2, { color: dark }, s * 8.7, MAIN_Y + 0.6, 6);
-    for (let i = 0; i < 6; i++) b.cyl(0.05, 0.05, 0.5, 5, { color: [0xb89868, 0xe0c090] }, s * 8.7, MAIN_Y + 0.9, 4.7 + i * 0.52);
+    b.box(0.2, 0.9, 3.2, { color: dark }, s * 8.7, MAIN_Y + 0.6, 3.6);
+    for (let i = 0; i < 6; i++) b.cyl(0.05, 0.05, 0.5, 5, { color: [0xb89868, 0xe0c090] }, s * 8.7, MAIN_Y + 0.9, 2.3 + i * 0.52);
     shot(k, s * 6.6, MAIN_Y, 15.4);
     shot(k, s * 6.6, MAIN_Y, 37.2);
   }
@@ -558,6 +613,9 @@ function cinderGull(z: Zone): void {
     ramp(k, -5.2, 2.4, 20, RIG_Y, -3, MAIN_Y);
     ramp(k, 5.2, 2.4, 20, RIG_Y, -3, MAIN_Y);
 
+    // the jump stages, one each side of the main deck
+    for (const s of [-1, 1]) jumpStage(k, s);
+
     // ── the prow: a gull's skull in brass, lit from within ──
     b.push().translate(0, sheer(54) + 0.6, 55).rotateX(-0.35);
     b.blob(1.8, 1.6, 3.4, 2, { color: [0xd89a3a, 0xffe090], kind: 7 });
@@ -599,8 +657,12 @@ function cinderGull(z: Zone): void {
 
   const sites = z.h.sites;
   const gs = sites.set('cinder_gull', V(0, 4, -10), { radius: 70, halfHeight: 40, anchor: node, platform: plat });
-  // you leave her on a board over the main deck's rail (the gun deck and the hold sit deep inside their bulwarks)
-  const off = [-1, 1].map((s) => sites.set(`gull_off_${s < 0 ? 'port' : 'starboard'}`, V(s * 8.2, MAIN_Y, 4), { anchor: node, platform: plat }).pos);
+  // you leave her on a board off a jump stage (the gun deck and the hold sit deep inside their bulwarks)
+  const off = [-1, 1].map(
+    (s) =>
+      sites.set(`gull_off_${s < 0 ? 'port' : 'starboard'}`, V(s * (STAGE_OUT - 0.9), STAGE_TOP, (STAGE_Z0 + STAGE_Z1) / 2), { anchor: node, platform: plat })
+        .pos,
+  );
   z.ways.addMover('cinder_gull', 'The Cinder Gull', gs, () => shown, off);
   sites.set('gull_rigging', V(0, RIG_Y, 27), { radius: 9, halfHeight: 5, anchor: node, platform: plat });
   sites.set('gull_deck', V(0, MAIN_Y, 8), { radius: 11, halfHeight: 4.5, anchor: node, platform: plat });
