@@ -12,7 +12,7 @@ import type { Rpg } from '../game/rpg';
 import { audio } from '../core/audio';
 import { Humanoid, HERO_LOOK } from '../entities/humanoid';
 import { BOARD_STYLES, FAN_STYLES, makeBoard, makeCrossbow, makeFan, makeFlintlock, makeGlaive, makeHawkLauncher, makeMaul, type RangedModel } from '../entities/weapons';
-import { NEAR_FADE } from '../render/materials';
+import { HERO_AT, NEAR_FADE } from '../render/materials';
 import { LAYER_SHADOW } from '../render/engine';
 import { angleDelta, clamp, damp, dampAngle, lerp, smoothstep } from '../util/noise';
 import type { CameraRig } from './camera';
@@ -1530,6 +1530,7 @@ export class Player implements PlayerPort {
     const squeeze = fpNow ? 0 : Math.min(1, Math.max(0, (2.1 - camD) / 1.1));
     this.hero.rig.ghost = squeeze * 0.82;
     NEAR_FADE.value = Math.min(1.25, Math.max(0, camD - 0.5));
+    HERO_AT.value.set(this.pos.x, this.pos.y + 1.2, this.pos.z);
     if (this.meleeMesh) this.meleeMesh.visible = !fpNow && squeeze < 0.7;
     this.hero.update(dt);
     this.updateViewmodel(dt, hs, fpNow);

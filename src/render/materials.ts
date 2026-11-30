@@ -192,6 +192,7 @@ uniform float uDissolve;
 uniform float uGhost;
 uniform float uNearFade;
 uniform float uNearDist;
+uniform vec3 uHero;
 void main(){
   // set dressing right up against the lens (a banner, a signboard, a roof edge) thins away instead of filling the screen;
   // never anything as far as the hero: the wall she is backed against stays solid
@@ -202,6 +203,21 @@ void main(){
   // a body the camera is squeezed against thins to a fine dither instead of filling the screen
   if (uGhost > 0.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < uGhost) discard;
   float kind = floor(vMat.x * 7.97 + 0.5);
+  // a canopy hanging between the lens and the hero opens a window on her instead of hiding her behind a wall of leaves
+  if (uNearFade > 0.0 && kind == 3.0) {
+    vec3 ch = uHero - cameraPosition;
+    float cl = length(ch);
+    if (cl > 1.0) {
+      vec3 cd = ch / cl;
+      float ht = dot(vWpos - cameraPosition, cd);
+      if (ht > 0.0 && ht < cl - 0.5) {
+        float perp = length(vWpos - cameraPosition - cd * ht);
+        float rr = mix(0.7, 1.7, ht / cl);
+        float open = (1.0 - smoothstep(rr * 0.55, rr, perp)) * 0.86;
+        if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < open) discard;
+      }
+    }
+  }
   vec3 albedo = pow(vColor.rgb, vec3(2.2)) * uTintMul;
   vec3 N = normalize(vNormal);
   #ifdef DOUBLE_SIDED_N
@@ -274,6 +290,8 @@ export interface PropMatOpts {
 
 /** How far from the lens set dressing dithers away (shared by every prop material; the player keeps it short of the hero). */
 export const NEAR_FADE = { value: 1.25 };
+/** The hero's chest in the world (shared): leaves between the lens and this point open a window. */
+export const HERO_AT = { value: new Vector3(0, -1e4, 0) };
 
 export function makePropMaterial(opts: PropMatOpts = {}): ShaderMaterial {
   const side = opts.side ?? FrontSide;
@@ -289,6 +307,7 @@ export function makePropMaterial(opts: PropMatOpts = {}): ShaderMaterial {
       uGhost: { value: 0 },
       uNearFade: { value: opts.nearFade ? 1 : 0 },
       uNearDist: NEAR_FADE,
+      uHero: HERO_AT,
     }),
     vertexColors: true,
     side,
