@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { MeleeSweep } from '../../src/game/contracts';
-import { ENEMY_DEFS, enemyMaxHp, playerPowerAt } from '../../src/game/data/enemies';
+import { ENEMY_DEFS, enemyMaxHp, getEnemyDef, playerPowerAt } from '../../src/game/data/enemies';
 import { harness, ISLAND_Y, v, type Harness } from './helpers';
 
 let h: Harness | null = null;
@@ -111,6 +111,20 @@ describe('knock-off', () => {
     expect(ram).toBeTruthy();
     expect(ram!.heavy).toBe(true);
     expect(Math.hypot(ram!.knock.x, ram!.knock.z)).toBeGreaterThan(10);
+  });
+
+  it("the goat's ram is knock 11 / lift 5 (it bowls her over, it does not launch her off), and that is what lands", () => {
+    for (const id of ['goat', getEnemyDef('goat').rareId!]) {
+      const ram = getEnemyDef(id).attacks.find((a) => a.id === 'ram')!;
+      expect([ram.knock, ram.lift], id).toEqual([11, 5]);
+    }
+    h = harness({ R: 40, px: 8, pz: 0, level: 2 });
+    const { combat, player } = h;
+    combat.spawnOne('goat', v(0, ISLAND_Y, 0), 2, { engaged: true });
+    h.run(3);
+    const hit = player.hits.find((x) => x.kind === 'ram')!;
+    expect(Math.hypot(hit.knock.x, hit.knock.z)).toBeCloseTo(11, 5);
+    expect(hit.knock.y).toBe(5);
   });
 
   it('a gust shoves an enemy off the edge → enemyKilled.knockedOff', () => {
