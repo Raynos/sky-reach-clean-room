@@ -264,6 +264,61 @@ describe('the ways across (real world, headless)', () => {
     expect(director.waypoint!.pos.distanceTo(bridge.to.pos)).toBeLessThan(0.01);
   });
 
+  it('is not on the way while she stands on the rim beside it, even after a step onto the planks', () => {
+    // a browser bot on Westgate's south rim, 36-39 m from the bridge, was told she was on it
+    standOn('westgate');
+    rpg.quests.track('mq01');
+    run(0.3);
+    const bridge = W.ways.find((w) => w.id === 'rope:westgate-orchard1')!;
+    const at = (x: number, z: number, y: number) => {
+      const g = B.physics.groundY(x, z, y + 3, 8);
+      expect(g, `ground at (${x}, ${z})`).not.toBe(null);
+      return new Vector3(x, g! + 0.05, z);
+    };
+    // (-225, 249, 20) is past the island's outline: her capsule hangs over the edge, nothing straight below
+    expect(W.placeOf(new Vector3(-225, 249, 20))).toBe(null);
+    // from the entry a few metres out on the planks, then back onto the rim
+    player.teleport(bridge.from.pos.clone().setY(bridge.from.pos.y + 0.05));
+    run(0.3);
+    const planks = bridge.from.pos.clone().lerp(bridge.to.pos, 0.35);
+    player.teleport(at(planks.x, planks.z, planks.y));
+    run(0.3);
+    expect(director.waypoint!.onWay).toBe(true);
+    for (const [x, y, z] of [[-225, 249, 20], [-229, 249, 20], [-228, 249, 19]]) {
+      // the positions the bot logged, as logged
+      player.teleport(new Vector3(x, y, z));
+      run(0.3);
+      const wp = director.waypoint!;
+      expect(wp.label, `at (${x}, ${y}, ${z})`).toBe('Rope bridge to Orchard Steps');
+      expect(wp.onWay, `at (${x}, ${y}, ${z})`).toBe(false);
+      expect(wp.pos.distanceTo(bridge.from.pos), `at (${x}, ${y}, ${z})`).toBeLessThan(0.01);
+    }
+  });
+
+  it('counts her on a way only on its span: a bridge between its ends, inside a wind, thrown by a vent, on the board for a glide', () => {
+    const leg = (id: string): Leg => {
+      const w = W.ways.find((x) => x.id === id)!;
+      return { way: w, kind: w.kind, from: w.from, to: w.to, reversed: false, cost: 0 };
+    };
+    const rope = leg('rope:westgate-orchard1');
+    const mid = rope.from.pos.clone().lerp(rope.to.pos, 0.5);
+    expect(W.onSpan(rope, mid)).toBe(true);
+    // beside the planks, and on the rim behind the entry
+    expect(W.onSpan(rope, mid.clone().add(new Vector3(0, 0, 6)))).toBe(false);
+    const behind = rope.from.pos.clone().sub(rope.to.pos).setY(0).normalize().multiplyScalar(4).add(rope.from.pos);
+    expect(W.onSpan(rope, behind)).toBe(false);
+    const river = leg('kite_run');
+    const inWind = river.way.path[Math.floor(river.way.path.length / 2)];
+    expect(W.onSpan(river, inWind)).toBe(true);
+    expect(W.onSpan(river, inWind.clone().add(new Vector3(0, 12, 0)))).toBe(false);
+    const vent = leg('vent:kitewick-goatfell');
+    expect(W.onSpan(vent, vent.from.pos, { launched: false })).toBe(false);
+    expect(W.onSpan(vent, vent.from.pos, { launched: true })).toBe(true);
+    const glide = W.legsFrom('storm_crown', { board: true }).find((l) => l.kind === 'glide')!;
+    expect(W.onSpan(glide, glide.from.pos, { mode: 'foot' })).toBe(false);
+    expect(W.onSpan(glide, glide.from.pos, { mode: 'board' })).toBe(true);
+  });
+
   it('respects the board: without it the Windfall is only a wind ride from the map away from Kitewick, with it the Kite Return', () => {
     // standing on the Windfall with the Reeve to see in Kitewick
     standOn('windfall');
