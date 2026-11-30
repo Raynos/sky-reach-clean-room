@@ -456,7 +456,8 @@ export class Ways {
     let y = p.pos.y;
     for (let s = 0; s < d.r * 2; s += 0.5) {
       const t = isl.topY(d.x + (dx / l) * s, d.z + (dz / l) * s);
-      if (t === null) break;
+      // (the outermost ground, not the first gap: Anchorhold has a hole through its middle)
+      if (t === null) continue;
       best = s;
       y = t;
     }
