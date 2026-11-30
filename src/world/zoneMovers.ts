@@ -362,6 +362,17 @@ function mossback(z: Zone): void {
 
     // first landing
     const on = player.platform === plat;
+    // he can swim over someone hanging in the air (a rider in the Great Updraft) and take her inside his hull:
+    // found standing in his belly, she is set on his back
+    if (on) {
+      node.worldToLocal(_q.copy(player.pos));
+      if (_q.y < -22) {
+        const k = Math.min(1, 0.7 / Math.max(1e-3, Math.hypot(_q.x / BACK.rx, (_q.z - BACK.cz) / BACK.rz)));
+        const lx = _q.x * k;
+        const lz = BACK.cz + (_q.z - BACK.cz) * k;
+        player.teleport(node.localToWorld(_q.set(lx, backY(lx, lz) + 0.3, lz)).clone(), player.yaw);
+      }
+    }
     if (on && !landed) {
       landed = true;
       if (!everLanded) bus.emit('questFlag', { flag: 'mossback_landed' });

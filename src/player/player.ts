@@ -101,6 +101,7 @@ const _delta = new Vector3();
 const _brink = new Vector3();
 const _n = new Vector3();
 const _down = new Vector3(0, -1, 0);
+const _up = new Vector3(0, 1, 0);
 const _flow: FlowSample = { strength: 0, vel: new Vector3(), kind: null, id: '', center: new Vector3() };
 
 /** A craft the hero can fly. The player moves it while piloting; the world owns it otherwise. */
@@ -935,8 +936,9 @@ export class Player implements PlayerPort {
     if (!this.flow) return;
     this.flow.sample(this.pos, _flow);
     if (_flow.kind !== 'updraft' || _flow.strength <= 0) return;
+    // (nor lift her into the belly of one passing overhead: she waits under it until it has gone by)
     _brink.set(this.pos.x, this.pos.y + 0.5, this.pos.z);
-    if (this.physics.cast(_brink, _down, 14, G.PLATFORM) < 0) return;
+    if (this.physics.cast(_brink, _down, 14, G.PLATFORM) < 0 && this.physics.cast(_brink, _up, 16, G.PLATFORM) < 0) return;
     _flow.strength = 0;
     _flow.kind = null;
     _flow.id = '';
