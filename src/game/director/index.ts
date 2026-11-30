@@ -861,7 +861,7 @@ export class Director {
         return this.killPos(o, out) || this.placePos(hint, out);
       case 'encounter': {
         const e = this.spawner.encounters.get(o.id);
-        return (!!e && this.placePos(e.def.site, out)) || this.placePos(hint, out);
+        return (!!e && ((e.state === 'running' && this.foePos(e.waves[e.wave], out)) || this.placePos(e.def.site, out))) || this.placePos(hint, out);
       }
       case 'flag': {
         if (o.flag === 'board_mounted') return false;
@@ -871,7 +871,7 @@ export class Director {
           return true;
         }
         const gal = this.spawner.galleries.find((g) => g.def.id === o.flag);
-        if (gal) return this.placePos(gal.def.site, out) || this.placePos(hint, out);
+        if (gal) return (gal.active && this.foePos(gal.recs, out)) || this.placePos(gal.def.site, out) || this.placePos(hint, out);
         if (HINT_FLAGS.includes(o.flag)) return false;
         if (o.flag.endsWith('_found')) return this.collectiblePos(o.flag.slice(0, -6), out) || this.placePos(hint, out);
         return this.placePos(hint, out);
@@ -905,6 +905,32 @@ export class Director {
       return true;
     }
     return this.placePos(NPCS[npc]?.location ?? null, out);
+  }
+
+  /** In a running fight: the nearest of its foes still standing, so the marker leads to the last one rather than sitting on the site. */
+  private foePos(recs: readonly GroupRec[] | undefined, out: Vector3): boolean {
+    if (!recs) return false;
+    const p = this.host.player.pos;
+    let bd = Infinity;
+    let found = false;
+    for (const e of this.host.combat.enemies) {
+      if (!e.alive) continue;
+      let mine = false;
+      for (const r of recs) {
+        if (r.added && r.g.id === e.spawnId) {
+          mine = true;
+          break;
+        }
+      }
+      if (!mine) continue;
+      const d = e.pos.distanceToSquared(p);
+      if (d < bd) {
+        bd = d;
+        out.copy(e.pos);
+        found = true;
+      }
+    }
+    return found;
   }
 
   private killPos(o: Extract<Objective, { type: 'kill' }>, out: Vector3): boolean {
