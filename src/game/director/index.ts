@@ -125,6 +125,9 @@ export class Director {
   private legRode = false;
   /** She has been to the top of the updraft she is on. */
   private legTop = false;
+  /** Adrift on the board: the place to come down on (looked for again every so many frames). */
+  private airLand: { pos: Vector3; label: string; kind: Leg['kind']; legs: number } | null = null;
+  private airTick = 0;
 
   private readonly markers: QuestMarker[] = [];
   private readonly markerPool: QuestMarker[] = [];
@@ -805,6 +808,43 @@ export class Director {
         this.legRode = true;
       }
     }
+    // adrift on the board: with no way under her (the objective changed in the air), or too far below or wide of the
+    // one she was making for to get to it. The marker goes to the best place still in reach to come down on.
+    if (!here && (pl.mode === 'board' || pl.mode === 'dive')) {
+      // (the end of the way the marker would stand on: out of the board's reach across the sky, or all of it overhead)
+      const glide = leg?.kind === 'glide';
+      const at = leg && (glide || this.legRode ? leg.to.pos : leg.from.pos);
+      const lost = !leg || !at
+        || ((glide || !ways.onSpan(leg, p, span))
+          && (p.y < (glide ? at.y - 10 : Math.min(leg.from.pos.y, leg.to.pos.y) - 12)
+            || Math.hypot(at.x - p.x, at.z - p.z) > Math.max(0, p.y - at.y) * 6 + (glide ? 50 : 30)));
+      if (lost) {
+        this.leg = null;
+        this.legRode = false;
+        this.legTop = false;
+        if (this.airTick-- <= 0) {
+          this.airTick = 20;
+          const r = ways.routeFromAir(p, ways.targetPlaces(wp.target), {
+            board: this.host.rpg.unlocked('board'),
+            shrines: this.host.rpg.shrines,
+            inCombat: this.host.rpg.inCombat,
+          });
+          const on = r?.legs[0];
+          // (the wind carries her from the map wherever she is: no need to come down for that first)
+          if (on?.kind === 'shrine') this.airLand = { pos: on.from.pos, label: ways.label(on), kind: 'shrine', legs: r!.legs.length };
+          else this.airLand = on ? { pos: r!.land.pos, label: ways.landLabel(r!.land), kind: 'glide', legs: r!.legs.length + 1 } : null;
+        }
+        const a = this.airLand;
+        if (!a) return;
+        wp.pos.copy(a.pos);
+        wp.label = a.label;
+        wp.kind = a.kind;
+        wp.exit.copy(a.pos);
+        wp.legs = a.legs;
+        return;
+      }
+    }
+    this.airTick = 0;
     if (!leg) return;
     // out on the way (or carried on from it, not yet set down anywhere): show where it comes out
     if (!here && ways.onSpan(leg, p, span)) this.legRode = true;

@@ -494,7 +494,37 @@ export class Ways {
    */
   route(from: string, to: readonly string[], o: RouteOpts): Leg[] | null {
     if (to.includes(from)) return [];
-    const dist = new Map<string, number>([[from, 0]]);
+    return this.search(new Map([[from, 0]]), to, o)?.legs ?? null;
+  }
+
+  /**
+   * On a board in the air at `p`: the place to come down on (any the board can still reach, by the
+   * glide rule taken from a point) and the legs on from it to any of `to` ([] when it is one of
+   * them). Null if nothing in reach joins them.
+   */
+  routeFromAir(p: Vector3, to: readonly string[], o: RouteOpts): { land: Place; legs: Leg[] } | null {
+    this.resolve();
+    const seeds = new Map<string, number>();
+    for (const dst of [...this.islandPlaces, ...this.moverPlaces]) {
+      if (!dst.present()) continue;
+      const drop = p.y - dst.pos.y;
+      if (drop < -3) continue;
+      const gap = Math.max(0, Math.hypot(p.x - dst.pos.x, p.z - dst.pos.z) - dst.r * 0.8);
+      if (gap > Math.max(0, drop) * GLIDE_RATIO) continue;
+      seeds.set(dst.id, (gap + Math.max(0, drop)) / 14);
+    }
+    const r = seeds.size ? this.search(seeds, to, o) : null;
+    return r && { land: this.places.get(r.from)!, legs: r.legs };
+  }
+
+  /** What the marker reads over a place to come down on from the air. */
+  landLabel(place: Place): string {
+    return `${NOUN.glide} to ${mid(place.name)}`;
+  }
+
+  /** Cheapest open route from any of `seeds` (place, head start in seconds) to any of `to`, and the seed it leaves. */
+  private search(seeds: Map<string, number>, to: readonly string[], o: RouteOpts): { from: string; legs: Leg[] } | null {
+    const dist = new Map(seeds);
     const via = new Map<string, Leg>();
     const done = new Set<string>();
     for (;;) {
@@ -509,12 +539,12 @@ export class Ways {
       if (u === null) return null;
       if (to.includes(u)) {
         const legs: Leg[] = [];
-        for (let at = u; at !== from; ) {
-          const l = via.get(at)!;
+        let at = u;
+        for (let l = via.get(at); l; l = via.get(at)) {
           legs.unshift(l);
           at = l.from.place!;
         }
-        return legs;
+        return { from: at, legs };
       }
       done.add(u);
       for (const l of this.legsFrom(u, o)) {
