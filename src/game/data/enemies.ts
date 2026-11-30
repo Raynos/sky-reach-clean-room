@@ -479,7 +479,8 @@ const STORMCROW = base({
   attacks: [
     atk('dive', 'swoop', {
       range: 26, minRange: 6, windup: 0.7, active: 1, recover: 1.4, dmg: 1.1, knock: 10, lift: 4, reach: 0.9,
-      cooldown: 5, telegraph: 'screech', airOk: true, speed: 20, offset: 6, hitKind: 'ram',
+      // a dive takes a melee token like any other body blow: a flock comes down two at a time, not all at once
+      cooldown: 5, telegraph: 'screech', airOk: true, speed: 20, offset: 6, hitKind: 'ram', token: 'melee',
     }),
     atk('spit', 'projectile', {
       range: 26, minRange: 4, windup: 0.8, active: 0.1, recover: 0.8, dmg: 0.8, knock: 4, lift: 1, cooldown: 3,
