@@ -45,7 +45,7 @@ export interface HudDirector {
   prompt: Interactable | null;
   boss: Enemy | null;
   /** With `kind` set, `pos` is the way to take next (a bridge, a wind) and `label` names it. */
-  waypoint: { pos: Vector3; label: string; kind?: string | null; wayId?: string | null; onWay?: boolean } | null;
+  waypoint: { pos: Vector3; label: string; kind?: string | null; wayId?: string | null; onWay?: boolean; hold?: string } | null;
   use(it: Interactable): void;
   questMarkers(): readonly { pos: Vector3; npcId: string; kind: string }[];
 }
@@ -844,7 +844,9 @@ export class Hud {
     // the objective is across the sky: the tracker says which way leads there
     const wp = this.director?.waypoint;
     const way = wp && wp.kind && !wp.onWay ? wp.label : '';
-    key += '>' + way;
+    // at the place and something holds it (a shrine's warden): say so
+    const hold = wp && !wp.kind && wp.hold ? `Defeat the ${wp.hold} that holds it` : '';
+    key += '>' + way + hold;
     if (key === this.trackKey) return;
     this.trackKey = key;
     let h = `<h4>${q.title}${q.timeLeft !== null ? `<small>${q.timeLeft}s</small>` : ''}</h4>`;
@@ -853,6 +855,7 @@ export class Hud {
       h += `<p class="${o.done ? 'done' : ''}">${o.text}${o.need > 1 ? ` <b>${o.have}/${o.need}</b>` : ''}</p>`;
     }
     if (way) h += '<p class="way">' + way + '</p>';
+    if (hold) h += '<p class="way hold">' + hold + '</p>';
     this.tracker.innerHTML = h;
     this.tracker.classList.remove('hidden');
   }

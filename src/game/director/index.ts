@@ -116,7 +116,7 @@ export class Director {
 
   private waypointT = 0;
   private readonly wp: Required<Waypoint> = {
-    pos: new Vector3(), label: '', finalLabel: '', target: new Vector3(), kind: null, wayId: null, exit: new Vector3(), legs: 0, onWay: false,
+    pos: new Vector3(), label: '', finalLabel: '', target: new Vector3(), kind: null, wayId: null, exit: new Vector3(), legs: 0, onWay: false, hold: '',
   };
   /** The way the waypoint is routing through (kept while she is between places). */
   private leg: Leg | null = null;
@@ -408,6 +408,17 @@ export class Director {
   }
 
   // ───────────────────────── interaction ─────────────────────────
+
+  /** Name of the live elite holding an interactable ('' when it is free). */
+  private holderName(id: string): string {
+    const g = HELD_BY[id];
+    if (!g || this.host.combat.groupAlive(g) === 0) return '';
+    for (const rec of this.spawner.all) if (rec.g.id === g) return ENEMY_DEFS[rec.g.defId]?.name ?? 'its warden';
+    return 'its warden';
+  }
+
+  /** Set by resolve(): who holds the objective it just placed. */
+  private holder = '';
 
   private heldOk(it: Interactable): boolean {
     const g = HELD_BY[it.id];
@@ -709,6 +720,7 @@ export class Director {
     let any = false;
     let found = false;
     let bd = Infinity;
+    wp.hold = '';
     for (let pass = 0; pass < 2 && !any; pass++) {
       for (let i = 0; i < step.objectives.length; i++) {
         const o = step.objectives[i];
@@ -720,6 +732,7 @@ export class Director {
           bd = d;
           wp.pos.copy(_w);
           wp.label = o.text;
+          wp.hold = this.holder;
           found = true;
         }
       }
@@ -794,9 +807,20 @@ export class Director {
     const on = !here && this.legRode;
     // lifted to the top of an updraft and held there: the wind has done its part, the marker goes on to the objective itself
     // (and stays there while she glides down to it; sunk well below it, she needs the wind again)
-    if (!on || leg.kind !== 'updraft' || p.y < wp.target.y - 15) this.legTop = false;
+    if (!on || leg.kind !== 'updraft' || p.y < Math.min(wp.target.y, leg.to.pos.y) - 15) this.legTop = false;
     else if (p.y > leg.to.pos.y - 8) this.legTop = true;
-    if (this.legTop) return;
+    if (this.legTop) {
+      const end = leg.to.place ? ways.place(leg.to.place) : undefined;
+      if (!end || end.kind !== 'mover' || ways.targetPlaces(wp.target).includes(end.id)) return;
+      // the objective lies further on, by way of a mover that comes to this wind: the marker rides on its back
+      wp.pos.copy(end.pos);
+      wp.label = `Land on ${end.name}`;
+      wp.kind = leg.kind;
+      wp.wayId = leg.way.id;
+      wp.exit.copy(end.pos);
+      wp.legs = legs;
+      return;
+    }
     wp.pos.copy(on ? leg.to.pos : leg.from.pos);
     wp.label = ways.label(leg);
     wp.kind = leg.kind;
@@ -807,6 +831,7 @@ export class Director {
   }
 
   private resolve(o: Objective, prog: number, hint: string | null, out: Vector3): boolean {
+    this.holder = '';
     switch (o.type) {
       case 'talk':
         return this.npcPos(o.npc, out) || this.placePos(hint, out);
@@ -826,6 +851,7 @@ export class Director {
             bd = d;
             out.copy(pos);
             found = true;
+            this.holder = this.holderName(o.ids[i]);
           }
         }
         return found || this.placePos(hint, out);

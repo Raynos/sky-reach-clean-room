@@ -114,6 +114,8 @@ export interface Waypoint {
   legs?: number;
   /** She is on the way now (left its entry): `pos` is then its exit. */
   onWay?: boolean;
+  /** The objective is held by a live elite (a shrine's warden): its name, else ''. */
+  hold?: string;
 }
 
 export type QuestMarkerKind = 'questAvailable' | 'questTurnIn' | 'questActive';

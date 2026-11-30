@@ -408,6 +408,14 @@
   border-right: 2px solid #a8f1ff;
   border-radius: 0;
 }
+/* held by a warden: the same arrow in ember */
+#hud .tracker p.way.hold {
+  color: #ffc9a0;
+  text-shadow: 0 0 8px rgba(255, 140, 80, 0.45);
+}
+#hud .tracker p.way.hold::before {
+  border-color: #ffc9a0;
+}
 #hud .tracker.flash {
   animation: hud-flash 0.9s;
 }
