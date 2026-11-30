@@ -175,11 +175,19 @@ export class Ways {
   constructor(islands: readonly IslandLike[]) {
     for (const isl of islands) {
       const d = isl.def;
+      // its middle, or (an island with a shaft through it) the nearest ground east of the middle
+      const pos = new Vector3(d.x, d.y, d.z);
+      for (let s = 0; s < d.r; s += 1) {
+        const t = isl.topY(d.x + s, d.z);
+        if (t === null) continue;
+        pos.set(d.x + s, t, d.z);
+        break;
+      }
       const p: PlaceRt = {
         id: d.id,
         kind: 'island',
         name: PLACE_NAMES[d.id]?.name ?? d.name ?? 'a nameless isle',
-        pos: new Vector3(d.x, isl.topY(d.x, d.z) ?? d.y, d.z),
+        pos,
         r: d.r,
         halfHeight: 0,
         island: isl,
@@ -407,7 +415,8 @@ export class Ways {
       w = {
         id: key,
         kind,
-        from: { place: src.id, pos: kind === 'shrine' ? src.pos : this.edgeToward(src, land) },
+        // (a shrine ride starts from the map: its entry is the shrine it lands at)
+        from: { place: src.id, pos: kind === 'shrine' ? land : this.edgeToward(src, land) },
         to: { place: dst.id, pos: land },
         needs: kind === 'glide' ? 'board' : 'foot',
         oneWay: true,
