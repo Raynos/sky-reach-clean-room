@@ -180,7 +180,119 @@ const gullCam = (out, side, up, lookUp = 4) => (A) => {
 const onCrown = async (M, A) => { const I = A.isle('storm_crown'); A.place(I.x + 10, I.z + 20, 0, null, I.y + 30); };
 const onMossback = async (M, A) => { const q = A.site('mossback'); A.place(q.x, q.z, 0, null, q.y + 30); };
 
+/** a HUD still in the given views; setup gets (M, A); cap [what, where, why] */
+const HU = (name, title, views, setup, cap, o = {}) => ({
+  id: 'hud/' + name, title, views, keep: o.keep, titleCard: o.titleCard, natural: o.natural,
+  async setup(M, A) { await setup(M, A); },
+  what: cap[0], where: cap[1], why: cap[2],
+});
+const HS = {
+  /** the HUD's usual place: Kitewick square, mid-story */
+  async town(M, A, quest = 'mq05') {
+    A.progress(quest);
+    await MS.vista(M, A, -100, 12, -112, 22, { dist: 1, pitch: -0.12 });
+  },
+  /** swing the fan n times */
+  async swing(M, A, n = 3, gap = 16) { for (let i = 0; i < n; i++) { await A.tap('attack', M, 3); await M.frames(gap); } },
+  /** foes of `kind` round the hero on Goatfell, the hero swinging; the hero cannot die */
+  async fight(M, A, kinds = ['goat', 'goat', 'goat'], at = [-150, -66], o = {}) {
+    A.progress(o.quest ?? 'mq05');
+    A.god(true);
+    A.clear();
+    const [x, z] = at, yaw = o.yaw ?? 0.9;
+    // cast for the ground from just above Goatfell: from higher up, Old Mossback can be overhead
+    A.place(x, z, yaw, null, o.from ?? 290);
+    await M.frames(4);
+    const foes = kinds.map((k, i) => A.spawn(k, x + Math.sin(yaw + (i - (kinds.length - 1) / 2) * 0.6) * (o.r ?? 4), z + Math.cos(yaw + (i - (kinds.length - 1) / 2) * 0.6) * (o.r ?? 4), { level: o.level }));
+    M.cam({ yaw: yaw + (o.turn ?? 0.35), pitch: o.pitch ?? -0.22, dist: o.dist ?? 1 });
+    await M.secs(o.wait ?? 1.2);
+    if (o.swing !== false) await HS.swing(M, A, o.swings ?? 2);
+    return foes;
+  },
+};
+
+/** panel captions and titles */
+const HC = {
+  "bag": ["The bag: the equipped melee, ranged, board and charm slots, the pack grid with filter chips, and in landscape and desktop a detail pane for the Minor Tonic with Use and Set quick-slot.", "Opened in Kitewick square, level 5.", "The 'bag' panel of src/hud/menus.ts, items from src/game/data/items.ts."],
+  "char": ["The character sheet: the Reachwarden's level ring and xp, health, the equipped gear, then offense and defense stats (melee and ranged power, crit, knockback, attack speed, max health, defense); desktop adds the journey stats.", "Opened in Kitewick square, level 5.", "The 'char' panel of src/hud/menus.ts."],
+  "quests": ["The quest journal: the main quest \"The Keel Chime\", offered side quests with their levels and givers, completed quests ticked; landscape and desktop add the selected quest's steps and rewards.", "Opened in Kitewick square, main quest at \"The Keel Chime\".", "The 'quests' panel of src/hud/menus.ts, quests from src/game/data/quests.ts."],
+  "map": ["The map of the Reach: a parchment map with layer filters (All, Underglow, Road, Heights), the discovered Kitewick and Westgate, wind-shrine and quest markers, an altitude legend; landscape and desktop add the tracked quest and the wind-shrine list.", "Opened in Kitewick square.", "The 'map' panel of src/hud/menus.ts; altitude bands as in ZONE-DESCRIPTION.md (Underglow, road isles, Gale Heights, Storm Crown)."],
+  "settings": ["Settings: graphics quality (Low, Medium, High), camera sensitivities, invert and motion aiming, sound volumes; landscape and desktop add Journey (save, reset) and the controls list for touch, keyboard or gamepad.", "Opened in Kitewick square; quality shows Medium because the stills run at mid quality.", "The 'settings' panel of src/hud/menus.ts."],
+};
+const HT = {"bag": "The bag", "char": "The character sheet", "quests": "The quest journal", "map": "The map", "settings": "Settings"};
+
+/** combat captions: [what, where, why] */
+const CC = {
+  "cragrams": ["The hero swinging her fan at a herd of Cragrams, the stocky horned sky goats, name plates and levels over them, a swing arc in the air.", "Goatfell Meadows (-166, 265, -80).", "The first foes of the zone: the goat family (normal('goat', 'Cragram', ...) in src/game/data/enemies.ts), hunted in \"A Board of Your Own\" (mq02)."],
+  "zephyrlings": ["Zephyrlings, little wind wisps, bobbing round the hero under the orchard trees as she swings.", "Orchard Steps (-188, 251, 3).", "The wisp family (Zephyrling, rare Gleamling) puffing through the orchards (the Cull: Zephyrlings bounty, src/game/data/quests.ts)."],
+  "kite-raiders": ["Two Kite Raiders, pirates hanging from red kites, swooping at the hero on the Windfall's slope, a damage number over one.", "The Windfall (14, 270, -62).", "The Gale-Thief's kite raiders (kite_raider in src/game/data/enemies.ts); they come in force in \"Teeth of the Gale-Thief\" (mq04) and the Kite Raid happening."],
+  "gull-crew": ["Aboard the Cinder Gull: Gull Deckhands and Gunners closing on the hero across the main deck, a mast and its rigging on the left, her swing flaring.", "The Gull's main deck, main quest at \"The main deck\"; the crew are the game's own deck spawns.", "\"A pirate sky ship you board and fight through, deck by deck\" (ZONE-DESCRIPTION.md); the crew families deckhand, gunner, bombardier (src/game/data/enemies.ts)."],
+  "gull-brute": ["A Gull Brute, a hulking pirate with an iron hook, looming behind the hero at Kite Camp, its plate over its head.", "Kite Camp (60, 345, 72), the Gale Heights.", "The heavy of the crew (brute, Iron Brute when rare, in src/game/data/enemies.ts)."],
+  "driftrays": ["Driftrays, gliding sky mantas, sweeping over Highmeadow by its blue-roofed pavilion while the hero turns to meet them.", "Highmeadow (-14, 322, -24), the Gale Heights.", "The skyray family of the high isles (src/game/data/enemies.ts)."],
+  "gloomwings": ["Gloomwings, pink moth-winged creatures, swarming the hero among the Sunken Belfry's ruined pillars.", "The Sunken Belfry (100, 96, 100), the Underglow.", "The Underglow's moths (gloomwing in src/game/data/enemies.ts), cleared in \"Into the Underglow\" (mq06)."],
+  "rootlings": ["Rootlings, small root creatures, bursting up round the hero among the giant mushrooms.", "The Mushroom Terraces (-60, 162, -100), the Underglow.", "The rootling family of the deep isles (src/game/data/enemies.ts)."],
+  "keel-sentinel": ["A Keel Sentinel, a stone guardian with glowing runes, taking the hero's swing on the rune floor of the Rootvault, dust thrown up.", "The Rootvault's first gallery (26, 224, 42).", "The dungeon's guards (sentinel in src/game/data/enemies.ts; GALLERIES in src/game/data/spawns.ts)."],
+  "stormcrows": ["Stormcrows wheeling over Highmeadow's pavilion, name plates over them, the hero below ready to strike.", "Highmeadow (-14, 322, -24), the Gale Heights; spawned unengaged so they hold off long enough to frame.", "The highest flyers of the Reach (stormcrow, levels 8 to 11, in src/game/data/enemies.ts)."],
+  "old-butterhorn": ["Old Butterhorn, the elite Cragram, a big golden ram with a lavender plate, charging the hero beside a fence post.", "Goatfell Meadows (-166, 265, -80).", "An elite with its own bounty (elite('elite_butterhorn', ...) in src/game/data/enemies.ts; b_butterhorn in src/game/data/quests.ts)."],
+  "whistling-meg": ["Whistling Meg, the elite wisp, a pale glow off the hero's shoulder in Lanternwood, a dust puff where she struck. Weak: Meg is small and pale against the light.", "Lanternwood (-80, 245, 124).", "The elite who haunts the lamp forest (elite_meg in src/game/data/enemies.ts; b_meg)."],
+  "red-jory": ["Red Jory on his kite, the smugglers' elite, diving at the hero past a signpost in Smugglers' Hollow.", "Smugglers' Hollow (146, 150, -84), the Underglow.", "The elite of the side quest A Quiet Word in the Hollow (elite_jory in src/game/data/enemies.ts)."],
+  "the-tollkeeper": ["The Tollkeeper, the elite sentinel, a stone guardian with a lantern head, taking a hit in a Rootvault gallery, damage numbers and sparks.", "The Rootvault's second gallery (26, 196, 42).", "Elite sentinel (elite_tollkeeper in src/game/data/enemies.ts)."],
+  "mother-gloom": ["Mother Gloom, the great elite Gloomwing, coming in from the right toward the hero at the Sunken Belfry. Weak: she is small at the frame's edge.", "The Sunken Belfry (100, 96, 100).", "Elite gloomwing (elite_mothergloom in src/game/data/enemies.ts)."],
+  "sunscale": ["Sunscale, the elite Driftray, its wing sweeping over Highmeadow's pavilion past the hero. Weak: only part of the ray is in frame.", "Highmeadow (-14, 322, -24).", "Elite skyray (elite_sunscale in src/game/data/enemies.ts)."],
+  "gunnery-sergeant-pell": ["Gunnery Sergeant Pell, the elite gunner, among the tents and kites of Kite Camp, the hero turning on him.", "Kite Camp (60, 345, 72).", "Elite gunner with a bounty (elite_pell in src/game/data/enemies.ts; b_pell)."],
+  "skyrender": ["Skyrender, the elite Stormcrow, over Highmeadow's pavilion with its plate, the hero below.", "Highmeadow (-14, 322, -24); spawned unengaged so it holds off long enough to frame.", "Elite stormcrow (elite_skyrender in src/game/data/enemies.ts; b_skyrender)."],
+  "emberjaw": ["Emberjaw, the elite brute, a burly pirate rearing up behind the hero at the Shrine of Embers.", "Shrine of Embers (80, 372, -80).", "Elite brute guarding the ember shrine (elite_ember in src/game/data/enemies.ts)."],
+  "galecaller": ["Galecaller, the elite Stormcrow, hovering by the Shrine of Gales' pillars with its plate, the hero on the path below.", "Shrine of Gales (-78, 396, -72); spawned unengaged so it holds off long enough to frame.", "Elite stormcrow of the gale shrine (elite_gale in src/game/data/enemies.ts)."],
+  "the-echoing-warden": ["The Echoing Warden, the elite sentinel, half hidden in a burst of dust as the hero swings at the Shrine of Echoes. Weak: the warden is hard to read through the dust.", "Shrine of Echoes (-70, 418, 92).", "Elite sentinel of the echo shrine (elite_echo in src/game/data/enemies.ts)."],
+  "the-keelwarden": ["The Keelwarden, a mossy stone golem with crystal spikes and a glowing core, facing the hero as her gust skill bursts round her; its boss bar under the hero's bars.", "Heart of the Keel (30, 136, 46).", "The first boss (boss_keelwarden, level 6, in src/game/data/enemies.ts; mq05); the gust is the fan's skill, unlocked in mq04."],
+  "bosun-grask": ["Bosun Grask Ironlung, a broad pirate with an anchor on his back, in the Gull's lantern-lit hold, the hero swinging at him; his boss bar is up and the tracker reads \"Defeat Bosun Grask Ironlung\".", "The Cinder Gull's hold, main quest at \"The bosun\"; the game spawns him when the hero boards.", "The second boss, at the bottom of the flying dungeon (boss_grask in src/game/data/enemies.ts; mq09)."],
+  "captain-vane-harrow": ["Captain Vane Harrow, the Gale-Thief, in his purple coat with batwing cape, closing on the hero across the Storm Crown's rune floor, his boss bar across the top.", "The Storm Crown arena (-8, 463, -22).", "The final boss (boss_vane, level 12, in src/game/data/enemies.ts; mq10)."],
+  "zephra": ["Zephra, the Chained Gale, a pale ghost of wind streaming over the Storm Crown, chains running down to the pylons, the hero below. Weak: Zephra reads as a wash of light more than a shape.", "The Storm Crown arena (-8, 463, -22).", "The stolen wind itself, who joins the final fight at Vane's half health (boss_zephra in src/game/data/enemies.ts)."],
+  "the-gust": ["The gust: the hero's fan skill throwing a ring of wind into the Cragrams round her.", "Goatfell Meadows (-166, 265, -80).", "The fan's skill (Player.skillName 'gust' in src/player/player.ts), unlocked in \"Teeth of the Gale-Thief\" (mq04)."],
+  "glaive": ["The Keelstone Glaive's whirl: a cyan spinning burst round the hero among the Rootlings on the Mushroom Terraces.", "The Mushroom Terraces (-60, 162, -100).", "Glaives spin (MELEE.glaive skill 'whirl' in src/player/player.ts; glaive_keel in src/game/data/items.ts)."],
+  "maul": ["The Anchor Maul: the hero swinging the heavy maul among the Cragrams, a goat in front of her.", "Goatfell Meadows (-166, 265, -80).", "Mauls slam (MELEE.maul skill 'slam' in src/player/player.ts; maul_anchor in src/game/data/items.ts)."],
+  "crossbow": ["The crossbow fired, first person: the Bellows Crossbow's sight in the frame, a Kite Raider diving in at the top.", "The Windfall (14, 270, -62).", "Ranged weapons go first person (makeCrossbow in src/entities/weapons.ts)."],
+  "hawk-launcher": ["The Silkwing Launcher drawn, first person, its sight on the Cragrams across the meadow. Weak: the hawk it throws is not in this frame.", "Goatfell Meadows (-166, 265, -80).", "The hawk launcher class (makeHawkLauncher in src/entities/weapons.ts; hawk_silkwing in src/game/data/items.ts)."],
+  "flintlock": ["The Sergeant's Longpiece flintlock, first person, aimed into Kite Camp at a Gull Deckhand.", "Kite Camp (60, 345, 72).", "The flintlock class (makeFlintlock in src/entities/weapons.ts; pistol_sergeant in src/game/data/items.ts)."],
+};
+
+/**
+ * a combat still: foes `kinds` in front of the hero at `at` [x, z] (ground below o.from), the camera
+ * behind her turned by o.turn; then o.act: 'swing' (fan or melee weapon), 'skill', 'shoot' (ranged,
+ * first person) or a function. o.gear equips items first; o.boss puts the first foe on the boss bar.
+ */
+const CB = (name, title, kinds, at, o = {}) => ({
+  id: 'combat/' + name, title, views: o.views ?? ['p'],
+  async setup(M, A) {
+    A.progress(o.quest ?? 'mq05');
+    if (o.gear) { A.gear(o.gear); A.g.player.refreshGear(); }
+    A.god(true);
+    A.clear();
+    const [x, z] = at, yaw = o.yaw ?? 0;
+    A.place(x, z, yaw, null, o.from ?? 498);
+    await M.frames(4);
+    const n = kinds.length, r = o.r ?? 5, spread = o.spread ?? 0.6;
+    const foes = kinds.map((kind, i) => A.spawn(kind, x + Math.sin(yaw + (i - (n - 1) / 2) * spread) * r, z + Math.cos(yaw + (i - (n - 1) / 2) * spread) * r, { level: o.level, from: (o.from ?? 498), engaged: o.engaged }));
+    M.cam({ yaw: yaw + (o.turn ?? 0.3), pitch: o.pitch ?? -0.12, dist: o.dist ?? 1 });
+    await M.secs(o.wait ?? 1.5);
+    if (o.boss && foes[0] && !A.g.director.boss) A.g.director.boss = foes[0];
+    const act = o.act ?? 'swing';
+    if (act === 'swing') await HS.swing(M, A, o.swings ?? 2, o.gap ?? 14);
+    else if (act === 'skill') { await A.tap('skill', M, 3); await M.frames(o.after ?? 18); }
+    else if (act === 'shoot') {
+      await A.tap('swap', M);
+      await M.secs(0.5);
+      A.hold('aim', true);
+      await M.secs(0.5);
+      for (let i = 0; i < (o.shots ?? 1); i++) { await A.tap('attack', M, 3); await M.frames(o.gap ?? 10); }
+    } else if (typeof act === 'function') await act(M, A, foes);
+  },
+  what: (CC[name] || [])[0] || '', where: (CC[name] || [])[1] || '', why: (CC[name] || [])[2] || '',
+});
+
 const MEDIA_SECTIONS = {
+  combat: ['Combat', 'Every enemy family where it lives, the elites and the bosses, and each weapon class in use. Foes are placed with the game\'s own spawner (combat.spawnOne) at their home ground; the hero cannot die during a shot (god mode in tools/media/adapter.js) and takes no part in the result.'],
+  hud: ['The HUD', 'The HUD in its contexts and every panel, in portrait, landscape and desktop (src/hud/hud.ts, src/hud/menus.ts, src/hud/title.ts). One DOM, three layouts, chosen from the input scheme and the window (Hud.relayout).'],
   golden: ['Golden frames', 'Fixed lenses, HUD off, landscape 874x402: the frames every change to the look is measured against. Only the "now" column exists: there are no painted targets and no earlier baseline. There is no clock and no weather to vary (golden hour forever), so the set spans the cube by altitude instead: road isles, the Underglow, the Gale Heights, the Storm Crown and the movers.'],
   zone: ['The zone, part by part', 'Every part of the 500 x 500 x 500 m cube, from the road isles at y 250 down to the Underglow over the cloud sea and up through the Gale Heights to the Storm Crown. Portrait, as a phone player sees it. The sky is a golden hour that never ends and there is no weather (ZONE-DESCRIPTION.md, Look), so altitude, not the clock, is what changes the light. Coordinates are game metres: x and z across, y up (src/world/layout.ts).'],
 };
@@ -283,4 +395,161 @@ const MEDIA_SHOTS = [
   GD('cinder-gull', 'The Cinder Gull under sail', { cam: gullCam(60, 30, 10), quest: 'mq09', before: onCrown }),
   GD('storm-crown', 'The Storm Crown', { orbit: ['storm_crown', 200, 1.7, 22], quest: 'mq10' }),
   GD('down-from-the-crown', 'Down from the top of the cube', { lens: [[-14, 476, 20], [-120, 300, 120]], hero: [4, 26], quest: 'mq08', fov: 56 }),
+  // ================================================================ combat
+  CB('cragrams', 'Cragrams on Goatfell', ['goat', 'goat', 'goat'], [-166, -80], { yaw: -1.3, from: 290, turn: 0.35, r: 4 }),
+  CB('zephyrlings', 'Zephyrlings in the orchards', ['wisp', 'wisp', 'wisp'], [-188, 3], { yaw: -1.3, from: 270, pitch: 0.02 }),
+  CB('kite-raiders', 'Kite raiders over the Windfall', ['kite_raider', 'kite_raider'], [14, -62], { yaw: -0.6, from: 300, pitch: 0.05, r: 7 }),
+  { id: 'combat/gull-crew', title: 'The Gull\'s crew on her main deck', views: ['p'],
+    async setup(M, A) {
+      // the main quest at "The main deck": the game spawns the deck crew round the hero
+      A.progress('mq09', 1);
+      A.god(true);
+      A.clear();
+      A._allowAdd = true;
+      await M.until(() => A.site('gull_deck').y > 300, 900);
+      await M.secs(2);
+      const q = A.site('gull_deck');
+      A.place(q.x, q.z, 0, q.y + 0.3);
+      await M.until(() => A.g.combat.enemies.filter((m) => m.alive).length >= 3, 600);
+      A._allowAdd = false;
+      const near = () => { const p = A.g.player.pos; let b = null, bd = 1e9; for (const m of A.g.combat.enemies) { if (!m.alive) continue; const d = m.pos.distanceTo(p); if (d < bd) { bd = d; b = m; } } return b; };
+      const face = () => { const b = near(), p = A.g.player.pos; return b ? Math.atan2(b.pos.x - p.x, b.pos.z - p.z) : 0; };
+      await M.secs(1.5);
+      M.cam({ yaw: face() + 0.25, pitch: -0.1, dist: 1.1 });
+      await M.secs(0.5);
+      await HS.swing(M, A, 2, 14);
+    },
+    what: (CC['gull-crew'] || [])[0] || '', where: (CC['gull-crew'] || [])[1] || '', why: (CC['gull-crew'] || [])[2] || '' },
+  CB('gull-brute', 'A Gull Brute', ['brute'], [60, 72], { yaw: 0, quest: 'mq08', from: 370, r: 6 }),
+  CB('driftrays', 'Driftrays over Highmeadow', ['skyray', 'skyray'], [-14, -24], { yaw: -1.2, quest: 'mq08', from: 350, pitch: 0.06, r: 8 }),
+  CB('gloomwings', 'Gloomwings at the Sunken Belfry', ['gloomwing', 'gloomwing', 'gloomwing'], [100, 100], { yaw: -0.8, from: 125, pitch: 0.04 }),
+  CB('rootlings', 'Rootlings on the Mushroom Terraces', ['rootling', 'rootling', 'rootling'], [-60, -100], { yaw: -1.2, from: 190 }),
+  CB('keel-sentinel', 'A Keel Sentinel in the Rootvault', ['sentinel'], [26, 42], { yaw: 0.8, from: 240, r: 6 }),
+  CB('stormcrows', 'Stormcrows at Crow\'s Perch', ['stormcrow', 'stormcrow'], [-14, -24], { yaw: -1.2, quest: 'mq08', from: 350, pitch: 0.16, r: 9, turn: 0.2, engaged: false, wait: 0.3, swings: 1, dist: 1.3 }),
+  CB('old-butterhorn', 'Old Butterhorn', ['elite_butterhorn'], [-166, -80], { yaw: -1.3, from: 290, r: 6 }),
+  CB('whistling-meg', 'Whistling Meg', ['elite_meg'], [-80, 124], { yaw: -1.2, from: 270, pitch: 0.04, r: 6 }),
+  CB('red-jory', 'Red Jory', ['elite_jory'], [146, -84], { yaw: -1.3, from: 175, pitch: 0.08, r: 9, turn: 0.5 }),
+  CB('the-tollkeeper', 'The Tollkeeper', ['elite_tollkeeper'], [26, 42], { yaw: 0.8, from: 210, r: 6, quest: 'mq08' }),
+  CB('mother-gloom', 'Mother Gloom', ['elite_mothergloom'], [100, 100], { yaw: -0.8, from: 125, pitch: 0.06, r: 7 }),
+  CB('sunscale', 'Sunscale', ['elite_sunscale'], [-14, -24], { yaw: -1.2, quest: 'mq08', from: 350, pitch: 0.06, r: 8 }),
+  CB('gunnery-sergeant-pell', 'Gunnery Sergeant Pell', ['elite_pell'], [60, 72], { yaw: 0, quest: 'mq08', from: 370, r: 7 }),
+  CB('skyrender', 'Skyrender', ['elite_skyrender'], [-14, -24], { yaw: -1.2, quest: 'mq09', from: 350, pitch: 0.18, r: 12, turn: 0.2, engaged: false, wait: 0.3, swings: 1, dist: 1.3 }),
+  CB('emberjaw', 'Emberjaw', ['elite_ember'], [80, -80], { yaw: -1.2, quest: 'mq09', from: 400, r: 7 }),
+  CB('galecaller', 'Galecaller', ['elite_gale'], [-78, -72], { yaw: -1.2, quest: 'mq09', from: 420, pitch: 0.16, r: 10, turn: 0.2, engaged: false, wait: 0.3, swings: 1, dist: 1.3 }),
+  CB('the-echoing-warden', 'The Echoing Warden', ['elite_echo'], [-70, 92], { yaw: -1.2, quest: 'mq09', from: 440, r: 7 }),
+  CB('the-keelwarden', 'The Keelwarden', ['boss_keelwarden'], [21, 37], { yaw: Math.PI / 4, from: 150, r: 11, boss: true, level: 6, act: 'skill', quest: 'mq05', turn: 0, pitch: -0.08 }),
+  { id: 'combat/bosun-grask', title: 'Bosun Grask Ironlung', views: ['p'],
+    async setup(M, A) {
+      // the game's own boss spawn: the main quest at "The bosun", the hero dropped into the hold
+      A.progress('mq09', 3);
+      A.god(true);
+      A.clear();
+      A._allowAdd = true;
+      // the Gull rises from below the clouds when she is revealed; board her once she is up
+      await M.until(() => A.site('gull_hold').y > 300, 900);
+      await M.secs(2);
+      const q = A.site('gull_hold');
+      A.place(q.x, q.z, 0, q.y + 0.3);
+      const grask = () => A.g.combat.enemies.find((m) => m.defId === 'boss_grask' && m.alive);
+      await M.until(() => grask(), 600);
+      A._allowAdd = false;
+      for (const m of A.g.combat.enemies) if (m.defId !== 'boss_grask') { m.removed = true; m.alive = false; }
+      const face = () => { const b = grask(), p = A.g.player.pos; return b ? Math.atan2(b.pos.x - p.x, b.pos.z - p.z) : 0; };
+      M.cam({ yaw: face(), pitch: -0.08, dist: 1 });
+      await M.secs(1.5);
+      M.cam({ yaw: face() + 0.3, pitch: -0.08, dist: 1 });
+      if (!A.g.director.boss && grask()) A.g.director.boss = grask();
+      await HS.swing(M, A, 2, 14);
+    },
+    what: (CC['bosun-grask'] || [])[0] || '', where: (CC['bosun-grask'] || [])[1] || '', why: (CC['bosun-grask'] || [])[2] || '' },
+  CB('captain-vane-harrow', 'Captain Vane Harrow', ['boss_vane'], [-8, -22], { yaw: 0.6, from: 490, boss: true, level: 12, quest: 'mq10', r: 10 }),
+  CB('zephra', 'Zephra, the Chained Gale', ['boss_zephra'], [-8, -22], { yaw: 0.6, from: 490, level: 12, quest: 'mq10', r: 18, pitch: 0.3, dist: 1.4, turn: 0.2 }),
+  CB('the-gust', 'The gust: the fan\'s skill', ['goat', 'goat', 'goat'], [-166, -80], { yaw: -1.3, from: 290, r: 4, act: 'skill', after: 12 }),
+  CB('glaive', 'A glaive\'s whirl', ['rootling', 'rootling', 'rootling'], [-60, -100], { yaw: -1.2, from: 190, r: 3.5, gear: ['glaive_keel'], act: 'skill', after: 20 }),
+  CB('maul', 'A maul\'s slam', ['goat', 'goat', 'goat'], [-166, -80], { yaw: -1.3, from: 290, r: 3.5, gear: ['maul_anchor'], act: 'skill', after: 34 }),
+  CB('crossbow', 'A crossbow bolt', ['kite_raider'], [14, -62], { yaw: -0.6, from: 300, r: 12, act: 'shoot', gap: 8 }),
+  CB('hawk-launcher', 'The hawk launcher', ['goat', 'goat'], [-166, -80], { yaw: -1.3, from: 290, r: 12, gear: ['hawk_silkwing'], act: 'shoot', gap: 5 }),
+  CB('flintlock', 'A flintlock shot', ['deckhand'], [60, 72], { yaw: 0, quest: 'mq08', from: 370, r: 10, gear: ['pistol_sergeant'], act: 'shoot', gap: 3 }),
+  // ================================================================ the HUD
+  HU('explore', 'Exploring on foot', ['p', 'l', 'd'], async (M, A) => { await HS.town(M, A); }, ["The everyday HUD on foot in Kitewick: level badge, health and stamina bars, the quest tracker (\"The Keel Chime\": fly to Anchorhold, glow bridge needs your board), the round minimap, menu buttons and the marks counter; on touch a move stick and the action buttons (fan, gust, dodge, jump, swap, board, tonic); on desktop an action bar along the bottom.", "Kitewick square, main quest at \"The Keel Chime\" (level 5).", "One DOM, three layouts (Hud.relayout in src/hud/hud.ts): portrait and landscape for touch, 'desk' for keyboard and mouse."]),
+  HU('board', 'On the hoverboard, in a wind river', ['p', 'l', 'd'], async (M, A) => {
+    A.progress('mq05');
+    A.clear();
+    A.board(-72, 254, -6, MS.ang(-72, -6, -8, -55), 16);
+    A.stick({ x: 0, y: 1 });
+    await M.secs(2.5);
+  }, ["The hero on the hoverboard riding the Kite Run wind river, the board button lit, the dash button showing its wind charge.", "The Kite Run, from Kitewick Sky Dock toward the Windfall (kite_run in src/world/zoneRoad.ts).", "Flying is the zone's core verb (ZONE-DESCRIPTION.md, Movement): the HUD swaps its buttons for the board's (Hud.update, mode 'board')."]),
+  HU('dive', 'Falling: the dive', ['p', 'l', 'd'], async (M, A) => {
+    A.progress('mq05');
+    A.clear();
+    A.place(-40, -170, 0, 330);
+    A.g.player.vel.set(0, -5, 2);
+    await M.secs(2.6);
+  }, ["Falling: the dive, speed lines and blur round the screen edge, the islands below rushing up, the board button turned to its catch icon.", "Dropped from (-40, 330, -170) over the road isles.", "\"Falling is the danger\" (ZONE-DESCRIPTION.md): in a dive you can catch the board before the clouds (Player 'dive' mode in src/player/player.ts)."]),
+  HU('crossbow-aim', 'The crossbow drawn, first person', ['p', 'l', 'd'], async (M, A) => {
+    await HS.fight(M, A, ['goat', 'goat'], [-150, -66], { swing: false, r: 12, turn: 0 });
+    await A.tap('swap', M);
+    await M.secs(0.6);
+    A.hold('aim', true);
+    await M.secs(0.6);
+  }, ["The crossbow drawn: the view goes first person, the Bellows Crossbow fills the bottom of the frame with its round sight and a centre reticle, the aim and fire buttons in place of the fan.", "Goatfell Meadows, two Cragrams out of frame.", "Ranged weapons play first person (Player.rangedClass and the view model in src/player/player.ts; makeCrossbow in src/entities/weapons.ts)."]),
+  HU('combat', 'In a fight', ['p', 'l', 'd'], async (M, A) => { await HS.fight(M, A, ['goat', 'goat', 'goat_rare'], [-166, -80], { yaw: -1.3, from: 290 }); }, ["A fight: the hero mid-swing with the fan, three Cragrams round her with name plates and levels (one a gold-named Goldhorn Cragram, a rare), damage numbers floating up.", "Goatfell Meadows (-166, 265, -80).", "Enemy plates, damage numbers and the rare's gold name (src/hud/hud.ts; goat and goat_rare in src/game/data/enemies.ts)."]),
+  HU('boss', 'A boss fight', ['p', 'l', 'd'], async (M, A) => {
+    A.progress('mq05', 3);
+    A.god(true);
+    A.clear();
+    const h = A.site('rootvault_heart');
+    A.place(h.x - 9, h.z - 9, MS.ang(h.x - 9, h.z - 9, h.x, h.z), null, h.y + 8);
+    await M.frames(4);
+    const b = A.spawn('boss_keelwarden', h.x + 2, h.z + 2, { level: 6, from: h.y + 8 });
+    M.cam({ yaw: MS.ang(h.x - 9, h.z - 9, h.x, h.z), pitch: -0.1, dist: 1 });
+    await M.secs(3);
+    // the boss bar follows director.boss, which the game sets on the boss's first phase
+    if (!A.g.director.boss) A.g.director.boss = b;
+    await HS.swing(M, A, 1);
+  }, ["A boss fight: the Keelwarden, a mossy stone golem with crystal spikes and a glowing core, faces the hero on the rune floor; the boss bar with its name and poise sits under the hero's bars, the tracker reads \"Defeat the Keelwarden\".", "Heart of the Keel (30, 136, 46), main quest at \"The Keel Chime\", Defeat the Keelwarden.", "Bosses get their own bar (Hud.updateBoss in src/hud/hud.ts follows director.boss, src/game/director/index.ts); the Keelwarden is boss_keelwarden in src/game/data/enemies.ts."]),
+  HU('dialogue', 'A conversation', ['p', 'l', 'd'], async (M, A) => {
+    A.progress('mq05');
+    A.clear();
+    A.place(-104, 20, MS.ang(-104, 20, -107, 23));
+    await M.secs(0.5);
+    A.g.rpg.dialog.open('maren');
+    await M.secs(3);
+  }, ["A conversation: Reeve Maren Tole of Kitewick in the square, her line in the dialogue box at the bottom (\"Warden! Sit, sit. Well, stand, then.\"), the action buttons hidden.", "Kitewick square, talking to Maren at (-107, 253, 23).", "NPC dialogue (src/game/rpg/dialog.ts; Maren in src/game/data/npcs.ts)."], { keep: true }),
+  HU('shop', 'Trading with the fan-maker', ['p', 'l', 'd'], async (M, A) => { await HS.town(M, A); A.openPanel('shop', 'ilse'); await M.secs(0.8); }, ["Ilse's shop, Fennick Fans: Buy and Sell tabs, the stock with prices and levels, a locked item still to come at level 7; in landscape and desktop a detail pane compares the Paperbark Fan with the Galewing Fan equipped.", "Kitewick, the fan-maker's stall (shop 'ilse' in src/game/data/shops.ts).", "Shops are one of the panels of src/hud/menus.ts (menus.open('shop'))."], { keep: true }),
+  HU('bounty-board', 'The bounty board', ['p', 'l', 'd'], async (M, A) => { await HS.town(M, A); A.openPanel('bounty'); await M.secs(0.8); }, ["The bounty board: Wick's line at the top and parchment cards for hunts and culls (Goldhorn Cragram, Zephyrlings, Crimson Kite), each with quarry, place, reward in marks and xp, and a Take the bounty button.", "Kitewick bounty hall (-89, 254, 35).", "Bounties (BOUNTIES in src/game/data/quests.ts, src/game/rpg/bounties.ts) on the 'bounty' panel of src/hud/menus.ts."], { keep: true }),
+  ...['bag', 'char', 'quests', 'map', 'settings'].map((n) => HU(n, HT[n], ['p', 'l', 'd'], async (M, A) => { await HS.town(M, A); A.openPanel(n); await M.secs(0.8); }, HC[n], { keep: true })),
+  HU('title', 'The title card', ['p', 'l', 'd'], async (M, A) => { await M.secs(4); }, ["The title card: \"A tale of the Reach\", the Sky Reach name in gold, the tag line \"The wind has been stolen. Ride out and bring it home.\", Begin your journey, the zone turning slowly behind.", "The page with no ?fresh or ?continue.", "The game's front door (showTitle in src/hud/title.ts, src/main.ts)."], { titleCard: true, keep: true }),
+  HU('discovery', 'Arriving somewhere new', ['p'], async (M, A) => {
+    A.progress('mq05');
+    A.clear();
+    A.place(-48, -64, MS.ang(-48, -64, 10, -78));
+    await M.secs(0.3);
+    A.g.hud.place('The Windfall', 'The Road Isles', true);
+    await M.secs(1.2);
+  }, ["Arriving somewhere new: the \"Discovered: The Road Isles\" banner names The Windfall across the top, while the hero glides down toward it.", "Over the Windfall (22, 270, -72), called with hud.place as the game does on a first visit.", "Place banners name each island the first time you reach it (Hud.place in src/hud/hud.ts; PLACE_NAMES in src/world/names.ts)."], { keep: true }),
+  HU('quest-complete', 'A quest completed', ['p'], async (M, A) => {
+    A.progress('mq05');
+    A.clear();
+    await HS.town(M, A);
+    A.g.hud.announce('Quest complete', 'The Wind Is a Road');
+    await M.secs(1.2);
+  }, ["A quest completed: the \"Quest complete: The Wind Is a Road\" banner across the top of the frame in Kitewick square.", "Kitewick square; the banner is the one hud.announce shows when a quest ends.", "Quest ends get the big banner (Hud.announce in src/hud/hud.ts)."], { keep: true }),
+  HU('respawn', 'Caught by the clouds', ['p'], async (M, A) => {
+    A.progress('mq05');
+    A.clear();
+    A.place(-40, -170, 0, 60);
+    A.g.player.vel.set(0, -30, 0);
+    await M.until(() => document.querySelector('.veil.show'), 600);
+    await M.secs(0.8);
+  }, ["Caught by the clouds: the veil over the frame with \"The clouds caught you\" and the line under it, the hero set back on her last safe island, the marks counter a little lower.", "After a fall into the cloud sea under the road isles.", "\"A long, long fall under every edge\" ends here: the clouds catch you and the wind carries you back (beginRespawn in src/game/director/index.ts)."], { keep: true }),
+  HU('victory', 'The ending', ['p', 'l', 'd'], async (M, A) => {
+    A.progress('mq10', 3);
+    A.clear();
+    const c = A.isle('storm_crown');
+    A.place(c.x, c.z + 10, Math.PI, null, c.y + 30);
+    A.g.rpg.dev.completeQuest('mq10');
+    await M.until(() => document.querySelector('.tt.end'), 900);
+    await M.secs(1.5);
+  }, ["The ending: Victory, \"The winds return\", the closing lines, the stat grid (level reached, quests completed, places discovered, wind chimes, marks) and Keep exploring.", "On the Storm Crown, the last main quest completed.", "The game's end screen (showEnding and endingStats in src/hud/title.ts)."], { keep: true }),
 ];
