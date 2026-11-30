@@ -88,6 +88,10 @@ function ferry(z: Zone): void {
   }, 'wood');
   node.rotation.y = yaw;
   z.h.sites.set('ferry_deck', V(0, 0, 0), { radius: 9, halfHeight: 6, anchor: node, platform: plat });
+  // there and back between the two berths, over Anchorhold's ruins
+  const over = A.clone().lerp(B, 0.5);
+  over.y += 36;
+  z.ways.add({ id: 'ferry:kitewick-eastgate', kind: 'ferry', from: { place: 'kitewick', pos: kd.pos }, to: { place: 'eastgate', pos: z.h.sites.get('eastgate_landing')!.pos }, path: [A, over, B], speed: 4 });
 
   // there and back, with a rest at each berth
   const dist = A.distanceTo(B);
@@ -392,6 +396,8 @@ function skiffs(z: Zone): void {
         baseY = node.position.y;
       },
     };
+    // a vehicle, not a way between two places: she flies anywhere under the Heights
+    z.ways.add({ id: 'skiff_' + i, kind: 'skiff', needs: 'board', from: { pos: m.p }, to: { place: null, pos: m.p } });
     z.h.sites.addInteractable({
       id: 'skiff_' + i,
       kind: 'vehicle',

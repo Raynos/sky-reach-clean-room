@@ -215,7 +215,7 @@ function leg(z: Zone, id: string, a: string, b: string, bow: Vector3, active = t
   const dir = p3.clone().sub(p0).setY(0).normalize();
   const start = V(p0.x - dir.x * 2, p0.y + 1.6, p0.z - dir.z * 2);
   const m = p0.clone().lerp(p3, 0.5).add(bow);
-  z.river(id, [start, V(p0.x + dir.x * 5, p0.y + 3, p0.z + dir.z * 5), p0.clone().lerp(m, 0.6).setY(p0.y + (m.y - p0.y) * 0.7 + 3), m, p3.clone().lerp(m, 0.45).setY(Math.max(p3.y + 9, m.y - 4)), V(p3.x - dir.x * 6, p3.y + 7, p3.z - dir.z * 6), V(p3.x + dir.x * 4, p3.y + 3.2, p3.z + dir.z * 4)], 6.5, 28, active);
+  z.river(id, [start, V(p0.x + dir.x * 5, p0.y + 3, p0.z + dir.z * 5), p0.clone().lerp(m, 0.6).setY(p0.y + (m.y - p0.y) * 0.7 + 3), m, p3.clone().lerp(m, 0.45).setY(Math.max(p3.y + 9, m.y - 4)), V(p3.x - dir.x * 6, p3.y + 7, p3.z - dir.z * 6), V(p3.x + dir.x * 4, p3.y + 3.2, p3.z + dir.z * 4)], 6.5, 28, active, { from: a, to: b });
   const yaw = Math.atan2(dir.x, dir.z);
   z.h.world.addClearing(a, p0.x - dir.x * 3.5, p0.z - dir.z * 3.5, 3.4);
   windGate(z.kit(a).at(p0.x - dir.x * 3.5, p0.y, p0.z - dir.z * 3.5, yaw));
@@ -268,7 +268,7 @@ function kiteCamp(z: Zone): void {
   b.y += 0.25;
   const m = a.clone().lerp(b, 0.5);
   m.y += 5;
-  z.glow([a, a.clone().lerp(m, 0.5).setY(a.y + 1.5), m, b]);
+  z.glow([a, a.clone().lerp(m, 0.5).setY(a.y + 1.5), m, b], 3.4, { from: 'heights_dock', to: id, id: 'glow:heights_dock-kite_camp' });
 }
 
 // ───────────────────────── Crow's Perch ─────────────────────────

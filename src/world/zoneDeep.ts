@@ -9,6 +9,7 @@ import { C, ROOFS, type Kit } from './kit';
 import { TAU, V, type Zone } from './zone';
 
 const ROOT: [number, number] = [0x6e4a3a, 0xa87a58];
+const GALLERY_NAMES = ['the Root Gallery', 'the Lantern Gallery', 'the Keel Gallery'];
 
 export function buildDeep(z: Zone): void {
   rootvault(z);
@@ -84,7 +85,7 @@ function rootvault(z: Zone): void {
   // the way in: a vent on the lip, just inside the old gatehouse
   const lip = z.pt(id, 0, d.hole! + 3.2);
   const first = V(cx + 2, levels[0] + 0.3, cz + R * 0.45);
-  z.ventAt(z.put(id, 0, d.hole! + 3.2, 0, 2.2), lip, first, 6, 2.6);
+  z.ventAt(z.put(id, 0, d.hole! + 3.2, 0, 2.2), lip, first, 6, 2.6, { from: id, to: 'rootvault_g1', id: 'vent:anchorhold-rootvault_g1' });
 
   z.shafts.push({ top: V(cx + 3, top + 2, cz - 2), height: 34, rTop: minR * 0.8, rBot: R * 0.75, color: 0xffd8a0, power: 0.3 });
   z.shafts.push({ top: V(cx, isl.bottomY + 4, cz), height: 12, rTop: 7, rBot: 13, color: 0x8af0ff, power: 0.16 });
@@ -96,6 +97,8 @@ function rootvault(z: Zone): void {
     wallRing(z, k, cx, y, cz, (a) => isl.rimR(a) * (d.hole! / d.r), i);
     z.h.physics.addCylinder(cx, y - 1.6, cz, R, 1.6);
     z.site(names[i], V(cx, y, cz), R, 0, 7);
+    // the floor and its diving board, which reaches 2.7 m past the edge
+    z.ways.addFloor(names[i], GALLERY_NAMES[i], V(cx, y, cz), R + 2.8);
     // a few crates of the old builders, a broken arch
     k.at(cx + Math.cos(i * 2.1) * (R - 3.5), y, cz + Math.sin(i * 2.1) * (R - 3.5), i * 0.9);
     k.ruinArch(rng, 4.4, 3.2, false);
@@ -116,7 +119,8 @@ function rootvault(z: Zone): void {
     // land on the far side of the next floor, well clear of this one's edge
     const to = V(cx + ox * (nr - 2.5) * (i < 2 ? 0.2 : 0.3) + ox * 4.2, nextY + 0.3, cz + oz * (nr - 2.5) * (i < 2 ? 0.2 : 0.3) + oz * 4.2);
     k.at(vp.x, vp.y, vp.z, 0);
-    z.ventAt(k, vp, to, 5, i < 2 ? 2.5 : 3.2);
+    const next = i < 2 ? names[i + 1] : 'rootvault_heart';
+    z.ventAt(k, vp, to, 5, i < 2 ? 2.5 : 3.2, { from: names[i], to: next, id: `vent:${names[i]}-${next}` });
   });
 
   // the heart: a great disc hanging in open air under the keel
@@ -166,6 +170,7 @@ function rootvault(z: Zone): void {
   }
   z.h.physics.addCylinder(cx, heartY - 2.4, cz, HR, 2.4);
   z.site('rootvault_heart', V(cx, heartY, cz), 16, 0, 9);
+  z.ways.addFloor('rootvault_heart', 'the Heart of the Keel', V(cx, heartY, cz), HR);
 
   // the Chime of Depths on its plinth
   b.cyl(1.1, 1.4, 0.9, 10, { color: C.stone, kind: 2, ao: [0.6, 1] });
@@ -178,7 +183,7 @@ function rootvault(z: Zone): void {
   // the way out: a current of wind from under the keel to Fisher's Cove
   const fc = z.isl('fisher_cove').def;
   const land = z.rim('fisher_cove', cx, cz, 0.7);
-  z.river('keel_current', [V(cx - HR + 2, heartY + 1.5, cz + 2), V(cx - HR - 6, heartY + 1, cz + 3), V((cx + fc.x) / 2, heartY - 4, (cz + fc.z) / 2 + 12), V(land.x + 14, land.y + 6, land.z), V(land.x - 2, land.y + 3, land.z)], 6.5, 26);
+  z.river('keel_current', [V(cx - HR + 2, heartY + 1.5, cz + 2), V(cx - HR - 6, heartY + 1, cz + 3), V((cx + fc.x) / 2, heartY - 4, (cz + fc.z) / 2 + 12), V(land.x + 14, land.y + 6, land.z), V(land.x - 2, land.y + 3, land.z)], 6.5, 26, true, { from: 'rootvault_heart', to: 'fisher_cove' });
   k.at(cx - HR + 1.2, heartY, cz + 2, -Math.PI / 2);
   for (const s of [-1, 1]) {
     k.b.cyl(0.12, 0.2, 5, 6, { color: C.stoneCool, kind: 2 }, s * 3, 0, 0);
@@ -288,7 +293,7 @@ function fisherCove(z: Zone): void {
   const kw = z.isl('kitewick');
   const south = z.rim('kitewick', kw.def.x - 6, kw.def.z + 300, 1.0);
   const base = z.pt(id, south.x - z.isl(id).def.x, Math.min(south.z + 5.5 - z.isl(id).def.z, 26));
-  z.updraft('fisher_lift', base.x, base.z, base.y - 1, south.y + 9, 5.5, 20);
+  z.updraft('fisher_lift', base.x, base.z, base.y - 1, south.y + 9, 5.5, 20, true, { from: id, to: 'kitewick' });
   const ak = z.put(id, base.x - z.isl(id).def.x, base.z - z.isl(id).def.z, 0, 3);
   for (let i = 0; i < 5; i++) {
     const a = (i / 5) * TAU;
@@ -354,7 +359,8 @@ function belfry(z: Zone): void {
     },
   });
   // the Great Updraft wakes when the bell rings
-  z.updraft('great_updraft', g.x, g.z, g.y0, g.y1, g.r, 30, false);
+  // it lifts you to where Old Mossback comes to the bell (he waits over it until caught)
+  z.updraft('great_updraft', g.x, g.z, g.y0, g.y1, g.r, 30, false, { from: id, to: 'mossback', gate: 'great_updraft' });
   z.whenUnlocked('great_updraft', () => z.setWind('great_updraft', true));
   // awake, it roars: rings of wind climb the column and the ruin's dust goes up with them
   let roar = 0;
@@ -412,7 +418,7 @@ function lowWinds(z: Zone): void {
     V(b.x - 70, b.y + 10, b.z + 2),
     V(b.x - 10, b.y + 7, b.z),
     V(b.x + 4, b.y + 3, b.z),
-  ], 7, 28);
+  ], 7, 28, true, { from: 'fisher_cove', to: 'sunken_belfry' });
   const k = z.kit('fisher_cove').at(a.x - 4, a.y, a.z - 0.6, Math.atan2(sb.x - fc.x, sb.z - fc.z));
   z.h.world.addClearing('fisher_cove', a.x - 4, a.z, 3);
   for (const s of [-1, 1]) {
@@ -424,6 +430,6 @@ function lowWinds(z: Zone): void {
   const sh = z.isl('smugglers_hollow').def;
   const c = z.rim('sunken_belfry', sh.x, sh.z, 1.0);
   const d = z.rim('smugglers_hollow', sb.x, sb.z, 0.75);
-  z.river('hollow_run', [V(c.x - 2, c.y + 1.8, c.z + 2), V(c.x + 3, c.y + 3, c.z - 3), c.clone().lerp(d, 0.5).add(V(14, 30, 0)), V(d.x, d.y + 7, d.z + 6), V(d.x, d.y + 3, d.z - 3)], 6.5, 26);
+  z.river('hollow_run', [V(c.x - 2, c.y + 1.8, c.z + 2), V(c.x + 3, c.y + 3, c.z - 3), c.clone().lerp(d, 0.5).add(V(14, 30, 0)), V(d.x, d.y + 7, d.z + 6), V(d.x, d.y + 3, d.z - 3)], 6.5, 26, true, { from: 'sunken_belfry', to: 'smugglers_hollow' });
   void Vector3;
 }

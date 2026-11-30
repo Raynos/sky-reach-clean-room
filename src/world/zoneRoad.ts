@@ -31,7 +31,7 @@ export function buildRoadTier(z: Zone): void {
     b.y += 0.25;
     const m = a.clone().lerp(b, 0.5);
     m.y += 2.2;
-    z.glow([a, m, b]);
+    z.glow([a, m, b], 3.4, { from: 'kitewick', to: 'anchorhold', id: 'glow:kitewick-anchorhold' });
     // the lesson's marker stands a couple of strides onto the light, not on its very first edge
     z.site('hint_glowbridge_ridden', a.clone().lerp(m, 0.1), 0);
     glowGate(z, 'kitewick', a, b);
@@ -46,7 +46,7 @@ export function buildRoadTier(z: Zone): void {
     b.y += 0.25;
     const m = a.clone().lerp(b, 0.5);
     m.y += 1.2;
-    z.glow([a, m, b]);
+    z.glow([a, m, b], 3.4, { from: 'kitewick', to: 'lanternwood', id: 'glow:kitewick-lanternwood' });
     glowGate(z, 'kitewick', a, b);
     glowGate(z, 'lanternwood', b, a);
   }
@@ -59,7 +59,7 @@ export function buildRoadTier(z: Zone): void {
     const p3 = V(b.x, b.y + 5, b.z);
     const p1 = p0.clone().lerp(p3, 0.33).add(V(6, 5, 4));
     const p2 = p0.clone().lerp(p3, 0.7).add(V(-4, 7, -3));
-    z.river('kite_run', [V(a.x - 3, a.y + 1.4, a.z + 3), p0, p1, p2, p3, V(p3.x + 8, p3.y - 2, p3.z - 6)], 6.5, 24);
+    z.river('kite_run', [V(a.x - 3, a.y + 1.4, a.z + 3), p0, p1, p2, p3, V(p3.x + 8, p3.y - 2, p3.z - 6)], 6.5, 24, true, { from: 'kitewick', to: 'windfall' });
     z.site('hint_windriver_ridden', V(a.x - 2, a.y, a.z + 2), 0);
     const k = z.kit('kitewick').at(a.x - 4, a.y, a.z + 4, Math.atan2(p1.x - a.x, p1.z - a.z));
     z.h.world.addClearing('kitewick', a.x - 4, a.z + 4, 3);
@@ -70,7 +70,7 @@ export function buildRoadTier(z: Zone): void {
     const wf = z.isl('windfall').def;
     const a = z.rim('windfall', kw.x, kw.z + 20, 1.0);
     const b = z.pt('kitewick', -4, -22);
-    z.river('kite_return', [V(a.x + 4, a.y + 2, a.z), V(a.x - 4, a.y + 1.5, a.z + 4), a.clone().lerp(b, 0.5).add(V(-10, 4, 0)), V(b.x, b.y + 6, b.z - 8), V(b.x, b.y + 3, b.z + 4)], 6, 22);
+    z.river('kite_return', [V(a.x + 4, a.y + 2, a.z), V(a.x - 4, a.y + 1.5, a.z + 4), a.clone().lerp(b, 0.5).add(V(-10, 4, 0)), V(b.x, b.y + 6, b.z - 8), V(b.x, b.y + 3, b.z + 4)], 6, 22, true, { from: 'windfall', to: 'kitewick' });
     void wf;
   }
 
@@ -79,10 +79,10 @@ export function buildRoadTier(z: Zone): void {
     const gf = z.isl('goatfell').def;
     const land = z.rim('goatfell', kw.x - 10, kw.z, 0.62);
     land.y += 0.3;
-    z.vent('kitewick', -14, -41, land, 9, 2.3);
+    z.vent('kitewick', -14, -41, land, 9, 2.3, { to: 'goatfell', id: 'vent:kitewick-goatfell' });
     const back = z.pt('kitewick', -9, -36, 0.3);
     const gl = [land.x - gf.x - 5, land.z - gf.z - 3];
-    z.vent('goatfell', gl[0], gl[1], back, 5, 2.1);
+    z.vent('goatfell', gl[0], gl[1], back, 5, 2.1, { to: 'kitewick', id: 'vent:goatfell-kitewick' });
   }
 
   // ───────── Goatfell: high meadows, standing stones, a shepherd's steading ─────────
@@ -162,7 +162,7 @@ export function buildRoadTier(z: Zone): void {
     z.shrine(id, -24, -8, 'windfall', 50, 1.4, 'Windfall Shrine');
     // an updraft off the lake shore lifts you to the lookout's hill
     const up = z.pt(id, 15, -5);
-    z.updraft('windfall_updraft', up.x, up.z, up.y - 1, up.y + 17, 4.6, 15);
+    z.updraft('windfall_updraft', up.x, up.z, up.y - 1, up.y + 17, 4.6, 15, true, { from: 'windfall', to: 'windfall' });
     z.site('hint_updraft_ridden', up, 0);
     // a fisher's jetty and a rowboat on the lake
     const jy = z.pt(id, 9, 12);
