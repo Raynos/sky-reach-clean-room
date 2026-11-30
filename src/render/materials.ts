@@ -108,6 +108,12 @@ void main(){
   vec3 col = shadeToon(albedo, N, vWpos, ao, sss, 0.0, shadow);
   // a road in shade keeps the day's warmth (bounce off the lit grass and stone), never a cold mauve
   col *= mix(vec3(1.0), vec3(1.36, 1.08, 0.76), pathM * (1.0 - rockM) * (1.0 - shadow));
+  // a cliff turned from the sun is still modelled: a rose fill from the opposite sky picks out its facets and beds,
+  // and its seams sink, so shade never reads as one flat wall
+  float unlit = rockM * (1.0 - smoothstep(-0.22, 0.6, dot(N, uSunDir)) * shadow) * (1.0 - shaftM);
+  float fill = max(dot(fN, normalize(vec3(-uSunDir.x, 0.55, -uSunDir.z + 0.35))), 0.0);
+  col += albedo * vec3(0.74, 0.5, 0.56) * fill * fill * 0.6 * unlit * ao;
+  col *= 1.0 - unlit * 0.3 * (1.0 - smoothstep(0.0, 0.16, bf));
   col += vec3(0.22, 0.95, 1.1) * vein * 1.5;
   col = applyFog(col, vWpos);
   gl_FragColor = vec4(col, 1.0);
