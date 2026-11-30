@@ -1,0 +1,3 @@
+window.LOC = function (p) { var d = __dbg.game.sites.get('gull_deck').pos, r = __dbg.game.sites.get('gull_rigging').pos; var fx = r.x - d.x, fz = r.z - d.z, l = Math.hypot(fx, fz); fx /= l; fz /= l; var rx = fz, rz = -fx; return [+(rx * (p.x - d.x) + rz * (p.z - d.z)).toFixed(1), +(p.y - d.y).toFixed(1), +(8 + fx * (p.x - d.x) + fz * (p.z - d.z)).toFixed(1)]; };
+window.CLIMB = function () { window.CL = setInterval(function () { var p = __dbg.game.player.pos, w = __dbg.game.director.waypoint; if (!w) return; var t = w.pos; __dbg.cam(Math.atan2(t.x - p.x, t.z - p.z) * 180 / Math.PI, -8); __dbg.move(0, 1); }, 80); };
+1

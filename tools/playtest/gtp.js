@@ -1,0 +1,1 @@
+window.GTP=function(x,z,yaw){var g=__dbg.game,ph=g.zone.h.physics,V=g.player.pos.constructor;var d=ph.cast(new V(x,480,z),new V(0,-1,0),470,1|2);var y=d<0?300:480-d;__dbg.tp(x,y+0.3,z,yaw||0);return +y.toFixed(1)};1
