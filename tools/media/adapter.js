@@ -179,6 +179,14 @@ window.MEDIA_ADAPTER = {
     return d < 0 ? null : from - d;
   },
 
+  /** an island by id: its centre x, z, radius and the height of its top at the centre */
+  isle(id) {
+    const i = this.g.world.byId.get(id);
+    if (!i) throw new Error('no island ' + id);
+    const d = i.def;
+    return { x: d.x, z: d.z, r: d.r, y: i.topY(d.x, d.z) ?? d.y };
+  },
+
   /** a named site's position ({x, y, z}), e.g. 'kitewick_square' */
   site(id) {
     const s = this.g.sites.get(id);
@@ -279,6 +287,12 @@ window.MEDIA_ADAPTER = {
       if (!cur) break;
       r.dev.completeStep(cur.id);
     }
+    const lv = { mq01: 1, mq02: 2, mq03: 3, mq04: 4, mq05: 5, mq06: 6, mq07: 7, mq08: 8, mq09: 10, mq10: 11 }[id] ?? 12;
+    if (r.level < lv) r.dev.setLevel(lv);
+    // the gear a player carries by then (the quest rewards hand it over in play)
+    const kit = [[3, ['board_plank']], [5, ['fan_gale', 'xbow_bellows']], [7, ['fan_mossleaf', 'xbow_dock', 'board_swift']], [9, ['fan_storm', 'xbow_thunder', 'board_gale']]];
+    for (const [l, ids] of kit) if (lv >= l) this.gear(ids);
+    this.g.player.refreshGear();
     this.quiet();
     this.hideClutter();
   },
