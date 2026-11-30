@@ -17,6 +17,7 @@ import type {
 } from '../contracts';
 import { getEnemyDef } from '../data/enemies';
 import { think } from './ai';
+import { clamp } from './math';
 import { integrate } from './physics';
 import { ProjectileSystem } from './projectiles';
 import { Sim } from './sim';
@@ -29,10 +30,21 @@ export const RESPAWN_CLEAR = 25;
 /** Overdue this long (s), a slot respawns even with the player inside RESPAWN_CLEAR, unless she is within RESPAWN_NEAR of it. */
 export const RESPAWN_PATIENCE = 20;
 export const RESPAWN_NEAR = 8;
+/** A held member (SpawnGroup.hold) that has not been fighting the player for this long (s) is brought to her... */
+export const STRAGGLER_AFTER = 9;
+/** Getting this much (m) nearer her restarts that count: it is on its way. */
+export const STRAGGLER_GAIN = 2;
+/** ...onto ground at her level (within RECALL_LEVEL m) this far from her (m); nearer only when nothing that far has ground. */
+export const RECALL_MIN = 8;
+export const RECALL_MAX = 12;
+export const RECALL_LEVEL = 3;
+const RECALL_RINGS: readonly (readonly [number, number])[] = [[RECALL_MIN, RECALL_MAX], [5, RECALL_MIN], [3.5, 5]];
 const MAX_STEP = 1 / 30;
 
 const tmpP = new Vector3();
 const tmpW = new Vector3();
+const tmpR = new Vector3();
+const tmpE = new Vector3();
 
 export interface CombatDeps {
   world: WorldQuery;
@@ -210,6 +222,7 @@ export function createCombat(deps: CombatDeps): Combat {
         sleep(rt);
         continue;
       }
+      if (rt.forced && (rt.g.hold ?? 0) > 0) holdGroup(rt);
       for (let i = 0; i < rt.slots.length; i++) {
         const s = rt.slots[i];
         if (s.mob || !s.killed || sim.time < s.respawnAt) continue;
@@ -221,6 +234,124 @@ export function createCombat(deps: CombatDeps): Combat {
         spawnSlot(rt, i, true);
       }
     }
+  }
+
+  // ───────────────────────── held groups: stragglers ─────────────────────────
+
+  /** Doing its part: arriving, attacking, being knocked about, or engaged close to her at her level. */
+  function fighting(m: Mob): boolean {
+    switch (m.state) {
+      case 'spawn':
+      case 'windup':
+      case 'attack':
+      case 'recover':
+      case 'stagger':
+      case 'airborne':
+        return true;
+      default:
+        break;
+    }
+    if (!m.engaged) return false;
+    const p = sim.player.pos;
+    const h = Math.hypot(m.pos.x - p.x, m.pos.z - p.z);
+    const dy = m.pos.y - p.y;
+    const def = m.def;
+    if (m.flying) return h <= Math.max(8, def.keepMax + 4) && dy > -3 && dy < def.hover + 6;
+    return h <= Math.max(8, def.keepMax + 3) && Math.abs(dy) <= 2.5;
+  }
+
+  /**
+   * A member that has spent STRAGGLER_AFTER seconds neither fighting her nor getting
+   * STRAGGLER_GAIN m nearer her while she is inside the hold (stranded on a ledge, a ramp or a deck above or below her, walled
+   * off, or simply not engaged) is brought to her: a kite raider takes to his kite and
+   * glides down beside her, anything else reappears there.
+   */
+  function holdGroup(rt: GroupRt): void {
+    const pp = sim.player.pos;
+    for (const s of rt.slots) {
+      const m = s.mob;
+      if (!m || m.removed || !m.alive) continue;
+      const d = m.pos.distanceTo(pp);
+      // fighting, or still making its way to her (a long run in is not being stuck)
+      if (!sim.held(m) || fighting(m) || d < m.closeD - STRAGGLER_GAIN) {
+        m.closeAt = sim.time;
+        m.closeD = d;
+        continue;
+      }
+      if (sim.time - m.closeAt < STRAGGLER_AFTER) continue;
+      // no footing near her this time: look again in a second
+      m.closeAt = recall(rt, m) ? sim.time : sim.time - STRAGGLER_AFTER + 1;
+    }
+  }
+
+  /** Ground at her level RECALL_MIN-RECALL_MAX m from her, on the mob's side first, with footing round it and a clear view of her. */
+  function recallPoint(m: Mob, out: Vector3): boolean {
+    const p = sim.player.pos;
+    const w = sim.world;
+    const a0 = Math.atan2(m.pos.z - p.z, m.pos.x - p.x);
+    const top = p.y + RECALL_LEVEL, drop = RECALL_LEVEL * 2;
+    tmpE.set(p.x, p.y + 1.2, p.z);
+    for (const [r0, r1] of RECALL_RINGS) {
+      for (let k = 0; k < 12; k++) {
+        const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 6);
+        const r = r0 + rng() * (r1 - r0);
+        const x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r;
+        const g = w.groundY(x, z, top, drop);
+        if (g === null) continue;
+        let footing = true;
+        for (let j = 0; j < 4 && footing; j++) {
+          const b = (j * Math.PI) / 2;
+          if (w.groundY(x + Math.cos(b), z + Math.sin(b), top, drop) === null) footing = false;
+        }
+        if (!footing) continue;
+        tmpR.set(x, g + 1.2, z);
+        if (!w.lineOfSight(tmpR, tmpE)) continue;
+        out.set(x, g, z);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function recall(rt: GroupRt, m: Mob): boolean {
+    const plat = sim.player.platform;
+    // a group riding a deck waits until she stands on one, or he lands where the deck was
+    if (rt.g.platform && !plat) return false;
+    if (!recallPoint(m, tmpP)) return false;
+    sim.releaseToken(m);
+    m.atk = null;
+    m.committed = false;
+    m.kinematic = false;
+    m.tumble = false;
+    m.edgeBlocked = false;
+    m.edgeFlag = false;
+    m.kv.set(0, 0, 0);
+    m.vel.set(0, 0, 0);
+    m.mv.set(0, 0, 0);
+    m.engaged = true;
+    m.platform = plat;
+    m.home.copy(tmpP);
+    if (m.kind === 'kiteRaider') {
+      // up off his perch on his kite, and down beside her (the arrival glide, from where he stands)
+      m.aux.copy(m.pos);
+      m.aux2.copy(m.pos).add(tmpP).multiplyScalar(0.5);
+      m.aux2.y = Math.max(m.pos.y, tmpP.y) + 6;
+      m.kinematic = true;
+      m.grounded = false;
+      m.fx.kite = 1;
+      sim.setState(m, 'spawn', clamp(m.pos.distanceTo(tmpP) / 11, 1.5, 5), 'glide');
+    } else {
+      m.pos.copy(tmpP);
+      if (m.flying) {
+        m.pos.y += Math.max(2, m.def.hover * 0.6);
+        m.home.y = m.pos.y;
+        m.grounded = false;
+      } else {
+        m.grounded = true;
+      }
+      sim.setState(m, 'spawn', 0.5);
+    }
+    return true;
   }
 
   // ───────────────────────── loop ─────────────────────────

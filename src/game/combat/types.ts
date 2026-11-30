@@ -234,6 +234,10 @@ export class Mob implements Enemy {
   removed = false;
   leashR: number;
   edgeCheckAt = 0;
+  /** Held group member: sim time it last fought the player or got closer to her (or she was away)... */
+  closeAt = 0;
+  /** ...and its distance to her then. */
+  closeD = 0;
   boss: BossRt | null = null;
 
   constructor(id: number, def: EnemyDef, level: number) {

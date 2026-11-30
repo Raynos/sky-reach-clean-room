@@ -225,6 +225,17 @@ export class Sim {
     this.setState(m, 'spawn', 0.7, 'burst');
   }
 
+  /**
+   * A member of an activated group with a `hold` radius while the player is inside it:
+   * it does not leash, lose her or wait to see her (see SpawnGroup.hold).
+   */
+  held(m: Mob): boolean {
+    const g = m.group;
+    if (!g || !g.forced || !m.alive || m.boss) return false;
+    const r = g.g.hold ?? 0;
+    return r > 0 && this.playerTargetable() && g.home.distanceToSquared(this.player.pos) <= r * r;
+  }
+
   disengage(m: Mob): void {
     m.engaged = false;
     this.releaseToken(m);
@@ -469,6 +480,7 @@ export class Sim {
       if (g !== null) m.pos.y = g;
     }
     m.home.copy(m.pos);
+    m.closeAt = this.time;
     m.fx.edge = 0;
     if (def.rank === 'boss') {
       bossInit(this, m);

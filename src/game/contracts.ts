@@ -238,6 +238,12 @@ export interface SpawnGroup {
   platform?: Platform | null;
   /** Kite raiders etc. glide in from this offset when the group activates. */
   arriveFrom?: Vector3;
+  /**
+   * Scripted fights (encounters, galleries): once activated, while the player is
+   * within this many metres of the group's home its members never leash or lose
+   * her, and one that cannot reach her for a while is brought to her. 0/unset: off.
+   */
+  hold?: number;
 }
 
 // ───────────────────────── ids used across layers ─────────────────────────

@@ -110,7 +110,7 @@ function spawnStep(sim: Sim, m: Mob): void {
 function idleStep(sim: Sim, m: Mob, dt: number): void {
   if (sim.time >= m.nextThink) {
     m.nextThink = sim.time + 0.25 + sim.rng() * 0.1;
-    if (canAggro(sim, m)) {
+    if (sim.held(m) || canAggro(sim, m)) {
       sim.engage(m);
       return;
     }
@@ -170,7 +170,7 @@ function combatStep(sim: Sim, m: Mob, dt: number): void {
   const dy = p.y - m.pos.y;
   const homeD = Math.hypot(m.pos.x - m.home.x, m.pos.z - m.home.z);
   const lose = Math.max(m.def.aggroRange * 2.5, 45);
-  if (homeD > m.leashR || d > lose) {
+  if ((homeD > m.leashR || d > lose) && !sim.held(m)) {
     sim.disengage(m);
     sim.setState(m, 'flee', 0, 'home');
     return;
