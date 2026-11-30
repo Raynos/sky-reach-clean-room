@@ -110,7 +110,78 @@ const Z = (name, title, x, z, tx, tz, o = {}) => ({
 /** an orbit lens on a whole island (see Z) */
 const ZO = (name, title, id, deg, k = 2.2, up = 30, o = {}) => Z(name, title, o.x ?? null, o.z ?? null, 0, 0, { ...o, orbit: [id, deg, k, up, o.look ?? 0] });
 
+/** [pos, at] for a lens out in the sky looking back at island `id` (see Z's o.orbit) */
+const orbitLens = (A, id, deg, k, up, look = 0) => {
+  const I = A.isle(id), b = (deg * Math.PI) / 180;
+  return [[I.x + Math.sin(b) * I.r * k, I.y + up, I.z + Math.cos(b) * I.r * k], [I.x, I.y + look, I.z]];
+};
+
+/** golden captions: [what, where, why] */
+const GC = {
+  "the-whole-reach": ["The whole zone from outside its south-west corner: hundreds of islands stacked from the cloud sea to the top of the cube, road isles in the middle band, rock keels hanging under them, haze toward the sun.", "Lens at (-330, 400, 330) looking at the cube's centre (0, 240, 0).", "\"Use the whole cube, every corner of it ... islands under islands ... empty sky is never most of the view\" (ZONE-DESCRIPTION.md, Shape); the layout packs it in tiers (buildLayout in src/world/layout.ts)."],
+  "westgate-road-in": ["Westgate from behind and above: the gate arch, a blue-roofed cottage, the wind-shrine crystal, and the road isles and Kitewick's roofs stretching away east under hanging rocks.", "Lens at (-262, 262, -8) over the West Road, looking east; a new game (level 1).", "The arrival: the road comes in from the rest of the world at the west edge, and the whole road level opens up ahead (ZONE-DESCRIPTION.md, Shape)."],
+  "kitewick-from-the-sky": ["Kitewick from 34 m up: pastel cottages, the square's stalls, the dock and Bartleby's balloon at the back, a wind river streaming past on the left, long golden shadows.", "Lens south-west of Kitewick (-110, 252, 20), 1.5 radii out.", "The village isle of the brief, warm everywhere with the cyan wind as the one cool accent (ZONE-DESCRIPTION.md, Look)."],
+  "kitewick-square": ["Kitewick square at hero height: market stalls under awnings, lamp posts, the fountain, cottages in yellow, pink and blue, the hero by a stall.", "Lens at (-98, 258, 4) looking south-west across the square.", "The hub's heart, where Reeve Maren and Ora the chime-collector stand (src/game/data/npcs.ts; the square pads in src/world/layout.ts)."],
+  "glow-bridge": ["The glow bridge as a faint cyan ribbon between glowing posts from Kitewick's rim to Lanternwood's forest, wind columns falling past the forest isle's flank.", "Lens at (-114, 262, 50) looking south along the bridge.", "Glow bridges carry only the board (ZONE-DESCRIPTION.md); their cyan is the one cool accent in a warm frame (Look)."],
+  "windfall-lookout": ["The Windfall's green mound with the lookout tower and its teal roof, trees and a bench along the slope, the road isles and hanging keels behind.", "Lens at (10, 292, -118) looking at the lookout (47, 281, -86).", "A landmark you can see across the road level and climb to (mq03 \"Climb to the lookout\")."],
+  "anchorhold-ferry": ["Anchorhold's broad ruin isle from the west: the ferry's red-and-white balloon over the landing stage in front, the ruined arch and gardens beyond, the road isles around.", "Lens west of Anchorhold (30, 250, 46).", "The middle of the zone and a ferry stop; the Rootvault is in its keel (src/world/zoneDeep.ts, src/world/zoneExtras.ts)."],
+  "rootvault-heart": ["Heart of the Keel: the rune-ringed floor of the bottom gallery, cyan circles inlaid in the stone, pale pillars and the island's great roots slanting overhead, a lantern on the right.", "Lens at (12, 142, 30) inside the Rootvault's bottom gallery, y 136.", "The dungeon is the keel of Anchorhold itself: roots and stone instead of sky (src/world/zoneDeep.ts)."],
+  "fishers-cove": ["Fisher's Cove under the road isles: Nan's blue-roofed hut and shrine on a mushroom isle, the fisher's lift updraft rising on the right, keels and wind lanes overhead.", "Lens south-west of Fisher's Cove (-118, 122, 66).", "The Underglow: the shaded world under the road isles, still warm, never black (ZONE-DESCRIPTION.md, Look)."],
+  "great-updraft": ["The Great Updraft rising between the rock keels of the islands above the Sunken Belfry, a blue sky showing through the gaps. Weak: the near rocks fill half the frame.", "Lens at (40, 110, 170) looking up at (106, 220, 106); main quest at \"Riding Old Mossback\".", "The longest updraft, 270 m from the Underglow to Old Mossback's path (GREAT_UPDRAFT in src/world/layout.ts)."],
+  "cloud-sea": ["Looking up from just over the cloud sea: the rock undersides of the Underglow isles and swarms of loose rocks against a blue sky, wind ribbons threading through.", "Lens at (-210, 30, -20) looking up toward Fisher's Cove.", "The bottom of the cube, where every fall ends unless the board catches you (ZONE-DESCRIPTION.md, \"Falling is the danger\")."],
+  "old-mossback": ["Old Mossback in flight: a vast pale-green sky whale with a meadow isle and its trees on his back, a small isle slung under his belly, islands drifting round him. A near island's grass is in the bottom-left corner.", "On his loop round the middle of the cube (leviathanPath in src/world/layout.ts); the lens rides 80 m off his flank.", "\"Something huge swims through the sky with an island on its back\" (ZONE-DESCRIPTION.md; src/world/zoneMovers.ts)."],
+  "heights-dock": ["Heights Dock from the sky: a purple-roofed cottage, bunting, lamp posts and a wooden landing on a meadow isle, wind rivers curling round it and the cloud sea far below.", "Lens south-west of Heights Dock (185, 356, 110).", "The doorway to the Gale Heights, where Mossback rests (src/world/zoneHigh.ts)."],
+  "shrine-of-echoes": ["The Shrine of Echoes: a ring of pale pillars on a stepped dais, red banners, pink and orange trees, wind streaming past.", "Lens south-west of the shrine (-70, 418, 96).", "Wind shrines are respawn points and fast-travel ends (the 'shrine' way kind in src/world/ways.ts; mq08)."],
+  "galespine": ["Galespine: a crag isle crowned with tall dark spires, wind ribbons wrapping round it, the low sun behind.", "Lens west of Galespine (206, 420, -200).", "Wilder the higher you climb (ZONE-DESCRIPTION.md): the Heights turn to crag and spire."],
+  "cinder-gull": ["The Cinder Gull under sail: a long dark pirate hull with gun ports and lanterns, three masts with red batwing sails, gangways on her flanks, the sun behind her.", "Circling the Storm Crown (gullPath in src/world/layout.ts); main quest at \"The Cinder Gull\".", "The flying dungeon you board from the rigging down to the hold (ZONE-DESCRIPTION.md; src/world/zoneCrown.ts)."],
+  "storm-crown": ["The Storm Crown: the round arena with its cyan rune rings, chime pylons with glowing tops, the Windheart's golden frame in front, beams of light rising, the Cinder Gull's red sails behind.", "Lens south-west of the Storm Crown (0, 462, -10); main quest at \"The Storm Crown\".", "The epic final boss fight happens here, against Captain Vane Harrow and the chained wind Zephra (mq10; src/game/combat/bosses.ts)."],
+  "down-from-the-crown": ["From the top of the cube: a ruined isle of the Heights below, and the road isles far below it in a band, wind ribbons crossing between.", "Lens at (-14, 476, 20) on the Storm Crown's rim, looking down to the south-west.", "Altitude is the zone's variety: the same golden light, but the whole Reach under you."],
+};
+
+/**
+ * a golden frame: a fixed lens, HUD off, landscape. o.lens [pos, at] (absolute) or o.orbit [island,
+ * bearing, distance, height, look] or o.cam(A) returning [pos, at]; the hero at o.hero [x, z] (ground
+ * below o.from), or on the orbited island between its centre and the lens.
+ */
+const GD = (name, title, o = {}) => ({
+  id: 'golden/' + name, title, views: ['l'], hud: false, natural: o.natural,
+  async setup(M, A) {
+    A.progress(o.quest ?? 'mq05');
+    if (o.before) await o.before(M, A);
+    let pos, at, hero = o.hero, from = o.from;
+    if (o.orbit) {
+      [pos, at] = orbitLens(A, ...o.orbit);
+      const I = A.isle(o.orbit[0]), b = (o.orbit[1] * Math.PI) / 180;
+      hero = hero ?? [I.x + Math.sin(b) * I.r * 0.25, I.z + Math.cos(b) * I.r * 0.25];
+      from = from ?? I.y + 30;
+    } else if (o.cam) [pos, at] = o.cam(A);
+    else [pos, at] = o.lens;
+    if (typeof pos === 'function') {
+      A.clear();
+      if (hero) A.place(hero[0], hero[1], 0, null, from ?? 498);
+      M.cam({ pos, at, fov: o.fov ?? 50 });
+      await M.secs(o.secs ?? 2);
+    } else await MS.lens(M, A, pos, at, { hero, from, fov: o.fov ?? 50, secs: o.secs ?? 2, face: o.face });
+    if (o.after) await o.after(M, A);
+  },
+  what: (GC[name] || [])[0] || '', where: (GC[name] || [])[1] || '', why: (GC[name] || [])[2] || '',
+});
+/** a lens on a mover (a live site): offset [dx, dy, dz] from it, looking at it plus `look` */
+const onSite = (id, off, look = [0, 0, 0]) => (A) => [
+  () => { const q = A.site(id); return [q.x + off[0], q.y + off[1], q.z + off[2]]; },
+  () => { const q = A.site(id); return [q.x + look[0], q.y + look[1], q.z + look[2]]; },
+];
+/** a lens beside the Cinder Gull, `out` metres outboard of her and `side` along, `up` above her main deck */
+const gullCam = (out, side, up, lookUp = 4) => (A) => {
+  const f = () => { const q = A.site('gull_deck'); const dx = q.x, dz = q.z + 10, l = Math.hypot(dx, dz) || 1; return [q, dx / l, dz / l]; };
+  return [() => { const [q, ux, uz] = f(); return [q.x + ux * out - uz * side, q.y + up, q.z + uz * out + ux * side]; }, () => { const [q] = f(); return [q.x, q.y + lookUp, q.z]; }];
+};
+/** stand the hero on the Storm Crown (the Gull circles it), then give the lens a moment */
+const onCrown = async (M, A) => { const I = A.isle('storm_crown'); A.place(I.x + 10, I.z + 20, 0, null, I.y + 30); };
+const onMossback = async (M, A) => { const q = A.site('mossback'); A.place(q.x, q.z, 0, null, q.y + 30); };
+
 const MEDIA_SECTIONS = {
+  golden: ['Golden frames', 'Fixed lenses, HUD off, landscape 874x402: the frames every change to the look is measured against. Only the "now" column exists: there are no painted targets and no earlier baseline. There is no clock and no weather to vary (golden hour forever), so the set spans the cube by altitude instead: road isles, the Underglow, the Gale Heights, the Storm Crown and the movers.'],
   zone: ['The zone, part by part', 'Every part of the 500 x 500 x 500 m cube, from the road isles at y 250 down to the Underglow over the cloud sea and up through the Gale Heights to the Storm Crown. Portrait, as a phone player sees it. The sky is a golden hour that never ends and there is no weather (ZONE-DESCRIPTION.md, Look), so altitude, not the clock, is what changes the light. Coordinates are game metres: x and z across, y up (src/world/layout.ts).'],
 };
 
@@ -193,4 +264,23 @@ const MEDIA_SHOTS = [
     await M.secs(1.5);
     A.hideClutter();
   }, what: ZC['cinder-gull'][0], where: ZC['cinder-gull'][1], why: ZC['cinder-gull'][2] },
+  // ================================================================ golden frames
+  GD('the-whole-reach', 'The whole Reach from outside the cube', { lens: [[-330, 400, 330], [0, 240, 0]], fov: 55, hero: [-110, 20] }),
+  GD('westgate-road-in', 'The West Road into the Reach', { lens: [[-262, 262, -8], [-120, 256, 20]], hero: [-236, 1], quest: 'mq01' }),
+  GD('kitewick-from-the-sky', 'Kitewick from the sky', { orbit: ['kitewick', 210, 1.5, 34, -4] }),
+  GD('kitewick-square', 'Kitewick square', { lens: [[-98, 258, 4], [-114, 254, 26]], hero: [-106, 12] }),
+  GD('glow-bridge', 'The glow bridge to Lanternwood', { lens: [[-114, 262, 50], [-91, 248, 80]], hero: [-93, 58] }),
+  GD('windfall-lookout', 'The Windfall and its lookout', { lens: [[10, 292, -118], [40, 280, -84]], hero: [46, -86] }),
+  GD('anchorhold-ferry', 'Anchorhold and the ferry landing', { orbit: ['anchorhold', 250, 1.7, 28], hero: [-30, 40] }),
+  GD('rootvault-heart', 'Heart of the Keel', { lens: [[12, 142, 30], [32, 137, 48]], hero: [28, 44], from: 150 }),
+  GD('fishers-cove', "Fisher's Cove in the Underglow", { orbit: ['fisher_cove', 240, 2.0, 18] }),
+  GD('great-updraft', 'The Great Updraft', { lens: [[40, 110, 170], [106, 220, 106]], hero: [92, 112], from: 125, quest: 'mq07', fov: 62 }),
+  GD('cloud-sea', 'Under the islands, over the cloud sea', { lens: [[-210, 30, -20], [-110, 140, 70]], hero: [-122, 64], from: 150, fov: 62 }),
+  GD('old-mossback', 'Old Mossback in flight', { cam: onSite('mossback', [80, 4, 70], [0, -10, 0]), quest: 'mq07', before: onMossback }),
+  GD('heights-dock', 'Heights Dock', { orbit: ['heights_dock', 230, 2.2, 14, 2], quest: 'mq08' }),
+  GD('shrine-of-echoes', 'The Shrine of Echoes', { orbit: ['shrine_echo', 250, 1.9, 16, 2], quest: 'mq08' }),
+  GD('galespine', 'Galespine', { orbit: ['galespine', 300, 2.4, 14, 6], quest: 'mq08' }),
+  GD('cinder-gull', 'The Cinder Gull under sail', { cam: gullCam(60, 30, 10), quest: 'mq09', before: onCrown }),
+  GD('storm-crown', 'The Storm Crown', { orbit: ['storm_crown', 200, 1.7, 22], quest: 'mq10' }),
+  GD('down-from-the-crown', 'Down from the top of the cube', { lens: [[-14, 476, 20], [-120, 300, 120]], hero: [4, 26], quest: 'mq08', fov: 56 }),
 ];
