@@ -1,0 +1,259 @@
+{
+  "about": "The trailer edits as data, read by trailer/cut.mjs and trailer/audio.ts. bpm is the cut grid's tempo (104, the game's flight theme); every length is in beats (0.577 s, about 17 frames). A shot takes `beats` beats of frames from recorded shot `shot` starting at frame `in`. `card: true` is the title card. `music` lists score moods by the beat they start on; `cues` are the game's own sound effects by beat (`sting:<kind>` is one of the score's stingers).",
+  "fps": 30,
+  "bpm": 104,
+  "name": "sky-reach",
+  "edits": {
+    "30": {
+      "beats": 52,
+      "shots": [
+        {
+          "shot": "reach",
+          "in": 0,
+          "beats": 4.5
+        },
+        {
+          "shot": "kitewick",
+          "in": 0,
+          "beats": 3.5
+        },
+        {
+          "shot": "kite-run",
+          "in": 0,
+          "beats": 4
+        },
+        {
+          "shot": "vent",
+          "in": 0,
+          "beats": 3.5
+        },
+        {
+          "shot": "dive",
+          "in": 30,
+          "beats": 3.5
+        },
+        {
+          "shot": "mossback",
+          "in": 15,
+          "beats": 4
+        },
+        {
+          "shot": "fight",
+          "in": 0,
+          "beats": 3.5
+        },
+        {
+          "shot": "keelwarden",
+          "in": 0,
+          "beats": 3.5
+        },
+        {
+          "shot": "gull",
+          "in": 15,
+          "beats": 3.5
+        },
+        {
+          "shot": "grask",
+          "in": 0,
+          "beats": 3
+        },
+        {
+          "shot": "gale-road",
+          "in": 0,
+          "beats": 3.5
+        },
+        {
+          "shot": "vane",
+          "in": 0,
+          "beats": 3.5
+        },
+        {
+          "shot": "crown",
+          "in": 0,
+          "beats": 2.5
+        },
+        {
+          "card": true,
+          "beats": 5.836
+        }
+      ],
+      "music": [
+        {
+          "at": 0,
+          "state": "title"
+        },
+        {
+          "at": 8,
+          "state": "flight"
+        },
+        {
+          "at": 23,
+          "state": "combat"
+        },
+        {
+          "at": 26.5,
+          "state": "boss"
+        },
+        {
+          "at": 43.5,
+          "state": "victory"
+        }
+      ],
+      "cues": [
+        {
+          "at": 8,
+          "sfx": "windriver_enter",
+          "gain": 0.8
+        },
+        {
+          "at": 12.3,
+          "sfx": "updraft",
+          "gain": 0.8
+        },
+        {
+          "at": 15.5,
+          "sfx": "dive_start",
+          "gain": 0.7
+        },
+        {
+          "at": 16.5,
+          "sfx": "catch",
+          "gain": 0.8
+        },
+        {
+          "at": 19,
+          "sfx": "whale_song",
+          "gain": 0.8
+        },
+        {
+          "at": 25.1,
+          "sfx": "gust",
+          "gain": 0.8
+        },
+        {
+          "at": 26.6,
+          "sfx": "boss_roar",
+          "gain": 0.7
+        },
+        {
+          "at": 33.5,
+          "sfx": "sting:bossIntro",
+          "gain": 1
+        },
+        {
+          "at": 40,
+          "sfx": "boss_roar",
+          "gain": 0.7
+        },
+        {
+          "at": 43.5,
+          "sfx": "thunder",
+          "gain": 0.6
+        },
+        {
+          "at": 46,
+          "sfx": "shrine_light",
+          "gain": 0.7
+        }
+      ]
+    },
+    "15": {
+      "beats": 26,
+      "shots": [
+        {
+          "shot": "reach",
+          "in": 0,
+          "beats": 3
+        },
+        {
+          "shot": "kite-run",
+          "in": 0,
+          "beats": 3
+        },
+        {
+          "shot": "dive",
+          "in": 30,
+          "beats": 2.5
+        },
+        {
+          "shot": "mossback",
+          "in": 15,
+          "beats": 2.5
+        },
+        {
+          "shot": "fight",
+          "in": 0,
+          "beats": 2.5
+        },
+        {
+          "shot": "gull",
+          "in": 15,
+          "beats": 2.5
+        },
+        {
+          "shot": "vane",
+          "in": 0,
+          "beats": 2.5
+        },
+        {
+          "shot": "crown",
+          "in": 0,
+          "beats": 2
+        },
+        {
+          "card": true,
+          "beats": 5.547
+        }
+      ],
+      "music": [
+        {
+          "at": 0,
+          "state": "title"
+        },
+        {
+          "at": 3,
+          "state": "flight"
+        },
+        {
+          "at": 11,
+          "state": "combat"
+        },
+        {
+          "at": 16,
+          "state": "boss"
+        },
+        {
+          "at": 18.5,
+          "state": "victory"
+        }
+      ],
+      "cues": [
+        {
+          "at": 3,
+          "sfx": "windriver_enter",
+          "gain": 0.8
+        },
+        {
+          "at": 7,
+          "sfx": "catch",
+          "gain": 0.8
+        },
+        {
+          "at": 8.5,
+          "sfx": "whale_song",
+          "gain": 0.8
+        },
+        {
+          "at": 16,
+          "sfx": "boss_roar",
+          "gain": 0.7
+        },
+        {
+          "at": 20.5,
+          "sfx": "shrine_light",
+          "gain": 0.7
+        }
+      ]
+    }
+  }
+}
