@@ -4,6 +4,8 @@ import { bus } from '../../src/core/events';
 import type { Game } from '../../src/game/game';
 import type { DirectorHost } from '../../src/game/director';
 import { DIRECTOR_SAVE_KEY, ORB_AUTO_COLLECT } from '../../src/game/director';
+import { ENCOUNTERS } from '../../src/game/data/spawns';
+import { ENCOUNTER_HOLD_MARGIN, GALLERY_HOLD_MARGIN } from '../../src/game/director/spawner';
 import { advanceTo, ambient, DISC_R, ISLAND_Y, makeRig, type Rig } from './helpers';
 
 // compile-time: the real Game provides everything the director needs
@@ -157,6 +159,8 @@ describe('dungeon galleries', () => {
     r.run(0.5);
     const g1 = r.combat.enemies.filter((e) => e.spawnId.startsWith('rootvault_g1_'));
     expect(g1.length).toBe(5);
+    const gal = r.director.spawner.galleries.find((g) => g.def.id === 'rootvault_g1')!;
+    for (const rec of gal.recs) expect(rec.g.hold).toBe(10 + GALLERY_HOLD_MARGIN);
     r.kill('rootvault_g1');
     r.run(1);
     expect(r.of('questFlag')).toContainEqual({ flag: 'rootvault_g1' });
@@ -223,6 +227,36 @@ describe('encounters', () => {
     expect(r.of('encounterCleared')).toEqual([{ id: 'windfall_raid' }]);
     expect(r.rpg.has('pirate_orders')).toBe(true);
     expect(r.rpg.quests.currentStep(r.rpg.quests.progress('mq04')!)!.id).toBe('ilse');
+  });
+
+  it('the raiders keep at her anywhere within its start radius + margin of the site, past their leash, and give up past that', () => {
+    r = makeRig();
+    r.rpg.dev.setLevel(12);
+    r.site('windfall_lookout', 0, 0, 10);
+    advanceTo(r, 'mq04', 'raid');
+    r.goto('windfall_lookout');
+    r.run(6); // glided in
+    const startR = ENCOUNTERS.find((e) => e.id === 'windfall_raid')!.startRadius!;
+    const hold = startR + ENCOUNTER_HOLD_MARGIN;
+    for (const rec of r.director.spawner.encounters.get('windfall_raid')!.waves.flat()) expect(rec.g.hold).toBe(hold);
+    const raiders = () => r!.combat.enemies.filter((e) => e.alive && e.spawnId.startsWith('windfall_raid'));
+    expect(raiders()).toHaveLength(3);
+    r.player.invulnerable = true;
+    // 53 m out: past a kite raider's leash (45 m from home) and its `lose` (50 m), inside the hold
+    r.at(-(hold - 2), 0);
+    r.run(20, () => {
+      // (the hop back after a combo is a 'flee' too: only going home counts)
+      for (const e of raiders()) expect(e.state === 'flee' && e.attackId === 'home', `${e.id} went home`).toBe(false);
+    });
+    for (const e of raiders()) {
+      expect(e.engaged).toBe(true);
+      expect(Math.hypot(e.pos.x - r.player.pos.x, e.pos.z - r.player.pos.z)).toBeLessThan(6);
+    }
+    // past the hold (but short of the 150 m that resets the encounter): an ordinary leash again
+    r.at(-(hold + 40), 0);
+    r.run(3);
+    for (const e of raiders()) expect(e.engaged).toBe(false);
+    expect(r.of('encounterReset')).toEqual([]);
   });
 
   it('resets when the player falls mid-encounter and restarts on return', () => {

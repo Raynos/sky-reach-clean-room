@@ -59,6 +59,11 @@ export interface RaidRt {
 
 const tmp = new Vector3();
 
+/** An encounter's groups hold her (SpawnGroup.hold) this far past its start radius. */
+export const ENCOUNTER_HOLD_MARGIN = 10;
+/** A gallery's groups hold her this far past its site's radius (one room: not the deck above). */
+export const GALLERY_HOLD_MARGIN = 4;
+
 /** Find a ground height near an island point, shrinking the offset toward the centre if needed. */
 export function islandPoint(isl: DirectorIsland, fx: number, fz: number, out: Vector3): boolean {
   const d = isl.def;
@@ -251,7 +256,11 @@ export class Spawner {
         if (inside(gal.def.site)) {
           gal.active = true;
           gal.activeT = 0;
-          for (const r of gal.recs) this.host.combat.activateGroup(r.g.id);
+          const hold = (this.host.sites.get(gal.def.site)?.radius ?? 0) + GALLERY_HOLD_MARGIN;
+          for (const r of gal.recs) {
+            r.g.hold = hold;
+            this.host.combat.activateGroup(r.g.id);
+          }
         }
         continue;
       }
@@ -384,6 +393,8 @@ export class Spawner {
         let ok = true;
         for (const w of e.waves) for (const rec of w) ok = this.add(rec) && ok;
         if (!ok) continue;
+        // while she stays about the place, the raiders keep at her: no leash, no stragglers
+        for (const w of e.waves) for (const rec of w) rec.g.hold = r + ENCOUNTER_HOLD_MARGIN;
         e.state = 'running';
         this.startWave(e, 0);
         this.bus.emit('encounterStarted', { id: e.def.id, waves: e.waves.length });

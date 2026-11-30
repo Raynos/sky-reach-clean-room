@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
 import { HAPPENING_RAID } from '../../src/game/data/spawns';
+import { ENCOUNTER_HOLD_MARGIN } from '../../src/game/director/spawner';
 import { advanceTo, ISLAND_Y, makeRig, type Rig } from './helpers';
 
 let r: Rig | null = null;
@@ -87,6 +88,8 @@ describe('ferry escort', () => {
     r.goto('ferry_deck');
     r.run(0.3);
     expect(r.of('encounterStarted')).toEqual([{ id: 'ferry_escort', waves: 3 }]);
+    // the escort holds her (no leash, stragglers brought to her) while she is within its start radius + margin of the deck
+    for (const rec of r.director.spawner.encounters.get('ferry_escort')!.waves.flat()) expect(rec.g.hold).toBe(12 + ENCOUNTER_HOLD_MARGIN);
     for (let i = 0; i < 40 && !r.of('encounterCleared').length; i++) {
       r.kill('ferry_escort');
       r.run(1);
