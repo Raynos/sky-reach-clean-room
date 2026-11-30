@@ -1,0 +1,146 @@
+/**
+ * The Cinder Gull on the real world (src/world/zoneCrown.ts) and the quest
+ * marker on her decks (src/game/director: stairsUp and the way off her).
+ *
+ * Her stairs: a ramp run toward -z used to be built upside down (its collider
+ * 0.6 m proud of the decks, a lip too high to step). Rays straight down onto
+ * her platform collider, in her own frame, find each stair's walkable top on
+ * the line between the decks it joins.
+ *
+ * The marker: with the Storm Crown to reach after the hold, standing below
+ * decks it stands on the stairs up (the lowest `*_way` site of her that is
+ * above her), and on the main deck it stands on the jump stage (gull_off_*)
+ * facing the landing of the glide off her, the other one as she turns.
+ */
+import { Vector3 } from 'three';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { G, type MovingPlatform } from '../../src/core/physics';
+import { buildRealWorld, bindStandIn, type Bound, type BuiltWorld } from './harness';
+
+// her deck heights, in her own frame (zoneCrown.ts)
+const HOLD_Y = -11;
+const GUN_Y = -5.5;
+const MAIN_Y = 0;
+const RIG_Y = 13;
+
+/** Each run of stairs: centred on x, w wide, from (y0 at z0) to (y1 at z1), as cinderGull() builds them. */
+const STAIRS = [
+  { name: 'main deck down to the gun deck', x: 0, w: 4.6, z0: -8, y0: MAIN_Y, z1: -15.5, y1: GUN_Y },
+  { name: 'gun deck down to the hold', x: 0, w: 4.6, z0: -30, y0: GUN_Y, z1: -37.5, y1: HOLD_Y },
+  { name: 'kite deck down to the main deck (port)', x: -5.2, w: 2.4, z0: 20, y0: RIG_Y, z1: -3, y1: MAIN_Y },
+  { name: 'kite deck down to the main deck (starboard)', x: 5.2, w: 2.4, z0: 20, y0: RIG_Y, z1: -3, y1: MAIN_Y },
+];
+
+let B: BuiltWorld;
+let gull: MovingPlatform;
+
+beforeAll(async () => {
+  B = await buildRealWorld();
+  gull = B.sites.get('cinder_gull')!.platform as MovingPlatform;
+}, 120_000);
+
+describe("the Cinder Gull's stairs", () => {
+  const _o = new Vector3();
+  const down = new Vector3(0, -1, 0);
+  /** Her walkable top under (x, z) of her own frame, cast from `from` (her frame) down; null when nothing. */
+  const topAt = (x: number, z: number, from: number): number | null => {
+    gull.object.updateMatrixWorld(true);
+    gull.object.localToWorld(_o.set(x, from, z));
+    const d = B.physics.cast(_o, down, 6, G.PLATFORM);
+    return d < 0 ? null : from - d;
+  };
+
+  it('is a platform that turns only about the vertical (her own down is the world down)', () => {
+    const o = gull.object;
+    expect(Math.abs(o.rotation.x)).toBeLessThan(1e-9);
+    expect(Math.abs(o.rotation.z)).toBeLessThan(1e-9);
+  });
+
+  for (const s of STAIRS) {
+    it(`${s.name}: the treads run on the line from deck to deck, with no lip at either end`, () => {
+      const off: string[] = [];
+      for (const t of [0.08, 0.15, 0.25, 0.5, 0.75, 0.9, 0.97]) {
+        for (const fx of [-0.35, 0, 0.35]) {
+          const x = s.x + fx * s.w;
+          const z = s.z0 + (s.z1 - s.z0) * t;
+          const want = s.y0 + (s.y1 - s.y0) * t;
+          const got = topAt(x, z, want + 2);
+          if (got === null || Math.abs(got - want) > 0.12) off.push(`t ${t} x ${x.toFixed(1)}: ${got?.toFixed(2) ?? 'nothing'} (line ${want.toFixed(2)})`);
+        }
+      }
+      expect(off).toEqual([]);
+    });
+  }
+
+  it('the decks each stair leaves and lands on are at their heights where it meets them', () => {
+    // just off each end of the two deck stairs, on the deck itself
+    expect(topAt(0, -7.5, MAIN_Y + 2)).toBeCloseTo(MAIN_Y, 1);
+    expect(topAt(0, -16, GUN_Y + 2)).toBeCloseTo(GUN_Y, 1);
+    expect(topAt(0, -29.5, GUN_Y + 2)).toBeCloseTo(GUN_Y, 1);
+    expect(topAt(0, -38, HOLD_Y + 2)).toBeCloseTo(HOLD_Y, 1);
+  });
+});
+
+describe('the marker on her decks with the Storm Crown to reach (mq10)', () => {
+  let S: Bound;
+  const site = (id: string) => {
+    const s = B.sites.get(id);
+    if (!s) throw new Error(`no site ${id}`);
+    return s.pos;
+  };
+  /** Stand on her at a site, riding her. */
+  const standAt = (id: string) => {
+    S.player.teleport(site(id).clone());
+    S.player.platform = gull;
+    S.run(0.3);
+  };
+
+  beforeAll(() => {
+    S = bindStandIn(B);
+    const { rpg } = S;
+    S.run(0.2);
+    // the story up to the Gale Road: its gates open on the zone's own ticks (the Gull shows when the Stormwall thins)
+    for (let guard = 0; guard < 120; guard++) {
+      const qp = rpg.quests.progress('mq10');
+      if (qp && rpg.quests.currentStep(qp)?.id === 'crown') break;
+      if (!rpg.dev.completeStep()) break;
+      S.run(0.5);
+    }
+    rpg.quests.track('mq10');
+    S.run(2); // (the Gale Road re-checks its gate every 64 frames)
+    expect(rpg.quests.currentStep(rpg.quests.progress('mq10')!)?.id).toBe('crown');
+    expect(B.zone.ways.ways.find((w) => w.id === 'gale_road')!.open()).toBe(true);
+  }, 120_000);
+
+  it('in the hold: the stairs up to the gun deck (gull_hold_way)', () => {
+    standAt('gull_hold');
+    const wp = S.director!.waypoint!;
+    expect(wp.kind).toBe('glide');
+    // (she moves on a little between the marker's refresh and this look)
+    expect(wp.pos.distanceTo(site('gull_hold_way'))).toBeLessThan(0.5);
+  });
+
+  it('on the gun deck: the stairs up to the main deck (gull_gundeck_way)', () => {
+    standAt('gull_gundeck');
+    expect(S.director!.waypoint!.kind).toBe('glide');
+    expect(S.director!.waypoint!.pos.distanceTo(site('gull_gundeck_way'))).toBeLessThan(0.5);
+  });
+
+  it('on the main deck: the jump stage facing the landing, and the other one once she has turned', () => {
+    standAt('gull_deck');
+    const sides = new Set<string>();
+    for (let i = 0; i < 6; i++) {
+      const wp = S.director!.waypoint!;
+      expect(wp.kind).toBe('glide');
+      const land = B.zone.ways.legsFrom('cinder_gull', { board: true }).find((l) => l.way.id === wp.wayId)!.to.pos;
+      const port = site('gull_off_port');
+      const star = site('gull_off_starboard');
+      const near = Math.hypot(port.x - land.x, port.z - land.z) < Math.hypot(star.x - land.x, star.z - land.z) ? 'port' : 'starboard';
+      expect(wp.pos.distanceTo(site(`gull_off_${near}`)), `${i}: the ${near} stage`).toBeLessThan(0.5);
+      sides.add(near);
+      // a sixth of her round (300 s) on her deck
+      S.run(50);
+    }
+    expect([...sides].sort()).toEqual(['port', 'starboard']);
+  });
+});
