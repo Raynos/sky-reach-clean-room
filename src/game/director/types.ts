@@ -17,6 +17,10 @@ export interface DirectorPlayer {
   readonly alive: boolean;
   /** The moving deck she stands on (a ship, the leviathan), if any. */
   readonly platform: Platform | null;
+  /** On the ground (the real Player has it; without it a still foot counts). */
+  readonly grounded?: boolean;
+  /** Thrown by a gust vent, mid-arc. */
+  readonly launched?: boolean;
   /** Input freeze (dialog, respawn fade). */
   frozen: boolean;
   teleport(p: Vector3, yaw?: number): void;

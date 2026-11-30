@@ -121,7 +121,8 @@ export class Director {
   /** The way the waypoint is routing through (kept while she is between places). */
   private leg: Leg | null = null;
   private legKey = '';
-  private legEntered = false;
+  /** She has been out on the kept leg's way (on its planks, in its wind). */
+  private legRode = false;
 
   private readonly markers: QuestMarker[] = [];
   private readonly markerPool: QuestMarker[] = [];
@@ -751,9 +752,11 @@ export class Director {
     }
     const pl = this.host.player;
     const p = pl.pos;
+    const span = { mode: pl.mode, launched: pl.launched };
     let here = ways.placeOf(p, pl.platform?.id ?? null);
-    // standing still on a pier or a deck by an island counts as on it
-    if (!here && pl.mode === 'foot' && Math.abs(pl.vel.y) < 0.5 && !this.leg) here = ways.nearestPlace(p, false);
+    // standing on a pier, a rim or a deck by an island counts as on it, unless she stands on the way itself (a bridge's planks)
+    const standing = pl.mode === 'foot' && (pl.grounded ?? Math.abs(pl.vel.y) < 0.5);
+    if (!here && standing && !(this.leg && ways.onSpan(this.leg, p, span))) here = ways.nearestPlace(p, false);
     let leg: Leg | null = null;
     let legs = 1;
     if (here) {
@@ -765,16 +768,16 @@ export class Director {
       }) : null;
       leg = route?.[0] ?? null;
       legs = route?.length ?? 0;
-      if (!leg || leg.way !== this.leg?.way || leg.reversed !== this.leg.reversed) this.legEntered = false;
+      if (!leg || leg.way !== this.leg?.way || leg.reversed !== this.leg.reversed) this.legRode = false;
       this.leg = leg;
     } else if (this.leg && this.leg.way.open()) {
       // mid-way: keep the way she is on rather than flicker to the straight line
       leg = this.leg;
     }
     if (!leg) return;
-    // within a few metres of the entry, or off it into the way: she is on it, show where it comes out
-    if (!this.legEntered && p.distanceTo(leg.from.pos) < 6) this.legEntered = true;
-    const on = !here && this.legEntered;
+    // out on the way (or carried on from it, not yet set down anywhere): show where it comes out
+    if (!here && ways.onSpan(leg, p, span)) this.legRode = true;
+    const on = !here && this.legRode;
     wp.pos.copy(on ? leg.to.pos : leg.from.pos);
     wp.label = ways.label(leg);
     wp.kind = leg.kind;
