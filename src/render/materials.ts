@@ -70,6 +70,13 @@ void main(){
   r *= 1.0 - 0.22 * (1.0 - smoothstep(0.0, 0.07, bf)) ;
   r *= 0.9 + 0.2 * n3;
   r *= 0.62 + tint * 0.76;
+  // within arm's reach a cliff is not one flat tone: thin laminae inside each bed, and grain
+  float nearK = 1.0 - smoothstep(3.0, 16.0, distance(vWpos, cameraPosition));
+  if (nearK > 0.0) {
+    float fs = vWpos.y * 2.3 + vnoise(vWpos.xz * 0.9) * 0.9 + warp * 3.0;
+    r *= 1.0 - nearK * (0.24 * (1.0 - smoothstep(0.0, 0.14, fract(fs))) + 0.2 * (hash11(floor(fs) * 3.7 + 1.3) - 0.5));
+    r *= 1.0 + nearK * 0.3 * (vnoise3(vWpos * 3.3) - 0.5);
+  }
   // the keel cools and deepens toward its tips
   r = mix(r, uUnder * (0.8 + 0.4 * n3), under * 0.9);
   // moss and sun-bleach catching the up-facing chips
