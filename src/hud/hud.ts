@@ -44,7 +44,8 @@ interface HapCard {
 export interface HudDirector {
   prompt: Interactable | null;
   boss: Enemy | null;
-  waypoint: { pos: Vector3; label: string } | null;
+  /** With `kind` set, `pos` is the way to take next (a bridge, a wind) and `label` names it. */
+  waypoint: { pos: Vector3; label: string; kind?: string | null; wayId?: string | null; onWay?: boolean } | null;
   use(it: Interactable): void;
   questMarkers(): readonly { pos: Vector3; npcId: string; kind: string }[];
 }
@@ -840,6 +841,10 @@ export class Hud {
     let key = q.id + q.stepIndex;
     for (const o of q.objectives) key += `|${o.have}/${o.need}${o.done ? 'x' : ''}`;
     if (q.timeLeft !== null) key += q.timeLeft;
+    // the objective is across the sky: the tracker says which way leads there
+    const wp = this.director?.waypoint;
+    const way = wp && wp.kind && !wp.onWay ? wp.label : '';
+    key += '>' + way;
     if (key === this.trackKey) return;
     this.trackKey = key;
     let h = `<h4>${q.title}${q.timeLeft !== null ? `<small>${q.timeLeft}s</small>` : ''}</h4>`;
@@ -847,6 +852,7 @@ export class Hud {
       if (o.optional && o.done) continue;
       h += `<p class="${o.done ? 'done' : ''}">${o.text}${o.need > 1 ? ` <b>${o.have}/${o.need}</b>` : ''}</p>`;
     }
+    if (way) h += '<p class="way">' + way + '</p>';
     this.tracker.innerHTML = h;
     this.tracker.classList.remove('hidden');
   }
@@ -998,6 +1004,7 @@ export class Hud {
       y *= k;
     }
     this.wp.classList.remove('hidden');
+    this.wp.classList.toggle('way', !!wp.kind);
     this.wp.style.transform = `translate(${((x * 0.5 + 0.5) * this.w).toFixed(1)}px,${((-y * 0.5 + 0.5) * this.h).toFixed(1)}px)`;
     const txt = `${Math.round(dist)}m`;
     if (this.wpText.textContent !== txt) this.wpText.textContent = txt;
