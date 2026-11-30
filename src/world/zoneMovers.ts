@@ -317,6 +317,7 @@ function mossback(z: Zone): void {
   let landed = false;
   let puff = 0;
   let blowCool = 0;
+  let pace = 1;
   const place = (t: number) => {
     leviathanPath(u, _p);
     leviathanPath(u + 0.004, _q);
@@ -342,8 +343,10 @@ function mossback(z: Zone): void {
       dwell -= dt;
     } else {
       const before = u;
-      // hurry to the updraft when called
-      const speed = holdUp ? CRUISE * 2.2 : CRUISE;
+      // he hurries to the updraft when called, and stretches out with a rider aboard who is not fighting (it is a long lap to the dock)
+      const want = holdUp ? 2.2 : player.platform === plat && !rpg.inCombat ? 1.9 : 1;
+      pace += (want - pace) * Math.min(1, dt * 0.6);
+      const speed = CRUISE * pace;
       u = (u + (speed * dt) / LAP) % 1;
       for (const stop of [STOP_DOCK, STOP_UP]) {
         const crossed = before < stop ? u >= stop && u - before < 0.5 : before > 0.9 && u >= stop && u < 0.5;
