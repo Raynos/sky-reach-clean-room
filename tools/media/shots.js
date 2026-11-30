@@ -290,7 +290,72 @@ const CB = (name, title, kinds, at, o = {}) => ({
   what: (CC[name] || [])[0] || '', where: (CC[name] || [])[1] || '', why: (CC[name] || [])[2] || '',
 });
 
+/** feature captions: [what, where, why] */
+const FC = {
+  "hoverboard": ["The hero on her hoverboard carving along the Kite Run, the wind river's pale ribbons and a dotted trail under her, Goatfell and the road isles beyond; the board's dash button shows its charge.", "The Kite Run, 30% along it from Kitewick Sky Dock toward the Windfall.", "\"Rivers of wind ... carry you along when you ride into them on your board\" (ZONE-DESCRIPTION.md, Movement; z.river in src/world/zoneRoad.ts)."],
+  "glow-bridge": ["The hero on the board riding onto the glow bridge from Kitewick, its cyan ribbon of light curving off the rim toward Lanternwood's orange trees.", "The glow bridge Kitewick to Lanternwood, from (-93, 251, 63).", "\"Glowing bridges carry only the board; on foot you fall straight through them\" (ZONE-DESCRIPTION.md; way 'glow:kitewick-lanternwood' in src/world/ways.ts)."],
+  "rope-bridge": ["A rope bridge slung between Westgate and Orchard Steps, the hero small on its planks mid-crossing, the drop to the islands below.", "The rope bridge from Westgate (-207, 250, 2) to Orchard Steps (-194, 251, 3).", "Rope bridges work on foot (way 'rope:westgate-orchard1' in src/world/ways.ts)."],
+  "gust-vent": ["The gust vent throwing the hero high over Kitewick's rim toward Goatfell, her arms out, the vent's isle below.", "The Kitewick to Goatfell vent (vent:kitewick-goatfell), (-124, 254, -21).", "\"Gust vents launch you up\" (ZONE-DESCRIPTION.md, Movement; z.vent in src/world/zoneRoad.ts)."],
+  "updraft": ["The hero carried up the Windfall's updraft beside the lookout, wind streaks rising round her, the road isles falling away below.", "The Windfall updraft (37, 271, -77).", "\"Updrafts throw you high\" (ZONE-DESCRIPTION.md; windfall_updraft in src/world/zoneRoad.ts)."],
+  "great-updraft": ["The hero on her board inside the Great Updraft, its pale column streaming up past her toward the islands overhead.", "Over the Sunken Belfry (104, 200, 108), main quest at \"Riding Old Mossback\".", "The longest updraft, from the Underglow to Old Mossback's path (great_updraft in src/world/zoneDeep.ts)."],
+  "dive-and-catch": ["The hero caught by her board after a dive, a trail behind her and the road isles rushing below.", "Dropped from (-40, 330, -170) over the road isles, the board called mid-fall.", "\"Falling is the danger ... catch your board in the air\" (ZONE-DESCRIPTION.md, Movement; the catch in Player.update, src/player/player.ts)."],
+  "windskiff": ["The hero flying the windskiff, a little sail-winged flyer, low over a meadow isle, the skiff's sink and climb buttons on screen.", "Skiff 0, from Kitewick's dock (-38, 252, 12), flown north.", "A vehicle that flies anywhere under the Heights (skiff in src/world/zoneExtras.ts)."],
+  "ferry": ["Aboard the Kitewick ferry: the hero on its deck between rails, the balloon's red-and-white envelope overhead, the isles slipping past.", "The ferry from Kitewick to Eastgate (ferry:kitewick-eastgate), on its deck.", "A ride you can just stand on (the ferry in src/world/zoneExtras.ts)."],
+  "riding-old-mossback": ["On Old Mossback's back: the hero on the meadow isle he carries, standing stones, a glowing ring and bunting round her, the sky sliding past.", "On Mossback mid-flight, main quest at \"Riding Old Mossback\".", "\"Land on it and ride it across the zone\" (ZONE-DESCRIPTION.md; src/world/zoneMovers.ts)."],
+  "boarding-the-gull": ["On the Cinder Gull's main deck: planks and rails, the great mast's timbers, the hero aboard in the low sun.", "The Gull's main deck, circling the Storm Crown, main quest at \"The Cinder Gull\".", "The flying dungeon (ZONE-DESCRIPTION.md; GULL_SITES in src/world/zoneCrown.ts)."],
+  "wind-shrine": ["Attuning a wind shrine: the hero in its ring of light, the \"Lanternwood\" place banner and \"Wind shrine attuned. You will return here if you fall.\"", "Lanternwood's wind shrine (-85, 246, 136).", "Shrines are where the clouds return you, and the fast-travel ends (Director.use, 'shrine' case, in src/game/director/index.ts)."],
+  "wind-chime": ["A wind chime to find: a hanging chime on its post over a glowing ring, the hero beside it on a high isle.", "Wind chime 3 (-43, 373, 48), in the Gale Heights.", "Thirty chimes for Ora's side quest The Chime-Collector (chimes in src/world/zoneExtras.ts)."],
+  "treasure-cache": ["A treasure cache, a small golden box on the grass by a spruce, the hero beside it.", "Cache 1 (-137, 267, -56) on Goatfell.", "Caches hidden round the cube (caches in src/world/zoneExtras.ts)."],
+  "vista": ["A vista point: a brass spyglass on a stand glowing in its ring at the edge of Goatfell, islands floating beyond, the hero beside it.", "Vista 3 (-164, 268, -82) on Goatfell.", "Vista points for Pim's side quest Eyes on the Horizon (vistas in src/world/zoneExtras.ts)."],
+  "level-up": ["A level gained: \"Level 6\" in gold across the top with sparkles, and its line \"The wind knows your name a little better\" in the feed, the hero in Kitewick square.", "Kitewick square; experience given with the game's own rpg.dev.addXp.", "Levels and their banner (Hud in src/hud/hud.ts)."],
+  "merchant-balloon": ["The Merchant Balloon happening: its card in the middle (\"A patched, striped balloon drifts in on the evening wind\"), the timer card top right, the balloon over Kitewick's dock.", "Kitewick, near the sky dock; started with director.startHappening.", "Happenings are the zone's events (HAPPENINGS in src/game/data/quests.ts; Director.startHappening)."],
+  "starfall": ["The Starfall happening: its card (\"Windglass is falling like shooting stars\"), the timer with bronze, silver and gold, streaks of falling windglass over Kitewick.", "Kitewick square.", "A happening (starfall in src/game/data/quests.ts; Starfall in src/game/director)."],
+  "kite-raid": ["The Kite Raid happening: the timer card counting raiders down (0 of 12), the happening card fading over Kitewick; in landscape two Kite Raiders come in over the stalls on the left.", "Kitewick square; the raid spawns are the game's own (spawner.startRaid).", "A happening (kite_raid in src/game/data/quests.ts)."],
+  "mossback-sings": ["The Mossback Sings happening: its card (\"Old Mossback is singing ... Land on his back before it ends\") and timer over Kitewick.", "Kitewick, main quest at \"Riding Old Mossback\".", "A happening (mossback_song in src/game/data/quests.ts)."],
+  "gale-ring": ["Riding the Gale Ring high in the Gale Heights: the hero on the board in a wind river curving between high isles, the cloud sea far below.", "Gale Ring leg 1, Heights Dock to the Shrine of Embers.", "The wind rivers that join the three shrines (HEIGHT_LEGS in src/world/layout.ts)."],
+  "gale-road": ["The Gale Road: the hero on the board in the great wind river climbing through the Stormwall to the Storm Crown, ribbons of wind all round.", "The Gale Road, halfway along, main quest at \"The Storm Crown\".", "The last road up, opened by the main quest (gale_road in src/world/zoneCrown.ts)."],
+  "rootvault-vent": ["Dropping into the Rootvault: the hero falling onto the first gallery's rune-ringed floor, the roots of Anchorhold's keel round her.", "Through the Rootvault door (30, 250, 67) into the first gallery.", "The keel dungeon you fall into, gallery by gallery (src/world/zoneDeep.ts)."],
+};
+const FT = (name, title, views, setup, o = {}) => ({
+  id: 'features/' + name, title, views, keep: o.keep, natural: o.natural,
+  async setup(M, A) { await setup(M, A); },
+  what: (FC[name] || [])[0] || '', where: (FC[name] || [])[1] || '', why: (FC[name] || [])[2] || '',
+});
+const FS = {
+  /** a way by id (rivers, vents, updrafts, bridges) */
+  way(A, id) { const w = A.g.zone.ways.ways.find((x) => x.id === id); if (!w) throw new Error('no way ' + id); return w; },
+  /** the hero on the board in river `id`, a fraction `t` along its path, heading along it */
+  riverAt(A, id, t = 0.15, speed = 16) {
+    const P = FS.way(A, id).path, n = P.length - 1, f = Math.min(n - 1e-3, t * n), i = Math.floor(f), u = f - i;
+    const a = P[i], b = P[i + 1];
+    const x = a.x + (b.x - a.x) * u, y = a.y + (b.y - a.y) * u, z = a.z + (b.z - a.z) * u;
+    A.board(x, y, z, Math.atan2(b.x - a.x, b.z - a.z), speed);
+    return [x, y, z];
+  },
+  /** the hero `d` metres from a point, facing it */
+  near(A, q, d = 4, bearing = 0, from = null) {
+    const x = q.x - Math.sin(bearing) * d, z = q.z - Math.cos(bearing) * d;
+    A.place(x, z, bearing, null, from ?? q.y + 6);
+  },
+  /** the hero beside a thing at q, a lens off to the side showing both */
+  async show(M, A, q, bearing = 0, o = {}) {
+    FS.near(A, q, o.d ?? 3, bearing);
+    const sx = Math.sin(bearing), sz = Math.cos(bearing), side = o.side ?? 5, back = o.back ?? 6;
+    M.cam({ pos: [q.x - sx * back + sz * side, q.y + (o.up ?? 2.5), q.z - sz * back - sx * side], at: [q.x - sx * 1.5, q.y + 0.6, q.z - sz * 1.5], fov: o.fov ?? 55 });
+    await M.secs(o.secs ?? 1);
+  },
+  collectible(A, id) { const c = A.g.sites.collectibles.find((x) => x.id === id); if (!c) throw new Error('no collectible ' + id); return c; },
+  /** the hero aboard a moving site (a ship, a ferry, a leviathan) once it is up where it flies */
+  async aboard(M, A, site, dx = 0, dz = 0, up = 0.3) {
+    await M.until(() => A.site(site).y > 0, 900);
+    const q = A.site(site);
+    A.place(q.x + dx, q.z + dz, 0, q.y + up);
+    await M.frames(6);
+  },
+};
+
 const MEDIA_SECTIONS = {
+  features: ['Features', 'The ways to get around and the things that happen: the hoverboard, wind rivers, updrafts, gust vents, bridges, the skiff, the ferry, Old Mossback, the Cinder Gull, wind shrines, collectibles and the happenings. Movement is the zone\'s heart (ZONE-DESCRIPTION.md, Movement).'],
   combat: ['Combat', 'Every enemy family where it lives, the elites and the bosses, and each weapon class in use. Foes are placed with the game\'s own spawner (combat.spawnOne) at their home ground; the hero cannot die during a shot (god mode in tools/media/adapter.js) and takes no part in the result.'],
   hud: ['The HUD', 'The HUD in its contexts and every panel, in portrait, landscape and desktop (src/hud/hud.ts, src/hud/menus.ts, src/hud/title.ts). One DOM, three layouts, chosen from the input scheme and the window (Hud.relayout).'],
   golden: ['Golden frames', 'Fixed lenses, HUD off, landscape 874x402: the frames every change to the look is measured against. Only the "now" column exists: there are no painted targets and no earlier baseline. There is no clock and no weather to vary (golden hour forever), so the set spans the cube by altitude instead: road isles, the Underglow, the Gale Heights, the Storm Crown and the movers.'],
@@ -395,6 +460,167 @@ const MEDIA_SHOTS = [
   GD('cinder-gull', 'The Cinder Gull under sail', { cam: gullCam(60, 30, 10), quest: 'mq09', before: onCrown }),
   GD('storm-crown', 'The Storm Crown', { orbit: ['storm_crown', 200, 1.7, 22], quest: 'mq10' }),
   GD('down-from-the-crown', 'Down from the top of the cube', { lens: [[-14, 476, 20], [-120, 300, 120]], hero: [4, 26], quest: 'mq08', fov: 56 }),
+  // ================================================================ features
+  FT('hoverboard', 'The hoverboard in a wind river', ['p', 'l'], async (M, A) => {
+    A.progress('mq05'); A.clear();
+    FS.riverAt(A, 'kite_run', 0.3);
+    M.cam({ yaw: A.g.player.boardYaw + 0.5, pitch: -0.1, dist: 1.4 });
+    await M.secs(1.6);
+  }),
+  FT('glow-bridge', 'Boarding a glow bridge', ['p'], async (M, A) => {
+    A.progress('mq05'); A.clear();
+    A.board(-93, 252.5, 66, MS.ang(-93, 66, -91, 90), 12);
+    M.cam({ yaw: MS.ang(-93, 66, -91, 90) + 0.6, pitch: -0.12, dist: 1.4 });
+    await M.secs(0.9);
+  }),
+  FT('rope-bridge', 'Crossing a rope bridge on foot', ['p'], async (M, A) => {
+    A.progress('mq05'); A.clear();
+    A.place(-205, 2, Math.PI / 2, null, 270);
+    A.stick({ x: 0, y: 1 });
+    M.cam({ pos: [-209, 262, -14], at: [-200, 250, 2], fov: 55 });
+    await M.secs(1.2);
+    A.stick(null);
+  }),
+  FT('gust-vent', 'A gust vent launches the hero', ['p'], async (M, A) => {
+    A.progress('mq05'); A.clear();
+    const w = FS.way(A, 'vent:kitewick-goatfell').from.pos;
+    A.place(w.x, w.z, -0.6, null, w.y + 6);
+    M.cam({ yaw: -0.6, pitch: 0.15, dist: 1.4 });
+    await M.secs(1.0);
+  }),
+  FT('updraft', 'Riding the Windfall updraft', ['p'], async (M, A) => {
+    A.progress('mq05'); A.clear();
+    const w = FS.way(A, 'windfall_updraft').from.pos;
+    A.place(w.x, w.z, -2.4, null, w.y + 6);
+    M.cam({ yaw: -2.4, pitch: 0.1, dist: 1.5 });
+    await M.secs(1.6);
+  }),
+  FT('great-updraft', 'Riding the Great Updraft', ['p'], async (M, A) => {
+    A.progress('mq07'); A.clear();
+    A.board(104, 200, 108, 0, 4);
+    M.cam({ yaw: 0.8, pitch: -0.5, dist: 1.6 });
+    await M.secs(1.5);
+  }),
+  FT('dive-and-catch', 'Diving, then catching the board', ['p'], async (M, A) => {
+    A.progress('mq05'); A.clear();
+    A.place(-40, -170, 0, 330);
+    await M.secs(1.8);
+    await A.tap('board', M, 3);
+    await M.secs(0.5);
+  }),
+  FT('windskiff', 'Flying the windskiff', ['p', 'l'], async (M, A) => {
+    A.progress('mq05'); A.clear();
+    const it = A.g.sites.interactable('skiff_0');
+    const q = it.anchor ? it.anchor.position : it.pos;
+    A.place(q.x + 2, q.z + 2, 0, null, q.y + 6);
+    await M.frames(4);
+    A.g.director.use(it);
+    await M.frames(4);
+    A.stick({ x: 0, y: 1 });
+    await M.secs(2.5);
+    M.cam({ yaw: A.g.player.yaw + 0.6, pitch: -0.1, dist: 1.4 });
+    await M.secs(1);
+  }),
+  FT('ferry', 'Aboard the Kitewick ferry', ['p'], async (M, A) => {
+    A.progress('mq05'); A.clear();
+    await FS.aboard(M, A, 'ferry_deck');
+    M.cam({ yaw: 1.2, pitch: -0.1, dist: 1.6 });
+    await M.secs(2);
+  }),
+  FT('riding-old-mossback', 'Riding Old Mossback', ['p', 'l'], async (M, A) => {
+    A.progress('mq07', 1); A.clear();
+    const q = A.site('mossback');
+    A.place(q.x, q.z, 0, null, q.y + 40);
+    await M.secs(1);
+    M.cam({ yaw: A.g.player.yaw + 2.6, pitch: -0.18, dist: 2 });
+    await M.secs(1.5);
+  }),
+  FT('boarding-the-gull', 'On the Cinder Gull\'s deck', ['p', 'l'], async (M, A) => {
+    A.progress('mq09'); A.clear();
+    await M.until(() => A.site('gull_deck').y > 300, 900);
+    await M.secs(2);
+    const q = A.site('gull_deck');
+    A.place(q.x, q.z, 0, q.y + 0.3);
+    await M.secs(0.5);
+    M.cam({ yaw: 2.4, pitch: -0.08, dist: 1.5 });
+    await M.secs(1.2);
+  }),
+  FT('wind-shrine', 'Attuning a wind shrine', ['p'], async (M, A) => {
+    A.progress('mq05'); A.clear();
+    const it = A.g.sites.interactable('windshrine_lanternwood');
+    FS.near(A, it.pos, 4, -2.6);
+    await M.secs(0.5);
+    A.g.director.use(it);
+    await M.frames(20);
+  }, { keep: true }),
+  FT('wind-chime', 'A wind chime to find', ['p'], async (M, A) => {
+    A.progress('mq05'); A.clear();
+    await FS.show(M, A, FS.collectible(A, 'chime_3').pos, -1.2, { up: 1.5 });
+  }),
+  FT('treasure-cache', 'A treasure cache', ['p'], async (M, A) => {
+    A.progress('mq05'); A.clear();
+    await FS.show(M, A, FS.collectible(A, 'cache_1').pos, -1.2);
+  }),
+  FT('vista', 'A vista point', ['p'], async (M, A) => {
+    A.progress('mq05'); A.clear();
+    await FS.show(M, A, FS.collectible(A, 'vista_3').pos, -1.2, { up: 3, side: 6 });
+  }),
+  FT('level-up', 'A level gained', ['p'], async (M, A) => {
+    await HS.town(M, A);
+    A.g.rpg.dev.addXp(700);
+    await M.secs(0.8);
+  }, { keep: true }),
+  FT('merchant-balloon', 'The merchant balloon happening', ['p', 'l'], async (M, A) => {
+    A.progress('mq05'); A.clear();
+    A.g.director.startHappening('merchant_balloon');
+    A.place(-72, 30, MS.ang(-72, 30, -84, 51), null, 270);
+    M.cam({ yaw: MS.ang(-72, 30, -84, 51), pitch: 0.12, dist: 1.2 });
+    await M.secs(2.5);
+  }, { keep: true }),
+  FT('starfall', 'The starfall happening', ['p', 'l'], async (M, A) => {
+    A.progress('mq05'); A.clear();
+    A.place(-100, 12, -1.6, null, 270);
+    A.g.director.startHappening('starfall');
+    M.cam({ yaw: -1.6, pitch: 0.25, dist: 1.4 });
+    await M.secs(4);
+  }, { keep: true }),
+  FT('kite-raid', 'The kite raid happening', ['p', 'l'], async (M, A) => {
+    A.progress('mq05'); A.god(true); A.clear();
+    A.place(-100, 12, -1.6, null, 270);
+    A._allowAdd = true;
+    A.g.director.startHappening('kite_raid');
+    await M.secs(5);
+    A._allowAdd = false;
+    M.cam({ yaw: -1.6, pitch: 0.2, dist: 1.4 });
+    await M.secs(1);
+  }, { keep: true }),
+  FT('mossback-sings', 'Old Mossback sings', ['p', 'l'], async (M, A) => {
+    A.progress('mq07'); A.clear();
+    A.g.director.startHappening('mossback_song');
+    A.place(-100, 12, 0, null, 270);
+    const q = A.site('mossback'), p = A.g.player.pos;
+    M.cam({ yaw: Math.atan2(q.x - p.x, q.z - p.z), pitch: 0.2, dist: 1.2 });
+    await M.secs(3);
+  }, { keep: true }),
+  FT('gale-ring', 'The Gale Ring wind rivers', ['p'], async (M, A) => {
+    A.progress('mq08'); A.clear();
+    FS.riverAt(A, 'gale_ring_1', 0.35);
+    M.cam({ yaw: A.g.player.boardYaw - 0.6, pitch: -0.15, dist: 1.6 });
+    await M.secs(1.6);
+  }),
+  FT('gale-road', 'The Gale Road to the Storm Crown', ['p', 'l'], async (M, A) => {
+    A.progress('mq10'); A.clear();
+    FS.riverAt(A, 'gale_road', 0.5);
+    M.cam({ yaw: A.g.player.boardYaw + 0.4, pitch: -0.1, dist: 1.6 });
+    await M.secs(1.6);
+  }),
+  FT('rootvault-vent', 'Down the Rootvault\'s vents', ['p'], async (M, A) => {
+    A.progress('mq05'); A.clear();
+    A.place(30, 67, Math.PI, null, 262);
+    await M.secs(1.4);
+    M.cam({ yaw: Math.PI, pitch: -0.6, dist: 1.4 });
+    await M.secs(0.6);
+  }),
   // ================================================================ combat
   CB('cragrams', 'Cragrams on Goatfell', ['goat', 'goat', 'goat'], [-166, -80], { yaw: -1.3, from: 290, turn: 0.35, r: 4 }),
   CB('zephyrlings', 'Zephyrlings in the orchards', ['wisp', 'wisp', 'wisp'], [-188, 3], { yaw: -1.3, from: 270, pitch: 0.02 }),
