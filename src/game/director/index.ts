@@ -373,7 +373,8 @@ export class Director {
     }
     const pl = this.host.player;
     // on its ground, not on a ship or a ferry passing over it
-    if (pl.mode !== 'foot' || Math.abs(pl.vel.y) > 4 || Math.abs(pl.pos.y - z.site.pos.y) > 8) {
+    // (a mover's own shrine, Mossback's, is a site on that mover: standing on him there still counts)
+    if (pl.mode !== 'foot' || Math.abs(pl.vel.y) > 4 || Math.abs(pl.pos.y - z.site.pos.y) > 8 || (pl.platform && z.site.platform !== pl.platform)) {
       this.shrineT = 0;
       return;
     }
