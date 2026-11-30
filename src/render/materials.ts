@@ -185,11 +185,13 @@ uniform vec3 uFlashColor;
 uniform float uDissolve;
 uniform float uGhost;
 uniform float uNearFade;
+uniform float uNearDist;
 void main(){
-  // set dressing right up against the lens (a banner, a signboard, a roof edge) thins away instead of filling the screen
-  if (uNearFade > 0.0) {
+  // set dressing right up against the lens (a banner, a signboard, a roof edge) thins away instead of filling the screen;
+  // never anything as far as the hero: the wall she is backed against stays solid
+  if (uNearFade > 0.0 && uNearDist > 0.05) {
     float nd = distance(vWpos, cameraPosition);
-    if (nd < 1.25 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > smoothstep(0.3, 1.25, nd)) discard;
+    if (nd < uNearDist && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > smoothstep(uNearDist * 0.25, uNearDist, nd)) discard;
   }
   // a body the camera is squeezed against thins to a fine dither instead of filling the screen
   if (uGhost > 0.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < uGhost) discard;
@@ -264,6 +266,9 @@ export interface PropMatOpts {
   nearFade?: boolean;
 }
 
+/** How far from the lens set dressing dithers away (shared by every prop material; the player keeps it short of the hero). */
+export const NEAR_FADE = { value: 1.25 };
+
 export function makePropMaterial(opts: PropMatOpts = {}): ShaderMaterial {
   const side = opts.side ?? FrontSide;
   return new ShaderMaterial({
@@ -277,6 +282,7 @@ export function makePropMaterial(opts: PropMatOpts = {}): ShaderMaterial {
       uDissolve: { value: 0 },
       uGhost: { value: 0 },
       uNearFade: { value: opts.nearFade ? 1 : 0 },
+      uNearDist: NEAR_FADE,
     }),
     vertexColors: true,
     side,

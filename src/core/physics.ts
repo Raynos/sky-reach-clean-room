@@ -149,8 +149,13 @@ export class Physics implements WorldQuery {
     const desc = (RAPIER.ColliderDesc.convexHull(pts) ?? RAPIER.ColliderDesc.cylinder(h / 2, r))
       .setTranslation(x, y + h / 2, z)
       .setCollisionGroups(groups(G.WORLD, 0xffff));
-    this.world.createCollider(desc, this.fixedBody);
+    const c = this.world.createCollider(desc, this.fixedBody);
+    if (r <= 0.45) this.slim.add(c.handle);
   }
+
+  /** Posts, poles, rails, slim trunks: solid underfoot and to the body, but the camera boom passes them (they dither at the lens). */
+  private slim = new Set<number>();
+  private notSlim = (c: RAPIER.Collider): boolean => !this.slim.has(c.handle);
 
   addBox(cx: number, cy: number, cz: number, hx: number, hy: number, hz: number, yaw = 0, opts: { group?: number; surface?: string } = {}): RAPIER.Collider {
     _q.setFromAxisAngle(_v.set(0, 1, 0), yaw);
@@ -160,11 +165,14 @@ export class Physics implements WorldQuery {
       .setCollisionGroups(groups(opts.group ?? G.WORLD, 0xffff));
     const c = this.world.createCollider(desc, this.fixedBody);
     if (opts.surface) this.surfaces.set(c.handle, opts.surface);
+    // a stick: narrow in at least two of its three dimensions
+    if ((hx <= 0.3 ? 1 : 0) + (hy <= 0.3 ? 1 : 0) + (hz <= 0.3 ? 1 : 0) >= 2) this.slim.add(c.handle);
     return c;
   }
 
   removeCollider(c: RAPIER.Collider): void {
     this.surfaces.delete(c.handle);
+    this.slim.delete(c.handle);
     this.world.removeCollider(c, false);
   }
 
@@ -290,7 +298,7 @@ export class Physics implements WorldQuery {
   /** Sphere sweep for the camera boom. Returns the safe distance. */
   sweepSphere(origin: Vector3, dir: Vector3, maxDist: number, radius: number): number {
     const shape = this.sphereShape(radius);
-    const hit = this.world.castShape(origin, { x: 0, y: 0, z: 0, w: 1 }, dir, shape, 0, maxDist, true, undefined, groups(0xffff, SOLID));
+    const hit = this.world.castShape(origin, { x: 0, y: 0, z: 0, w: 1 }, dir, shape, 0, maxDist, true, undefined, groups(0xffff, SOLID), undefined, undefined, this.notSlim);
     return hit ? hit.time_of_impact : maxDist;
   }
   private spheres = new Map<number, RAPIER.Ball>();
