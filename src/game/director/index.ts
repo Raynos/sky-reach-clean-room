@@ -123,6 +123,8 @@ export class Director {
   private legKey = '';
   /** She has been out on the kept leg's way (on its planks, in its wind). */
   private legRode = false;
+  /** She has been to the top of the updraft she is on. */
+  private legTop = false;
 
   private readonly markers: QuestMarker[] = [];
   private readonly markerPool: QuestMarker[] = [];
@@ -773,11 +775,28 @@ export class Director {
     } else if (this.leg && this.leg.way.open()) {
       // mid-way: keep the way she is on rather than flicker to the straight line
       leg = this.leg;
+      // carried straight from one way into the next without setting down (a glide that ends in an updraft): follow the next
+      const dest = ways.targetPlaces(wp.target);
+      const next = dest.length && leg.to.place ? ways.route(leg.to.place, dest, {
+        board: this.host.rpg.unlocked('board'),
+        shrines: this.host.rpg.shrines,
+        inCombat: this.host.rpg.inCombat,
+      })?.[0] : null;
+      if (next && next.kind !== 'glide' && ways.onSpan(next, p, span)) {
+        leg = next;
+        this.leg = next;
+        this.legRode = true;
+      }
     }
     if (!leg) return;
     // out on the way (or carried on from it, not yet set down anywhere): show where it comes out
     if (!here && ways.onSpan(leg, p, span)) this.legRode = true;
     const on = !here && this.legRode;
+    // lifted to the top of an updraft and held there: the wind has done its part, the marker goes on to the objective itself
+    // (and stays there while she glides down to it; sunk well below it, she needs the wind again)
+    if (!on || leg.kind !== 'updraft' || p.y < wp.target.y - 15) this.legTop = false;
+    else if (p.y > leg.to.pos.y - 8) this.legTop = true;
+    if (this.legTop) return;
     wp.pos.copy(on ? leg.to.pos : leg.from.pos);
     wp.label = ways.label(leg);
     wp.kind = leg.kind;
