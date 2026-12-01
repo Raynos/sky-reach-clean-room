@@ -28,9 +28,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Exploring on foot
 
-![Exploring on foot, portrait 402x874](explore-p.jpg) ![Exploring on foot, landscape 874x402](explore-l.jpg)
-
-![Exploring on foot, desktop 1440x900](explore-d.jpg)
+<a href="explore-p.jpg"><img src="explore-p.jpg" height="180" alt="Exploring on foot, portrait 402x874"></a> <a href="explore-l.jpg"><img src="explore-l.jpg" height="180" alt="Exploring on foot, landscape 874x402"></a> <a href="explore-d.jpg"><img src="explore-d.jpg" height="180" alt="Exploring on foot, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -40,9 +38,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## On the hoverboard, in a wind river
 
-![On the hoverboard, in a wind river, portrait 402x874](board-p.jpg) ![On the hoverboard, in a wind river, landscape 874x402](board-l.jpg)
-
-![On the hoverboard, in a wind river, desktop 1440x900](board-d.jpg)
+<a href="board-p.jpg"><img src="board-p.jpg" height="180" alt="On the hoverboard, in a wind river, portrait 402x874"></a> <a href="board-l.jpg"><img src="board-l.jpg" height="180" alt="On the hoverboard, in a wind river, landscape 874x402"></a> <a href="board-d.jpg"><img src="board-d.jpg" height="180" alt="On the hoverboard, in a wind river, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -52,9 +48,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Falling: the dive
 
-![Falling: the dive, portrait 402x874](dive-p.jpg) ![Falling: the dive, landscape 874x402](dive-l.jpg)
-
-![Falling: the dive, desktop 1440x900](dive-d.jpg)
+<a href="dive-p.jpg"><img src="dive-p.jpg" height="180" alt="Falling: the dive, portrait 402x874"></a> <a href="dive-l.jpg"><img src="dive-l.jpg" height="180" alt="Falling: the dive, landscape 874x402"></a> <a href="dive-d.jpg"><img src="dive-d.jpg" height="180" alt="Falling: the dive, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -64,9 +58,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## The crossbow drawn, first person
 
-![The crossbow drawn, first person, portrait 402x874](crossbow-aim-p.jpg) ![The crossbow drawn, first person, landscape 874x402](crossbow-aim-l.jpg)
-
-![The crossbow drawn, first person, desktop 1440x900](crossbow-aim-d.jpg)
+<a href="crossbow-aim-p.jpg"><img src="crossbow-aim-p.jpg" height="180" alt="The crossbow drawn, first person, portrait 402x874"></a> <a href="crossbow-aim-l.jpg"><img src="crossbow-aim-l.jpg" height="180" alt="The crossbow drawn, first person, landscape 874x402"></a> <a href="crossbow-aim-d.jpg"><img src="crossbow-aim-d.jpg" height="180" alt="The crossbow drawn, first person, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -76,9 +68,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## In a fight
 
-![In a fight, portrait 402x874](combat-p.jpg) ![In a fight, landscape 874x402](combat-l.jpg)
-
-![In a fight, desktop 1440x900](combat-d.jpg)
+<a href="combat-p.jpg"><img src="combat-p.jpg" height="180" alt="In a fight, portrait 402x874"></a> <a href="combat-l.jpg"><img src="combat-l.jpg" height="180" alt="In a fight, landscape 874x402"></a> <a href="combat-d.jpg"><img src="combat-d.jpg" height="180" alt="In a fight, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -88,9 +78,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## A boss fight
 
-![A boss fight, portrait 402x874](boss-p.jpg) ![A boss fight, landscape 874x402](boss-l.jpg)
-
-![A boss fight, desktop 1440x900](boss-d.jpg)
+<a href="boss-p.jpg"><img src="boss-p.jpg" height="180" alt="A boss fight, portrait 402x874"></a> <a href="boss-l.jpg"><img src="boss-l.jpg" height="180" alt="A boss fight, landscape 874x402"></a> <a href="boss-d.jpg"><img src="boss-d.jpg" height="180" alt="A boss fight, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -100,9 +88,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## A conversation
 
-![A conversation, portrait 402x874](dialogue-p.jpg) ![A conversation, landscape 874x402](dialogue-l.jpg)
-
-![A conversation, desktop 1440x900](dialogue-d.jpg)
+<a href="dialogue-p.jpg"><img src="dialogue-p.jpg" height="180" alt="A conversation, portrait 402x874"></a> <a href="dialogue-l.jpg"><img src="dialogue-l.jpg" height="180" alt="A conversation, landscape 874x402"></a> <a href="dialogue-d.jpg"><img src="dialogue-d.jpg" height="180" alt="A conversation, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -112,9 +98,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Trading with the fan-maker
 
-![Trading with the fan-maker, portrait 402x874](shop-p.jpg) ![Trading with the fan-maker, landscape 874x402](shop-l.jpg)
-
-![Trading with the fan-maker, desktop 1440x900](shop-d.jpg)
+<a href="shop-p.jpg"><img src="shop-p.jpg" height="180" alt="Trading with the fan-maker, portrait 402x874"></a> <a href="shop-l.jpg"><img src="shop-l.jpg" height="180" alt="Trading with the fan-maker, landscape 874x402"></a> <a href="shop-d.jpg"><img src="shop-d.jpg" height="180" alt="Trading with the fan-maker, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -124,9 +108,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## The bounty board
 
-![The bounty board, portrait 402x874](bounty-board-p.jpg) ![The bounty board, landscape 874x402](bounty-board-l.jpg)
-
-![The bounty board, desktop 1440x900](bounty-board-d.jpg)
+<a href="bounty-board-p.jpg"><img src="bounty-board-p.jpg" height="180" alt="The bounty board, portrait 402x874"></a> <a href="bounty-board-l.jpg"><img src="bounty-board-l.jpg" height="180" alt="The bounty board, landscape 874x402"></a> <a href="bounty-board-d.jpg"><img src="bounty-board-d.jpg" height="180" alt="The bounty board, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -136,9 +118,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## The bag
 
-![The bag, portrait 402x874](bag-p.jpg) ![The bag, landscape 874x402](bag-l.jpg)
-
-![The bag, desktop 1440x900](bag-d.jpg)
+<a href="bag-p.jpg"><img src="bag-p.jpg" height="180" alt="The bag, portrait 402x874"></a> <a href="bag-l.jpg"><img src="bag-l.jpg" height="180" alt="The bag, landscape 874x402"></a> <a href="bag-d.jpg"><img src="bag-d.jpg" height="180" alt="The bag, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -148,9 +128,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## The character sheet
 
-![The character sheet, portrait 402x874](char-p.jpg) ![The character sheet, landscape 874x402](char-l.jpg)
-
-![The character sheet, desktop 1440x900](char-d.jpg)
+<a href="char-p.jpg"><img src="char-p.jpg" height="180" alt="The character sheet, portrait 402x874"></a> <a href="char-l.jpg"><img src="char-l.jpg" height="180" alt="The character sheet, landscape 874x402"></a> <a href="char-d.jpg"><img src="char-d.jpg" height="180" alt="The character sheet, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -160,9 +138,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## The quest journal
 
-![The quest journal, portrait 402x874](quests-p.jpg) ![The quest journal, landscape 874x402](quests-l.jpg)
-
-![The quest journal, desktop 1440x900](quests-d.jpg)
+<a href="quests-p.jpg"><img src="quests-p.jpg" height="180" alt="The quest journal, portrait 402x874"></a> <a href="quests-l.jpg"><img src="quests-l.jpg" height="180" alt="The quest journal, landscape 874x402"></a> <a href="quests-d.jpg"><img src="quests-d.jpg" height="180" alt="The quest journal, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -172,9 +148,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## The map
 
-![The map, portrait 402x874](map-p.jpg) ![The map, landscape 874x402](map-l.jpg)
-
-![The map, desktop 1440x900](map-d.jpg)
+<a href="map-p.jpg"><img src="map-p.jpg" height="180" alt="The map, portrait 402x874"></a> <a href="map-l.jpg"><img src="map-l.jpg" height="180" alt="The map, landscape 874x402"></a> <a href="map-d.jpg"><img src="map-d.jpg" height="180" alt="The map, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -184,9 +158,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Settings
 
-![Settings, portrait 402x874](settings-p.jpg) ![Settings, landscape 874x402](settings-l.jpg)
-
-![Settings, desktop 1440x900](settings-d.jpg)
+<a href="settings-p.jpg"><img src="settings-p.jpg" height="180" alt="Settings, portrait 402x874"></a> <a href="settings-l.jpg"><img src="settings-l.jpg" height="180" alt="Settings, landscape 874x402"></a> <a href="settings-d.jpg"><img src="settings-d.jpg" height="180" alt="Settings, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -196,9 +168,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## The title card
 
-![The title card, portrait 402x874](title-p.jpg) ![The title card, landscape 874x402](title-l.jpg)
-
-![The title card, desktop 1440x900](title-d.jpg)
+<a href="title-p.jpg"><img src="title-p.jpg" height="180" alt="The title card, portrait 402x874"></a> <a href="title-l.jpg"><img src="title-l.jpg" height="180" alt="The title card, landscape 874x402"></a> <a href="title-d.jpg"><img src="title-d.jpg" height="180" alt="The title card, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
@@ -208,7 +178,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Arriving somewhere new
 
-![Arriving somewhere new](discovery.jpg)
+<a href="discovery-p.jpg"><img src="discovery-p.jpg" height="180" alt="Arriving somewhere new, portrait 402x874"></a> <a href="discovery-l.jpg"><img src="discovery-l.jpg" height="180" alt="Arriving somewhere new, landscape 874x402"></a> <a href="discovery-d.jpg"><img src="discovery-d.jpg" height="180" alt="Arriving somewhere new, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Arriving somewhere new: the "Discovered: The Road Isles" banner names The Windfall across the top, while the hero glides down toward it.
 - **Where:** Over the Windfall (22, 270, -72), called with hud.place as the game does on a first visit.
@@ -216,7 +188,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## A quest completed
 
-![A quest completed](quest-complete.jpg)
+<a href="quest-complete-p.jpg"><img src="quest-complete-p.jpg" height="180" alt="A quest completed, portrait 402x874"></a> <a href="quest-complete-l.jpg"><img src="quest-complete-l.jpg" height="180" alt="A quest completed, landscape 874x402"></a> <a href="quest-complete-d.jpg"><img src="quest-complete-d.jpg" height="180" alt="A quest completed, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** A quest completed: the "Quest complete: The Wind Is a Road" banner across the top of the frame in Kitewick square.
 - **Where:** Kitewick square; the banner is the one hud.announce shows when a quest ends.
@@ -224,7 +198,9 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## Caught by the clouds
 
-![Caught by the clouds](respawn.jpg)
+<a href="respawn-p.jpg"><img src="respawn-p.jpg" height="180" alt="Caught by the clouds, portrait 402x874"></a> <a href="respawn-l.jpg"><img src="respawn-l.jpg" height="180" alt="Caught by the clouds, landscape 874x402"></a> <a href="respawn-d.jpg"><img src="respawn-d.jpg" height="180" alt="Caught by the clouds, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Caught by the clouds: the veil over the frame with "The clouds caught you" and the line under it, the hero set back on her last safe island, the marks counter a little lower.
 - **Where:** After a fall into the cloud sea under the road isles.
@@ -232,9 +208,7 @@ Re-shoot: `node tools/media/shoot.mjs hud/` (see `../README.md`). Captions live 
 
 ## The ending
 
-![The ending, portrait 402x874](victory-p.jpg) ![The ending, landscape 874x402](victory-l.jpg)
-
-![The ending, desktop 1440x900](victory-d.jpg)
+<a href="victory-p.jpg"><img src="victory-p.jpg" height="180" alt="The ending, portrait 402x874"></a> <a href="victory-l.jpg"><img src="victory-l.jpg" height="180" alt="The ending, landscape 874x402"></a> <a href="victory-d.jpg"><img src="victory-d.jpg" height="180" alt="The ending, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
