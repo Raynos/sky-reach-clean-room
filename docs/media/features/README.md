@@ -32,9 +32,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## The hoverboard in a wind river
 
-![The hoverboard in a wind river, portrait 402x874](hoverboard-p.jpg) ![The hoverboard in a wind river, landscape 874x402](hoverboard-l.jpg)
+<a href="hoverboard-p.jpg"><img src="hoverboard-p.jpg" height="180" alt="The hoverboard in a wind river, portrait 402x874"></a> <a href="hoverboard-l.jpg"><img src="hoverboard-l.jpg" height="180" alt="The hoverboard in a wind river, landscape 874x402"></a> <a href="hoverboard-d.jpg"><img src="hoverboard-d.jpg" height="180" alt="The hoverboard in a wind river, desktop 1440x900"></a>
 
-(portrait 402x874; landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The hero on her hoverboard carving along the Kite Run, the wind river's pale ribbons and a dotted trail under her, Goatfell and the road isles beyond; the board's dash button shows its charge.
 - **Where:** The Kite Run, 30% along it from Kitewick Sky Dock toward the Windfall.
@@ -42,7 +42,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Boarding a glow bridge
 
-![Boarding a glow bridge](glow-bridge.jpg)
+<a href="glow-bridge-p.jpg"><img src="glow-bridge-p.jpg" height="180" alt="Boarding a glow bridge, portrait 402x874"></a> <a href="glow-bridge-l.jpg"><img src="glow-bridge-l.jpg" height="180" alt="Boarding a glow bridge, landscape 874x402"></a> <a href="glow-bridge-d.jpg"><img src="glow-bridge-d.jpg" height="180" alt="Boarding a glow bridge, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The hero on the board riding onto the glow bridge from Kitewick, its cyan ribbon of light curving off the rim toward Lanternwood's orange trees.
 - **Where:** The glow bridge Kitewick to Lanternwood, from (-93, 251, 63).
@@ -50,7 +52,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Crossing a rope bridge on foot
 
-![Crossing a rope bridge on foot](rope-bridge.jpg)
+<a href="rope-bridge-p.jpg"><img src="rope-bridge-p.jpg" height="180" alt="Crossing a rope bridge on foot, portrait 402x874"></a> <a href="rope-bridge-l.jpg"><img src="rope-bridge-l.jpg" height="180" alt="Crossing a rope bridge on foot, landscape 874x402"></a> <a href="rope-bridge-d.jpg"><img src="rope-bridge-d.jpg" height="180" alt="Crossing a rope bridge on foot, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** A rope bridge slung between Westgate and Orchard Steps, the hero small on its planks mid-crossing, the drop to the islands below.
 - **Where:** The rope bridge from Westgate (-207, 250, 2) to Orchard Steps (-194, 251, 3).
@@ -58,7 +62,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## A gust vent launches the hero
 
-![A gust vent launches the hero](gust-vent.jpg)
+<a href="gust-vent-p.jpg"><img src="gust-vent-p.jpg" height="180" alt="A gust vent launches the hero, portrait 402x874"></a> <a href="gust-vent-l.jpg"><img src="gust-vent-l.jpg" height="180" alt="A gust vent launches the hero, landscape 874x402"></a> <a href="gust-vent-d.jpg"><img src="gust-vent-d.jpg" height="180" alt="A gust vent launches the hero, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The gust vent throwing the hero high over Kitewick's rim toward Goatfell, her arms out, the vent's isle below.
 - **Where:** The Kitewick to Goatfell vent (vent:kitewick-goatfell), (-124, 254, -21).
@@ -66,7 +72,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Riding the Windfall updraft
 
-![Riding the Windfall updraft](updraft.jpg)
+<a href="updraft-p.jpg"><img src="updraft-p.jpg" height="180" alt="Riding the Windfall updraft, portrait 402x874"></a> <a href="updraft-l.jpg"><img src="updraft-l.jpg" height="180" alt="Riding the Windfall updraft, landscape 874x402"></a> <a href="updraft-d.jpg"><img src="updraft-d.jpg" height="180" alt="Riding the Windfall updraft, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The hero carried up the Windfall's updraft beside the lookout, wind streaks rising round her, the road isles falling away below.
 - **Where:** The Windfall updraft (37, 271, -77).
@@ -74,7 +82,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Riding the Great Updraft
 
-![Riding the Great Updraft](great-updraft.jpg)
+<a href="great-updraft-p.jpg"><img src="great-updraft-p.jpg" height="180" alt="Riding the Great Updraft, portrait 402x874"></a> <a href="great-updraft-l.jpg"><img src="great-updraft-l.jpg" height="180" alt="Riding the Great Updraft, landscape 874x402"></a> <a href="great-updraft-d.jpg"><img src="great-updraft-d.jpg" height="180" alt="Riding the Great Updraft, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The hero on her board inside the Great Updraft, its pale column streaming up past her toward the islands overhead.
 - **Where:** Over the Sunken Belfry (104, 200, 108), main quest at "Riding Old Mossback".
@@ -82,7 +92,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Diving, then catching the board
 
-![Diving, then catching the board](dive-and-catch.jpg)
+<a href="dive-and-catch-p.jpg"><img src="dive-and-catch-p.jpg" height="180" alt="Diving, then catching the board, portrait 402x874"></a> <a href="dive-and-catch-l.jpg"><img src="dive-and-catch-l.jpg" height="180" alt="Diving, then catching the board, landscape 874x402"></a> <a href="dive-and-catch-d.jpg"><img src="dive-and-catch-d.jpg" height="180" alt="Diving, then catching the board, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The hero caught by her board after a dive, a trail behind her and the road isles rushing below.
 - **Where:** Dropped from (-40, 330, -170) over the road isles, the board called mid-fall.
@@ -90,9 +102,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Flying the windskiff
 
-![Flying the windskiff, portrait 402x874](windskiff-p.jpg) ![Flying the windskiff, landscape 874x402](windskiff-l.jpg)
+<a href="windskiff-p.jpg"><img src="windskiff-p.jpg" height="180" alt="Flying the windskiff, portrait 402x874"></a> <a href="windskiff-l.jpg"><img src="windskiff-l.jpg" height="180" alt="Flying the windskiff, landscape 874x402"></a> <a href="windskiff-d.jpg"><img src="windskiff-d.jpg" height="180" alt="Flying the windskiff, desktop 1440x900"></a>
 
-(portrait 402x874; landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The hero flying the windskiff, a little sail-winged flyer, low over a meadow isle, the skiff's sink and climb buttons on screen.
 - **Where:** Skiff 0, from Kitewick's dock (-38, 252, 12), flown north.
@@ -100,7 +112,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Aboard the Kitewick ferry
 
-![Aboard the Kitewick ferry](ferry.jpg)
+<a href="ferry-p.jpg"><img src="ferry-p.jpg" height="180" alt="Aboard the Kitewick ferry, portrait 402x874"></a> <a href="ferry-l.jpg"><img src="ferry-l.jpg" height="180" alt="Aboard the Kitewick ferry, landscape 874x402"></a> <a href="ferry-d.jpg"><img src="ferry-d.jpg" height="180" alt="Aboard the Kitewick ferry, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Aboard the Kitewick ferry: the hero on its deck between rails, the balloon's red-and-white envelope overhead, the isles slipping past.
 - **Where:** The ferry from Kitewick to Eastgate (ferry:kitewick-eastgate), on its deck.
@@ -108,9 +122,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Riding Old Mossback
 
-![Riding Old Mossback, portrait 402x874](riding-old-mossback-p.jpg) ![Riding Old Mossback, landscape 874x402](riding-old-mossback-l.jpg)
+<a href="riding-old-mossback-p.jpg"><img src="riding-old-mossback-p.jpg" height="180" alt="Riding Old Mossback, portrait 402x874"></a> <a href="riding-old-mossback-l.jpg"><img src="riding-old-mossback-l.jpg" height="180" alt="Riding Old Mossback, landscape 874x402"></a> <a href="riding-old-mossback-d.jpg"><img src="riding-old-mossback-d.jpg" height="180" alt="Riding Old Mossback, desktop 1440x900"></a>
 
-(portrait 402x874; landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** On Old Mossback's back: the hero on the meadow isle he carries, standing stones, a glowing ring and bunting round her, the sky sliding past.
 - **Where:** On Mossback mid-flight, main quest at "Riding Old Mossback".
@@ -118,9 +132,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## On the Cinder Gull's deck
 
-![On the Cinder Gull's deck, portrait 402x874](boarding-the-gull-p.jpg) ![On the Cinder Gull's deck, landscape 874x402](boarding-the-gull-l.jpg)
+<a href="boarding-the-gull-p.jpg"><img src="boarding-the-gull-p.jpg" height="180" alt="On the Cinder Gull's deck, portrait 402x874"></a> <a href="boarding-the-gull-l.jpg"><img src="boarding-the-gull-l.jpg" height="180" alt="On the Cinder Gull's deck, landscape 874x402"></a> <a href="boarding-the-gull-d.jpg"><img src="boarding-the-gull-d.jpg" height="180" alt="On the Cinder Gull's deck, desktop 1440x900"></a>
 
-(portrait 402x874; landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** On the Cinder Gull's main deck: planks and rails, the great mast's timbers, the hero aboard in the low sun.
 - **Where:** The Gull's main deck, circling the Storm Crown, main quest at "The Cinder Gull".
@@ -128,7 +142,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Attuning a wind shrine
 
-![Attuning a wind shrine](wind-shrine.jpg)
+<a href="wind-shrine-p.jpg"><img src="wind-shrine-p.jpg" height="180" alt="Attuning a wind shrine, portrait 402x874"></a> <a href="wind-shrine-l.jpg"><img src="wind-shrine-l.jpg" height="180" alt="Attuning a wind shrine, landscape 874x402"></a> <a href="wind-shrine-d.jpg"><img src="wind-shrine-d.jpg" height="180" alt="Attuning a wind shrine, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Attuning a wind shrine: the hero in its ring of light, the "Lanternwood" place banner and "Wind shrine attuned. You will return here if you fall."
 - **Where:** Lanternwood's wind shrine (-85, 246, 136).
@@ -136,7 +152,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## A wind chime to find
 
-![A wind chime to find](wind-chime.jpg)
+<a href="wind-chime-p.jpg"><img src="wind-chime-p.jpg" height="180" alt="A wind chime to find, portrait 402x874"></a> <a href="wind-chime-l.jpg"><img src="wind-chime-l.jpg" height="180" alt="A wind chime to find, landscape 874x402"></a> <a href="wind-chime-d.jpg"><img src="wind-chime-d.jpg" height="180" alt="A wind chime to find, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** A wind chime to find: a hanging chime on its post over a glowing ring, the hero beside it on a high isle.
 - **Where:** Wind chime 3 (-43, 373, 48), in the Gale Heights.
@@ -144,7 +162,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## A treasure cache
 
-![A treasure cache](treasure-cache.jpg)
+<a href="treasure-cache-p.jpg"><img src="treasure-cache-p.jpg" height="180" alt="A treasure cache, portrait 402x874"></a> <a href="treasure-cache-l.jpg"><img src="treasure-cache-l.jpg" height="180" alt="A treasure cache, landscape 874x402"></a> <a href="treasure-cache-d.jpg"><img src="treasure-cache-d.jpg" height="180" alt="A treasure cache, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** A treasure cache, a small golden box on the grass by a spruce, the hero beside it.
 - **Where:** Cache 1 (-137, 267, -56) on Goatfell.
@@ -152,7 +172,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## A vista point
 
-![A vista point](vista.jpg)
+<a href="vista-p.jpg"><img src="vista-p.jpg" height="180" alt="A vista point, portrait 402x874"></a> <a href="vista-l.jpg"><img src="vista-l.jpg" height="180" alt="A vista point, landscape 874x402"></a> <a href="vista-d.jpg"><img src="vista-d.jpg" height="180" alt="A vista point, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** A vista point: a brass spyglass on a stand glowing in its ring at the edge of Goatfell, islands floating beyond, the hero beside it.
 - **Where:** Vista 3 (-164, 268, -82) on Goatfell.
@@ -160,7 +182,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## A level gained
 
-![A level gained](level-up.jpg)
+<a href="level-up-p.jpg"><img src="level-up-p.jpg" height="180" alt="A level gained, portrait 402x874"></a> <a href="level-up-l.jpg"><img src="level-up-l.jpg" height="180" alt="A level gained, landscape 874x402"></a> <a href="level-up-d.jpg"><img src="level-up-d.jpg" height="180" alt="A level gained, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** A level gained: "Level 6" in gold across the top with sparkles, and its line "The wind knows your name a little better" in the feed, the hero in Kitewick square.
 - **Where:** Kitewick square; experience given with the game's own rpg.dev.addXp.
@@ -168,9 +192,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## The merchant balloon happening
 
-![The merchant balloon happening, portrait 402x874](merchant-balloon-p.jpg) ![The merchant balloon happening, landscape 874x402](merchant-balloon-l.jpg)
+<a href="merchant-balloon-p.jpg"><img src="merchant-balloon-p.jpg" height="180" alt="The merchant balloon happening, portrait 402x874"></a> <a href="merchant-balloon-l.jpg"><img src="merchant-balloon-l.jpg" height="180" alt="The merchant balloon happening, landscape 874x402"></a> <a href="merchant-balloon-d.jpg"><img src="merchant-balloon-d.jpg" height="180" alt="The merchant balloon happening, desktop 1440x900"></a>
 
-(portrait 402x874; landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Merchant Balloon happening: its card in the middle ("A patched, striped balloon drifts in on the evening wind"), the timer card top right, the balloon over Kitewick's dock.
 - **Where:** Kitewick, near the sky dock; started with director.startHappening.
@@ -178,9 +202,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## The starfall happening
 
-![The starfall happening, portrait 402x874](starfall-p.jpg) ![The starfall happening, landscape 874x402](starfall-l.jpg)
+<a href="starfall-p.jpg"><img src="starfall-p.jpg" height="180" alt="The starfall happening, portrait 402x874"></a> <a href="starfall-l.jpg"><img src="starfall-l.jpg" height="180" alt="The starfall happening, landscape 874x402"></a> <a href="starfall-d.jpg"><img src="starfall-d.jpg" height="180" alt="The starfall happening, desktop 1440x900"></a>
 
-(portrait 402x874; landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Starfall happening: its card ("Windglass is falling like shooting stars"), the timer with bronze, silver and gold, streaks of falling windglass over Kitewick.
 - **Where:** Kitewick square.
@@ -188,19 +212,19 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## The kite raid happening
 
-![The kite raid happening, portrait 402x874](kite-raid-p.jpg) ![The kite raid happening, landscape 874x402](kite-raid-l.jpg)
+<a href="kite-raid-p.jpg"><img src="kite-raid-p.jpg" height="180" alt="The kite raid happening, portrait 402x874"></a> <a href="kite-raid-l.jpg"><img src="kite-raid-l.jpg" height="180" alt="The kite raid happening, landscape 874x402"></a> <a href="kite-raid-d.jpg"><img src="kite-raid-d.jpg" height="180" alt="The kite raid happening, desktop 1440x900"></a>
 
-(portrait 402x874; landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Kite Raid happening: the timer card counting raiders down (0 of 12), the happening card fading over Kitewick; in landscape two Kite Raiders come in over the stalls on the left.
+- **What:** The Kite Raid happening: the timer card counting raiders down (0 of 12), the happening card fading over Kitewick; in landscape and desktop two Kite Raiders swoop in close on the left.
 - **Where:** Kitewick square; the raid spawns are the game's own (spawner.startRaid).
 - **Why:** A happening (kite_raid in src/game/data/quests.ts).
 
 ## Old Mossback sings
 
-![Old Mossback sings, portrait 402x874](mossback-sings-p.jpg) ![Old Mossback sings, landscape 874x402](mossback-sings-l.jpg)
+<a href="mossback-sings-p.jpg"><img src="mossback-sings-p.jpg" height="180" alt="Old Mossback sings, portrait 402x874"></a> <a href="mossback-sings-l.jpg"><img src="mossback-sings-l.jpg" height="180" alt="Old Mossback sings, landscape 874x402"></a> <a href="mossback-sings-d.jpg"><img src="mossback-sings-d.jpg" height="180" alt="Old Mossback sings, desktop 1440x900"></a>
 
-(portrait 402x874; landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Mossback Sings happening: its card ("Old Mossback is singing ... Land on his back before it ends") and timer over Kitewick.
 - **Where:** Kitewick, main quest at "Riding Old Mossback".
@@ -208,7 +232,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## The Gale Ring wind rivers
 
-![The Gale Ring wind rivers](gale-ring.jpg)
+<a href="gale-ring-p.jpg"><img src="gale-ring-p.jpg" height="180" alt="The Gale Ring wind rivers, portrait 402x874"></a> <a href="gale-ring-l.jpg"><img src="gale-ring-l.jpg" height="180" alt="The Gale Ring wind rivers, landscape 874x402"></a> <a href="gale-ring-d.jpg"><img src="gale-ring-d.jpg" height="180" alt="The Gale Ring wind rivers, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Riding the Gale Ring high in the Gale Heights: the hero on the board in a wind river curving between high isles, the cloud sea far below.
 - **Where:** Gale Ring leg 1, Heights Dock to the Shrine of Embers.
@@ -216,9 +242,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## The Gale Road to the Storm Crown
 
-![The Gale Road to the Storm Crown, portrait 402x874](gale-road-p.jpg) ![The Gale Road to the Storm Crown, landscape 874x402](gale-road-l.jpg)
+<a href="gale-road-p.jpg"><img src="gale-road-p.jpg" height="180" alt="The Gale Road to the Storm Crown, portrait 402x874"></a> <a href="gale-road-l.jpg"><img src="gale-road-l.jpg" height="180" alt="The Gale Road to the Storm Crown, landscape 874x402"></a> <a href="gale-road-d.jpg"><img src="gale-road-d.jpg" height="180" alt="The Gale Road to the Storm Crown, desktop 1440x900"></a>
 
-(portrait 402x874; landscape 874x402)
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Gale Road: the hero on the board in the great wind river climbing through the Stormwall to the Storm Crown, ribbons of wind all round.
 - **Where:** The Gale Road, halfway along, main quest at "The Storm Crown".
@@ -226,7 +252,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 ## Down the Rootvault's vents
 
-![Down the Rootvault's vents](rootvault-vent.jpg)
+<a href="rootvault-vent-p.jpg"><img src="rootvault-vent-p.jpg" height="180" alt="Down the Rootvault's vents, portrait 402x874"></a> <a href="rootvault-vent-l.jpg"><img src="rootvault-vent-l.jpg" height="180" alt="Down the Rootvault's vents, landscape 874x402"></a> <a href="rootvault-vent-d.jpg"><img src="rootvault-vent-d.jpg" height="180" alt="Down the Rootvault's vents, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Dropping into the Rootvault: the hero falling onto the first gallery's rune-ringed floor, the roots of Anchorhold's keel round her.
 - **Where:** Through the Rootvault door (30, 250, 67) into the first gallery.
