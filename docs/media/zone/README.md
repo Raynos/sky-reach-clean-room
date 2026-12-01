@@ -1,6 +1,6 @@
 # The zone, part by part
 
-Every part of the 500 x 500 x 500 m cube, from the road isles at y 250 down to the Underglow over the cloud sea and up through the Gale Heights to the Storm Crown. Portrait, as a phone player sees it. The sky is a golden hour that never ends and there is no weather (ZONE-DESCRIPTION.md, Look), so altitude, not the clock, is what changes the light. Coordinates are game metres: x and z across, y up (src/world/layout.ts).
+Every part of the 500 x 500 x 500 m cube, from the road isles at y 250 down to the Underglow over the cloud sea and up through the Gale Heights to the Storm Crown. The sky is a golden hour that never ends and there is no weather (ZONE-DESCRIPTION.md, Look), so altitude, not the clock, is what changes the light. Each place is shot in portrait, landscape and desktop. Coordinates are game metres: x and z across, y up (src/world/layout.ts).
 
 Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live in `tools/media/shots.js`; regenerate this file with `node tools/media/readme.mjs`.
 
@@ -62,7 +62,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Westgate Rest and the West Road
 
-![Westgate Rest and the West Road](westgate-road-out.jpg)
+<a href="westgate-road-out-p.jpg"><img src="westgate-road-out-p.jpg" height="180" alt="Westgate Rest and the West Road, portrait 402x874"></a> <a href="westgate-road-out-l.jpg"><img src="westgate-road-out-l.jpg" height="180" alt="Westgate Rest and the West Road, landscape 874x402"></a> <a href="westgate-road-out-d.jpg"><img src="westgate-road-out-d.jpg" height="180" alt="Westgate Rest and the West Road, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The hero on the West Road at Westgate Rest, the stone gate arch with its blue banners ahead, a wind-shrine crystal glowing on the left and the road running on under the arch toward the edge.
 - **Where:** Westgate Rest (-227, 250, 0), the west edge island; the hero at (-224, 2) facing west.
@@ -70,7 +72,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## From Westgate toward Kitewick
 
-![From Westgate toward Kitewick](westgate-to-kitewick.jpg)
+<a href="westgate-to-kitewick-p.jpg"><img src="westgate-to-kitewick-p.jpg" height="180" alt="From Westgate toward Kitewick, portrait 402x874"></a> <a href="westgate-to-kitewick-l.jpg"><img src="westgate-to-kitewick-l.jpg" height="180" alt="From Westgate toward Kitewick, landscape 874x402"></a> <a href="westgate-to-kitewick-d.jpg"><img src="westgate-to-kitewick-d.jpg" height="180" alt="From Westgate toward Kitewick, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The first view of a new game at level 1: the road east out of Westgate between lamp posts, Kitewick's roofs on the next islands, and islands hanging over islands into the golden haze; the tracker reads "A Step Into Sky: Speak with Marshal Oda".
 - **Where:** Westgate Rest, the hero at (-236, 1) looking east toward Kitewick.
@@ -78,7 +82,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The rope bridge to Orchard Steps
 
-![The rope bridge to Orchard Steps](rope-bridge-orchard.jpg)
+<a href="rope-bridge-orchard-p.jpg"><img src="rope-bridge-orchard-p.jpg" height="180" alt="The rope bridge to Orchard Steps, portrait 402x874"></a> <a href="rope-bridge-orchard-l.jpg"><img src="rope-bridge-orchard-l.jpg" height="180" alt="The rope bridge to Orchard Steps, landscape 874x402"></a> <a href="rope-bridge-orchard-d.jpg"><img src="rope-bridge-orchard-d.jpg" height="180" alt="The rope bridge to Orchard Steps, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** A rope bridge slung between Westgate and Orchard Steps over the drop, the hero small on it, Kitewick's roofs and the stacked islands beyond.
 - **Where:** The first bridge east of Westgate, from (-207, 250, 2) to (-194, 251, 3).
@@ -86,7 +92,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Orchard Steps
 
-![Orchard Steps](orchard-steps.jpg)
+<a href="orchard-steps-p.jpg"><img src="orchard-steps-p.jpg" height="180" alt="Orchard Steps, portrait 402x874"></a> <a href="orchard-steps-l.jpg"><img src="orchard-steps-l.jpg" height="180" alt="Orchard Steps, landscape 874x402"></a> <a href="orchard-steps-d.jpg"><img src="orchard-steps-d.jpg" height="180" alt="Orchard Steps, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Orchard Steps: a small orchard isle with pink blossom trees, the hero on its path, rope-bridge posts and the next island close behind.
 - **Where:** Orchard Steps (-188, 251, 3), between Westgate and Kitewick.
@@ -94,15 +102,19 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Kitewick square
 
-![Kitewick square](kitewick-square.jpg)
+<a href="kitewick-square-p.jpg"><img src="kitewick-square-p.jpg" height="180" alt="Kitewick square, portrait 402x874"></a> <a href="kitewick-square-l.jpg"><img src="kitewick-square-l.jpg" height="180" alt="Kitewick square, landscape 874x402"></a> <a href="kitewick-square-d.jpg"><img src="kitewick-square-d.jpg" height="180" alt="Kitewick square, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Kitewick square: a market stall under a striped teal awning with fruit on its counter, red and yellow bunting, cottages and the bounty hall behind.
-- **Where:** Kitewick square (-110, 253, 20); the hero at (-118, 8).
+- **Where:** Kitewick square (-110, 253, 20); the hero at (-118, 8). Landscape and desktop turn the camera a little left, off a cottage roof that fills the right of a wide frame.
 - **Why:** The village isle of the brief, with its sky dock, fan-maker and board-wright (ZONE-DESCRIPTION.md, In the zone; the square in src/world/zone.ts).
 
 ## Kitewick, the village isle
 
-![Kitewick, the village isle](kitewick.jpg)
+<a href="kitewick-p.jpg"><img src="kitewick-p.jpg" height="180" alt="Kitewick, the village isle, portrait 402x874"></a> <a href="kitewick-l.jpg"><img src="kitewick-l.jpg" height="180" alt="Kitewick, the village isle, landscape 874x402"></a> <a href="kitewick-d.jpg"><img src="kitewick-d.jpg" height="180" alt="Kitewick, the village isle, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Kitewick from the sky: the biggest road isle, its pastel cottages, paths and the square spread over a green hump, lanes of wind running past, the Road Isles stacked behind.
 - **Where:** Kitewick (-110, 252, 20), radius 52 m; the lens out in the sky south-west of it.
@@ -110,7 +122,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Tam the board-wright's workshop
 
-![Tam the board-wright's workshop](board-wright.jpg)
+<a href="board-wright-p.jpg"><img src="board-wright-p.jpg" height="180" alt="Tam the board-wright's workshop, portrait 402x874"></a> <a href="board-wright-l.jpg"><img src="board-wright-l.jpg" height="180" alt="Tam the board-wright's workshop, landscape 874x402"></a> <a href="board-wright-d.jpg"><img src="board-wright-d.jpg" height="180" alt="Tam the board-wright's workshop, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Tam the board-wright's open workshop: a timber shelter with lamps and a workbench, Kitewick's west end around it.
 - **Where:** The board-wright (-141, 253, 12) at Kitewick's west end; the hero at (-132, 6).
@@ -118,7 +132,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Ilse the fan-maker's shop
 
-![Ilse the fan-maker's shop](fan-maker.jpg)
+<a href="fan-maker-p.jpg"><img src="fan-maker-p.jpg" height="180" alt="Ilse the fan-maker's shop, portrait 402x874"></a> <a href="fan-maker-l.jpg"><img src="fan-maker-l.jpg" height="180" alt="Ilse the fan-maker's shop, landscape 874x402"></a> <a href="fan-maker-d.jpg"><img src="fan-maker-d.jpg" height="180" alt="Ilse the fan-maker's shop, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Ilse's fan shop: a pink house with a purple roof, Ilse at its door, coloured fan stock on the counter in the foreground.
 - **Where:** The fan-maker (-93, 254, 2), north-east of the square; the hero at (-100, 12).
@@ -126,7 +142,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The bounty hall
 
-![The bounty hall](bounty-hall.jpg)
+<a href="bounty-hall-p.jpg"><img src="bounty-hall-p.jpg" height="180" alt="The bounty hall, portrait 402x874"></a> <a href="bounty-hall-l.jpg"><img src="bounty-hall-l.jpg" height="180" alt="The bounty hall, landscape 874x402"></a> <a href="bounty-hall-d.jpg"><img src="bounty-hall-d.jpg" height="180" alt="The bounty hall, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The bounty hall: a red timber house with a notice board, a lamp post, a lone tree and pennants.
 - **Where:** The bounty hall (-89, 254, 35), south-east of the square; the hero at (-96, 24).
@@ -134,7 +152,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Kitewick Sky Dock and the merchant balloon
 
-![Kitewick Sky Dock and the merchant balloon](sky-dock.jpg)
+<a href="sky-dock-p.jpg"><img src="sky-dock-p.jpg" height="180" alt="Kitewick Sky Dock and the merchant balloon, portrait 402x874"></a> <a href="sky-dock-l.jpg"><img src="sky-dock-l.jpg" height="180" alt="Kitewick Sky Dock and the merchant balloon, landscape 874x402"></a> <a href="sky-dock-d.jpg"><img src="sky-dock-d.jpg" height="180" alt="Kitewick Sky Dock and the merchant balloon, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Kitewick Sky Dock: the plank road out to the dock's posts, Corwin the dockmaster on it, and Bartleby's striped hot-air balloon tethered over the dock against the low sun.
 - **Where:** Kitewick Sky Dock (-59, 253, 20) at the village's east end; the hero at (-72, 22) looking east.
@@ -142,7 +162,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Goatfell Meadows
 
-![Goatfell Meadows](goatfell.jpg)
+<a href="goatfell-p.jpg"><img src="goatfell-p.jpg" height="180" alt="Goatfell Meadows, portrait 402x874"></a> <a href="goatfell-l.jpg"><img src="goatfell-l.jpg" height="180" alt="Goatfell Meadows, landscape 874x402"></a> <a href="goatfell-d.jpg"><img src="goatfell-d.jpg" height="180" alt="Goatfell Meadows, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Goatfell Meadows from the sky: a high, rolling meadow isle with orchard clumps and paths, a wind lane sweeping across it, Kitewick and the road isles beyond.
 - **Where:** Goatfell Meadows (-152, 265, -74), north-west of Kitewick, reached by the gust vent.
@@ -150,7 +172,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Millstone Farm
 
-![Millstone Farm](millstone-farm.jpg)
+<a href="millstone-farm-p.jpg"><img src="millstone-farm-p.jpg" height="180" alt="Millstone Farm, portrait 402x874"></a> <a href="millstone-farm-l.jpg"><img src="millstone-farm-l.jpg" height="180" alt="Millstone Farm, landscape 874x402"></a> <a href="millstone-farm-d.jpg"><img src="millstone-farm-d.jpg" height="180" alt="Millstone Farm, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Millstone Farm: a windmill with turning sails, a farmhouse with lit windows and a timber fence, the hero in the yard.
 - **Where:** Millstone Shelf (-70, 258, -114), north of Kitewick; the hero at (-58, -102).
@@ -158,7 +182,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Lanternwood
 
-![Lanternwood](lanternwood.jpg)
+<a href="lanternwood-p.jpg"><img src="lanternwood-p.jpg" height="180" alt="Lanternwood, portrait 402x874"></a> <a href="lanternwood-l.jpg"><img src="lanternwood-l.jpg" height="180" alt="Lanternwood, landscape 874x402"></a> <a href="lanternwood-d.jpg"><img src="lanternwood-d.jpg" height="180" alt="Lanternwood, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Lanternwood from the sky: a forest isle of dark spruce and orange autumn trees, lamp posts glowing among them, more islands stacked above.
 - **Where:** Lanternwood (-76, 245, 128), south of Kitewick across the glow bridge.
@@ -166,7 +192,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The glow bridge to Lanternwood
 
-![The glow bridge to Lanternwood](glow-bridge-lanternwood.jpg)
+<a href="glow-bridge-lanternwood-p.jpg"><img src="glow-bridge-lanternwood-p.jpg" height="180" alt="The glow bridge to Lanternwood, portrait 402x874"></a> <a href="glow-bridge-lanternwood-l.jpg"><img src="glow-bridge-lanternwood-l.jpg" height="180" alt="The glow bridge to Lanternwood, landscape 874x402"></a> <a href="glow-bridge-lanternwood-d.jpg"><img src="glow-bridge-lanternwood-d.jpg" height="180" alt="The glow bridge to Lanternwood, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The glow bridge from Kitewick to Lanternwood: a cyan ribbon of light curving over the gap between two glowing posts, the forest isle on the far side.
 - **Where:** From Kitewick's south rim (-93, 251, 63) to Lanternwood (-91, 246, 90).
@@ -174,7 +202,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The Windfall and its lake
 
-![The Windfall and its lake](the-windfall.jpg)
+<a href="the-windfall-p.jpg"><img src="the-windfall-p.jpg" height="180" alt="The Windfall and its lake, portrait 402x874"></a> <a href="the-windfall-l.jpg"><img src="the-windfall-l.jpg" height="180" alt="The Windfall and its lake, landscape 874x402"></a> <a href="the-windfall-d.jpg"><img src="the-windfall-d.jpg" height="180" alt="The Windfall and its lake, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Windfall from the sky: a lake isle with a pond, a tall stone arch and the lookout tower on its far mound, wind ribbons over it, the Reach stacked behind.
 - **Where:** The Windfall (22, 270, -72), north-east of Kitewick, at the end of the Kite Run wind river.
@@ -182,7 +212,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Windfall Lookout
 
-![Windfall Lookout](windfall-lookout.jpg)
+<a href="windfall-lookout-p.jpg"><img src="windfall-lookout-p.jpg" height="180" alt="Windfall Lookout, portrait 402x874"></a> <a href="windfall-lookout-l.jpg"><img src="windfall-lookout-l.jpg" height="180" alt="Windfall Lookout, landscape 874x402"></a> <a href="windfall-lookout-d.jpg"><img src="windfall-lookout-d.jpg" height="180" alt="Windfall Lookout, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Windfall Lookout: a stone tower with a teal pagoda roof on the Windfall's mound, the "Talk: Pim" prompt by the hero, a wind ribbon rising beside it and islands hanging above.
 - **Where:** Windfall Lookout (47, 281, -86); Pim stands at its foot.
@@ -190,7 +222,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Anchorhold, the ruined heart of the Reach
 
-![Anchorhold, the ruined heart of the Reach](anchorhold.jpg)
+<a href="anchorhold-p.jpg"><img src="anchorhold-p.jpg" height="180" alt="Anchorhold, the ruined heart of the Reach, portrait 402x874"></a> <a href="anchorhold-l.jpg"><img src="anchorhold-l.jpg" height="180" alt="Anchorhold, the ruined heart of the Reach, landscape 874x402"></a> <a href="anchorhold-d.jpg"><img src="anchorhold-d.jpg" height="180" alt="Anchorhold, the ruined heart of the Reach, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Anchorhold from the sky: the ferry's red and white balloon over a wooden landing stage, the ruined isle's stones and trees, the Reach and the clouds beyond.
 - **Where:** Anchorhold (30, 250, 46), the middle of the zone; the lens west of it, the hero at (-30, 40).
@@ -198,15 +232,19 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The Rootvault door
 
-![The Rootvault door](rootvault-door.jpg)
+<a href="rootvault-door-p.jpg"><img src="rootvault-door-p.jpg" height="180" alt="The Rootvault door, portrait 402x874"></a> <a href="rootvault-door-l.jpg"><img src="rootvault-door-l.jpg" height="180" alt="The Rootvault door, landscape 874x402"></a> <a href="rootvault-door-d.jpg"><img src="rootvault-door-d.jpg" height="180" alt="The Rootvault door, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Rootvault door: a ruined stone arch over a glowing vent in the ground, the hero standing beside it, Anchorhold's grass around.
-- **Where:** The Rootvault entrance (30, 250, 67) on Anchorhold.
+- **Where:** The Rootvault entrance (30, 250, 67) on Anchorhold. Landscape and desktop stand the lens 10 m east, past a bush that fills the left of a wide frame.
 - **Why:** "One [mini dungeon] in the keel of an island" (ZONE-DESCRIPTION.md): the vent drops you gallery by gallery down through Anchorhold (vents anchorhold to rootvault_g1..heart in src/world/zoneDeep.ts).
 
 ## Harrowmere
 
-![Harrowmere](harrowmere.jpg)
+<a href="harrowmere-p.jpg"><img src="harrowmere-p.jpg" height="180" alt="Harrowmere, portrait 402x874"></a> <a href="harrowmere-l.jpg"><img src="harrowmere-l.jpg" height="180" alt="Harrowmere, landscape 874x402"></a> <a href="harrowmere-d.jpg"><img src="harrowmere-d.jpg" height="180" alt="Harrowmere, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Harrowmere from the sky: a broad green meadow isle with scattered trees and shadows, smaller islands drifting behind.
 - **Where:** Harrowmere (128, 256, 56), east of Anchorhold across a rope bridge.
@@ -214,7 +252,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Thornlea
 
-![Thornlea](thornlea.jpg)
+<a href="thornlea-p.jpg"><img src="thornlea-p.jpg" height="180" alt="Thornlea, portrait 402x874"></a> <a href="thornlea-l.jpg"><img src="thornlea-l.jpg" height="180" alt="Thornlea, landscape 874x402"></a> <a href="thornlea-d.jpg"><img src="thornlea-d.jpg" height="180" alt="Thornlea, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Thornlea from the sky: a forest isle of spruce and orange trees on a thick rock keel, islands above and below it.
 - **Where:** Thornlea (96, 244, 152), the south-east road isles.
@@ -222,7 +262,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Sunnock
 
-![Sunnock](sunnock.jpg)
+<a href="sunnock-p.jpg"><img src="sunnock-p.jpg" height="180" alt="Sunnock, portrait 402x874"></a> <a href="sunnock-l.jpg"><img src="sunnock-l.jpg" height="180" alt="Sunnock, landscape 874x402"></a> <a href="sunnock-d.jpg"><img src="sunnock-d.jpg" height="180" alt="Sunnock, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Sunnock from the sky: an orchard isle of pink blossom trees on a round green top, a column of cloud behind.
 - **Where:** Sunnock (-152, 246, 152), the south-west corner, across a rope bridge from Lanternwood.
@@ -230,7 +272,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Hollin Rise
 
-![Hollin Rise](hollin-rise.jpg)
+<a href="hollin-rise-p.jpg"><img src="hollin-rise-p.jpg" height="180" alt="Hollin Rise, portrait 402x874"></a> <a href="hollin-rise-l.jpg"><img src="hollin-rise-l.jpg" height="180" alt="Hollin Rise, landscape 874x402"></a> <a href="hollin-rise-d.jpg"><img src="hollin-rise-d.jpg" height="180" alt="Hollin Rise, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Hollin Rise from the sky: a hilly forest isle with orange and green trees, more islands floating above it.
 - **Where:** Hollin Rise (-140, 256, -172), the north-west road isles.
@@ -238,7 +282,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Brackenfold
 
-![Brackenfold](brackenfold.jpg)
+<a href="brackenfold-p.jpg"><img src="brackenfold-p.jpg" height="180" alt="Brackenfold, portrait 402x874"></a> <a href="brackenfold-l.jpg"><img src="brackenfold-l.jpg" height="180" alt="Brackenfold, landscape 874x402"></a> <a href="brackenfold-d.jpg"><img src="brackenfold-d.jpg" height="180" alt="Brackenfold, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Brackenfold from the sky: a green meadow isle with tree clumps on a pale rock keel, a smaller isle under its rim.
 - **Where:** Brackenfold (104, 259, -170), the north-east road isles.
@@ -246,7 +292,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Gull's Rest
 
-![Gull's Rest](gulls-rest.jpg)
+<a href="gulls-rest-p.jpg"><img src="gulls-rest-p.jpg" height="180" alt="Gull's Rest, portrait 402x874"></a> <a href="gulls-rest-l.jpg"><img src="gulls-rest-l.jpg" height="180" alt="Gull's Rest, landscape 874x402"></a> <a href="gulls-rest-d.jpg"><img src="gulls-rest-d.jpg" height="180" alt="Gull's Rest, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Gull's Rest from the sky: a grassy ruin isle with standing stones, a smaller isle hanging above it, cloud all around.
 - **Where:** Gull's Rest (176, 250, 134), the south-east corner.
@@ -254,7 +302,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Eastwatch
 
-![Eastwatch](eastwatch.jpg)
+<a href="eastwatch-p.jpg"><img src="eastwatch-p.jpg" height="180" alt="Eastwatch, portrait 402x874"></a> <a href="eastwatch-l.jpg"><img src="eastwatch-l.jpg" height="180" alt="Eastwatch, landscape 874x402"></a> <a href="eastwatch-d.jpg"><img src="eastwatch-d.jpg" height="180" alt="Eastwatch, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Eastwatch from the sky: a terraced crag isle of yellow grass and lone trees, set against a wall of cloud.
 - **Where:** Eastwatch (184, 262, -112), the east edge.
@@ -262,7 +312,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Eastgate and the East Road out
 
-![Eastgate and the East Road out](eastgate.jpg)
+<a href="eastgate-p.jpg"><img src="eastgate-p.jpg" height="180" alt="Eastgate and the East Road out, portrait 402x874"></a> <a href="eastgate-l.jpg"><img src="eastgate-l.jpg" height="180" alt="Eastgate and the East Road out, landscape 874x402"></a> <a href="eastgate-d.jpg"><img src="eastgate-d.jpg" height="180" alt="Eastgate and the East Road out, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Eastgate: a ruin isle with a stone arch at its east rim where the East Road leaves, a picnic bench and shrine post on the grass, the cloud sea beyond.
 - **Where:** Eastgate (224, 250, 0), the east edge island; the lens north-west of it.
@@ -270,7 +322,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Northgate
 
-![Northgate](northgate.jpg)
+<a href="northgate-p.jpg"><img src="northgate-p.jpg" height="180" alt="Northgate, portrait 402x874"></a> <a href="northgate-l.jpg"><img src="northgate-l.jpg" height="180" alt="Northgate, landscape 874x402"></a> <a href="northgate-d.jpg"><img src="northgate-d.jpg" height="180" alt="Northgate, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Northgate: the stone gate arch with blue banners at the north edge, a spruce and a round tree beside the road.
 - **Where:** Northgate (0, 250, -224); the hero at (0, -212) facing north.
@@ -278,7 +332,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Southgate
 
-![Southgate](southgate.jpg)
+<a href="southgate-p.jpg"><img src="southgate-p.jpg" height="180" alt="Southgate, portrait 402x874"></a> <a href="southgate-l.jpg"><img src="southgate-l.jpg" height="180" alt="Southgate, landscape 874x402"></a> <a href="southgate-d.jpg"><img src="southgate-d.jpg" height="180" alt="Southgate, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Southgate from the sky: an orchard isle with a signpost and the gate's two banner pillars at its rim, pink and green trees, the road isles stacked behind.
 - **Where:** Southgate (0, 250, 224), the south edge.
@@ -286,7 +342,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The Rootvault: the first gallery
 
-![The Rootvault: the first gallery](rootvault-first-gallery.jpg)
+<a href="rootvault-first-gallery-p.jpg"><img src="rootvault-first-gallery-p.jpg" height="180" alt="The Rootvault: the first gallery, portrait 402x874"></a> <a href="rootvault-first-gallery-l.jpg"><img src="rootvault-first-gallery-l.jpg" height="180" alt="The Rootvault: the first gallery, landscape 874x402"></a> <a href="rootvault-first-gallery-d.jpg"><img src="rootvault-first-gallery-d.jpg" height="180" alt="The Rootvault: the first gallery, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Inside the Rootvault: the first gallery's pale hexagon-tiled floor ringed with cyan runes, root columns slanting up into the keel, a lantern glowing on the left.
 - **Where:** The first gallery (30, 224, 46), 26 m under Anchorhold's surface.
@@ -294,7 +352,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The Rootvault: Heart of the Keel
 
-![The Rootvault: Heart of the Keel](rootvault-heart.jpg)
+<a href="rootvault-heart-p.jpg"><img src="rootvault-heart-p.jpg" height="180" alt="The Rootvault: Heart of the Keel, portrait 402x874"></a> <a href="rootvault-heart-l.jpg"><img src="rootvault-heart-l.jpg" height="180" alt="The Rootvault: Heart of the Keel, landscape 874x402"></a> <a href="rootvault-heart-d.jpg"><img src="rootvault-heart-d.jpg" height="180" alt="The Rootvault: Heart of the Keel, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Heart of the Keel: a round rune-ringed floor under the island's root tip, open to the sky on one side with islands hanging in the gap, the boss's dais in the middle.
 - **Where:** Heart of the Keel (30, 136, 46), the bottom of the Rootvault.
@@ -302,7 +362,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Fisher's Cove
 
-![Fisher's Cove](fishers-cove.jpg)
+<a href="fishers-cove-p.jpg"><img src="fishers-cove-p.jpg" height="180" alt="Fisher's Cove, portrait 402x874"></a> <a href="fishers-cove-l.jpg"><img src="fishers-cove-l.jpg" height="180" alt="Fisher's Cove, landscape 874x402"></a> <a href="fishers-cove-d.jpg"><img src="fishers-cove-d.jpg" height="180" alt="Fisher's Cove, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Fisher's Cove from the sky: a mushroom-shaded isle with Nan's blue-roofed hut and a shrine, the fisher's lift updraft rising beside it, dark keels of the road isles overhead.
 - **Where:** Fisher's Cove (-118, 122, 66), in the Underglow 130 m below Kitewick.
@@ -310,7 +372,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The Sunken Belfry
 
-![The Sunken Belfry](sunken-belfry.jpg)
+<a href="sunken-belfry-p.jpg"><img src="sunken-belfry-p.jpg" height="180" alt="The Sunken Belfry, portrait 402x874"></a> <a href="sunken-belfry-l.jpg"><img src="sunken-belfry-l.jpg" height="180" alt="The Sunken Belfry, landscape 874x402"></a> <a href="sunken-belfry-d.jpg"><img src="sunken-belfry-d.jpg" height="180" alt="The Sunken Belfry, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Sunken Belfry from the sky: ruined belfry pillars on a grassy isle among giant mushrooms, a shrine crystal and a wind lane running past.
 - **Where:** The Sunken Belfry (106, 96, 106), the deepest Underglow isle.
@@ -318,7 +382,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Smugglers' Hollow
 
-![Smugglers' Hollow](smugglers-hollow.jpg)
+<a href="smugglers-hollow-p.jpg"><img src="smugglers-hollow-p.jpg" height="180" alt="Smugglers' Hollow, portrait 402x874"></a> <a href="smugglers-hollow-l.jpg"><img src="smugglers-hollow-l.jpg" height="180" alt="Smugglers' Hollow, landscape 874x402"></a> <a href="smugglers-hollow-d.jpg"><img src="smugglers-hollow-d.jpg" height="180" alt="Smugglers' Hollow, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Smugglers' Hollow from the sky: a grassy pirate isle with a crate stack and a shrine, banks of cloud close below.
 - **Where:** Smugglers' Hollow (150, 150, -84), in the Underglow east.
@@ -326,7 +392,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The Mushroom Terraces
 
-![The Mushroom Terraces](mushroom-terraces.jpg)
+<a href="mushroom-terraces-p.jpg"><img src="mushroom-terraces-p.jpg" height="180" alt="The Mushroom Terraces, portrait 402x874"></a> <a href="mushroom-terraces-l.jpg"><img src="mushroom-terraces-l.jpg" height="180" alt="The Mushroom Terraces, landscape 874x402"></a> <a href="mushroom-terraces-d.jpg"><img src="mushroom-terraces-d.jpg" height="180" alt="The Mushroom Terraces, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Mushroom Terraces from the sky: stepped terraces crowded with giant red and cream mushrooms, a wind river arcing above.
 - **Where:** The Mushroom Terraces (-62, 162, -104), the Underglow north-west.
@@ -334,7 +402,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Rootfall
 
-![Rootfall](rootfall.jpg)
+<a href="rootfall-p.jpg"><img src="rootfall-p.jpg" height="180" alt="Rootfall, portrait 402x874"></a> <a href="rootfall-l.jpg"><img src="rootfall-l.jpg" height="180" alt="Rootfall, landscape 874x402"></a> <a href="rootfall-d.jpg"><img src="rootfall-d.jpg" height="180" alt="Rootfall, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Rootfall from the sky: a low mushroom isle with orange caps and long shadows, the cloud sea close beneath.
 - **Where:** Rootfall (-30, 84, 150), one of the lowest isles.
@@ -342,7 +412,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Lowmere
 
-![Lowmere](lowmere.jpg)
+<a href="lowmere-p.jpg"><img src="lowmere-p.jpg" height="180" alt="Lowmere, portrait 402x874"></a> <a href="lowmere-l.jpg"><img src="lowmere-l.jpg" height="180" alt="Lowmere, landscape 874x402"></a> <a href="lowmere-d.jpg"><img src="lowmere-d.jpg" height="180" alt="Lowmere, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Lowmere from the sky: a low Underglow isle with yellow mushroom trees, the keels of the road isles hanging in the haze above.
 - **Where:** Lowmere (20, 60, -150), just over the cloud sea.
@@ -350,7 +422,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Driftwood Shoal
 
-![Driftwood Shoal](driftwood-shoal.jpg)
+<a href="driftwood-shoal-p.jpg"><img src="driftwood-shoal-p.jpg" height="180" alt="Driftwood Shoal, portrait 402x874"></a> <a href="driftwood-shoal-l.jpg"><img src="driftwood-shoal-l.jpg" height="180" alt="Driftwood Shoal, landscape 874x402"></a> <a href="driftwood-shoal-d.jpg"><img src="driftwood-shoal-d.jpg" height="180" alt="Driftwood Shoal, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Driftwood Shoal from the sky: a low isle with mushroom trees and long shadows, the cloud sea rolling below.
 - **Where:** Driftwood Shoal (-170, 70, -60), the Underglow west.
@@ -358,7 +432,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The Great Updraft
 
-![The Great Updraft](great-updraft.jpg)
+<a href="great-updraft-p.jpg"><img src="great-updraft-p.jpg" height="180" alt="The Great Updraft, portrait 402x874"></a> <a href="great-updraft-l.jpg"><img src="great-updraft-l.jpg" height="180" alt="The Great Updraft, landscape 874x402"></a> <a href="great-updraft-d.jpg"><img src="great-updraft-d.jpg" height="180" alt="The Great Updraft, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Great Updraft: a column of pale wind rising past the rock keels of the islands above the Sunken Belfry.
 - **Where:** Over the Sunken Belfry at (106, 98..372, 106), once its bell is rung (main quest at "Riding Old Mossback").
@@ -366,7 +442,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Heights Dock
 
-![Heights Dock](heights-dock.jpg)
+<a href="heights-dock-p.jpg"><img src="heights-dock-p.jpg" height="180" alt="Heights Dock, portrait 402x874"></a> <a href="heights-dock-l.jpg"><img src="heights-dock-l.jpg" height="180" alt="Heights Dock, landscape 874x402"></a> <a href="heights-dock-d.jpg"><img src="heights-dock-d.jpg" height="180" alt="Heights Dock, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Heights Dock: a cottage with a purple roof and bunting, a shrine crystal glowing on the left, the hero on the grass.
 - **Where:** Heights Dock (185, 356, 110), the first island of the Gale Heights.
@@ -374,7 +452,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Shrine of Embers
 
-![Shrine of Embers](shrine-of-embers.jpg)
+<a href="shrine-of-embers-p.jpg"><img src="shrine-of-embers-p.jpg" height="180" alt="Shrine of Embers, portrait 402x874"></a> <a href="shrine-of-embers-l.jpg"><img src="shrine-of-embers-l.jpg" height="180" alt="Shrine of Embers, landscape 874x402"></a> <a href="shrine-of-embers-d.jpg"><img src="shrine-of-embers-d.jpg" height="180" alt="Shrine of Embers, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Shrine of Embers from the sky: a ring of standing stones and pillars on a raised dais, red banners and blossom trees around it.
 - **Where:** Shrine of Embers (84, 372, -84), the Gale Heights.
@@ -382,7 +462,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Shrine of Gales
 
-![Shrine of Gales](shrine-of-gales.jpg)
+<a href="shrine-of-gales-p.jpg"><img src="shrine-of-gales-p.jpg" height="180" alt="Shrine of Gales, portrait 402x874"></a> <a href="shrine-of-gales-l.jpg"><img src="shrine-of-gales-l.jpg" height="180" alt="Shrine of Gales, landscape 874x402"></a> <a href="shrine-of-gales-d.jpg"><img src="shrine-of-gales-d.jpg" height="180" alt="Shrine of Gales, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Shrine of Gales close up: the pillared ring with its lintels on a stepped base, orange trees and a wind ribbon behind.
 - **Where:** Shrine of Gales (-82, 396, -76), the Gale Heights; the lens north-east of it.
@@ -390,7 +472,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Shrine of Echoes
 
-![Shrine of Echoes](shrine-of-echoes.jpg)
+<a href="shrine-of-echoes-p.jpg"><img src="shrine-of-echoes-p.jpg" height="180" alt="Shrine of Echoes, portrait 402x874"></a> <a href="shrine-of-echoes-l.jpg"><img src="shrine-of-echoes-l.jpg" height="180" alt="Shrine of Echoes, landscape 874x402"></a> <a href="shrine-of-echoes-d.jpg"><img src="shrine-of-echoes-d.jpg" height="180" alt="Shrine of Echoes, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Shrine of Echoes from the sky: the ring of pillars on its dais, red banners, pink trees, islands floating around.
 - **Where:** Shrine of Echoes (-70, 418, 96), the highest of the three.
@@ -398,7 +482,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Kite Camp
 
-![Kite Camp](kite-camp.jpg)
+<a href="kite-camp-p.jpg"><img src="kite-camp-p.jpg" height="180" alt="Kite Camp, portrait 402x874"></a> <a href="kite-camp-l.jpg"><img src="kite-camp-l.jpg" height="180" alt="Kite Camp, landscape 874x402"></a> <a href="kite-camp-d.jpg"><img src="kite-camp-d.jpg" height="180" alt="Kite Camp, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Kite Camp from the sky: a stockade of stakes round tents and red kites on a pirate isle, a wind river streaming overhead.
 - **Where:** Kite Camp (60, 344, 92), the Gale Heights, by glow bridge from Heights Dock.
@@ -406,7 +492,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Crow's Perch
 
-![Crow's Perch](crows-perch.jpg)
+<a href="crows-perch-p.jpg"><img src="crows-perch-p.jpg" height="180" alt="Crow's Perch, portrait 402x874"></a> <a href="crows-perch-l.jpg"><img src="crows-perch-l.jpg" height="180" alt="Crow's Perch, landscape 874x402"></a> <a href="crows-perch-d.jpg"><img src="crows-perch-d.jpg" height="180" alt="Crow's Perch, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Crow's Perch from below the rim: a terraced crag isle, grass at its top edge in the foreground, the Gale Heights beyond. Weak: the perch itself is mostly hidden by the near slope.
 - **Where:** Crow's Perch (-206, 432, 196), the far south-west corner of the Heights.
@@ -414,7 +502,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Galespine
 
-![Galespine](galespine.jpg)
+<a href="galespine-p.jpg"><img src="galespine-p.jpg" height="180" alt="Galespine, portrait 402x874"></a> <a href="galespine-l.jpg"><img src="galespine-l.jpg" height="180" alt="Galespine, landscape 874x402"></a> <a href="galespine-d.jpg"><img src="galespine-d.jpg" height="180" alt="Galespine, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Galespine from the sky: a crag isle bristling with tall dark rock spires, wind ribbons curling round them.
 - **Where:** Galespine (206, 420, -200), the far north-east of the Heights.
@@ -422,7 +512,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Highmeadow
 
-![Highmeadow](highmeadow.jpg)
+<a href="highmeadow-p.jpg"><img src="highmeadow-p.jpg" height="180" alt="Highmeadow, portrait 402x874"></a> <a href="highmeadow-l.jpg"><img src="highmeadow-l.jpg" height="180" alt="Highmeadow, landscape 874x402"></a> <a href="highmeadow-d.jpg"><img src="highmeadow-d.jpg" height="180" alt="Highmeadow, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Highmeadow from the sky: a high meadow isle with a blue-roofed pavilion, tents and orange trees, the Gale Heights around.
 - **Where:** Highmeadow (-14, 322, -20), above Anchorhold.
@@ -430,7 +522,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Skyfold
 
-![Skyfold](skyfold.jpg)
+<a href="skyfold-p.jpg"><img src="skyfold-p.jpg" height="180" alt="Skyfold, portrait 402x874"></a> <a href="skyfold-l.jpg"><img src="skyfold-l.jpg" height="180" alt="Skyfold, landscape 874x402"></a> <a href="skyfold-d.jpg"><img src="skyfold-d.jpg" height="180" alt="Skyfold, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Skyfold from the sky: a heights isle of yellow grass with a small hut and orange trees, smaller isles floating below.
 - **Where:** Skyfold (-210, 380, -196), the north-west corner of the Heights.
@@ -438,7 +532,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The Aerie
 
-![The Aerie](the-aerie.jpg)
+<a href="the-aerie-p.jpg"><img src="the-aerie-p.jpg" height="180" alt="The Aerie, portrait 402x874"></a> <a href="the-aerie-l.jpg"><img src="the-aerie-l.jpg" height="180" alt="The Aerie, landscape 874x402"></a> <a href="the-aerie-d.jpg"><img src="the-aerie-d.jpg" height="180" alt="The Aerie, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Aerie from the sky: rock pillars capped with glowing nests on a golden heights isle, orange trees between them.
 - **Where:** The Aerie (208, 404, 206), the south-east corner of the Heights.
@@ -446,7 +542,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The Storm Crown
 
-![The Storm Crown](storm-crown.jpg)
+<a href="storm-crown-p.jpg"><img src="storm-crown-p.jpg" height="180" alt="The Storm Crown, portrait 402x874"></a> <a href="storm-crown-l.jpg"><img src="storm-crown-l.jpg" height="180" alt="The Storm Crown, landscape 874x402"></a> <a href="storm-crown-d.jpg"><img src="storm-crown-d.jpg" height="180" alt="The Storm Crown, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Storm Crown from the sky: a round stone arena with cyan rune rings on a cliff-walled isle, chime pylons around it, the Windheart's frame in front, light beams rising; the Cinder Gull's red sails at the right edge.
 - **Where:** The Storm Crown (0, 462, -10), the top of the cube; main quest at "The Storm Crown".
@@ -454,7 +552,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The whole Reach from the Storm Crown
 
-![The whole Reach from the Storm Crown](reach-from-the-crown.jpg)
+<a href="reach-from-the-crown-p.jpg"><img src="reach-from-the-crown-p.jpg" height="180" alt="The whole Reach from the Storm Crown, portrait 402x874"></a> <a href="reach-from-the-crown-l.jpg"><img src="reach-from-the-crown-l.jpg" height="180" alt="The whole Reach from the Storm Crown, landscape 874x402"></a> <a href="reach-from-the-crown-d.jpg"><img src="reach-from-the-crown-d.jpg" height="180" alt="The whole Reach from the Storm Crown, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Reach from the top of the cube: looking 200 m down past a ruined isle of the Heights to the road isles far below, wind ribbons crossing the gap.
 - **Where:** From the Storm Crown's west rim (-14, 476, 20), looking down to the south-west.
@@ -462,7 +562,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The cloud sea under the Underglow
 
-![The cloud sea under the Underglow](cloud-sea.jpg)
+<a href="cloud-sea-p.jpg"><img src="cloud-sea-p.jpg" height="180" alt="The cloud sea under the Underglow, portrait 402x874"></a> <a href="cloud-sea-l.jpg"><img src="cloud-sea-l.jpg" height="180" alt="The cloud sea under the Underglow, landscape 874x402"></a> <a href="cloud-sea-d.jpg"><img src="cloud-sea-d.jpg" height="180" alt="The cloud sea under the Underglow, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Looking up from just above the cloud sea: the rock keels of the Underglow isles and loose drifting rocks overhead against a deep blue sky, wind ribbons between them.
 - **Where:** Near the cube's floor under Fisher's Cove, the lens at (-200, 34, -10) looking up.
@@ -470,7 +572,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## Old Mossback, the wandering isle
 
-![Old Mossback, the wandering isle](old-mossback.jpg)
+<a href="old-mossback-p.jpg"><img src="old-mossback-p.jpg" height="180" alt="Old Mossback, the wandering isle, portrait 402x874"></a> <a href="old-mossback-l.jpg"><img src="old-mossback-l.jpg" height="180" alt="Old Mossback, the wandering isle, landscape 874x402"></a> <a href="old-mossback-d.jpg"><img src="old-mossback-d.jpg" height="180" alt="Old Mossback, the wandering isle, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** Old Mossback: the pale, spotted flank of the sky leviathan with a whole meadow isle on his back, trees, tents and bunting on top, an island drifting above him.
 - **Where:** His loop round the middle of the cube (leviathanPath in src/world/layout.ts); main quest at "Riding Old Mossback".
@@ -478,7 +582,9 @@ Re-shoot: `node tools/media/shoot.mjs zone/` (see `../README.md`). Captions live
 
 ## The Cinder Gull, Vane Harrow's flagship
 
-![The Cinder Gull, Vane Harrow's flagship](cinder-gull.jpg)
+<a href="cinder-gull-p.jpg"><img src="cinder-gull-p.jpg" height="180" alt="The Cinder Gull, Vane Harrow's flagship, portrait 402x874"></a> <a href="cinder-gull-l.jpg"><img src="cinder-gull-l.jpg" height="180" alt="The Cinder Gull, Vane Harrow's flagship, landscape 874x402"></a> <a href="cinder-gull-d.jpg"><img src="cinder-gull-d.jpg" height="180" alt="The Cinder Gull, Vane Harrow's flagship, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
 
 - **What:** The Cinder Gull close up: the pirate flagship's dark hull, its gangways and rails, red batwing sails above, wind ribbons around her.
 - **Where:** Circling the Storm Crown a little below its rim (gullPath in src/world/layout.ts), once she is revealed in "The Gale Heights".

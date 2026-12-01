@@ -31,7 +31,7 @@ const ZC = {
   "westgate-to-kitewick": ["The first view of a new game at level 1: the road east out of Westgate between lamp posts, Kitewick's roofs on the next islands, and islands hanging over islands into the golden haze; the tracker reads \"A Step Into Sky: Speak with Marshal Oda\".", "Westgate Rest, the hero at (-236, 1) looking east toward Kitewick.", "The first frame has to sell the zone: islands of every size filling the whole view, empty sky never the most of it (ZONE-DESCRIPTION.md, Shape and Look; README.md, \"a big wow from the very first frame\")."],
   "rope-bridge-orchard": ["A rope bridge slung between Westgate and Orchard Steps over the drop, the hero small on it, Kitewick's roofs and the stacked islands beyond.", "The first bridge east of Westgate, from (-207, 250, 2) to (-194, 251, 3).", "Rope bridges are the first way across and work on foot (way kind 'rope' in src/world/ways.ts; built by Zone.bridge in src/world/zone.ts)."],
   "orchard-steps": ["Orchard Steps: a small orchard isle with pink blossom trees, the hero on its path, rope-bridge posts and the next island close behind.", "Orchard Steps (-188, 251, 3), between Westgate and Kitewick.", "Two little stepping-stone isles that break the walk from the gate to the village (HAND islands orchard1 and orchard2 in src/world/layout.ts)."],
-  "kitewick-square": ["Kitewick square: a market stall under a striped teal awning with fruit on its counter, red and yellow bunting, cottages and the bounty hall behind.", "Kitewick square (-110, 253, 20); the hero at (-118, 8).", "The village isle of the brief, with its sky dock, fan-maker and board-wright (ZONE-DESCRIPTION.md, In the zone; the square in src/world/zone.ts)."],
+  "kitewick-square": ["Kitewick square: a market stall under a striped teal awning with fruit on its counter, red and yellow bunting, cottages and the bounty hall behind.", "Kitewick square (-110, 253, 20); the hero at (-118, 8). Landscape and desktop turn the camera a little left, off a cottage roof that fills the right of a wide frame.", "The village isle of the brief, with its sky dock, fan-maker and board-wright (ZONE-DESCRIPTION.md, In the zone; the square in src/world/zone.ts)."],
   "kitewick": ["Kitewick from the sky: the biggest road isle, its pastel cottages, paths and the square spread over a green hump, lanes of wind running past, the Road Isles stacked behind.", "Kitewick (-110, 252, 20), radius 52 m; the lens out in the sky south-west of it.", "\"One that carries a town\" (ZONE-DESCRIPTION.md, Shape): the hub where the main quest returns between legs (src/world/layout.ts, the kitewick island and its pads)."],
   "board-wright": ["Tam the board-wright's open workshop: a timber shelter with lamps and a workbench, Kitewick's west end around it.", "The board-wright (-141, 253, 12) at Kitewick's west end; the hero at (-132, 6).", "Where the hoverboard comes from: \"A Board of Your Own\" (mq02 in src/game/data/quests.ts); a board-wright is named in ZONE-DESCRIPTION.md, In the zone."],
   "fan-maker": ["Ilse's fan shop: a pink house with a purple roof, Ilse at its door, coloured fan stock on the counter in the foreground.", "The fan-maker (-93, 254, 2), north-east of the square; the hero at (-100, 12).", "The fan is the hero's melee weapon and the source of the gust skill (\"A proper fan\" in mq04; fans in src/game/data/items.ts)."],
@@ -44,7 +44,7 @@ const ZC = {
   "the-windfall": ["The Windfall from the sky: a lake isle with a pond, a tall stone arch and the lookout tower on its far mound, wind ribbons over it, the Reach stacked behind.", "The Windfall (22, 270, -72), north-east of Kitewick, at the end of the Kite Run wind river.", "The first wind road leads here (kite_run in src/world/zoneRoad.ts); the kite raid of \"Teeth of the Gale-Thief\" lands on it (mq04)."],
   "windfall-lookout": ["Windfall Lookout: a stone tower with a teal pagoda roof on the Windfall's mound, the \"Talk: Pim\" prompt by the hero, a wind ribbon rising beside it and islands hanging above.", "Windfall Lookout (47, 281, -86); Pim stands at its foot.", "\"Climb to the lookout\" (mq03) and the vistas side quest Eyes on the Horizon start here; an updraft rides you up the mound (windfall_updraft in src/world/zoneRoad.ts)."],
   "anchorhold": ["Anchorhold from the sky: the ferry's red and white balloon over a wooden landing stage, the ruined isle's stones and trees, the Reach and the clouds beyond.", "Anchorhold (30, 250, 46), the middle of the zone; the lens west of it, the hero at (-30, 40).", "\"Heart of the Reach\": a ruin with a hole through its middle and the Rootvault dungeon in its keel (anchorhold in src/world/layout.ts: hole 19, depth 132; src/world/zoneDeep.ts)."],
-  "rootvault-door": ["The Rootvault door: a ruined stone arch over a glowing vent in the ground, the hero standing beside it, Anchorhold's grass around.", "The Rootvault entrance (30, 250, 67) on Anchorhold.", "\"One [mini dungeon] in the keel of an island\" (ZONE-DESCRIPTION.md): the vent drops you gallery by gallery down through Anchorhold (vents anchorhold to rootvault_g1..heart in src/world/zoneDeep.ts)."],
+  "rootvault-door": ["The Rootvault door: a ruined stone arch over a glowing vent in the ground, the hero standing beside it, Anchorhold's grass around.", "The Rootvault entrance (30, 250, 67) on Anchorhold. Landscape and desktop stand the lens 10 m east, past a bush that fills the left of a wide frame.", "\"One [mini dungeon] in the keel of an island\" (ZONE-DESCRIPTION.md): the vent drops you gallery by gallery down through Anchorhold (vents anchorhold to rootvault_g1..heart in src/world/zoneDeep.ts)."],
   "harrowmere": ["Harrowmere from the sky: a broad green meadow isle with scattered trees and shadows, smaller islands drifting behind.", "Harrowmere (128, 256, 56), east of Anchorhold across a rope bridge.", "Road-level isles are \"calm\" (ZONE-DESCRIPTION.md, Shape); the layout fills the cube's footprint with named isles so every corner is somewhere (HAND in src/world/layout.ts)."],
   "thornlea": ["Thornlea from the sky: a forest isle of spruce and orange trees on a thick rock keel, islands above and below it.", "Thornlea (96, 244, 152), the south-east road isles.", "\"Filled with islands, each with its own look\" (ZONE-DESCRIPTION.md): biome 'forest' (src/world/island.ts)."],
   "sunnock": ["Sunnock from the sky: an orchard isle of pink blossom trees on a round green top, a column of cloud behind.", "Sunnock (-152, 246, 152), the south-west corner, across a rope bridge from Lanternwood.", "Biome 'orchard' (src/world/island.ts); the far isles keep the whole footprint in use (ZONE-DESCRIPTION.md, \"Use the whole cube, every corner of it\")."],
@@ -88,11 +88,13 @@ const ZC = {
  * look height]: a lens out in the sky looking back at a whole island, the hero on it (at (x, z), or
  * between its centre and the lens when x is null); else the game's camera held behind the hero at
  * (x, z) looking at (tx, tz). o.from: search for ground below this height (islands sit under
- * islands). The story stands at o.quest (default mq05: level 5, the board and the gust).
+ * islands). The story stands at o.quest (default mq05: level 5, the board and the gust). Any option
+ * may differ per view under o.p, o.l and o.d (M.lens), e.g. { d: { orbit: [...] } }.
  */
-const Z = (name, title, x, z, tx, tz, o = {}) => ({
-  id: 'zone/' + name, title, natural: o.natural,
+const Z = (name, title, x, z, tx, tz, o0 = {}) => ({
+  id: 'zone/' + name, title, natural: o0.natural,
   async setup(M, A) {
+    const o = M.lens(o0);
     if (o.quest !== null) A.progress(o.quest ?? 'mq05');
     if (o.before) await o.before(M, A);
     if (o.orbit) {
@@ -122,7 +124,7 @@ const GC = {
   "westgate-road-in": ["Westgate from behind and above: the gate arch, a blue-roofed cottage, the wind-shrine crystal, and the road isles and Kitewick's roofs stretching away east under hanging rocks.", "Lens at (-262, 262, -8) over the West Road, looking east; a new game (level 1).", "The arrival: the road comes in from the rest of the world at the west edge, and the whole road level opens up ahead (ZONE-DESCRIPTION.md, Shape)."],
   "kitewick-from-the-sky": ["Kitewick from 34 m up: pastel cottages, the square's stalls, the dock and Bartleby's balloon at the back, a wind river streaming past on the left, long golden shadows.", "Lens south-west of Kitewick (-110, 252, 20), 1.5 radii out.", "The village isle of the brief, warm everywhere with the cyan wind as the one cool accent (ZONE-DESCRIPTION.md, Look)."],
   "kitewick-square": ["Kitewick square at hero height: market stalls under awnings, lamp posts, the fountain, cottages in yellow, pink and blue, the hero by a stall.", "Lens at (-98, 258, 4) looking south-west across the square.", "The hub's heart, where Reeve Maren and Ora the chime-collector stand (src/game/data/npcs.ts; the square pads in src/world/layout.ts)."],
-  "glow-bridge": ["The glow bridge as a faint cyan ribbon between glowing posts from Kitewick's rim to Lanternwood's forest, wind columns falling past the forest isle's flank.", "Lens at (-114, 262, 50) looking south along the bridge.", "Glow bridges carry only the board (ZONE-DESCRIPTION.md); their cyan is the one cool accent in a warm frame (Look)."],
+  "glow-bridge": ["The glow bridge as a faint cyan ribbon between glowing posts from Kitewick's rim to Lanternwood's forest, wind columns falling past the forest isle's flank.", "Lens at (-114, 262, 50) looking south along the bridge; portrait from 6 m higher, over a near bush.", "Glow bridges carry only the board (ZONE-DESCRIPTION.md); their cyan is the one cool accent in a warm frame (Look)."],
   "windfall-lookout": ["The Windfall's green mound with the lookout tower and its teal roof, trees and a bench along the slope, the road isles and hanging keels behind.", "Lens at (10, 292, -118) looking at the lookout (47, 281, -86).", "A landmark you can see across the road level and climb to (mq03 \"Climb to the lookout\")."],
   "anchorhold-ferry": ["Anchorhold's broad ruin isle from the west: the ferry's red-and-white balloon over the landing stage in front, the ruined arch and gardens beyond, the road isles around.", "Lens west of Anchorhold (30, 250, 46).", "The middle of the zone and a ferry stop; the Rootvault is in its keel (src/world/zoneDeep.ts, src/world/zoneExtras.ts)."],
   "rootvault-heart": ["Heart of the Keel: the rune-ringed floor of the bottom gallery, cyan circles inlaid in the stone, pale pillars and the island's great roots slanting overhead, a lantern on the right.", "Lens at (12, 142, 30) inside the Rootvault's bottom gallery, y 136.", "The dungeon is the keel of Anchorhold itself: roots and stone instead of sky (src/world/zoneDeep.ts)."],
@@ -139,13 +141,14 @@ const GC = {
 };
 
 /**
- * a golden frame: a fixed lens, HUD off, landscape. o.lens [pos, at] (absolute) or o.orbit [island,
+ * a golden frame: a fixed lens, HUD off, in all three views. o.lens [pos, at] (absolute) or o.orbit [island,
  * bearing, distance, height, look] or o.cam(A) returning [pos, at]; the hero at o.hero [x, z] (ground
  * below o.from), or on the orbited island between its centre and the lens.
  */
-const GD = (name, title, o = {}) => ({
-  id: 'golden/' + name, title, views: ['l'], hud: false, natural: o.natural,
+const GD = (name, title, o0 = {}) => ({
+  id: 'golden/' + name, title, hud: false, natural: o0.natural,
   async setup(M, A) {
+    const o = M.lens(o0);
     A.progress(o.quest ?? 'mq05');
     if (o.before) await o.before(M, A);
     let pos, at, hero = o.hero, from = o.from;
@@ -180,9 +183,9 @@ const gullCam = (out, side, up, lookUp = 4) => (A) => {
 const onCrown = async (M, A) => { const I = A.isle('storm_crown'); A.place(I.x + 10, I.z + 20, 0, null, I.y + 30); };
 const onMossback = async (M, A) => { const q = A.site('mossback'); A.place(q.x, q.z, 0, null, q.y + 30); };
 
-/** a HUD still in the given views; setup gets (M, A); cap [what, where, why] */
-const HU = (name, title, views, setup, cap, o = {}) => ({
-  id: 'hud/' + name, title, views, keep: o.keep, titleCard: o.titleCard, natural: o.natural,
+/** a HUD still, in portrait, landscape and desktop; setup gets (M, A); cap [what, where, why] */
+const HU = (name, title, setup, cap, o = {}) => ({
+  id: 'hud/' + name, title, keep: o.keep, titleCard: o.titleCard, natural: o.natural,
   async setup(M, A) { await setup(M, A); },
   what: cap[0], where: cap[1], why: cap[2],
 });
@@ -261,9 +264,10 @@ const CC = {
  * behind her turned by o.turn; then o.act: 'swing' (fan or melee weapon), 'skill', 'shoot' (ranged,
  * first person) or a function. o.gear equips items first; o.boss puts the first foe on the boss bar.
  */
-const CB = (name, title, kinds, at, o = {}) => ({
-  id: 'combat/' + name, title, views: o.views ?? ['p'],
+const CB = (name, title, kinds, at, o0 = {}) => ({
+  id: 'combat/' + name, title,
   async setup(M, A) {
+    const o = M.lens(o0);
     A.progress(o.quest ?? 'mq05');
     if (o.gear) { A.gear(o.gear); A.g.player.refreshGear(); }
     A.god(true);
@@ -316,8 +320,8 @@ const FC = {
   "gale-road": ["The Gale Road: the hero on the board in the great wind river climbing through the Stormwall to the Storm Crown, ribbons of wind all round.", "The Gale Road, halfway along, main quest at \"The Storm Crown\".", "The last road up, opened by the main quest (gale_road in src/world/zoneCrown.ts)."],
   "rootvault-vent": ["Dropping into the Rootvault: the hero falling onto the first gallery's rune-ringed floor, the roots of Anchorhold's keel round her.", "Through the Rootvault door (30, 250, 67) into the first gallery.", "The keel dungeon you fall into, gallery by gallery (src/world/zoneDeep.ts)."],
 };
-const FT = (name, title, views, setup, o = {}) => ({
-  id: 'features/' + name, title, views, keep: o.keep, natural: o.natural,
+const FT = (name, title, setup, o = {}) => ({
+  id: 'features/' + name, title, keep: o.keep, natural: o.natural,
   async setup(M, A) { await setup(M, A); },
   what: (FC[name] || [])[0] || '', where: (FC[name] || [])[1] || '', why: (FC[name] || [])[2] || '',
 });
@@ -358,8 +362,8 @@ const MEDIA_SECTIONS = {
   features: ['Features', 'The ways to get around and the things that happen: the hoverboard, wind rivers, updrafts, gust vents, bridges, the skiff, the ferry, Old Mossback, the Cinder Gull, wind shrines, collectibles and the happenings. Movement is the zone\'s heart (ZONE-DESCRIPTION.md, Movement).'],
   combat: ['Combat', 'Every enemy family where it lives, the elites and the bosses, and each weapon class in use. Foes are placed with the game\'s own spawner (combat.spawnOne) at their home ground; the hero cannot die during a shot (god mode in tools/media/adapter.js) and takes no part in the result.'],
   hud: ['The HUD', 'The HUD in its contexts and every panel, in portrait, landscape and desktop (src/hud/hud.ts, src/hud/menus.ts, src/hud/title.ts). One DOM, three layouts, chosen from the input scheme and the window (Hud.relayout).'],
-  golden: ['Golden frames', 'Fixed lenses, HUD off, landscape 874x402: the frames every change to the look is measured against. Only the "now" column exists: there are no painted targets and no earlier baseline. There is no clock and no weather to vary (golden hour forever), so the set spans the cube by altitude instead: road isles, the Underglow, the Gale Heights, the Storm Crown and the movers.'],
-  zone: ['The zone, part by part', 'Every part of the 500 x 500 x 500 m cube, from the road isles at y 250 down to the Underglow over the cloud sea and up through the Gale Heights to the Storm Crown. Portrait, as a phone player sees it. The sky is a golden hour that never ends and there is no weather (ZONE-DESCRIPTION.md, Look), so altitude, not the clock, is what changes the light. Coordinates are game metres: x and z across, y up (src/world/layout.ts).'],
+  golden: ['Golden frames', 'Fixed lenses, HUD off, each in portrait, landscape and desktop: the frames every change to the look is measured against. Only the "now" column exists: there are no painted targets and no earlier baseline. There is no clock and no weather to vary (golden hour forever), so the set spans the cube by altitude instead: road isles, the Underglow, the Gale Heights, the Storm Crown and the movers.'],
+  zone: ['The zone, part by part', 'Every part of the 500 x 500 x 500 m cube, from the road isles at y 250 down to the Underglow over the cloud sea and up through the Gale Heights to the Storm Crown. The sky is a golden hour that never ends and there is no weather (ZONE-DESCRIPTION.md, Look), so altitude, not the clock, is what changes the light. Each place is shot in portrait, landscape and desktop. Coordinates are game metres: x and z across, y up (src/world/layout.ts).'],
 };
 
 const MEDIA_SHOTS = [
@@ -369,7 +373,7 @@ const MEDIA_SHOTS = [
   Z('rope-bridge-orchard', 'The rope bridge to Orchard Steps', -201, 2, -186, 4, { lens: [[-212, 258, -10], [-192, 251, 4]] }),
   Z('orchard-steps', 'Orchard Steps', -190, 0, -187, 27),
   // ---------------------------------------------------------------- Kitewick
-  Z('kitewick-square', 'Kitewick square', -118, 8, -108, 22),
+  Z('kitewick-square', 'Kitewick square', -118, 8, -108, 22, { l: { turn: -0.55 }, d: { turn: -0.55 } }),
   ZO('kitewick', 'Kitewick, the village isle', 'kitewick', 210, 1.6, 40, { look: -6 }),
   Z('board-wright', "Tam the board-wright's workshop", -132, 6, -141, 13),
   Z('fan-maker', "Ilse the fan-maker's shop", -100, 12, -93, 2),
@@ -383,7 +387,7 @@ const MEDIA_SHOTS = [
   ZO('the-windfall', 'The Windfall and its lake', 'windfall', 240, 1.8, 34),
   Z('windfall-lookout', 'Windfall Lookout', 48, -87, -60, 0, { lens: [[14, 292, -116], [47, 283, -86]], fov: 56 }),
   ZO('anchorhold', 'Anchorhold, the ruined heart of the Reach', 'anchorhold', 250, 1.8, 30, { x: -30, z: 40 }),
-  Z('rootvault-door', 'The Rootvault door', 30, 74, 30, 64, { lens: [[34, 258, 84], [30, 249, 64]], from: 262 }),
+  Z('rootvault-door', 'The Rootvault door', 30, 74, 30, 64, { lens: [[34, 258, 84], [30, 249, 64]], from: 262, l: { lens: [[44, 260, 81], [30, 250, 66]] }, d: { lens: [[44, 260, 81], [30, 250, 66]] } }),
   ZO('harrowmere', 'Harrowmere', 'harrowmere', 260, 2.2, 24),
   ZO('thornlea', 'Thornlea', 'thornlea', 220, 2.2, 26),
   ZO('sunnock', 'Sunnock', 'sunnock', 200, 2.4, 24),
@@ -395,7 +399,7 @@ const MEDIA_SHOTS = [
   Z('northgate', 'Northgate', 0, -212, 0, -260),
   ZO('southgate', 'Southgate', 'southgate', 330, 2.2, 24),
   // ---------------------------------------------------------------- the Rootvault, in Anchorhold's keel
-  Z('rootvault-first-gallery', 'The Rootvault: the first gallery', 26, 52, 32, 40, { from: 240 }),
+  Z('rootvault-first-gallery', 'The Rootvault: the first gallery', 26, 52, 32, 40, { from: 240, pitch: -0.4 }),
   Z('rootvault-heart', 'The Rootvault: Heart of the Keel', 24, 40, 32, 48, { from: 150 }),
   // ---------------------------------------------------------------- the Underglow
   ZO('fishers-cove', "Fisher's Cove", 'fisher_cove', 250, 2.0, 26),
@@ -418,7 +422,7 @@ const MEDIA_SHOTS = [
   ZO('skyfold', 'Skyfold', 'skyfold', 60, 2.4, 22, { quest: 'mq08' }),
   ZO('the-aerie', 'The Aerie', 'aerie', 250, 2.4, 22, { quest: 'mq08' }),
   ZO('storm-crown', 'The Storm Crown', 'storm_crown', 200, 1.8, 26, { quest: 'mq10' }),
-  Z('reach-from-the-crown', 'The whole Reach from the Storm Crown', 4, 26, -100, 60, { lens: [[-14, 476, 20], [-120, 290, 120]], quest: 'mq08', fov: 66 }),
+  Z('reach-from-the-crown', 'The whole Reach from the Storm Crown', 4, 26, -100, 60, { lens: [[-14, 476, 20], [-95, 290, 145]], quest: 'mq08', fov: 66 }),
   Z('cloud-sea', 'The cloud sea under the Underglow', -122, 64, 0, 0, { lens: [[-200, 34, -10], [-110, 150, 70]], from: 150, fov: 70 }),
   // ---------------------------------------------------------------- the movers
   { id: 'zone/old-mossback', title: 'Old Mossback, the wandering isle', async setup(M, A) {
@@ -446,34 +450,34 @@ const MEDIA_SHOTS = [
   GD('westgate-road-in', 'The West Road into the Reach', { lens: [[-262, 262, -8], [-120, 256, 20]], hero: [-236, 1], quest: 'mq01' }),
   GD('kitewick-from-the-sky', 'Kitewick from the sky', { orbit: ['kitewick', 210, 1.5, 34, -4] }),
   GD('kitewick-square', 'Kitewick square', { lens: [[-98, 258, 4], [-114, 254, 26]], hero: [-106, 12] }),
-  GD('glow-bridge', 'The glow bridge to Lanternwood', { lens: [[-114, 262, 50], [-91, 248, 80]], hero: [-93, 58] }),
+  GD('glow-bridge', 'The glow bridge to Lanternwood', { lens: [[-114, 262, 50], [-91, 248, 80]], hero: [-93, 58], p: { lens: [[-114, 268, 50], [-91, 248, 80]] } }),
   GD('windfall-lookout', 'The Windfall and its lookout', { lens: [[10, 292, -118], [40, 280, -84]], hero: [46, -86] }),
   GD('anchorhold-ferry', 'Anchorhold and the ferry landing', { orbit: ['anchorhold', 250, 1.7, 28], hero: [-30, 40] }),
   GD('rootvault-heart', 'Heart of the Keel', { lens: [[12, 142, 30], [32, 137, 48]], hero: [28, 44], from: 150 }),
   GD('fishers-cove', "Fisher's Cove in the Underglow", { orbit: ['fisher_cove', 240, 2.0, 18] }),
   GD('great-updraft', 'The Great Updraft', { lens: [[40, 110, 170], [106, 220, 106]], hero: [92, 112], from: 125, quest: 'mq07', fov: 62 }),
   GD('cloud-sea', 'Under the islands, over the cloud sea', { lens: [[-210, 30, -20], [-110, 140, 70]], hero: [-122, 64], from: 150, fov: 62 }),
-  GD('old-mossback', 'Old Mossback in flight', { cam: onSite('mossback', [80, 4, 70], [0, -10, 0]), quest: 'mq07', before: onMossback }),
+  GD('old-mossback', 'Old Mossback in flight', { cam: onSite('mossback', [80, 4, 70], [0, -10, 0]), quest: 'mq07', before: onMossback, p: { fov: 68 } }),
   GD('heights-dock', 'Heights Dock', { orbit: ['heights_dock', 230, 2.2, 14, 2], quest: 'mq08' }),
   GD('shrine-of-echoes', 'The Shrine of Echoes', { orbit: ['shrine_echo', 250, 1.9, 16, 2], quest: 'mq08' }),
   GD('galespine', 'Galespine', { orbit: ['galespine', 300, 2.4, 14, 6], quest: 'mq08' }),
   GD('cinder-gull', 'The Cinder Gull under sail', { cam: gullCam(60, 30, 10), quest: 'mq09', before: onCrown }),
   GD('storm-crown', 'The Storm Crown', { orbit: ['storm_crown', 200, 1.7, 22], quest: 'mq10' }),
-  GD('down-from-the-crown', 'Down from the top of the cube', { lens: [[-14, 476, 20], [-120, 300, 120]], hero: [4, 26], quest: 'mq08', fov: 56 }),
+  GD('down-from-the-crown', 'Down from the top of the cube', { lens: [[-14, 476, 20], [-95, 300, 145]], hero: [4, 26], quest: 'mq08', fov: 56 }),
   // ================================================================ features
-  FT('hoverboard', 'The hoverboard in a wind river', ['p', 'l'], async (M, A) => {
+  FT('hoverboard', 'The hoverboard in a wind river', async (M, A) => {
     A.progress('mq05'); A.clear();
     FS.riverAt(A, 'kite_run', 0.3);
     M.cam({ yaw: A.g.player.boardYaw + 0.5, pitch: -0.1, dist: 1.4 });
     await M.secs(1.6);
   }),
-  FT('glow-bridge', 'Boarding a glow bridge', ['p'], async (M, A) => {
+  FT('glow-bridge', 'Boarding a glow bridge', async (M, A) => {
     A.progress('mq05'); A.clear();
     A.board(-93, 252.5, 66, MS.ang(-93, 66, -91, 90), 12);
     M.cam({ yaw: MS.ang(-93, 66, -91, 90) + 0.6, pitch: -0.12, dist: 1.4 });
     await M.secs(0.9);
   }),
-  FT('rope-bridge', 'Crossing a rope bridge on foot', ['p'], async (M, A) => {
+  FT('rope-bridge', 'Crossing a rope bridge on foot', async (M, A) => {
     A.progress('mq05'); A.clear();
     A.place(-205, 2, Math.PI / 2, null, 270);
     A.stick({ x: 0, y: 1 });
@@ -481,34 +485,34 @@ const MEDIA_SHOTS = [
     await M.secs(1.2);
     A.stick(null);
   }),
-  FT('gust-vent', 'A gust vent launches the hero', ['p'], async (M, A) => {
+  FT('gust-vent', 'A gust vent launches the hero', async (M, A) => {
     A.progress('mq05'); A.clear();
     const w = FS.way(A, 'vent:kitewick-goatfell').from.pos;
     A.place(w.x, w.z, -0.6, null, w.y + 6);
     M.cam({ yaw: -0.6, pitch: 0.15, dist: 1.4 });
     await M.secs(1.0);
   }),
-  FT('updraft', 'Riding the Windfall updraft', ['p'], async (M, A) => {
+  FT('updraft', 'Riding the Windfall updraft', async (M, A) => {
     A.progress('mq05'); A.clear();
     const w = FS.way(A, 'windfall_updraft').from.pos;
     A.place(w.x, w.z, -2.4, null, w.y + 6);
     M.cam({ yaw: -2.4, pitch: 0.1, dist: 1.5 });
     await M.secs(1.6);
   }),
-  FT('great-updraft', 'Riding the Great Updraft', ['p'], async (M, A) => {
+  FT('great-updraft', 'Riding the Great Updraft', async (M, A) => {
     A.progress('mq07'); A.clear();
     A.board(104, 200, 108, 0, 4);
     M.cam({ yaw: 0.8, pitch: -0.5, dist: 1.6 });
     await M.secs(1.5);
   }),
-  FT('dive-and-catch', 'Diving, then catching the board', ['p'], async (M, A) => {
+  FT('dive-and-catch', 'Diving, then catching the board', async (M, A) => {
     A.progress('mq05'); A.clear();
     A.place(-40, -170, 0, 330);
     await M.secs(1.8);
     await A.tap('board', M, 3);
     await M.secs(0.5);
   }),
-  FT('windskiff', 'Flying the windskiff', ['p', 'l'], async (M, A) => {
+  FT('windskiff', 'Flying the windskiff', async (M, A) => {
     A.progress('mq05'); A.clear();
     const it = A.g.sites.interactable('skiff_0');
     const q = it.anchor ? it.anchor.position : it.pos;
@@ -521,13 +525,13 @@ const MEDIA_SHOTS = [
     M.cam({ yaw: A.g.player.yaw + 0.6, pitch: -0.1, dist: 1.4 });
     await M.secs(1);
   }),
-  FT('ferry', 'Aboard the Kitewick ferry', ['p'], async (M, A) => {
+  FT('ferry', 'Aboard the Kitewick ferry', async (M, A) => {
     A.progress('mq05'); A.clear();
     await FS.aboard(M, A, 'ferry_deck');
     M.cam({ yaw: 1.2, pitch: -0.1, dist: 1.6 });
     await M.secs(2);
   }),
-  FT('riding-old-mossback', 'Riding Old Mossback', ['p', 'l'], async (M, A) => {
+  FT('riding-old-mossback', 'Riding Old Mossback', async (M, A) => {
     A.progress('mq07', 1); A.clear();
     const q = A.site('mossback');
     A.place(q.x, q.z, 0, null, q.y + 40);
@@ -535,7 +539,7 @@ const MEDIA_SHOTS = [
     M.cam({ yaw: A.g.player.yaw + 2.6, pitch: -0.18, dist: 2 });
     await M.secs(1.5);
   }),
-  FT('boarding-the-gull', 'On the Cinder Gull\'s deck', ['p', 'l'], async (M, A) => {
+  FT('boarding-the-gull', 'On the Cinder Gull\'s deck', async (M, A) => {
     A.progress('mq09'); A.clear();
     await M.until(() => A.site('gull_deck').y > 300, 900);
     await M.secs(2);
@@ -545,7 +549,7 @@ const MEDIA_SHOTS = [
     M.cam({ yaw: 2.4, pitch: -0.08, dist: 1.5 });
     await M.secs(1.2);
   }),
-  FT('wind-shrine', 'Attuning a wind shrine', ['p'], async (M, A) => {
+  FT('wind-shrine', 'Attuning a wind shrine', async (M, A) => {
     A.progress('mq05'); A.clear();
     const it = A.g.sites.interactable('windshrine_lanternwood');
     FS.near(A, it.pos, 4, -2.6);
@@ -553,38 +557,38 @@ const MEDIA_SHOTS = [
     A.g.director.use(it);
     await M.frames(20);
   }, { keep: true }),
-  FT('wind-chime', 'A wind chime to find', ['p'], async (M, A) => {
+  FT('wind-chime', 'A wind chime to find', async (M, A) => {
     A.progress('mq05'); A.clear();
     await FS.show(M, A, FS.collectible(A, 'chime_3').pos, -1.2, { up: 1.5 });
   }),
-  FT('treasure-cache', 'A treasure cache', ['p'], async (M, A) => {
+  FT('treasure-cache', 'A treasure cache', async (M, A) => {
     A.progress('mq05'); A.clear();
     await FS.show(M, A, FS.collectible(A, 'cache_1').pos, -1.2);
   }),
-  FT('vista', 'A vista point', ['p'], async (M, A) => {
+  FT('vista', 'A vista point', async (M, A) => {
     A.progress('mq05'); A.clear();
     await FS.show(M, A, FS.collectible(A, 'vista_3').pos, -1.2, { up: 3, side: 6 });
   }),
-  FT('level-up', 'A level gained', ['p'], async (M, A) => {
+  FT('level-up', 'A level gained', async (M, A) => {
     await HS.town(M, A);
     A.g.rpg.dev.addXp(700);
     await M.secs(0.8);
   }, { keep: true }),
-  FT('merchant-balloon', 'The merchant balloon happening', ['p', 'l'], async (M, A) => {
+  FT('merchant-balloon', 'The merchant balloon happening', async (M, A) => {
     A.progress('mq05'); A.clear();
     A.g.director.startHappening('merchant_balloon');
     A.place(-72, 30, MS.ang(-72, 30, -84, 51), null, 270);
     M.cam({ yaw: MS.ang(-72, 30, -84, 51), pitch: 0.12, dist: 1.2 });
     await M.secs(2.5);
   }, { keep: true }),
-  FT('starfall', 'The starfall happening', ['p', 'l'], async (M, A) => {
+  FT('starfall', 'The starfall happening', async (M, A) => {
     A.progress('mq05'); A.clear();
     A.place(-100, 12, -1.6, null, 270);
     A.g.director.startHappening('starfall');
     M.cam({ yaw: -1.6, pitch: 0.25, dist: 1.4 });
     await M.secs(4);
   }, { keep: true }),
-  FT('kite-raid', 'The kite raid happening', ['p', 'l'], async (M, A) => {
+  FT('kite-raid', 'The kite raid happening', async (M, A) => {
     A.progress('mq05'); A.god(true); A.clear();
     A.place(-100, 12, -1.6, null, 270);
     A._allowAdd = true;
@@ -594,7 +598,7 @@ const MEDIA_SHOTS = [
     M.cam({ yaw: -1.6, pitch: 0.2, dist: 1.4 });
     await M.secs(1);
   }, { keep: true }),
-  FT('mossback-sings', 'Old Mossback sings', ['p', 'l'], async (M, A) => {
+  FT('mossback-sings', 'Old Mossback sings', async (M, A) => {
     A.progress('mq07'); A.clear();
     A.g.director.startHappening('mossback_song');
     A.place(-100, 12, 0, null, 270);
@@ -602,19 +606,19 @@ const MEDIA_SHOTS = [
     M.cam({ yaw: Math.atan2(q.x - p.x, q.z - p.z), pitch: 0.2, dist: 1.2 });
     await M.secs(3);
   }, { keep: true }),
-  FT('gale-ring', 'The Gale Ring wind rivers', ['p'], async (M, A) => {
+  FT('gale-ring', 'The Gale Ring wind rivers', async (M, A) => {
     A.progress('mq08'); A.clear();
     FS.riverAt(A, 'gale_ring_1', 0.35);
     M.cam({ yaw: A.g.player.boardYaw - 0.6, pitch: -0.15, dist: 1.6 });
     await M.secs(1.6);
   }),
-  FT('gale-road', 'The Gale Road to the Storm Crown', ['p', 'l'], async (M, A) => {
+  FT('gale-road', 'The Gale Road to the Storm Crown', async (M, A) => {
     A.progress('mq10'); A.clear();
     FS.riverAt(A, 'gale_road', 0.5);
     M.cam({ yaw: A.g.player.boardYaw + 0.4, pitch: -0.1, dist: 1.6 });
     await M.secs(1.6);
   }),
-  FT('rootvault-vent', 'Down the Rootvault\'s vents', ['p'], async (M, A) => {
+  FT('rootvault-vent', 'Down the Rootvault\'s vents', async (M, A) => {
     A.progress('mq05'); A.clear();
     A.place(30, 67, Math.PI, null, 262);
     await M.secs(1.4);
@@ -625,7 +629,7 @@ const MEDIA_SHOTS = [
   CB('cragrams', 'Cragrams on Goatfell', ['goat', 'goat', 'goat'], [-166, -80], { yaw: -1.3, from: 290, turn: 0.35, r: 4 }),
   CB('zephyrlings', 'Zephyrlings in the orchards', ['wisp', 'wisp', 'wisp'], [-188, 3], { yaw: -1.3, from: 270, pitch: 0.02 }),
   CB('kite-raiders', 'Kite raiders over the Windfall', ['kite_raider', 'kite_raider'], [14, -62], { yaw: -0.6, from: 300, pitch: 0.05, r: 7 }),
-  { id: 'combat/gull-crew', title: 'The Gull\'s crew on her main deck', views: ['p'],
+  { id: 'combat/gull-crew', title: 'The Gull\'s crew on her main deck',
     async setup(M, A) {
       // the main quest at "The main deck": the game spawns the deck crew round the hero
       A.progress('mq09', 1);
@@ -664,7 +668,7 @@ const MEDIA_SHOTS = [
   CB('galecaller', 'Galecaller', ['elite_gale'], [-78, -72], { yaw: -1.2, quest: 'mq09', from: 420, pitch: 0.16, r: 10, turn: 0.2, engaged: false, wait: 0.3, swings: 1, dist: 1.3 }),
   CB('the-echoing-warden', 'The Echoing Warden', ['elite_echo'], [-70, 92], { yaw: -1.2, quest: 'mq09', from: 440, r: 7 }),
   CB('the-keelwarden', 'The Keelwarden', ['boss_keelwarden'], [21, 37], { yaw: Math.PI / 4, from: 150, r: 11, boss: true, level: 6, act: 'skill', quest: 'mq05', turn: 0, pitch: -0.08 }),
-  { id: 'combat/bosun-grask', title: 'Bosun Grask Ironlung', views: ['p'],
+  { id: 'combat/bosun-grask', title: 'Bosun Grask Ironlung',
     async setup(M, A) {
       // the game's own boss spawn: the main quest at "The bosun", the hero dropped into the hold
       A.progress('mq09', 3);
@@ -697,30 +701,30 @@ const MEDIA_SHOTS = [
   CB('hawk-launcher', 'The hawk launcher', ['goat', 'goat'], [-166, -80], { yaw: -1.3, from: 290, r: 12, gear: ['hawk_silkwing'], act: 'shoot', gap: 5 }),
   CB('flintlock', 'A flintlock shot', ['deckhand'], [60, 72], { yaw: 0, quest: 'mq08', from: 370, r: 10, gear: ['pistol_sergeant'], act: 'shoot', gap: 3 }),
   // ================================================================ the HUD
-  HU('explore', 'Exploring on foot', ['p', 'l', 'd'], async (M, A) => { await HS.town(M, A); }, ["The everyday HUD on foot in Kitewick: level badge, health and stamina bars, the quest tracker (\"The Keel Chime\": fly to Anchorhold, glow bridge needs your board), the round minimap, menu buttons and the marks counter; on touch a move stick and the action buttons (fan, gust, dodge, jump, swap, board, tonic); on desktop an action bar along the bottom.", "Kitewick square, main quest at \"The Keel Chime\" (level 5).", "One DOM, three layouts (Hud.relayout in src/hud/hud.ts): portrait and landscape for touch, 'desk' for keyboard and mouse."]),
-  HU('board', 'On the hoverboard, in a wind river', ['p', 'l', 'd'], async (M, A) => {
+  HU('explore', 'Exploring on foot', async (M, A) => { await HS.town(M, A); }, ["The everyday HUD on foot in Kitewick: level badge, health and stamina bars, the quest tracker (\"The Keel Chime\": fly to Anchorhold, glow bridge needs your board), the round minimap, menu buttons and the marks counter; on touch a move stick and the action buttons (fan, gust, dodge, jump, swap, board, tonic); on desktop an action bar along the bottom.", "Kitewick square, main quest at \"The Keel Chime\" (level 5).", "One DOM, three layouts (Hud.relayout in src/hud/hud.ts): portrait and landscape for touch, 'desk' for keyboard and mouse."]),
+  HU('board', 'On the hoverboard, in a wind river', async (M, A) => {
     A.progress('mq05');
     A.clear();
     A.board(-72, 254, -6, MS.ang(-72, -6, -8, -55), 16);
     A.stick({ x: 0, y: 1 });
     await M.secs(2.5);
   }, ["The hero on the hoverboard riding the Kite Run wind river, the board button lit, the dash button showing its wind charge.", "The Kite Run, from Kitewick Sky Dock toward the Windfall (kite_run in src/world/zoneRoad.ts).", "Flying is the zone's core verb (ZONE-DESCRIPTION.md, Movement): the HUD swaps its buttons for the board's (Hud.update, mode 'board')."]),
-  HU('dive', 'Falling: the dive', ['p', 'l', 'd'], async (M, A) => {
+  HU('dive', 'Falling: the dive', async (M, A) => {
     A.progress('mq05');
     A.clear();
     A.place(-40, -170, 0, 330);
     A.g.player.vel.set(0, -5, 2);
     await M.secs(2.6);
   }, ["Falling: the dive, speed lines and blur round the screen edge, the islands below rushing up, the board button turned to its catch icon.", "Dropped from (-40, 330, -170) over the road isles.", "\"Falling is the danger\" (ZONE-DESCRIPTION.md): in a dive you can catch the board before the clouds (Player 'dive' mode in src/player/player.ts)."]),
-  HU('crossbow-aim', 'The crossbow drawn, first person', ['p', 'l', 'd'], async (M, A) => {
+  HU('crossbow-aim', 'The crossbow drawn, first person', async (M, A) => {
     await HS.fight(M, A, ['goat', 'goat'], [-150, -66], { swing: false, r: 12, turn: 0 });
     await A.tap('swap', M);
     await M.secs(0.6);
     A.hold('aim', true);
     await M.secs(0.6);
   }, ["The crossbow drawn: the view goes first person, the Bellows Crossbow fills the bottom of the frame with its round sight and a centre reticle, the aim and fire buttons in place of the fan.", "Goatfell Meadows, two Cragrams out of frame.", "Ranged weapons play first person (Player.rangedClass and the view model in src/player/player.ts; makeCrossbow in src/entities/weapons.ts)."]),
-  HU('combat', 'In a fight', ['p', 'l', 'd'], async (M, A) => { await HS.fight(M, A, ['goat', 'goat', 'goat_rare'], [-166, -80], { yaw: -1.3, from: 290 }); }, ["A fight: the hero mid-swing with the fan, three Cragrams round her with name plates and levels (one a gold-named Goldhorn Cragram, a rare), damage numbers floating up.", "Goatfell Meadows (-166, 265, -80).", "Enemy plates, damage numbers and the rare's gold name (src/hud/hud.ts; goat and goat_rare in src/game/data/enemies.ts)."]),
-  HU('boss', 'A boss fight', ['p', 'l', 'd'], async (M, A) => {
+  HU('combat', 'In a fight', async (M, A) => { await HS.fight(M, A, ['goat', 'goat', 'goat_rare'], [-166, -80], { yaw: -1.3, from: 290 }); }, ["A fight: the hero mid-swing with the fan, three Cragrams round her with name plates and levels (one a gold-named Goldhorn Cragram, a rare), damage numbers floating up.", "Goatfell Meadows (-166, 265, -80).", "Enemy plates, damage numbers and the rare's gold name (src/hud/hud.ts; goat and goat_rare in src/game/data/enemies.ts)."]),
+  HU('boss', 'A boss fight', async (M, A) => {
     A.progress('mq05', 3);
     A.god(true);
     A.clear();
@@ -734,7 +738,7 @@ const MEDIA_SHOTS = [
     if (!A.g.director.boss) A.g.director.boss = b;
     await HS.swing(M, A, 1);
   }, ["A boss fight: the Keelwarden, a mossy stone golem with crystal spikes and a glowing core, faces the hero on the rune floor; the boss bar with its name and poise sits under the hero's bars, the tracker reads \"Defeat the Keelwarden\".", "Heart of the Keel (30, 136, 46), main quest at \"The Keel Chime\", Defeat the Keelwarden.", "Bosses get their own bar (Hud.updateBoss in src/hud/hud.ts follows director.boss, src/game/director/index.ts); the Keelwarden is boss_keelwarden in src/game/data/enemies.ts."]),
-  HU('dialogue', 'A conversation', ['p', 'l', 'd'], async (M, A) => {
+  HU('dialogue', 'A conversation', async (M, A) => {
     A.progress('mq05');
     A.clear();
     A.place(-104, 20, MS.ang(-104, 20, -107, 23));
@@ -742,11 +746,11 @@ const MEDIA_SHOTS = [
     A.g.rpg.dialog.open('maren');
     await M.secs(3);
   }, ["A conversation: Reeve Maren Tole of Kitewick in the square, her line in the dialogue box at the bottom (\"Warden! Sit, sit. Well, stand, then.\"), the action buttons hidden.", "Kitewick square, talking to Maren at (-107, 253, 23).", "NPC dialogue (src/game/rpg/dialog.ts; Maren in src/game/data/npcs.ts)."], { keep: true }),
-  HU('shop', 'Trading with the fan-maker', ['p', 'l', 'd'], async (M, A) => { await HS.town(M, A); A.openPanel('shop', 'ilse'); await M.secs(0.8); }, ["Ilse's shop, Fennick Fans: Buy and Sell tabs, the stock with prices and levels, a locked item still to come at level 7; in landscape and desktop a detail pane compares the Paperbark Fan with the Galewing Fan equipped.", "Kitewick, the fan-maker's stall (shop 'ilse' in src/game/data/shops.ts).", "Shops are one of the panels of src/hud/menus.ts (menus.open('shop'))."], { keep: true }),
-  HU('bounty-board', 'The bounty board', ['p', 'l', 'd'], async (M, A) => { await HS.town(M, A); A.openPanel('bounty'); await M.secs(0.8); }, ["The bounty board: Wick's line at the top and parchment cards for hunts and culls (Goldhorn Cragram, Zephyrlings, Crimson Kite), each with quarry, place, reward in marks and xp, and a Take the bounty button.", "Kitewick bounty hall (-89, 254, 35).", "Bounties (BOUNTIES in src/game/data/quests.ts, src/game/rpg/bounties.ts) on the 'bounty' panel of src/hud/menus.ts."], { keep: true }),
-  ...['bag', 'char', 'quests', 'map', 'settings'].map((n) => HU(n, HT[n], ['p', 'l', 'd'], async (M, A) => { await HS.town(M, A); A.openPanel(n); await M.secs(0.8); }, HC[n], { keep: true })),
-  HU('title', 'The title card', ['p', 'l', 'd'], async (M, A) => { await M.secs(4); }, ["The title card: \"A tale of the Reach\", the Sky Reach name in gold, the tag line \"The wind has been stolen. Ride out and bring it home.\", Begin your journey, the zone turning slowly behind.", "The page with no ?fresh or ?continue.", "The game's front door (showTitle in src/hud/title.ts, src/main.ts)."], { titleCard: true, keep: true }),
-  HU('discovery', 'Arriving somewhere new', ['p'], async (M, A) => {
+  HU('shop', 'Trading with the fan-maker', async (M, A) => { await HS.town(M, A); A.openPanel('shop', 'ilse'); await M.secs(0.8); }, ["Ilse's shop, Fennick Fans: Buy and Sell tabs, the stock with prices and levels, a locked item still to come at level 7; in landscape and desktop a detail pane compares the Paperbark Fan with the Galewing Fan equipped.", "Kitewick, the fan-maker's stall (shop 'ilse' in src/game/data/shops.ts).", "Shops are one of the panels of src/hud/menus.ts (menus.open('shop'))."], { keep: true }),
+  HU('bounty-board', 'The bounty board', async (M, A) => { await HS.town(M, A); A.openPanel('bounty'); await M.secs(0.8); }, ["The bounty board: Wick's line at the top and parchment cards for hunts and culls (Goldhorn Cragram, Zephyrlings, Crimson Kite), each with quarry, place, reward in marks and xp, and a Take the bounty button.", "Kitewick bounty hall (-89, 254, 35).", "Bounties (BOUNTIES in src/game/data/quests.ts, src/game/rpg/bounties.ts) on the 'bounty' panel of src/hud/menus.ts."], { keep: true }),
+  ...['bag', 'char', 'quests', 'map', 'settings'].map((n) => HU(n, HT[n], async (M, A) => { await HS.town(M, A); A.openPanel(n); await M.secs(0.8); }, HC[n], { keep: true })),
+  HU('title', 'The title card', async (M, A) => { await M.secs(4); }, ["The title card: \"A tale of the Reach\", the Sky Reach name in gold, the tag line \"The wind has been stolen. Ride out and bring it home.\", Begin your journey, the zone turning slowly behind.", "The page with no ?fresh or ?continue.", "The game's front door (showTitle in src/hud/title.ts, src/main.ts)."], { titleCard: true, keep: true }),
+  HU('discovery', 'Arriving somewhere new', async (M, A) => {
     A.progress('mq05');
     A.clear();
     A.place(-48, -64, MS.ang(-48, -64, 10, -78));
@@ -754,14 +758,14 @@ const MEDIA_SHOTS = [
     A.g.hud.place('The Windfall', 'The Road Isles', true);
     await M.secs(1.2);
   }, ["Arriving somewhere new: the \"Discovered: The Road Isles\" banner names The Windfall across the top, while the hero glides down toward it.", "Over the Windfall (22, 270, -72), called with hud.place as the game does on a first visit.", "Place banners name each island the first time you reach it (Hud.place in src/hud/hud.ts; PLACE_NAMES in src/world/names.ts)."], { keep: true }),
-  HU('quest-complete', 'A quest completed', ['p'], async (M, A) => {
+  HU('quest-complete', 'A quest completed', async (M, A) => {
     A.progress('mq05');
     A.clear();
     await HS.town(M, A);
     A.g.hud.announce('Quest complete', 'The Wind Is a Road');
     await M.secs(1.2);
   }, ["A quest completed: the \"Quest complete: The Wind Is a Road\" banner across the top of the frame in Kitewick square.", "Kitewick square; the banner is the one hud.announce shows when a quest ends.", "Quest ends get the big banner (Hud.announce in src/hud/hud.ts)."], { keep: true }),
-  HU('respawn', 'Caught by the clouds', ['p'], async (M, A) => {
+  HU('respawn', 'Caught by the clouds', async (M, A) => {
     A.progress('mq05');
     A.clear();
     A.place(-40, -170, 0, 60);
@@ -769,7 +773,7 @@ const MEDIA_SHOTS = [
     await M.until(() => document.querySelector('.veil.show'), 600);
     await M.secs(0.8);
   }, ["Caught by the clouds: the veil over the frame with \"The clouds caught you\" and the line under it, the hero set back on her last safe island, the marks counter a little lower.", "After a fall into the cloud sea under the road isles.", "\"A long, long fall under every edge\" ends here: the clouds catch you and the wind carries you back (beginRespawn in src/game/director/index.ts)."], { keep: true }),
-  HU('victory', 'The ending', ['p', 'l', 'd'], async (M, A) => {
+  HU('victory', 'The ending', async (M, A) => {
     A.progress('mq10', 3);
     A.clear();
     const c = A.isle('storm_crown');
