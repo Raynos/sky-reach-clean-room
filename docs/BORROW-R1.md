@@ -1,54 +1,50 @@
 # Round 1: Sky Reach
 
-Scored 5.84/10 as an MMO zone (evidence in `docs/REVIEW-R1.md`). Aim
-for 7 in every category; polish (5.3), MMO (5.5) and UI (5.5) are
-weakest. Keep the islands, the wind roads and the quick start.
+Scored 5.8/10 as an MMO zone (evidence in `docs/REVIEW-R1.md`). Aim for
+7 in every category; polish (5.3) and MMO feel (5.5) are weakest. Keep
+the traversal, the golden-hour sky and the Kitewick hub.
 
 ## Fix first (confirm each is still broken)
 
-1. No loading screen: build a painted one with real progress.
-2. The opening kills level-1 heroes, and a level-4 elite guards the
-   level-2 route.
-3. The windglass step stalls; five kills must give five.
-4. Ledge gunners can't be answered.
-5. A save on the moving creature's back loads below the world.
-6. The final boss can't be beaten, and a fall resets him. Phase one
-   takes 60–120 s.
-7. Happenings pop up during boss fights.
-8. Snags: a floor seam, the balloon, stalls, slow slopes, no way down
-   from the summit.
-9. The camera enters walls and masts.
-10. Desktop right-click aim should toggle.
-11. The tracker drops the main quest, a required step shows optional,
-    and quest items sell.
-12. No unassisted run reaches the victory card.
+1. A loading screen: painted Reach, named stages, rotating tips, a toy.
+2. Starter road: no hostile within 40 m of spawn, no bridge flyers.
+3. Windglass done melee-only in 4 minutes, void kills counting; not
+   sellable.
+4. A side quest never displaces the main step; Talk clears in fights.
+5. Old Butterhorn 40 m off the level-2 route.
+6. No snags at Bartleby or the Gale Road; a marked descent from the
+   Crown.
+7. A Mossback save loads on his back; the Crown floor seam is gone.
+8. Harrow: no happening mid-fight, "Free Zephra" shown as required,
+   phase one in 60 to 90 s, a fall keeps his phase.
+9. Desktop right-click aim toggles.
+10. The Sunken Belfry glide passable.
 
 ## Five borrows, in order
 
-1. **The board in the first session.** First fight by 2:30, the town
-   and level 2 by 5:00, the board by 12:00 and a first flight by
-   15:00.
-2. **Fair fights.** At most two attackers, shooters included; the rest
-   wait 8 m off. Tells show 0.5 s ahead, 0.8 s for anything that can
-   knock you off an edge. Edge arrows mark unseen attackers.
-3. **A town that lives.** Named folk walk routines and react to
-   happenings. Six or more named riders share the wind roads. Chat is
-   an icon with a badge: two lines a minute at most, one-tap replies.
-4. **Edges that hold.** Rope rails on every bridge, low lips with gaps
-   on arena rims. Ordinary hits push 3 m at most. A shrine within 45 s
-   of every main step.
-5. **A quiet HUD.** At rest: minimap, a two-line tracker, one menu
-   button; health only in fights. One chip, one toast slot, a clear
-   middle, at most seven fixed thumb buttons.
+1. **A first fifteen minutes that climbs to the board.** Level 2 by
+   5:00, Tam lending the crossbow. A set piece every 3 to 6 minutes, a
+   notice every 20 to 40 s, the board by 12:00.
+2. **Fights you can read.** At most two attackers; each foe's tell
+   0.5 s before contact; an off-screen edge arc; a 0.1 s hit tint
+   keeping the outline; five con colours.
+3. **Kitewick comes alive.** Six named villagers work two or three
+   spots on a 6 to 10 minute bell loop; 8 to 12 townsfolk; 4 to 6 named
+   Reachwardens on the sky roads; chat as a badge icon.
+4. **Edges that hold, a camera out of the rock.** Rails on marked
+   bridges and arena rims; back on the route within 10 s of a fall;
+   near geometry never covers a quarter of the screen.
+5. **A quiet HUD.** Health only in fights; one 2.5 s toast; one chip
+   under the minimap; banners never mid-fight; at most seven fixed
+   thumb buttons.
 
 ## Not this round
 
-Con colours, a world clock, block props, faces, secrets, a currency
-sink.
+Weather, new props, dungeons, performance tuning.
 
 ## Done means
 
-Each item checked in a real browser, phone portrait and desktop, from
-a fresh save, with a shot in `docs/media/`; then a fresh run to the
-ending card. Write `docs/ROUND-1.md`: each item done, partial or
-skipped, with its commit and shot.
+Each item checked in a real browser, phone portrait and desktop, from a
+fresh save, with a shot in `docs/media/`; then a fresh run to the ending
+card. Write `docs/ROUND-1.md`: each item done, partial or skipped, with
+its commit and shot.
