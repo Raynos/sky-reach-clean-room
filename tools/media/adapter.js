@@ -41,6 +41,17 @@ window.MEDIA_ADAPTER = {
   // governor read performance.now(), so that follows the fixed clock too
   init: { touch: true, virtualNow: true },
 
+  // staging frames pumped back to back (the kit README, "Faster takes"):
+  // checked 2026-12-05 on 33 stills from every section, three views, against
+  // two plain runs and the library; staging 6.4 s to 0.8 s a take. Against the
+  // library, fast takes sit closest (p50 0.96, p90 2.82; plain 1.20, 4.57):
+  // the happening cards and toasts in features/starfall and mossback-sings are
+  // CSS fades, run on the wall clock without it, so a browser capped at 30 fps
+  // loses them and fast takes keep them, as the captions say. combat/driftrays
+  // (a flying foe framed a little further along in every fast take) sets
+  // fastPump: false.
+  fastPump: true,
+
   inject: [],
 
   // ====================================================== page side (verbs)

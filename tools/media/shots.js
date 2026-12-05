@@ -263,9 +263,10 @@ const CC = {
  * a combat still: foes `kinds` in front of the hero at `at` [x, z] (ground below o.from), the camera
  * behind her turned by o.turn; then o.act: 'swing' (fan or melee weapon), 'skill', 'shoot' (ranged,
  * first person) or a function. o.gear equips items first; o.boss puts the first foe on the boss bar.
+ * o.fastPump: false stages it at the display's pace (see adapter.js, fastPump).
  */
 const CB = (name, title, kinds, at, o0 = {}) => ({
-  id: 'combat/' + name, title,
+  id: 'combat/' + name, title, fastPump: o0.fastPump,
   async setup(M, A) {
     const o = M.lens(o0);
     A.progress(o.quest ?? 'mq05');
@@ -651,7 +652,7 @@ const MEDIA_SHOTS = [
     },
     what: (CC['gull-crew'] || [])[0] || '', where: (CC['gull-crew'] || [])[1] || '', why: (CC['gull-crew'] || [])[2] || '' },
   CB('gull-brute', 'A Gull Brute', ['brute'], [60, 72], { yaw: 0, quest: 'mq08', from: 370, r: 6 }),
-  CB('driftrays', 'Driftrays over Highmeadow', ['skyray', 'skyray'], [-14, -24], { yaw: -1.2, quest: 'mq08', from: 350, pitch: 0.06, r: 8 }),
+  CB('driftrays', 'Driftrays over Highmeadow', ['skyray', 'skyray'], [-14, -24], { yaw: -1.2, quest: 'mq08', from: 350, pitch: 0.06, r: 8, fastPump: false }),
   CB('gloomwings', 'Gloomwings at the Sunken Belfry', ['gloomwing', 'gloomwing', 'gloomwing'], [100, 100], { yaw: -0.8, from: 125, pitch: 0.04 }),
   CB('rootlings', 'Rootlings on the Mushroom Terraces', ['rootling', 'rootling', 'rootling'], [-60, -100], { yaw: -1.2, from: 190 }),
   CB('keel-sentinel', 'A Keel Sentinel in the Rootvault', ['sentinel'], [26, 42], { yaw: 0.8, from: 240, r: 6 }),
