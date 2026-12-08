@@ -4,6 +4,7 @@
  * (see src/game/game.ts), minus the renderer, the grass and the player.
  */
 import { Scene, Vector3 } from 'three';
+import { buildWorld } from '../../src/game/buildWorld';
 import { Physics } from '../../src/core/physics';
 import { createCombat, type Combat } from '../../src/game/combat';
 import type { IncomingHit, Platform, PlayerMode } from '../../src/game/contracts';
@@ -27,30 +28,18 @@ export interface BuiltWorld {
   zone: Zone;
 }
 
-/** What Game's constructor does up to the colliders, without a renderer. */
+/**
+ * What Game's constructor does up to the colliders, without a renderer: the game's own build
+ * (src/game/buildWorld.ts), so the test world is the browser's, in its order. Nothing is added
+ * here: a step the game misses (a site not yet where its mover is) a test misses too.
+ */
 export async function buildRealWorld(o: { grassDensity?: number } = {}): Promise<BuiltWorld> {
   const physics = await Physics.create(ZONE.cloudY);
   const scene = new Scene();
   const flows = new Flows();
   const sites = new Sites();
   // grass is view-only (and its own rng stream runs after flora), so skip it
-  const world = new World(scene, { grassDensity: o.grassDensity ?? 0 });
-  for (const isl of world.islands) {
-    const d = isl.def;
-    sites.set(d.id, new Vector3(d.x, isl.topY(d.x, d.z) ?? d.y, d.z), { radius: d.r, halfHeight: 34, yaw: Math.PI / 2 });
-  }
-  const zone = new Zone({ scene, world, physics, sites, flows });
-  zone.build();
-  world.dress();
-  for (const isl of world.islands) physics.addTrimesh(isl.colliderVerts, isl.colliderIndices, { surface: 'grass' });
-  for (const isl of world.rockIslands) physics.addTrimesh(isl.colliderVerts, isl.colliderIndices, { surface: 'stone' });
-  for (const t of world.trunkColliders) {
-    physics.addCylinder(t.x, t.y - 0.3, t.z, t.r, t.h + 0.3);
-    if (t.cap) physics.addCylinder(t.cap.x, t.cap.y, t.cap.z, t.cap.r, t.cap.h);
-  }
-  physics.windFn = flows.windAt;
-  physics.step(1 / 60);
-  sites.update();
+  const { world, zone } = buildWorld({ scene, physics, sites, flows, grassDensity: o.grassDensity ?? 0 });
   return { scene, world, physics, flows, sites, zone };
 }
 

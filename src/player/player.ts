@@ -18,6 +18,7 @@ import { angleDelta, clamp, damp, dampAngle, lerp, smoothstep } from '../util/no
 import type { CameraRig } from './camera';
 import type { FlowField, FlowSample } from '../world/flow';
 import { StuckWatch, type StuckReason } from './unstuck';
+import { NO_PROGRESS, NoProgressWatch } from '../core/unstuck-shared';
 
 declare module '../core/events' {
   interface GameEvents {
@@ -108,11 +109,15 @@ const _up = new Vector3(0, 1, 0);
 const _flow: FlowSample = { strength: 0, vel: new Vector3(), kind: null, id: '', center: new Vector3() };
 
 /** A craft the hero can fly. The player moves it while piloting; the world owns it otherwise. */
-/** Where an unstuck put her: the nearest open ground, her last safe spot, or her shrine. */
-export type UnstuckHow = 'nearest' | 'safe' | 'respawn';
+/** Where an unstuck put her: the nearest open ground, her last safe spot, her shrine, or nowhere (none to go to: she stays). */
+export type UnstuckHow = 'nearest' | 'safe' | 'respawn' | 'stay';
+/** The last safe spot is kept this often (s), and becomes it once she has walked this far (m) off it. */
+const SAFE_EVERY = 0.25;
+const SAFE_LEAVE = 0.5;
 /** A second Unstuck press within this many seconds goes straight to the shrine. */
 export const UNSTUCK_AGAIN = 8;
 const _rescue = new Vector3();
+const _settle = new Vector3();
 
 export interface Vehicle {
   node: Object3D;
@@ -139,6 +144,8 @@ export class Player implements PlayerPort {
   readonly height = 1.7;
   mode: PlayerMode = 'foot';
   platform: MovingPlatform | null = null;
+  /** The deck she last left by a hop or a step off, whose speed her own took on. */
+  private leftDeck: MovingPlatform | null = null;
 
   readonly root = new Group();
   readonly hero: Humanoid;
@@ -229,9 +236,20 @@ export class Player implements PlayerPort {
   private diveT = 0;
   private bodyPitch = 0;
   private bodyRoll = 0;
-  /** The last spot she stood on open ground (never buried, on a deck, in a crease). */
+  /**
+   * The last safe spot: open ground she stood on and then walked SAFE_LEAVE m off, since her last
+   * teleport (a trap no test sees is never left, so never kept). Only good while `safeSpot` says so.
+   */
   readonly lastSafe = new Vector3();
+  private safeOk = false;
   private safeT = 0;
+  /** Open ground she stands on: the last safe spot once she walks off it. */
+  private readonly pending = new Vector3();
+  private pendingOk = false;
+  /** Going nowhere while pushed (src/core/unstuck-shared.ts). */
+  private readonly watch = new NoProgressWatch();
+  /** The last finite place she was (a NaN with nowhere else to go comes back here, never to the origin). */
+  private readonly lastFinite = new Vector3(NaN, NaN, NaN);
   private fellT = 0;
   private readonly stuck: StuckWatch;
   private clock = 0;
@@ -374,17 +392,77 @@ export class Player implements PlayerPort {
     }
   }
 
+  /**
+   * Put her here. Every place she is put goes through open ground (docs/SAVES.md): a spot in a
+   * solid (buried, her feet in one, under the land) moves to the nearest open ground she can
+   * reach from it. The last safe spot starts over from here.
+   */
   teleport(p: Vector3, yaw?: number): void {
     this.pos.copy(p);
     this.vel.set(0, 0, 0);
-    this.platform = null;
+    this.platform = this.leftDeck = null;
     if (yaw !== undefined) {
       this.yaw = yaw;
       this.boardYaw = yaw;
     }
-    if (this.physics.isOpenGround(p)) this.lastSafe.copy(p);
+    if (this.mode !== 'cutscene') this.settle();
+    this.root.position.copy(this.pos);
+    this.stuck?.reset();
+    this.watch.reset(this.pos);
+    this.safeOk = false;
+    this.pendingOk = false;
+    this.markSafe();
+  }
+
+  /**
+   * Put her here as she is, with no open-ground check: what a solid growing round her, a deck
+   * carrying her into rock or an old build's save does. For tests and tools; the game teleports.
+   */
+  placeUnchecked(p: Vector3): void {
+    this.pos.copy(p);
+    this.vel.set(0, 0, 0);
+    this.platform = this.leftDeck = null;
+    this.pendingOk = false;
     this.root.position.copy(p);
     this.stuck?.reset();
+    this.watch.reset(this.pos);
+  }
+
+  /** A spot she is in a solid at: moved to the nearest open ground she can reach (10 m, then 20 m). */
+  private settle(): void {
+    const p = this.pos;
+    if (!Number.isFinite(p.x + p.y + p.z) || !this.physics.embeddedSpot(p)) return;
+    if (this.physics.findOpenGround(p, _settle, 10) || this.physics.findOpenGround(p, _settle, 20)) p.copy(_settle);
+  }
+
+  /** The last safe spot (open ground walked off since the last teleport), or null. */
+  get safeSpot(): Vector3 | null {
+    return this.safeOk ? this.lastSafe : null;
+  }
+
+  /** In a solid, or pushed and going nowhere: this spot is neither kept as safe nor saved. */
+  get suspect(): boolean {
+    return this.watch.suspect || !!this.stuck?.counting;
+  }
+
+  /**
+   * Keep the last safe spot (SAFE_EVERY s, on foot on open ground off any deck): the open ground
+   * she stood on last time becomes it once she has walked SAFE_LEAVE m off it; this spot, if it
+   * is open ground, waits its turn.
+   */
+  private markSafe(): void {
+    const p = this.pos, q = this.pending;
+    if (this.pendingOk && Math.hypot(p.x - q.x, p.z - q.z) > SAFE_LEAVE) {
+      if (this.physics.isOpenGround(q)) {
+        this.lastSafe.copy(q);
+        this.safeOk = true;
+      }
+      this.pendingOk = false;
+    }
+    // (a deck moves on: the spot she stood on it is no place to come back to)
+    if (this.platform || this.suspect || !this.physics.isOpenGround(p) || this.physics.deckUnder(p)) return;
+    q.copy(p);
+    this.pendingOk = true;
   }
 
   private arc: { a: Vector3; b: Vector3; h: number; t: number; dur: number } | null = null;
@@ -394,7 +472,7 @@ export class Player implements PlayerPort {
     if (this.mode === 'dead' || this.mode === 'vehicle') return;
     if (this.mode === 'dive') this.setMode('foot');
     this.arc = { a: this.pos.clone(), b: to.clone(), h: height, t: 0, dur };
-    this.platform = null;
+    this.platform = this.leftDeck = null;
     this.grounded = false;
     this.swing = null;
     audio.play('gust');
@@ -423,6 +501,8 @@ export class Player implements PlayerPort {
     this.airTime = 0.3;
     if (t >= 1) {
       this.arc = null;
+      // the arc ends where it was built to: that spot goes through open ground like any teleport
+      this.settle();
       this.vel.multiplyScalar(0.45);
       this.vel.y = Math.max(this.vel.y, -6);
       this.softFall = 1.4;
@@ -550,6 +630,8 @@ export class Player implements PlayerPort {
     else _move.set(0, 0, 0);
     if (live) rig.look(inp.look.x, inp.look.y);
 
+    // (a jump pressed this frame, for the no-progress watch: a jump that rises nowhere means a trap)
+    const jumped = live && (this.mode === 'foot' || this.mode === 'mount') && inp.pressed('jump');
     if (live && inp.pressed('swap')) this.swapWeapon();
     if (live && inp.pressed('board')) this.toggleBoard();
     // the wind catches you: fall into a wind river or an updraft and the board is under your feet
@@ -606,22 +688,33 @@ export class Player implements PlayerPort {
         break;
     }
 
-    // remember solid ground to come back to (open ground only: never buried, on a deck or in a crease)
-    if (this.grounded && this.mode === 'foot' && !this.platform) {
-      this.safeT += dt;
-      if (this.safeT > 0.6) {
-        if (this.physics.isOpenGround(this.pos)) this.lastSafe.copy(this.pos);
-        this.safeT = 0;
+    // remember solid ground to come back to (open ground walked off only: never in a solid, on a deck,
+    // in a crease, or where she is going nowhere)
+    if (this.grounded && this.mode === 'foot' && !this.platform && !this.arc) {
+      this.safeT -= dt;
+      if (this.safeT <= 0) {
+        this.safeT = SAFE_EVERY;
+        this.markSafe();
       }
     }
-    // stuck in the world (buried, wedged, out of bounds, NaN): put her back on open ground
+    // stuck in the world (buried, feet sunk, wedged, out of bounds, NaN): put her back on open ground
     this.clock += dt;
+    const wind = !!this.flow && _flow.strength > 0.05;
     const why = this.stuck.update(dt, {
       pos: this.pos, vel: this.vel, mode: this.mode, grounded: this.grounded,
       steep: this.grounded && this.physics.result.groundNormal.y < 0.6, push: live ? mag : 0,
-      carried: !!this.platform || !!this.arc || (!!this.flow && _flow.strength > 0.05),
+      carried: !!this.platform || wind, thrown: !!this.arc,
     });
     if (why) this.rescue(why);
+    else {
+      // no progress: pushed (or jumping) going nowhere, and a trap, not a wall (src/core/unstuck-shared.ts)
+      const free = (this.mode === 'foot' || this.mode === 'mount') && live && !this.arc && !this.platform && !wind
+        && this.dodgeT <= 0 && this.stagger <= 0 && !this.swing && !this.skillAnim;
+      const W = this.watch;
+      W.step(dt, this.pos, free, live ? _move.x : 0, live ? _move.z : 0, jumped, !this.grounded && this.vel.y <= 0);
+      if (free && W.held >= NO_PROGRESS.hold && W.trapped(this.physics.feetSunk(this.pos) || this.physics.boxed(this.pos))) this.rescue('trapped');
+    }
+    if (Number.isFinite(this.pos.x + this.pos.y + this.pos.z)) this.lastFinite.copy(this.pos);
     // the cloud sea always catches you
     if (this.pos.y < this.physics.cloudY + 1.5 && this.mode !== 'cutscene' && this.fellT <= 0) {
       this.fellT = 3;
@@ -634,17 +727,31 @@ export class Player implements PlayerPort {
 
   // ───────────────────────── unstuck ─────────────────────────
 
+  /**
+   * Set her free (docs/SAVES.md): the nearest open ground she can reach from where she is held
+   * (no wall, gate or rock between; a trap no test sees: at least a step away), else, wedged in the
+   * air, the open ground she stood on last, else her last safe spot, else her shrine, else (a bare
+   * test rig with none) she stays. Out of bounds: the last safe spot, else her shrine. NaN: her
+   * shrine.
+   */
   private rescue(reason: StuckReason): void {
-    const to = _rescue;
-    if ((reason === 'buried' || reason === 'wedged') && this.physics.findOpenGround(this.pos, to, 10)) this.putDown(to, reason, 'nearest');
-    else if (reason !== 'nan' && this.physics.isOpenGround(this.lastSafe)) this.putDown(to.copy(this.lastSafe), reason, 'safe');
-    else this.toRespawn(reason);
+    const to = _rescue, P = this.physics, p = this.pos;
+    if (reason === 'nan') return void this.toRespawn(reason);
+    if (reason !== 'out' && Number.isFinite(p.x + p.y + p.z)) {
+      const min = reason === 'trapped' ? 1 : 0;
+      if (P.findOpenGround(p, to, 10, min) || P.findOpenGround(p, to, 20, min)) return this.putDown(to, reason, 'nearest');
+      if (reason === 'wedged' && this.pendingOk && P.isOpenGround(this.pending)) return this.putDown(to.copy(this.pending), reason, 'safe');
+    }
+    const safe = this.safeSpot;
+    if (safe && safe.distanceTo(p) > 0.5 && P.isOpenGround(safe)) return this.putDown(to.copy(safe), reason, 'safe');
+    this.toRespawn(reason);
   }
 
   /**
-   * The Unstuck button: the nearest open ground (at least a step away when she already stands
-   * on some); pressed again within UNSTUCK_AGAIN seconds, or with nothing near, her shrine.
-   * Returns where she went, or null when it cannot help now (dead, in a cutscene, flying a craft).
+   * The Unstuck button: the nearest open ground she can reach (at least a step away when she
+   * already stands on some); pressed again within UNSTUCK_AGAIN seconds, or with nothing near,
+   * her shrine. Returns where she went, or null when it cannot help now (dead, in a cutscene,
+   * flying a craft).
    */
   unstuck(): UnstuckHow | null {
     if (this.mode === 'dead' || this.mode === 'cutscene' || this.mode === 'vehicle') return null;
@@ -655,17 +762,30 @@ export class Player implements PlayerPort {
       this.putDown(to, 'button', 'nearest');
       return 'nearest';
     }
-    this.toRespawn('button');
-    return 'respawn';
+    return this.toRespawn('button');
   }
 
-  private toRespawn(reason: StuckReason | 'button'): void {
+  /** Her shrine (the director's checked shrine point), else her last safe spot, else nowhere: she stays (never the origin). */
+  private toRespawn(reason: StuckReason | 'button'): UnstuckHow {
     const to = _rescue;
-    let yaw: number | undefined;
-    if (this.respawnPoint) yaw = this.respawnPoint(to);
-    else if (Number.isFinite(this.lastSafe.x + this.lastSafe.y + this.lastSafe.z)) to.copy(this.lastSafe);
-    else to.set(0, 0, 0);
-    this.putDown(to, reason, 'respawn', yaw);
+    if (this.respawnPoint) {
+      const yaw = this.respawnPoint(to);
+      this.putDown(to, reason, 'respawn', yaw);
+      return 'respawn';
+    }
+    const safe = this.safeSpot;
+    if (safe) {
+      this.putDown(to.copy(safe), reason, 'safe');
+      return 'safe';
+    }
+    // nowhere to go: a NaN comes back to her last finite place; anything else stays where it is
+    const p = this.pos;
+    if (!Number.isFinite(p.x + p.y + p.z)) p.copy(this.lastFinite);
+    if (!Number.isFinite(this.vel.x + this.vel.y + this.vel.z)) this.vel.set(0, 0, 0);
+    this.stuck.reset();
+    this.watch.reset(p);
+    bus.emit('playerUnstuck', { reason, how: 'stay' });
+    return 'stay';
   }
 
   private putDown(to: Vector3, reason: StuckReason | 'button', how: UnstuckHow, yaw?: number): void {
@@ -785,6 +905,7 @@ export class Player implements PlayerPort {
           this.vel.x += this.platform.velocity.x;
           this.vel.z += this.platform.velocity.z;
           this.vel.y += Math.max(0, this.platform.velocity.y);
+          this.leftDeck = this.platform;
         }
         this.grounded = false;
         this.coyote = 0;
@@ -827,12 +948,22 @@ export class Player implements PlayerPort {
     if (this.grounded) {
       this.platform = this.physics.platformOf(res.groundHandle);
       this.surface = this.physics.surfaceOf(res.groundHandle);
-      if (!wasGrounded) this.onLand(-vyBefore);
+      if (!wasGrounded) {
+        // down on the deck she hopped or stepped off: it carries her again, so its speed leaves hers
+        // (kept, she ran off Old Mossback's tail at his speed and more, and over the edge)
+        if (this.platform && this.platform === this.leftDeck) {
+          this.vel.x -= this.platform.velocity.x;
+          this.vel.z -= this.platform.velocity.z;
+        }
+        this.leftDeck = null;
+        this.onLand(-vyBefore);
+      }
     } else if (wasGrounded && this.vel.y <= 0) {
       this.vel.y = 0;
       if (this.platform) {
         this.vel.x += this.platform.velocity.x;
         this.vel.z += this.platform.velocity.z;
+        this.leftDeck = this.platform;
         this.platform = null;
       }
     }
@@ -937,6 +1068,10 @@ export class Player implements PlayerPort {
     const rz = Math.sin(v.yaw);
     _delta.set(rx * 2.3, 0.7, rz * 2.3);
     this.physics.movePlayer(this.pos, _delta, { snap: false });
+    // (the hop ends where the hull let her: through open ground like any exit)
+    this.settle();
+    this.stuck.reset();
+    this.watch.reset(this.pos);
     this.vel.set(Math.sin(v.yaw) * v.speed * 0.5 + rx * 2.5, 4.5, Math.cos(v.yaw) * v.speed * 0.5 + rz * 2.5);
     this.grounded = false;
     this.airTime = 0;

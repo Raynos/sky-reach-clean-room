@@ -29,6 +29,7 @@ import { HappeningView } from '../fx/happeningView';
 import { OrbView } from '../fx/orbView';
 import { Zone } from '../world/zone';
 import { defaultStorage, purgeLegacySaves } from './rpg/save';
+import { buildWorld } from './buildWorld';
 
 export class Game {
   readonly engine: Engine;
@@ -93,26 +94,12 @@ export class Game {
     this.engine = new Engine(canvas, quality ?? (coarse ? QUALITY.mid : QUALITY.high));
     this.physics = physics;
     this.sky = new Sky(this.engine.scene, { cloudY: ZONE.cloudY });
-    this.world = new World(this.engine.scene, { grassDensity: this.engine.quality.grassDensity });
-    // people build first, then the green grows around what they built
-    for (const isl of this.world.islands) {
-      const d = isl.def;
-      this.sites.set(d.id, new Vector3(d.x, isl.topY(d.x, d.z) ?? d.y, d.z), { radius: d.r, halfHeight: 34, yaw: Math.PI / 2 });
-    }
-    this.zone = new Zone({ scene: this.engine.scene, world: this.world, physics, sites: this.sites, flows: this.flows });
-    this.zone.build();
-    this.world.dress();
-    for (const isl of this.world.islands) physics.addTrimesh(isl.colliderVerts, isl.colliderIndices, { surface: 'grass' });
-    for (const isl of this.world.rockIslands) physics.addTrimesh(isl.colliderVerts, isl.colliderIndices, { surface: 'stone' });
-    for (const t of this.world.trunkColliders) {
-      physics.addCylinder(t.x, t.y - 0.3, t.z, t.r, t.h + 0.3);
-      if (t.cap) physics.addCylinder(t.cap.x, t.cap.y, t.cap.z, t.cap.r, t.cap.h);
-    }
-    physics.windFn = this.flows.windAt;
+    // the solid world in the game's own order (buildWorld: the tests build through it too)
+    const built = buildWorld({ scene: this.engine.scene, physics, sites: this.sites, flows: this.flows, grassDensity: this.engine.quality.grassDensity });
+    this.world = built.world;
+    this.zone = built.zone;
     // every static collider is placed: stamp the world before the rpg (which loads its save) exists
     this.worldStamp = physics.stamp();
-    physics.bounds.half = ZONE.half + 80;
-    physics.bounds.top = ZONE.top + 60;
 
     this.input = new Input({ canvas, root });
     this.rpg = createRpg();
@@ -156,7 +143,7 @@ export class Game {
       },
     });
     bus.on('playerUnstuck', (e) => {
-      if (e.reason !== 'button') this.rpg.core.toast('The wind lifts you free.', 'info');
+      if (e.reason !== 'button' && e.how !== 'stay') this.rpg.core.toast('The wind lifts you free.', 'info');
     });
     this.menus.onChange = (open) => {
       this.paused = open;

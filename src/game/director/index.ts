@@ -25,7 +25,7 @@ import { NPCS } from '../data/npcs';
 import { ENEMY_DEFS } from '../data/enemies';
 import { AMBIENT_SPAWNS, HELD_BY } from '../data/spawns';
 import type { NpcMarker, StorageLike } from '../rpg';
-import { defaultStorage } from '../rpg/save';
+import { defaultStorage, DIRECTOR_KEY, DIRECTOR_VERSION, newerSave } from '../rpg/save';
 import { LootOrbs, Starfall } from './loot';
 import { islandPoint, Spawner, type GroupRec } from './spawner';
 import type {
@@ -38,8 +38,8 @@ export { Spawner } from './spawner';
 export { LootOrbs, Starfall, ORB_MAGNET_R, ORB_COLLECT_R, ORB_AUTO_COLLECT } from './loot';
 
 /** v2: the envelope with the world stamp (docs/SAVES.md). v1 is purged on boot (LEGACY_SAVE_KEYS). */
-export const DIRECTOR_SAVE_KEY = 'skyreach.director.v2';
-export const DIRECTOR_SAVE_VERSION = 2;
+export const DIRECTOR_SAVE_KEY = DIRECTOR_KEY;
+export const DIRECTOR_SAVE_VERSION = DIRECTOR_VERSION;
 export const RESPAWN_SECONDS: Readonly<Record<RespawnReason, number>> = { fell: 0.7, died: 2.6 };
 /** Interactable ids of wind shrines: `windshrine_<siteId>`. */
 export const SHRINE_PREFIX = 'windshrine_';
@@ -74,10 +74,10 @@ interface DirectorSave {
   at: string | null;
 }
 
-/** A usable director save is in `storage` (the title's Continue). */
+/** A director save this build can load is in `storage` (the title's Continue): a newer build's does not count. */
 export function hasDirectorSave(storage: StorageLike): boolean {
   try {
-    return parseDirectorSave(storage.getItem(DIRECTOR_SAVE_KEY)) !== null;
+    return !newerSave(storage) && parseDirectorSave(storage.getItem(DIRECTOR_SAVE_KEY)) !== null;
   } catch {
     return false;
   }
@@ -1207,9 +1207,11 @@ export class Director {
     return best;
   }
 
-  /** Save rpg + director state now. */
-  save(): void {
-    this.host.rpg.save();
+  /** Save rpg + director state now. Returns false, writing nothing, over a newer build's save (rpg/save.ts newerSave). */
+  save(): boolean {
+    this.saveAt = -1;
+    this.sinceSave = 0;
+    if (newerSave(this.storage) || !this.host.rpg.save()) return false;
     const data: DirectorSave = {
       v: DIRECTOR_SAVE_VERSION,
       world: this.worldStamp,
@@ -1222,12 +1224,15 @@ export class Director {
       this.storage.setItem(DIRECTOR_SAVE_KEY, JSON.stringify(data));
     } catch {
       // storage full / blocked: keep playing
+      return false;
     }
-    this.saveAt = -1;
-    this.sinceSave = 0;
+    return true;
   }
 
-  /** The save, or null. An unusable one (bad JSON, another version) is dropped: never half-loaded. */
+  /**
+   * The save, or null. An unusable one (bad JSON, an older version) is dropped: never half-loaded.
+   * A newer build's is left alone.
+   */
   private readSave(): DirectorSave | null {
     let raw: string | null = null;
     try {
@@ -1235,6 +1240,7 @@ export class Director {
     } catch {
       return null;
     }
+    if (newerSave(this.storage)) return null;
     const d = parseDirectorSave(raw);
     if (!d && raw !== null) {
       try {
@@ -1266,6 +1272,11 @@ export class Director {
 
   /** Load rpg + director state, place the player at the saved shrine. Returns whether a save existed. */
   load(): boolean {
+    // a newer build's save: not loaded, not removed (several builds share one origin)
+    if (newerSave(this.storage)) return false;
+    // every site on a mover (Old Mossback's shrine) where its mover is now, before any shrine is read:
+    // read at its build place it is no open ground, and she would wake at Westgate
+    this.host.sites.update();
     const rpg = this.host.rpg;
     const had = rpg.load();
     const d = this.readSave();
@@ -1300,7 +1311,8 @@ export class Director {
   reset(): void {
     this.host.rpg.reset();
     try {
-      this.storage.removeItem(DIRECTOR_SAVE_KEY);
+      // (never a newer build's save: that one is left alone)
+      if (!newerSave(this.storage)) this.storage.removeItem(DIRECTOR_SAVE_KEY);
     } catch {
       // ignore
     }

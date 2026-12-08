@@ -30,6 +30,29 @@ export const STOP_DOCK = Math.atan2(110 * 165, 185 * 158) / (Math.PI * 2); // (n
 const LAP = 1015; // metres round the loop, near enough
 const CRUISE = 9; // m/s
 
+/**
+ * Past Heights Dock his lap runs beside Kite Camp, and his left flank used to pass into its rock:
+ * 2.7% of his back was inside it for the 26 s he rests by the Great Updraft, and a rider stood
+ * in it with nothing to free her. He rises SWIM_LIFT m from u LIFT_UP[0] to LIFT_UP[1] (6.5 m of
+ * it before the dock, so the climb is gentle) and sinks back from LIFT_DOWN[0] to LIFT_DOWN[1]:
+ * no walkable spot of his back meets static rock anywhere round his lap
+ * (tests/world/mossback.test.ts sweeps it).
+ */
+export const SWIM_LIFT = 16;
+const LIFT_UP = [0.06, 0.125] as const;
+const LIFT_DOWN = [0.2175, 0.28] as const;
+const smooth = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+/** Where his node swims at lap fraction u (before his slow bob): the leviathan's loop, lifted past Kite Camp. */
+export function swimPath(u: number, out: Vector3): Vector3 {
+  const w = ((u % 1) + 1) % 1;
+  leviathanPath(w, out);
+  out.y += SWIM_LIFT * smooth(LIFT_UP[0], LIFT_UP[1], w) * (1 - smooth(LIFT_DOWN[0], LIFT_DOWN[1], w));
+  return out;
+}
+
 /** The back-island is an ellipsoid cap; the collider is the same shape. */
 const BACK = { rx: 24, ry: 5, rz: 32, cy: -5, cz: -2 };
 function backY(x: number, zz: number): number {
@@ -319,8 +342,8 @@ function mossback(z: Zone): void {
   let blowCool = 0;
   let pace = 1;
   const place = (t: number) => {
-    leviathanPath(u, _p);
-    leviathanPath(u + 0.004, _q);
+    swimPath(u, _p);
+    swimPath(u + 0.004, _q);
     node.position.set(_p.x, _p.y + Math.sin(t * 0.33) * 1.6, _p.z);
     node.rotation.y = Math.atan2(_q.x - _p.x, _q.z - _p.z);
     for (const f of fins) {

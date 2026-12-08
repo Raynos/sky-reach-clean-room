@@ -6,6 +6,30 @@ import { newState, SAVE_VERSION, type RpgState } from './state';
 
 /** v2 (2026-12-08): the save fix. Progress only: where she stands lives in the director's save. */
 export const SAVE_KEY = 'skyreach.save.v2';
+/** The director's save (its world stamp, zones and shrine), written beside this one (game/director). */
+export const DIRECTOR_KEY = 'skyreach.director.v2';
+export const DIRECTOR_VERSION = 2;
+
+/**
+ * A newer build wrote one of this room's saves: a higher version under either key. All nine rooms,
+ * and every build of each, share one origin, and an older build cached in a tab must never eat a
+ * newer save: it is left alone, not loaded, not removed (by a load, a reset or New game), never
+ * written over, and Continue does not offer it (docs/SAVES.md). An older version is dropped.
+ */
+export function newerSave(storage: StorageLike): boolean {
+  return newerUnder(storage, SAVE_KEY, SAVE_VERSION) || newerUnder(storage, DIRECTOR_KEY, DIRECTOR_VERSION);
+}
+
+function newerUnder(storage: StorageLike, key: string, version: number): boolean {
+  try {
+    const raw = storage.getItem(key);
+    if (!raw) return false;
+    const v = (JSON.parse(raw) as { v?: unknown } | null)?.v;
+    return typeof v === 'number' && v > version;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Keys the builds before the save fix wrote: progress and the shrine she saved at. Removed on

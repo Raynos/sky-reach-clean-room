@@ -186,10 +186,10 @@ describe('loading', () => {
     r.dispose();
   });
 
-  it('a save of another version is dropped and its key removed, never half-loaded', () => {
+  it('an older save is dropped and its keys removed, never half-loaded', () => {
     const st = memoryStorage();
     st.setItem(SAVE_KEY, JSON.stringify({ v: 1, xp: 5000 }));
-    st.setItem(DIRECTOR_SAVE_KEY, JSON.stringify({ v: 3, world: stamp, discovered: ['westgate'], cleared: [], at: 'westgate' }));
+    st.setItem(DIRECTOR_SAVE_KEY, JSON.stringify({ v: 1, world: stamp, discovered: ['westgate'], cleared: [], at: 'westgate' }));
     expect(hasDirectorSave(st)).toBe(false);
     const r = boot(B, st, stamp);
     expect(r.director.load()).toBe(false);
@@ -197,6 +197,30 @@ describe('loading', () => {
     expect(st.getItem(SAVE_KEY)).toBeNull();
     expect(st.getItem(DIRECTOR_SAVE_KEY)).toBeNull();
     r.dispose();
+  });
+
+  it('a newer build\'s save is left alone: not loaded, not removed by a load, a reset or New game, never written over, no Continue', () => {
+    // several builds share one origin: an older build cached in a tab must never eat a newer save
+    for (const which of ['director', 'rpg'] as const) {
+      const st = memoryStorage();
+      const rpgBlob = JSON.stringify({ v: which === 'rpg' ? SAVE_VERSION + 1 : SAVE_VERSION, xp: 9000, shrines: ['westgate'], lastShrine: 'westgate' });
+      const dirBlob = JSON.stringify({ v: which === 'director' ? 3 : 2, world: stamp, savedAt: 1, discovered: ['westgate'], cleared: [], at: 'westgate' });
+      st.setItem(SAVE_KEY, rpgBlob);
+      st.setItem(DIRECTOR_SAVE_KEY, dirBlob);
+      expect(hasDirectorSave(st), which).toBe(false);
+      const r = boot(B, st, stamp);
+      expect(r.director.load(), which).toBe(false);
+      expect(r.rpg.xp, which).toBe(0);
+      expect(r.rpg.load(), which).toBe(false);
+      expect(r.director.save(), which).toBe(false);
+      expect(r.rpg.save(), which).toBe(false);
+      r.director.reset();
+      r.rpg.reset();
+      r.rpg.update(5);
+      expect(st.getItem(SAVE_KEY), which).toBe(rpgBlob);
+      expect(st.getItem(DIRECTOR_SAVE_KEY), which).toBe(dirBlob);
+      r.dispose();
+    }
   });
 
   it('honours only this world\'s shrines: a site inside a building is not a place to wake', () => {

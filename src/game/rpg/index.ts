@@ -24,7 +24,7 @@ import {
   mobXp, rangedCrit, xpForKill, xpForLevel, xpToNext, MAX_LEVEL, type RpgCombatStats,
 } from './progression';
 import { QuestEngine, type NpcMarker, type QuestLogEntry, type TrackedQuestView } from './quests';
-import { defaultStorage, deserialize, SAVE_KEY, serialize, type StorageLike } from './save';
+import { defaultStorage, deserialize, newerSave, SAVE_KEY, serialize, type StorageLike } from './save';
 import { Shops } from './shops';
 import { Vitals } from './vitals';
 
@@ -396,15 +396,19 @@ export class Rpg {
   }
 
   // ───────────────────────── save / load ─────────────────────────
-  save(): void {
+  /** Write the save. Returns false, writing nothing, when a newer build's save is there (save.ts newerSave). */
+  save(): boolean {
+    this.core.dirty = false;
+    this.saveTimer = 0;
+    if (newerSave(this.storage)) return false;
     const state = { ...this.core.state, uncollected: this.loot.snapshot() };
     try {
       this.storage.setItem(SAVE_KEY, serialize(state));
     } catch {
       // storage full / unavailable: keep playing
+      return false;
     }
-    this.core.dirty = false;
-    this.saveTimer = 0;
+    return true;
   }
 
   load(): boolean {
@@ -414,9 +418,11 @@ export class Rpg {
     } catch {
       return false;
     }
+    // a newer build's save: left alone, untouched (an older build cached on the shared origin must not eat it)
+    if (newerSave(this.storage)) return false;
     const s = deserialize(json);
     if (!s) {
-      // unusable (bad JSON, another version): drop it, never half-load it
+      // unusable (bad JSON, an older version): drop it, never half-load it
       if (json !== null) {
         try {
           this.storage.removeItem(SAVE_KEY);
@@ -459,7 +465,8 @@ export class Rpg {
   /** Wipe the save and start a new game (mq01 auto-starts). */
   reset(): void {
     try {
-      this.storage.removeItem(SAVE_KEY);
+      // (never a newer build's save: that one is left alone)
+      if (!newerSave(this.storage)) this.storage.removeItem(SAVE_KEY);
     } catch {
       // ignore
     }

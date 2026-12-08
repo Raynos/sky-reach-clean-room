@@ -5,12 +5,12 @@
  * rested at for ever (`before <= stop`); and with a rider aboard who is not
  * fighting he swims faster than his cruise.
  */
-import { Vector3 } from 'three';
+import { Matrix4, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { MovingPlatform } from '../../src/core/physics';
+import { G, RAPIER, type MovingPlatform } from '../../src/core/physics';
 import { leviathanPath } from '../../src/world/layout';
-import { STOP_DOCK, STOP_UP } from '../../src/world/zoneMovers';
-import { buildRealWorld, bindStandIn, type Bound, type BuiltWorld } from './harness';
+import { STOP_DOCK, STOP_UP, swimPath } from '../../src/world/zoneMovers';
+import { buildRealWorld, bindStandIn, printOut, type Bound, type BuiltWorld } from './harness';
 
 let B: BuiltWorld;
 let S: Bound;
@@ -61,6 +61,58 @@ describe('Old Mossback', () => {
     expect(s.fastest).toBeGreaterThan(7);
     expect(s.fastest).toBeLessThan(11);
     expect(S.rpg.inCombat).toBe(false);
+  });
+
+  it('no walkable spot of his back meets static rock anywhere round his lap (he rested 26 s by the Great Updraft with 2.7% of his back in Kite Camp\'s rock)', () => {
+    // every walkable top spot of his walk mesh, 1.5 m apart, in his own frame
+    const P = B.physics, W = P.world, node = him.object;
+    const col = him.body.collider(0);
+    const vs = col.vertices();
+    let x0 = Infinity, x1 = -Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (let i = 0; i < vs.length; i += 3) {
+      x0 = Math.min(x0, vs[i]); x1 = Math.max(x1, vs[i]); y1 = Math.max(y1, vs[i + 1]); z0 = Math.min(z0, vs[i + 2]); z1 = Math.max(z1, vs[i + 2]);
+    }
+    node.updateMatrixWorld(true);
+    const inv = new Matrix4().copy(node.matrixWorld).invert();
+    const spots: Vector3[] = [];
+    for (let lx = x0; lx <= x1; lx += 1.5) {
+      for (let lz = z0; lz <= z1; lz += 1.5) {
+        const top = new Vector3(lx, y1 + 2, lz).applyMatrix4(node.matrixWorld);
+        const hit = W.castRayAndGetNormal(new RAPIER.Ray({ x: top.x, y: top.y, z: top.z }, { x: 0, y: -1, z: 0 }), 300, false, undefined, undefined, undefined, undefined, (c) => c.handle === col.handle);
+        if (hit && Math.abs(hit.normal.y) >= 0.6) spots.push(new Vector3(top.x, top.y - hit.timeOfImpact + 0.02, top.z).applyMatrix4(inv));
+      }
+    }
+    expect(spots.length).toBeGreaterThan(1500);
+    // her body standing on each, round his whole lap at both ends of his bob: never in the static world
+    const body = new RAPIER.Capsule((1.7 - 0.2) / 2 - 0.3, 0.3);
+    const rot = { x: 0, y: 0, z: 0, w: 1 };
+    const WORLD = ((0xffff << 16) | G.WORLD) >>> 0;
+    const p = new Vector3(), q = new Vector3(), w = new Vector3();
+    const bad: string[] = [];
+    let samples = 0;
+    for (let k = 0; k < 1000; k++) {
+      const u = k / 1000;
+      for (const bob of [-1.6, 1.6]) {
+        swimPath(u, p);
+        swimPath(u + 0.004, q);
+        node.position.set(p.x, p.y + bob, p.z);
+        node.rotation.y = Math.atan2(q.x - p.x, q.z - p.z);
+        node.updateMatrixWorld(true);
+        samples++;
+        for (const s of spots) {
+          w.copy(s).applyMatrix4(node.matrixWorld);
+          const overlap = W.intersectionWithShape({ x: w.x, y: w.y + 0.95, z: w.z }, rot, body, undefined, WORLD);
+          // (and inside a closed mesh, which an overlap does not see: every tenth step, it is slow)
+          if (overlap || (k % 10 === 0 && P.insideMesh(w.x, w.y + 1, w.z, G.WORLD))) {
+            if (bad.length < 5) bad.push(`u ${u.toFixed(3)} bob ${bob}: (${w.x.toFixed(1)}, ${w.y.toFixed(1)}, ${w.z.toFixed(1)})`);
+          }
+        }
+      }
+    }
+    printOut(`  Mossback's lap: ${spots.length} walkable spots x ${samples} places round it, ${bad.length ? bad.length + '+' : 0} in rock`);
+    expect(bad).toEqual([]);
+    // the swim goes on from where the sweep left him
+    S.run(1 / 60);
   });
 
   it('with a rider aboard who is not fighting he swims faster than his cruise', () => {

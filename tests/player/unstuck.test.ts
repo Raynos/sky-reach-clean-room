@@ -85,13 +85,14 @@ afterAll(() => {
   rpg?.dispose();
 });
 
-/** Run frames; the last safe spot must be open ground on every one of them. */
+/** Run frames; the last safe spot (when she has one) must be open ground on every one of them. */
 function frames(seconds: number, each?: () => void): void {
   for (let i = 0; i < Math.round(seconds / DT); i++) {
     each?.();
     physics.step(DT);
     player.update(DT);
-    expect(physics.isOpenGround(player.lastSafe), `last safe spot ${player.lastSafe.toArray()}`).toBe(true);
+    const safe = player.safeSpot;
+    if (safe) expect(physics.isOpenGround(safe), `last safe spot ${safe.toArray()}`).toBe(true);
   }
 }
 
@@ -167,9 +168,14 @@ describe('the unstuck watch', () => {
 
   it('out of the world bounds: back to her last safe spot', () => {
     standAt(3, 3);
-    frames(1); // a safe spot is recorded every 0.6 s on open ground
-    const safe = player.lastSafe.clone();
-    expect(safe.distanceTo(new Vector3(3, 0, 3))).toBeLessThan(0.2);
+    // (a spot becomes the safe one once she walks off it: a teleport starts it over)
+    expect(player.safeSpot).toBeNull();
+    pad.move.y = 1;
+    frames(0.5);
+    pad.move.y = 0;
+    frames(0.5);
+    const safe = player.safeSpot!.clone();
+    expect(physics.isOpenGround(safe)).toBe(true);
     player.pos.set(80, 5, 3); // flung far past the edge
     frames(DT);
     expect(events).toEqual([{ reason: 'out', how: 'safe' }]);
@@ -202,11 +208,15 @@ describe('the unstuck watch', () => {
 
   it('never records a last safe spot while buried', () => {
     standAt(-12, 0);
-    const before = player.lastSafe.clone();
+    pad.move.y = -1;
+    frames(0.5);
+    pad.move.y = 0;
+    frames(0.3);
     player.pos.set(-8, 1, 8);
     frames(0.45); // not yet rescued
     expect(events).toEqual([]);
-    expect(player.lastSafe.distanceTo(before)).toBeLessThan(0.01);
+    // (the open ground she stood on before is kept, she left it; the spot in the block never is)
+    expect(Math.hypot(player.safeSpot!.x + 8, player.safeSpot!.z - 8)).toBeGreaterThan(2.5);
     frames(0.3);
     expect(events.map((e) => e.reason)).toEqual(['buried']);
   });

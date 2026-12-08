@@ -46,9 +46,14 @@ The rule:
   when a static collider is added or moved.
 - **Change the save schema: bump `SAVE_VERSION`** (or the director's
   version), and migrate the old version in `deserialize` /
-  `parseDirectorSave`, or let it drop. A save of another version is
+  `parseDirectorSave`, or let it drop. A save of an older version is
   removed from storage and the game starts fresh. It is never
   half-loaded.
+- **A newer version is left alone** (`newerSave`, src/game/rpg/save.ts,
+  either key): not loaded, not removed by a load, Reset or New game,
+  never written over (`save()` returns false, "Save now" says so), and
+  Continue does not offer it. Every build of every room shares one
+  origin: an older build cached in a tab must never eat a newer save.
 
 ## Every place she is put is checked
 
@@ -58,14 +63,50 @@ fast travel:
 - Only ids of this world's wind shrines count (a `windshrine_<id>` to
   attune). Unknown ids are dropped from `shrines`; an unknown
   `lastShrine` becomes Westgate.
-- The waking spot must be open ground (`Physics.spotProblem`): finite,
-  inside the bounds, above the cloud sea, walkable ground under her
-  feet within 1.2 m, and her body in nothing solid. Islands are hollow
-  trimeshes, so "in something solid" also counts ray crossings up and
-  down through her chest.
-- Not open: the nearest open ground within 10 m
-  (`Physics.findOpenGround`), else Westgate.
-- `save()` never names a shrine whose spot is not open ground.
+- `Director.load` first puts every site on a mover where its mover is
+  (`sites.update()`): Old Mossback's shrine, read at its build place,
+  was no open ground, and she woke at Westgate.
+- The waking spot must be open ground (`Physics.spotProblem`, the one
+  check): finite, inside the bounds, above the cloud sea, walkable
+  ground under her feet within 1.2 m, her body in nothing solid
+  (a capsule lifted 0.2 m, and `insideMesh` at the chest), and her feet
+  in nothing: the feet ball (0.2 m, 0.25 m over the feet, 5 cm inside
+  her capsule all round, so an overlap is a real one) clear, and the
+  feet no more than 0.3 m under the land (`underLand`: the point 0.3 m
+  over them inside a closed mesh).
+- Islands are hollow trimeshes: Rapier sees only their skin, so a point
+  inside one reads as open to every overlap test. `insideMesh`
+  (src/core/unstuck-shared.ts, the same file in every room) counts ray
+  crossings, per mesh, five ways out to 200 m. There is no heightfield
+  here (a capsule never hits one in Rapier 0.21: probe with balls).
+  The land test uses the island colliders themselves, so it is exact.
+- Not open: the nearest open ground within 10 m that she can reach from
+  the spot (`Physics.findOpenGround` with `reaches`: lines at the knees
+  and the chest, leaving out only what she stands in; a spot within
+  0.9 m needs none), else Westgate.
+- `save()` writes no coordinates: it names the nearest attuned shrine
+  whose waking spot is open ground, never a buried one.
+
+**Every teleport goes through open ground.** `Player.teleport` (a load,
+a respawn, a fast travel, a revive, an unstuck), the end of a gust's
+arc, and stepping off a craft call `settle()`: a spot in a solid
+(buried, the feet in one, under the land) moves to the nearest open
+ground she can reach. Never put her by setting `pos`;
+`placeUnchecked` is for tests that need her inside a solid.
+
+**Every designed spot is open ground at the exact height she is put
+there.** tests/world/saves.test.ts checks each shrine's waking spot and
+the start at their own y; tests/world/neverStuck.test.ts stands her on
+each and walks off, drives every gust vent and Old Mossback's ride
+(the blowhole to Heights Dock, his lap past Kite Camp) to its end, and
+tests/world/mossback.test.ts sweeps every walkable spot of his back
+round his whole lap. `buildWorld` sets each shrine's waking spot on
+what is built there (the Storm Crown's plaza stood 0.16 m over its
+land). Add every new respawn, travel or exit spot to them.
+
+**Tests build the browser's world**: tests/world/harness.ts builds
+through src/game/buildWorld.ts, Game's own build, and adds nothing.
+A step the game misses, a test misses too.
 
 ## The pre-fix saves
 
@@ -77,27 +118,58 @@ purge, so it is never stale.
 
 ## Unstuck
 
-The watch (src/player/unstuck.ts, run by `Player.update`) puts her
-back on open ground when she is:
+The watch (src/player/unstuck.ts and the no-progress watch, run by
+`Player.update`) puts her back on open ground when she is:
 
-- **buried**: shins and chest in solid world, or inside a closed mesh,
-  for 0.5 s. Goes to the nearest open ground.
-- **wedged**: in a crease or V-notch, off the ground (or pushing on
-  ground too steep to stand on) and not moving for 0.6 s, outside any
-  wind. Goes to the nearest open ground.
-- **out of bounds**: |x|, |z| past 330 m or above 560 m. Goes to her
-  last safe spot, else her shrine.
-- **NaN**: a position or velocity that is not finite. Goes to her
-  shrine.
+| Held                                     | Freed after    | To   |
+|------------------------------------------|----------------|------|
+| buried: shins and chest, a mesh, 0.3 m   | 0.5 s          | near |
+| under the land                           |                |      |
+| feet in a solid, chest clear, still      | 0.5 s          | near |
+| either, carried there (a deck, the wind) | 1 s            | near |
+| wedged in a crease, off the ground       | 0.6 s          | near |
+| no progress: a trap (below)              | 1.5 s pushed   | step |
+| out of bounds                            | at once        | safe |
+| NaN                                      | at once        | home |
+
+near: the nearest open ground she can reach (20 m at most), else (wedged)
+the open ground she stood on last, else the last safe spot, else her
+shrine, else (a bare test rig with no shrine) she stays: never the
+origin. step: the same, at least 1 m away. safe: the last safe spot,
+else her shrine. home: her shrine.
+
+**Carried.** A deck carried her into rock and nothing freed her: Old
+Mossback rested 26 s by the Great Updraft with 2.7% of his back in
+Kite Camp's rock (0.13 m moved in 32 s). Now buried or sunk counts on a
+deck and in the wind too, and frees her after 1 s. And Mossback rises
+16 m past Kite Camp (zoneMovers.ts `swimPath`): no walkable spot of his
+back meets static rock anywhere round his lap. A gust's arc is not
+watched (it owns her); its end goes through open ground. A hop or a
+step off a deck takes on its speed; down on the same deck again, she
+gives it back (kept, the quest walk ran off his tail at twice his speed
+and fell to the cloud sea).
+
+**No progress** (`NoProgressWatch`, src/core/unstuck-shared.ts) looks
+at no geometry: pushed (or jumping) and within 0.2 m of where it began
+for 1.5 s. A wall stops her too, so that alone moves nobody. A trap is
+told from a wall by what a wall allows: a push is dead when 0.25 s of
+it moves her under 5 cm, a jump is dead when she rises under 5 cm. Dead
+pushes 135 degrees or more apart (one way, then back), a dead jump, her
+feet in a solid, or solid within 0.5 m all round (boxed) mean a trap. A
+player pushing into a wall, a fence or a corner for any time has dead
+pushes within 90 degrees and is never moved.
+
+**The last safe spot** is open ground she stood on (off any deck) and
+then walked 0.5 m off, kept 4 times a second; a trap no test sees is
+never left, so never kept. Every teleport clears it. Never kept while
+she is in a solid or going nowhere (`suspect`).
 
 Falling through the ground ends in the cloud sea, whose catch already
-wakes her at her shrine. There is no water to sink in. On a moving
-deck or in a gust she is never "stuck". The last safe spot is
-recorded only on open ground, never on a deck.
+wakes her at her shrine. There is no water to sink in.
 
 **The Unstuck button** (Settings, Journey) steps her to the nearest
-open ground, at least a step away. Press it again within 8 s, or with
-nothing near, and she wakes at her shrine.
+open ground she can reach, at least a step away. Press it again within
+8 s, or with nothing near, and she wakes at her shrine.
 
 ## The audit (2026-12-08)
 
@@ -112,3 +184,13 @@ nothing near, and she wakes at her shrine.
   windriver hint, the Rootvault heart) stand inside solid things.
   There was no unstuck for buried, wedged, out-of-bounds or NaN, and
   no button.
+
+## The second review (2026-12-08)
+
+An adversarial review of the first fix found: Mossback carried her into
+Kite Camp's rock with the watch off; the boot read his shrine before
+it moved; a load deleted newer saves. The fixes above hold each with a
+test: tests/player/neverStuck.test.ts (the reviewer's carry probe, the
+no-progress watch, the feet, rescues, every exit) and
+tests/world/neverStuck.test.ts (the boot order, the Mossback ride, the
+travel exits).

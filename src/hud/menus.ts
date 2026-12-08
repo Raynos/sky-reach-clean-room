@@ -50,7 +50,7 @@ export interface MenuDirector {
   readonly respawning?: boolean;
   questMarkers(): readonly { pos: Vector3; npcId: string; kind: string }[];
   shrinePoint(out: Vector3, shrine?: string): number;
-  save(): void;
+  save(): boolean;
   reset(): void;
 }
 
@@ -1649,7 +1649,11 @@ class MenuSystem implements Menus {
     row.append(
       btn('gold', `${ICON.save}Save now`, () => {
         try {
-          d.director.save();
+          // (false: a newer build's save is here, and is never written over)
+          if (!d.director.save()) {
+            this.toast('Not saved: a newer version of Sky Reach holds this journey.', true);
+            return;
+          }
           this.sfx('ui_equip');
           this.toast('Journey saved.');
         } catch {

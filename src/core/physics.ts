@@ -6,6 +6,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { Matrix4, Object3D, Quaternion, Vector3 } from 'three';
 import type { Platform, WorldQuery } from '../game/contracts';
 import { worldStamp, type StampWorld } from './worldStamp';
+import { insideMesh, lineClear, overlapsInto, type P3 } from './unstuck-shared';
 
 export { RAPIER };
 
@@ -384,8 +385,11 @@ export class Physics implements WorldQuery {
 
   /**
    * What is wrong with standing the hero's feet at `feet`, or null for open ground: a finite
-   * point inside the bounds and above the cloud sea, her body touching nothing solid and not
-   * inside a closed mesh, and walkable ground (a moving deck counts) under her feet within 1.2 m.
+   * point inside the bounds and above the cloud sea, walkable ground (a moving deck counts)
+   * under her feet within 1.2 m, her body touching nothing solid and not inside a closed mesh,
+   * and her feet in nothing: the feet ball clear and the feet no more than 0.3 m under the
+   * surface of a closed mesh (an island's land). The one open-ground check (docs/SAVES.md):
+   * load, the last safe spot, every rescue target and every teleport go through it.
    */
   spotProblem(feet: Vector3): SpotProblem | null {
     const { x, y, z } = feet;
@@ -402,6 +406,7 @@ export class Physics implements WorldQuery {
     if (!hit) return 'noground';
     if (Math.abs(hit.normal.y) < OPEN_SLOPE) return 'steep';
     if (this.buried(feet)) return 'buried';
+    if (this.feetSunk(feet, SOLID) || this.underLand(feet)) return 'sunk';
     return null;
   }
 
@@ -411,70 +416,142 @@ export class Physics implements WorldQuery {
 
   /**
    * Her body at `feet` is in something solid: the capsule (a hair slimmer, lifted off the floor
-   * so standing on a slope does not count) overlaps a collider, or she is inside a closed mesh
-   * (an island's rock: trimeshes are hollow to an overlap test, so count crossings up and down
-   * a vertical line through her chest; odd both ways for one collider = inside it).
+   * so standing on a slope does not count) overlaps a collider, or her chest is inside a closed
+   * mesh (an island's rock: Rapier sees only a trimesh's skin, so `insideMesh` counts crossings).
    */
   buried(feet: Vector3): boolean {
     _bp.x = feet.x;
     _bp.y = feet.y + BURY_LIFT + (this.playerHeight - BURY_LIFT) / 2;
     _bp.z = feet.z;
     if (this.world.intersectionWithShape(_bp, _rot, this.buryShape, undefined, groups(0xffff, SOLID))) return true;
-    return this.insideLine(feet.x + 0.0137, feet.y + 1, feet.z + 0.0071) && this.insideLine(feet.x - 0.093, feet.y + 1, feet.z + 0.061);
+    return this.insideMesh(feet.x, feet.y + 1, feet.z) !== null;
+  }
+
+  /**
+   * Her feet are in a solid: the feet ball (FEET_R, FEET_UP over the feet: 5 cm inside her
+   * capsule all round, so an overlap is a real one, never a touch) overlaps something in `mask`.
+   */
+  feetSunk(feet: Vector3, mask: number = G.WORLD): boolean {
+    _bp.x = feet.x;
+    _bp.y = feet.y + FEET_UP;
+    _bp.z = feet.z;
+    return this.world.intersectionWithShape(_bp, _rot, this.feetBall, undefined, groups(0xffff, mask)) !== null;
+  }
+
+  /**
+   * Her feet are more than UNDER_LAND m under the top of a closed mesh (an island's land): the
+   * point UNDER_LAND over them is inside it. The island colliders are the land, so this is exact.
+   */
+  underLand(feet: Vector3, mask: number = G.WORLD): boolean {
+    return this.insideMesh(feet.x, feet.y + UNDER_LAND, feet.z, mask) !== null;
+  }
+
+  /** The ground under `feet` (within 1.2 m) is a moving deck. */
+  deckUnder(feet: Vector3): boolean {
+    _bo.set(feet.x, feet.y + 0.5, feet.z);
+    if (this.cast(_bo, _bx.set(0, -1, 0), 1.7, SOLID) < 0) return false;
+    return this.platforms.has(this.lastHandle);
+  }
+
+  /** A body put at `feet` would be in a solid (buried, its feet in one, under the land): settle() moves it. */
+  embeddedSpot(feet: Vector3): boolean {
+    return this.feetSunk(feet, SOLID) || this.buried(feet) || this.underLand(feet);
+  }
+
+  /**
+   * The closed mesh of the static world (x, y, z) is inside, or null (unstuck-shared.ts insideMesh:
+   * ray-crossing parity, counted per mesh). Islands are big: the rays reach INSIDE_REACH m. A
+   * moving deck's hull is left out: the Cinder Gull's gun deck and hold are rooms inside hers.
+   */
+  insideMesh(x: number, y: number, z: number, mask: number = G.WORLD): RAPIER.Collider | null {
+    return insideMesh(RAPIER, this.world, x, y, z, groups(0xffff, mask), undefined, INSIDE_REACH);
   }
 
   /**
    * Her body is deep in fixed world geometry, for the runtime unstuck watch: a ball at her shins
    * and one at her chest (each 0.14 m inside her capsule's skin) both overlap it, or she is inside
-   * a closed mesh. Stricter than `buried`: brushing a rail, landing hard or a deck rising under
-   * her never counts (moving decks are left out: they move under her between frames).
+   * a closed mesh, or her feet are under the land. Stricter than `buried`: brushing a rail,
+   * landing hard or a deck rising under her never counts (moving decks are left out: they move
+   * under her between frames).
    */
   embedded(feet: Vector3): boolean {
     const g = groups(0xffff, G.WORLD);
     _bp.x = feet.x;
     _bp.z = feet.z;
     _bp.y = feet.y + 0.45;
-    if (!this.world.intersectionWithShape(_bp, _rot, this.emBall, undefined, g)) return this.insideLine(feet.x + 0.0137, feet.y + 1, feet.z + 0.0071) && this.insideLine(feet.x - 0.093, feet.y + 1, feet.z + 0.061);
-    _bp.y = feet.y + 1.25;
-    return !!this.world.intersectionWithShape(_bp, _rot, this.emBall, undefined, g);
+    if (this.world.intersectionWithShape(_bp, _rot, this.emBall, undefined, g)) {
+      _bp.y = feet.y + 1.25;
+      if (this.world.intersectionWithShape(_bp, _rot, this.emBall, undefined, g)) return true;
+    }
+    return this.insideMesh(feet.x, feet.y + 1, feet.z, G.WORLD) !== null || this.underLand(feet, G.WORLD);
   }
 
-  private emBall = new RAPIER.Ball(0.2);
-  private buryShape = new RAPIER.Capsule((this.playerHeight - BURY_LIFT) / 2 - BURY_R, BURY_R);
-  private crossUp = new Map<number, number>();
-  private crossDown = new Map<number, number>();
-  private insideLine(x: number, y: number, z: number): boolean {
-    const count = (dy: number, into: Map<number, number>) => {
-      into.clear();
-      this.world.intersectionsWithRay(new RAPIER.Ray({ x, y, z }, { x: 0, y: dy, z: 0 }), 400, false, (h) => {
-        into.set(h.collider.handle, (into.get(h.collider.handle) ?? 0) + 1);
-        return true;
-      }, undefined, groups(0xffff, SOLID));
-    };
-    count(1, this.crossUp);
-    let odd = false;
-    for (const n of this.crossUp.values()) if (n % 2 === 1) odd = true;
-    if (!odd) return false;
-    count(-1, this.crossDown);
-    for (const [h, n] of this.crossUp) if (n % 2 === 1 && (this.crossDown.get(h) ?? 0) % 2 === 1) return true;
-    return false;
+  /** Solid within BOX_REACH of her body every way she could turn, at the knees or the chest (boxed in). */
+  boxed(feet: Vector3): boolean {
+    const d = this.playerRadius + BOX_REACH;
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      _bx.set(Math.sin(a), 0, Math.cos(a));
+      _bo.set(feet.x, feet.y + 0.5, feet.z);
+      if (this.cast(_bo, _bx, d, SOLID) >= 0) continue;
+      _bo.y = feet.y + 1.2;
+      if (this.cast(_bo, _bx, d, SOLID) >= 0) continue;
+      return false;
+    }
+    return true;
+  }
+
+  /** The solids a body at `feet` stands in: a way out of them is no wall (the reach test leaves them out). */
+  embeddingOf(feet: Vector3): Set<number> {
+    const s = new Set<number>();
+    const g = groups(0xffff, SOLID);
+    overlapsInto(RAPIER, this.world, feet.x, feet.y + FEET_UP, feet.z, FEET_R, g, s);
+    overlapsInto(RAPIER, this.world, feet.x, feet.y + this.playerRadius + 0.08, feet.z, this.playerRadius - 0.02, g, s);
+    overlapsInto(RAPIER, this.world, feet.x, feet.y + 1.4, feet.z, this.playerRadius - 0.02, g, s);
+    for (const y of [UNDER_LAND, 1]) {
+      const m = this.insideMesh(feet.x, feet.y + y, feet.z);
+      if (m) s.add(m.handle);
+    }
+    return s;
   }
 
   /**
-   * The nearest open ground to `near`: rings out to `maxR` metres (starting at `minR`), each
-   * point searched down from 6 m above `near` through up to four surfaces. Writes `out`.
+   * A body at `from` can get to `to` (both feet): nothing solid on the way at the knees or the
+   * chest but what it stands in (`skip`). A spot within REACH_NEAR m is always reachable: no wall
+   * fits between (the body needs its radius on both sides of one).
+   */
+  reaches(from: Vector3, to: Vector3, skip: ReadonlySet<number>): boolean {
+    if (Math.hypot(to.x - from.x, to.z - from.z) <= REACH_NEAR) return true;
+    for (const h of REACH_AT) {
+      _ra.x = from.x; _ra.y = from.y + h; _ra.z = from.z;
+      _rb.x = to.x; _rb.y = to.y + h; _rb.z = to.z;
+      if (!lineClear(RAPIER, this.world, _ra, _rb, groups(0xffff, SOLID), skip)) return false;
+    }
+    return true;
+  }
+
+  private emBall = new RAPIER.Ball(0.2);
+  private feetBall = new RAPIER.Ball(FEET_R);
+  private buryShape = new RAPIER.Capsule((this.playerHeight - BURY_LIFT) / 2 - BURY_R, BURY_R);
+
+  /**
+   * The nearest open ground to `near` that a body there can reach (no wall, gate or rock
+   * between, `reaches`): rings out to `maxR` metres (starting at `minR`), each point searched
+   * down from 6 m above `near` through up to four surfaces. Writes `out`.
    */
   findOpenGround(near: Vector3, out: Vector3, maxR = 10, minR = 0): boolean {
     if (!Number.isFinite(near.x + near.y + near.z)) return false;
+    const from = _from.copy(near);
+    const skip = this.embeddingOf(from);
     let best = Infinity;
     for (const r of RINGS) {
       if (r < minR || r > maxR) continue;
       const n = r === 0 ? 1 : Math.max(8, Math.round((Math.PI * 2 * r) / 1.2));
       for (let i = 0; i < n; i++) {
         const a = (i / n) * Math.PI * 2;
-        const x = near.x + Math.cos(a) * r;
-        const z = near.z + Math.sin(a) * r;
-        let top = near.y + 6;
+        const x = from.x + Math.cos(a) * r;
+        const z = from.z + Math.sin(a) * r;
+        let top = from.y + 6;
         for (let layer = 0; layer < 4; layer++) {
           _ray.origin.x = x;
           _ray.origin.y = top;
@@ -482,12 +559,12 @@ export class Physics implements WorldQuery {
           _ray.dir.x = 0;
           _ray.dir.y = -1;
           _ray.dir.z = 0;
-          const hit = this.world.castRay(_ray as RAPIER.Ray, top - (near.y - 8), false, undefined, groups(0xffff, SOLID));
+          const hit = this.world.castRay(_ray as RAPIER.Ray, top - (from.y - 8), false, undefined, groups(0xffff, SOLID));
           if (!hit) break;
           const gy = top - hit.timeOfImpact;
           _s.set(x, gy + 0.02, z);
-          const cost = r + Math.abs(gy - near.y) * 0.5;
-          if (cost < best && this.isOpenGround(_s)) {
+          const cost = r + Math.abs(gy - from.y) * 0.5;
+          if (cost < best && this.isOpenGround(_s) && this.reaches(from, _s, skip)) {
             best = cost;
             out.copy(_s);
           }
@@ -501,13 +578,30 @@ export class Physics implements WorldQuery {
 }
 
 /** Why a spot is not open ground (see Physics.spotProblem). */
-export type SpotProblem = 'nan' | 'out' | 'below' | 'noground' | 'steep' | 'buried';
+export type SpotProblem = 'nan' | 'out' | 'below' | 'noground' | 'steep' | 'buried' | 'sunk';
 /** Walkable: the controller climbs up to 52 degrees (cos 52 = 0.616). */
 const OPEN_SLOPE = 0.6;
 const BURY_R = 0.28;
 const BURY_LIFT = 0.2;
-const RINGS = [0, 1, 2, 3, 4.5, 6, 8, 10];
+const RINGS = [0, 1, 2, 3, 4.5, 6, 8, 10, 12.5, 15, 17.5, 20];
+/** The feet ball: radius and height of its centre over the feet (5 cm inside the capsule all round). */
+const FEET_R = 0.2;
+const FEET_UP = 0.25;
+/** Feet further than this under the top of a closed mesh are under the land. */
+const UNDER_LAND = 0.3;
+/** How far the inside test's rays reach: past the far side of the biggest island. */
+const INSIDE_REACH = 200;
+/** Solid this close all round her body is boxed in. */
+const BOX_REACH = 0.5;
+/** The reach test: lines at the knees and the chest; a spot this near needs none. */
+const REACH_AT = [0.6, 1.4];
+const REACH_NEAR = 0.9;
 const _bp = { x: 0, y: 0, z: 0 };
+const _ra: P3 = { x: 0, y: 0, z: 0 };
+const _rb: P3 = { x: 0, y: 0, z: 0 };
+const _bx = new Vector3();
+const _bo = new Vector3();
+const _from = new Vector3();
 const _rot = { x: 0, y: 0, z: 0, w: 1 };
 
 void _m;
