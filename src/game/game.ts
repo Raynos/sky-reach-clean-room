@@ -28,6 +28,7 @@ import { createMenus } from '../hud/menus';
 import { HappeningView } from '../fx/happeningView';
 import { OrbView } from '../fx/orbView';
 import { Zone } from '../world/zone';
+import { defaultStorage, purgeLegacySaves } from './rpg/save';
 
 export class Game {
   readonly engine: Engine;
@@ -76,6 +77,8 @@ export class Game {
   private acc = 0;
   readonly onUpdate: ((dt: number) => void)[] = [];
   readonly onLate: ((dt: number) => void)[] = [];
+  /** The stamp of the solid world, taken once after it is built and before any save is read (docs/SAVES.md). */
+  readonly worldStamp: string;
 
   static async create(canvas: HTMLCanvasElement, root: HTMLElement, quality?: Quality): Promise<Game> {
     const physics = await Physics.create(ZONE.cloudY);
@@ -84,6 +87,9 @@ export class Game {
 
   private constructor(canvas: HTMLCanvasElement, root: HTMLElement, physics: Physics, quality?: Quality) {
     const coarse = matchMedia('(pointer: coarse)').matches;
+    // before anything reads a save: the pre-fix saves go, once, for everyone (docs/SAVES.md)
+    const gone = purgeLegacySaves(defaultStorage());
+    if (gone.length) console.info(`saves: removed the pre-fix save (${gone.join(', ')})`);
     this.engine = new Engine(canvas, quality ?? (coarse ? QUALITY.mid : QUALITY.high));
     this.physics = physics;
     this.sky = new Sky(this.engine.scene, { cloudY: ZONE.cloudY });
@@ -103,6 +109,10 @@ export class Game {
       if (t.cap) physics.addCylinder(t.cap.x, t.cap.y, t.cap.z, t.cap.r, t.cap.h);
     }
     physics.windFn = this.flows.windAt;
+    // every static collider is placed: stamp the world before the rpg (which loads its save) exists
+    this.worldStamp = physics.stamp();
+    physics.bounds.half = ZONE.half + 80;
+    physics.bounds.top = ZONE.top + 60;
 
     this.input = new Input({ canvas, root });
     this.rpg = createRpg();
@@ -125,7 +135,11 @@ export class Game {
     this.rig.snapBehind(this.zone.startYaw, -0.1);
     physics.step(1 / 60);
 
-    this.director = createDirector({ rpg: this.rpg, combat: this.combat, sites: this.sites, player: this.player, input: this.input, islands: this.world.byId, world: physics, ways: this.zone.ways });
+    this.director = createDirector(
+      { rpg: this.rpg, combat: this.combat, sites: this.sites, player: this.player, input: this.input, islands: this.world.byId, world: physics, ways: this.zone.ways, ground: physics },
+      { worldStamp: this.worldStamp },
+    );
+    this.player.respawnPoint = (out) => this.director.shrinePoint(out);
     this.hud = new Hud({ root: root.querySelector('#hud') as HTMLElement, input: this.input, rpg: this.rpg, player: this.player, rig: this.rig, combat: this.combat, world: this.world, sites: this.sites });
     this.hud.director = this.director;
     this.menus = createMenus({
@@ -134,6 +148,15 @@ export class Game {
       setQuality: (n) => this.engine.setQuality(QUALITY[n]),
       layout: () => this.hud.layout,
       onTeleport: (yaw) => this.rig.snapBehind(yaw),
+      onUnstuck: () => {
+        const how = this.player.unstuck();
+        if (how) this.rig.snapBehind(this.player.yaw);
+        return how === 'nearest' ? 'Back on open ground. Still stuck? Press Unstuck again to wake at your shrine.'
+          : how === 'respawn' ? 'The wind carries you back to your shrine.' : null;
+      },
+    });
+    bus.on('playerUnstuck', (e) => {
+      if (e.reason !== 'button') this.rpg.core.toast('The wind lifts you free.', 'info');
     });
     this.menus.onChange = (open) => {
       this.paused = open;

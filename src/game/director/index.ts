@@ -37,7 +37,9 @@ export type { RespawnReason } from './events';
 export { Spawner } from './spawner';
 export { LootOrbs, Starfall, ORB_MAGNET_R, ORB_COLLECT_R, ORB_AUTO_COLLECT } from './loot';
 
-export const DIRECTOR_SAVE_KEY = 'skyreach.director.v1';
+/** v2: the envelope with the world stamp (docs/SAVES.md). v1 is purged on boot (LEGACY_SAVE_KEYS). */
+export const DIRECTOR_SAVE_KEY = 'skyreach.director.v2';
+export const DIRECTOR_SAVE_VERSION = 2;
 export const RESPAWN_SECONDS: Readonly<Record<RespawnReason, number>> = { fell: 0.7, died: 2.6 };
 /** Interactable ids of wind shrines: `windshrine_<siteId>`. */
 export const SHRINE_PREFIX = 'windshrine_';
@@ -62,11 +64,43 @@ interface ZoneRt {
 }
 
 interface DirectorSave {
-  v: 1;
+  v: typeof DIRECTOR_SAVE_VERSION;
+  /** The world stamp it was written in (Physics.stamp()). */
+  world: string;
+  savedAt: number;
   discovered: string[];
   cleared: string[];
-  /** Shrine nearest to where the player saved. */
+  /** Shrine nearest to where the player saved (an id, never coordinates). */
   at: string | null;
+}
+
+/** A usable director save is in `storage` (the title's Continue). */
+export function hasDirectorSave(storage: StorageLike): boolean {
+  try {
+    return parseDirectorSave(storage.getItem(DIRECTOR_SAVE_KEY)) !== null;
+  } catch {
+    return false;
+  }
+}
+
+function parseDirectorSave(raw: string | null): DirectorSave | null {
+  if (!raw) return null;
+  let d: Partial<DirectorSave>;
+  try {
+    d = JSON.parse(raw) as Partial<DirectorSave>;
+  } catch {
+    return null;
+  }
+  if (!d || typeof d !== 'object' || d.v !== DIRECTOR_SAVE_VERSION) return null;
+  const strings = (x: unknown) => (Array.isArray(x) ? x.filter((y): y is string => typeof y === 'string') : []);
+  return {
+    v: DIRECTOR_SAVE_VERSION,
+    world: typeof d.world === 'string' ? d.world : '',
+    savedAt: typeof d.savedAt === 'number' && Number.isFinite(d.savedAt) ? d.savedAt : 0,
+    discovered: strings(d.discovered),
+    cleared: strings(d.cleared),
+    at: typeof d.at === 'string' ? d.at : null,
+  };
 }
 
 const _v = new Vector3();
@@ -141,8 +175,11 @@ export class Director {
 
   private saveAt = -1;
   private sinceSave = 0;
+  /** The stamp of the world this director runs in (see DirectorOptions.worldStamp). */
+  readonly worldStamp: string;
 
   constructor(readonly host: DirectorHost, opts: DirectorOptions = {}) {
+    this.worldStamp = opts.worldStamp ?? '';
     this.bus = opts.bus ?? globalBus;
     this.storage = opts.storage ?? defaultStorage();
     this.rng = opts.rng ?? Math.random;
@@ -610,8 +647,42 @@ export class Director {
     this.bus.emit('playerRespawned', {});
   }
 
-  /** Respawn point: the last wind shrine's site, else Westgate. Writes `out`, returns yaw. */
+  /**
+   * A wind shrine of this world: it has a `windshrine_<id>` to attune. (A world that registers
+   * no shrines at all, a flat test rig, takes any site it has.)
+   */
+  isShrine(id: string): boolean {
+    const want = SHRINE_PREFIX + id;
+    const list = this.host.sites.interactables;
+    let any = false;
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].kind !== 'shrine') continue;
+      if (list[i].id === want) return true;
+      any = true;
+    }
+    return !any && !!this.host.sites.get(id);
+  }
+
+  /**
+   * Respawn point: the last wind shrine's waking spot, else Westgate's, checked for open ground
+   * (docs/SAVES.md): buried or groundless, the nearest open ground within 10 m, else Westgate.
+   * Only ids of this world's shrines are honoured. Writes `out`, returns yaw.
+   */
   shrinePoint(out: Vector3, shrine = this.host.rpg.lastShrine): number {
+    const id = this.isShrine(shrine) ? shrine : 'westgate';
+    const yaw = this.rawShrinePoint(out, id);
+    const g = this.host.ground;
+    if (!g || g.isOpenGround(out)) return yaw;
+    if (g.findOpenGround(out, _w.copy(out), 10)) {
+      out.copy(_w);
+      return yaw;
+    }
+    if (id !== 'westgate') return this.shrinePoint(out, 'westgate');
+    return yaw;
+  }
+
+  /** The designed waking spot of a site, unchecked. Writes `out`, returns yaw. */
+  rawShrinePoint(out: Vector3, shrine: string): number {
     const s = this.host.sites.get(shrine) ?? this.host.sites.get('westgate');
     if (s) {
       out.copy(s.pos);
@@ -1121,9 +1192,12 @@ export class Director {
     const p = this.host.player.pos;
     let best: string | null = null;
     let bd = Infinity;
+    const g = this.host.ground;
     for (const id of this.host.rpg.shrines) {
       const s = this.host.sites.get(id);
-      if (!s) continue;
+      if (!s || !this.isShrine(id)) continue;
+      // never write a spot that is not open ground (a deck or rock passing over it, a buried point)
+      if (g && !g.isOpenGround(_w.copy(s.pos).setY(s.pos.y + 0.05))) continue;
       const d = s.pos.distanceToSquared(p);
       if (d < bd) {
         bd = d;
@@ -1137,7 +1211,9 @@ export class Director {
   save(): void {
     this.host.rpg.save();
     const data: DirectorSave = {
-      v: 1,
+      v: DIRECTOR_SAVE_VERSION,
+      world: this.worldStamp,
+      savedAt: Date.now(),
       discovered: [...this.discovered],
       cleared: this.spawner.galleries.filter((g) => g.cleared).map((g) => g.def.id),
       at: this.host.player.alive && !this.resp.active ? this.nearestShrine() : null,
@@ -1151,21 +1227,23 @@ export class Director {
     this.sinceSave = 0;
   }
 
+  /** The save, or null. An unusable one (bad JSON, another version) is dropped: never half-loaded. */
   private readSave(): DirectorSave | null {
+    let raw: string | null = null;
     try {
-      const raw = this.storage.getItem(DIRECTOR_SAVE_KEY);
-      if (!raw) return null;
-      const d = JSON.parse(raw) as Partial<DirectorSave>;
-      if (!d || d.v !== 1) return null;
-      return {
-        v: 1,
-        discovered: Array.isArray(d.discovered) ? d.discovered.filter((x) => typeof x === 'string') : [],
-        cleared: Array.isArray(d.cleared) ? d.cleared.filter((x) => typeof x === 'string') : [],
-        at: typeof d.at === 'string' ? d.at : null,
-      };
+      raw = this.storage.getItem(DIRECTOR_SAVE_KEY);
     } catch {
       return null;
     }
+    const d = parseDirectorSave(raw);
+    if (!d && raw !== null) {
+      try {
+        this.storage.removeItem(DIRECTOR_SAVE_KEY);
+      } catch {
+        // ignore
+      }
+    }
+    return d;
   }
 
   /** Forget runtime state (encounters, galleries, orbs, zones). */
@@ -1191,6 +1269,13 @@ export class Director {
     const rpg = this.host.rpg;
     const had = rpg.load();
     const d = this.readSave();
+    // only this world's shrines: an id the world no longer has (or never had) is not a place to wake
+    const st = rpg.core.state;
+    st.shrines = st.shrines.filter((id) => this.isShrine(id));
+    if (!st.shrines.includes('westgate') && this.isShrine('westgate')) st.shrines.unshift('westgate');
+    if (!this.isShrine(st.lastShrine)) st.lastShrine = 'westgate';
+    // the "where" is trusted only in the world it was written in; elsewhere she wakes at her last shrine
+    if (d && (d.world !== this.worldStamp || (d.at !== null && !st.shrines.includes(d.at)))) d.at = null;
     this.resetRuntime();
     this.discovered.clear();
     if (d) for (const id of d.discovered) this.discovered.add(id);

@@ -96,6 +96,11 @@ export interface MenuDeps {
   onTeleport?(yaw: number): void;
   /** After "Reset progress" wiped the save. */
   onReset?(): void;
+  /**
+   * The Unstuck button (docs/SAVES.md): put her on the nearest open ground (pressed again soon,
+   * at her shrine). Returns the line to show, or null when it cannot help right now.
+   */
+  onUnstuck?(): string | null;
 }
 
 export interface Menus {
@@ -1659,6 +1664,25 @@ class MenuSystem implements Menus {
       }),
     );
     jr.append(row);
+    if (d.onUnstuck) {
+      jr.append(h('p', 'set-help', 'Caught in the rocks or wedged somewhere? Unstuck steps you out onto open ground. Press it again to wake at your shrine.'));
+      const urow = h('div', 'set-btns');
+      urow.append(btn('ghost', `${ICON.gust}Unstuck`, () => {
+        if (d.director.respawning) {
+          this.toast('Not now.', true);
+          return;
+        }
+        const line = d.onUnstuck?.() ?? null;
+        if (!line) {
+          this.toast('Not now.', true);
+          return;
+        }
+        this.sfx('updraft');
+        this.close();
+        d.rpg.core.toast(line, 'info'); // the HUD's toast: the menu's own closes with it
+      }));
+      jr.append(urow);
+    }
 
     const ref = card('keys', 'Controls');
     const tab = this.refTab ?? d.input.scheme;

@@ -2,7 +2,8 @@ import { Vector3 } from 'three';
 import { Game } from './game/game';
 import { audio } from './core/audio';
 import { bus } from './core/events';
-import { DIRECTOR_SAVE_KEY } from './game/director';
+import { hasDirectorSave } from './game/director';
+import { defaultStorage } from './game/rpg/save';
 import { endingStats, showEnding, showTitle } from './hud/title';
 
 const canvas = document.getElementById('gl') as HTMLCanvasElement;
@@ -17,12 +18,8 @@ async function boot() {
   addEventListener('keydown', unlock);
   const params = new URLSearchParams(location.search);
   const hudRoot = game.hud.root;
-  let hasSave = false;
-  try {
-    hasSave = !!localStorage.getItem(DIRECTOR_SAVE_KEY);
-  } catch {
-    hasSave = false;
-  }
+  // read after Game.create: the pre-fix saves are purged by then, so Continue is never stale
+  const hasSave = hasDirectorSave(defaultStorage());
   const overlay = (on: boolean) => {
     game.overlay = on;
     game.input.uiOpen = on;

@@ -2,7 +2,8 @@
 import type { CollectKind } from './events';
 import type { Equipped } from './progression';
 
-export const SAVE_VERSION = 1;
+/** Bump when the progress schema changes; a save of another version is migrated or dropped (docs/SAVES.md). */
+export const SAVE_VERSION = 2;
 
 export interface InvSlot {
   itemId: string;

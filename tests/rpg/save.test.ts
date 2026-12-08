@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Emitter, type GameEvents } from '../../src/core/events';
 import { deserialize, memoryStorage, SAVE_KEY } from '../../src/game/rpg/save';
+import { SAVE_VERSION } from '../../src/game/rpg/state';
 import { makeHarness } from './helpers';
 
 describe('save / load', () => {
@@ -65,7 +66,7 @@ describe('save / load', () => {
   it('rejects garbage and future versions, drops unknown ids', () => {
     expect(deserialize('not json')).toBeNull();
     expect(deserialize(JSON.stringify({ v: 99 }))).toBeNull();
-    const s = deserialize(JSON.stringify({ v: 1, xp: 400, slots: [{ itemId: 'nope', count: 1 }, { itemId: 'windglass', count: 3 }] }))!;
+    const s = deserialize(JSON.stringify({ v: SAVE_VERSION, xp: 400, slots: [{ itemId: 'nope', count: 1 }, { itemId: 'windglass', count: 3 }] }))!;
     expect(s.level).toBe(3);
     expect(s.slots).toEqual([{ itemId: 'windglass', count: 3 }]);
   });

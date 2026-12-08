@@ -415,7 +415,17 @@ export class Rpg {
       return false;
     }
     const s = deserialize(json);
-    if (!s) return false;
+    if (!s) {
+      // unusable (bad JSON, another version): drop it, never half-load it
+      if (json !== null) {
+        try {
+          this.storage.removeItem(SAVE_KEY);
+        } catch {
+          // ignore
+        }
+      }
+      return false;
+    }
     const uncollected = s.uncollected;
     s.uncollected = { items: [], marks: 0 };
     this.core.state = s;

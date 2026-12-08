@@ -17,6 +17,7 @@ import { LAYER_SHADOW } from '../render/engine';
 import { angleDelta, clamp, damp, dampAngle, lerp, smoothstep } from '../util/noise';
 import type { CameraRig } from './camera';
 import type { FlowField, FlowSample } from '../world/flow';
+import { StuckWatch, type StuckReason } from './unstuck';
 
 declare module '../core/events' {
   interface GameEvents {
@@ -36,6 +37,8 @@ declare module '../core/events' {
     playerStep: { surface: string };
     playerWeaponOut: { slot: 'melee' | 'ranged' };
     playerFlow: { kind: string; id: string; enter: boolean };
+    /** Put back on open ground: by the unstuck watch (`reason`) or the Unstuck button. `how`: where to. */
+    playerUnstuck: { reason: StuckReason | 'button'; how: UnstuckHow };
   }
 }
 
@@ -105,6 +108,12 @@ const _up = new Vector3(0, 1, 0);
 const _flow: FlowSample = { strength: 0, vel: new Vector3(), kind: null, id: '', center: new Vector3() };
 
 /** A craft the hero can fly. The player moves it while piloting; the world owns it otherwise. */
+/** Where an unstuck put her: the nearest open ground, her last safe spot, or her shrine. */
+export type UnstuckHow = 'nearest' | 'safe' | 'respawn';
+/** A second Unstuck press within this many seconds goes straight to the shrine. */
+export const UNSTUCK_AGAIN = 8;
+const _rescue = new Vector3();
+
 export interface Vehicle {
   node: Object3D;
   /** Height of the seat above the node's origin. */
@@ -220,9 +229,15 @@ export class Player implements PlayerPort {
   private diveT = 0;
   private bodyPitch = 0;
   private bodyRoll = 0;
-  private lastSafe = new Vector3();
+  /** The last spot she stood on open ground (never buried, on a deck, in a crease). */
+  readonly lastSafe = new Vector3();
   private safeT = 0;
   private fellT = 0;
+  private readonly stuck: StuckWatch;
+  private clock = 0;
+  private unstuckAt = -1e9;
+  /** Where she wakes when nothing nearer will do: writes `out`, returns yaw (Game: the director's shrine point). */
+  respawnPoint: ((out: Vector3) => number) | null = null;
 
   /** Camera-relative input can be frozen by the game (dialog, cutscene). */
   frozen = false;
@@ -241,6 +256,7 @@ export class Player implements PlayerPort {
     private rig: CameraRig,
     private rpg: Rpg,
   ) {
+    this.stuck = new StuckWatch(physics);
     this.hero = new Humanoid(HERO_LOOK);
     this.root.add(this.bodyTilt);
     this.bodyTilt.add(this.hero.root);
@@ -366,8 +382,9 @@ export class Player implements PlayerPort {
       this.yaw = yaw;
       this.boardYaw = yaw;
     }
-    this.lastSafe.copy(p);
+    if (this.physics.isOpenGround(p)) this.lastSafe.copy(p);
     this.root.position.copy(p);
+    this.stuck?.reset();
   }
 
   private arc: { a: Vector3; b: Vector3; h: number; t: number; dur: number } | null = null;
@@ -589,14 +606,22 @@ export class Player implements PlayerPort {
         break;
     }
 
-    // remember solid ground to come back to after a fall
+    // remember solid ground to come back to (open ground only: never buried, on a deck or in a crease)
     if (this.grounded && this.mode === 'foot' && !this.platform) {
       this.safeT += dt;
       if (this.safeT > 0.6) {
-        this.lastSafe.copy(this.pos);
+        if (this.physics.isOpenGround(this.pos)) this.lastSafe.copy(this.pos);
         this.safeT = 0;
       }
     }
+    // stuck in the world (buried, wedged, out of bounds, NaN): put her back on open ground
+    this.clock += dt;
+    const why = this.stuck.update(dt, {
+      pos: this.pos, vel: this.vel, mode: this.mode, grounded: this.grounded,
+      steep: this.grounded && this.physics.result.groundNormal.y < 0.6, push: live ? mag : 0,
+      carried: !!this.platform || !!this.arc || (!!this.flow && _flow.strength > 0.05),
+    });
+    if (why) this.rescue(why);
     // the cloud sea always catches you
     if (this.pos.y < this.physics.cloudY + 1.5 && this.mode !== 'cutscene' && this.fellT <= 0) {
       this.fellT = 3;
@@ -605,6 +630,52 @@ export class Player implements PlayerPort {
     this.fellT = Math.max(0, this.fellT - dt);
 
     this.updateVisual(dt, mag);
+  }
+
+  // ───────────────────────── unstuck ─────────────────────────
+
+  private rescue(reason: StuckReason): void {
+    const to = _rescue;
+    if ((reason === 'buried' || reason === 'wedged') && this.physics.findOpenGround(this.pos, to, 10)) this.putDown(to, reason, 'nearest');
+    else if (reason !== 'nan' && this.physics.isOpenGround(this.lastSafe)) this.putDown(to.copy(this.lastSafe), reason, 'safe');
+    else this.toRespawn(reason);
+  }
+
+  /**
+   * The Unstuck button: the nearest open ground (at least a step away when she already stands
+   * on some); pressed again within UNSTUCK_AGAIN seconds, or with nothing near, her shrine.
+   * Returns where she went, or null when it cannot help now (dead, in a cutscene, flying a craft).
+   */
+  unstuck(): UnstuckHow | null {
+    if (this.mode === 'dead' || this.mode === 'cutscene' || this.mode === 'vehicle') return null;
+    const again = this.clock - this.unstuckAt < UNSTUCK_AGAIN;
+    this.unstuckAt = this.clock;
+    const to = _rescue;
+    if (!again && this.physics.findOpenGround(this.pos, to, 10, this.physics.isOpenGround(this.pos) ? 1 : 0)) {
+      this.putDown(to, 'button', 'nearest');
+      return 'nearest';
+    }
+    this.toRespawn('button');
+    return 'respawn';
+  }
+
+  private toRespawn(reason: StuckReason | 'button'): void {
+    const to = _rescue;
+    let yaw: number | undefined;
+    if (this.respawnPoint) yaw = this.respawnPoint(to);
+    else if (Number.isFinite(this.lastSafe.x + this.lastSafe.y + this.lastSafe.z)) to.copy(this.lastSafe);
+    else to.set(0, 0, 0);
+    this.putDown(to, reason, 'respawn', yaw);
+  }
+
+  private putDown(to: Vector3, reason: StuckReason | 'button', how: UnstuckHow, yaw?: number): void {
+    if (this.mode === 'board' || this.mode === 'dive') this.setMode('foot');
+    this.arc = null;
+    this.teleport(to, Number.isFinite(yaw) ? yaw : Number.isFinite(this.yaw) ? undefined : 0);
+    this.grounded = false;
+    this.airTime = 0;
+    this.stagger = 0;
+    bus.emit('playerUnstuck', { reason, how });
   }
 
   // ───────────────────────── on foot ─────────────────────────

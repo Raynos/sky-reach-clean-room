@@ -52,6 +52,17 @@ export interface DirectorHost {
    * objective is on another island it points at the first way to take.
    */
   readonly ways?: Ways | null;
+  /**
+   * Open-ground queries (Physics satisfies it, docs/SAVES.md). With it every place she is put
+   * (a load, a respawn, a fast travel) is checked: a buried or groundless shrine point gives way
+   * to the nearest open ground. Without it (flat test rigs) the points are trusted.
+   */
+  readonly ground?: DirectorGround | null;
+}
+
+export interface DirectorGround {
+  isOpenGround(feet: Vector3): boolean;
+  findOpenGround(near: Vector3, out: Vector3, maxR?: number): boolean;
 }
 
 export interface DirectorOptions {
@@ -65,6 +76,11 @@ export interface DirectorOptions {
   ambient?: readonly AmbientSpawn[];
   /** Run the happening scheduler (default true). */
   happenings?: boolean;
+  /**
+   * The stamp of the world just built (Physics.stamp()). A save from another world keeps its
+   * progress but not its "where": she wakes at her last shrine. Default '' (test rigs).
+   */
+  worldStamp?: string;
 }
 
 export type OrbState = 'pop' | 'rest' | 'magnet' | 'fly';

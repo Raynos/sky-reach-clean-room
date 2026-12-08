@@ -28,13 +28,13 @@ export interface BuiltWorld {
 }
 
 /** What Game's constructor does up to the colliders, without a renderer. */
-export async function buildRealWorld(): Promise<BuiltWorld> {
+export async function buildRealWorld(o: { grassDensity?: number } = {}): Promise<BuiltWorld> {
   const physics = await Physics.create(ZONE.cloudY);
   const scene = new Scene();
   const flows = new Flows();
   const sites = new Sites();
   // grass is view-only (and its own rng stream runs after flora), so skip it
-  const world = new World(scene, { grassDensity: 0 });
+  const world = new World(scene, { grassDensity: o.grassDensity ?? 0 });
   for (const isl of world.islands) {
     const d = isl.def;
     sites.set(d.id, new Vector3(d.x, isl.topY(d.x, d.z) ?? d.y, d.z), { radius: d.r, halfHeight: 34, yaw: Math.PI / 2 });
