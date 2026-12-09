@@ -1,50 +1,55 @@
 # Round 1: Sky Reach
 
-Scored 5.8/10 as an MMO zone (evidence in `docs/REVIEW-R1.md`). Aim
-for 7 in every category; polish (5.3) and MMO feel (5.5) are weakest.
-Keep the board and wind traversal, the golden-hour sky and Kitewick.
+Sky Reach scores 5.8/10 as an MMO zone (evidence in
+`docs/REVIEW-R1.md`); aim for 7 in every category. Weakest: polish
+5.3, MMO play 5.5. Keep the board, wind rivers, Old Mossback and
+Kitewick.
 
 ## Fix first (confirm each is still broken)
 
-1. A loading card: landmark art, lore, tips, 3-5 named stages.
-2. Westgate to Kitewick: one attacker at a time, no level-1 deaths.
-3. Windglass: shards drift to ground, step done in 5 minutes.
-4. Old Butterhorn 40 m off the vent landing.
-5. Ledge gunners get cover and a flank.
-6. A save on Mossback reloads on solid ground, no fee.
-7. Clear the Crown seam, Belfry glide and Gale Road; mark a way down.
-8. No snags or clipping (basket, stalls, Tam, foes, glaive).
-9. Crown: a rim, falls keep the phase, phase one 60-90 s.
-10. Nothing pops up in boss fights; Talk clears in a fight.
-11. Right-click aim toggles.
-12. The main step stays on top; quest items never sell.
-13. Landscape: nothing over health or the tracker.
+1. Windglass: sure credit from five flyers; done in 4 min.
+2. First pull two Cragrams; Butterhorn off the vent landing.
+3. At most two attackers, one pool; one before level 4.
+4. A painted loading screen with tips and named steps.
+5. Harrow keeps HP through a fall; "Free Zephra" required.
+6. No happening or Talk prompt over a boss fight.
+7. Mossback saves wake on safe ground.
+8. Clear the Crown seam, basket, stalls, Gale Road, slopes.
+9. No glaive through her head; no clipping into NPCs.
+10. Desktop right-click aim toggles.
+11. Side quests never untrack the main step.
+12. Quest items never sellable.
+13. A fresh level-1 run to "The winds return", no grants.
 
-## Five borrows, in order
+## 1. Fights you can read
 
-1. **The sky in your hands by minute six.** An updraft lifts her in
-   minute one; Tam lends a board at the first hand-in. Mossback Sings
-   within 3 minutes of that ride; a new sight every 20-40 s, three set
-   pieces and a payoff by 15:00.
-2. **Fights you can read.** At most two attackers, one at levels 1-3.
-   Wind-ups 0.5 s or more with their own pose, red edge arcs off
-   screen, an 80 ms rim tint, not white bloom. Con-coloured plates.
-3. **Kitewick wakes up.** Six NPCs on routines, back at post when
-   needed; six townsfolk; four named sky-farers at happenings; a chat
-   badge with 4-6 quick replies.
-4. **Edges that hold.** Rope rails on marked bridges and arena rims
-   stop knock-backs; back to any fall spot in 60 s; the camera pulls
-   in before walls.
-5. **A quiet HUD.** One 2.5 s notice, one chip under the minimap,
-   health only in fights, fixed thumb buttons, each hint once.
+Every attack gets a ground tell of 0.5 s, or 2 s if it can throw
+her off. Off-screen wind-ups put a warm arc on the screen edge; hits
+never white out the foe; plates go grey to red by level gap. Check:
+every off-screen hit had an arc.
 
-## Not this round
+## 2. Kitewick on its rounds
 
-Weather, loot depth, new props.
+6–8 named riders cross the sky and camps, listed under "Riders
+nearby". Six named folk work rounds, 6–10 villagers queue at
+shops, and chat is an icon with a badge and quick replies. Check:
+five minutes on the square shows 3 riders and 6 villagers moving.
 
-## Done means
+## 3. Sky roads that hold
 
-Each item checked in a real browser, phone portrait and desktop, from a
-fresh save, with a shot in `docs/media/`; then a fresh run to the
-ending card. Write `docs/ROUND-1.md`: each item done, partial or
-skipped, with its commit and shot.
+Rope hand-lines on marked bridges, kerbs within 2 m of a drop, wind
+walls on arena rims; ordinary hits push at most 1.5 m. The camera
+eases in past walls. Check: 50 knockbacks, zero falls; orbits never
+show inside rock.
+
+## 4. A HUD that rests
+
+At rest show only the minimap, a next-step chip, menu and thumbs;
+health fades 4 s after a fight. One 2.5 s toast at a time; thumb
+seats never move. Check: a resting still shows four groups at most.
+
+## 5. A board in hand early
+
+At Maren's hand-in Tam lends a board for one 30–45 s practice
+crossing over a landing apron; windglass earns the real one. Check:
+practice by 7 min, board by 15.
