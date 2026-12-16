@@ -3,6 +3,7 @@
  * Underglow (Fisher's Cove, the Sunken Belfry and the Great Updraft,
  * Smugglers' Hollow) with the low winds that tie them together.
  */
+import { hangGallery } from './rootvault/ceiling';
 import { wallRing } from './rootvault/alcoves';
 import { tieGallery, tieHeart } from './rootvault/roots';
 import { shaftProfile } from './rootvault/shaft';
@@ -12,10 +13,9 @@ import { mosaic } from './rootvault/mosaic';
 import { chimeNode } from './rootvault/chimes';
 import { Vector3 } from 'three';
 import { GREAT_UPDRAFT } from './layout';
-import { C, ROOFS, type Kit } from './kit';
+import { C, ROOFS } from './kit';
 import { TAU, V, type Zone } from './zone';
 
-const ROOT: [number, number] = [0x6e4a3a, 0xa87a58];
 const GALLERY_NAMES = ['the Root Gallery', 'the Lantern Gallery', 'the Keel Gallery'];
 
 export function buildDeep(z: Zone): void {
@@ -27,28 +27,6 @@ export function buildDeep(z: Zone): void {
 }
 
 // ───────────────────────── the Rootvault ─────────────────────────
-
-/** A hanging stone floor: rune rings, lamp pods round the edge, roots tying it to the wall. */
-function vaultFloor(k: Kit, r: number, rng: Zone['rng'], stage: number, pools: Zone['pools']): void {
-  const b = k.b;
-  mosaic(b, r, stage);
-  const glow = [0x4ad8f0, 0xffb860, 0xeb8a61][stage];
-  pools.push({ pos: k.world(0, 0.1, 0), r: r * 0.95, color: glow, power: 0.3 });
-  // lamp pods and stubs of old pillars round the rim
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * TAU + 0.2;
-    const x = Math.cos(a) * (r - 0.7);
-    const zz = Math.sin(a) * (r - 0.7);
-    if (i % 2 === 0) {
-      b.cyl(0.3, 0.42, rng.range(0.8, 2.6), 6, { color: C.stoneCool, kind: 2, ao: [0.6, 1] }, x, 0, zz);
-    } else {
-      b.cyl(0.07, 0.1, 1.5, 5, { color: ROOT }, x, 0, zz);
-      b.blob(0.34, 0.42, 0.34, 1, { color: [glow, 0xffffff], kind: 4, emissive: 2.8 }, x, 1.75, zz);
-      k.light(x, 1.8, zz, 2.4, glow);
-      pools.push({ pos: k.world(x, 0.09, zz), r: 5.5, color: glow, power: 0.5 });
-    }
-  }
-}
 
 function rootvault(z: Zone): void {
   const id = 'anchorhold';
@@ -78,7 +56,8 @@ function rootvault(z: Zone): void {
   levels.forEach((y, i) => {
     const k = z.kit(names[i]);
     k.at(cx, y, cz, i * 1.1);
-    vaultFloor(k, R, rng, i, z.pools);
+    mosaic(k.b, R, i);
+    hangGallery(k, R, rng, i, z.pools);
     k.at(cx, y, cz);
     tieGallery(k, shaft, y, R, i, rng);
     wallRing(z, k, cx, y, cz, shaft, i);
