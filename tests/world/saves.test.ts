@@ -225,12 +225,9 @@ describe('loading', () => {
 
   it('honours only this world\'s shrines: a site inside a building is not a place to wake', () => {
     const st = memoryStorage();
-    // kitewick_square and merchant_balloon are sites whose point is inside something solid
-    const p = new Vector3();
-    for (const id of ['kitewick_square', 'merchant_balloon']) {
-      p.copy(B.sites.get(id)!.pos).setY(B.sites.get(id)!.pos.y + 0.05);
-      expect(B.physics.spotProblem(p)).toBe('buried');
-    }
+    const p = B.sites.get('kitewick_square')!.pos.clone().add(new Vector3(0, 0.05, 0));
+    expect(B.physics.spotProblem(p)).toBe('buried');
+    expect(B.sites.get('merchant_balloon')?.platform?.id).toBe('merchant_balloon');
     v2Save(st, { world: stamp, at: 'kitewick_square', lastShrine: 'merchant_balloon', shrines: ['westgate', 'kitewick_square', 'merchant_balloon', 'gone_shrine'] });
     const r = boot(B, st, stamp);
     r.director.load();

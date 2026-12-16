@@ -9,7 +9,7 @@ import { P } from '../fx/particles';
 import { Rng } from '../util/rng';
 import type { Vehicle } from '../player/player';
 import { C, type Kit } from './kit';
-import { envelope } from './kitewick/envelope';
+import { installMerchantVoyage } from '../game/director/merchantVoyage';
 import { makeEastFerry } from './kitewick/ferry';
 import { TAU, V, type Zone } from './zone';
 
@@ -17,7 +17,7 @@ const _p = new Vector3();
 
 export function buildExtras(z: Zone): void {
   ferry(z);
-  balloon(z);
+  installMerchantVoyage(z);
   collectibles(z);
   skiffs(z);
 }
@@ -89,54 +89,6 @@ function ferry(z: Zone): void {
   z.ticks.push((dt) => {
     place(z.time);
     plat.sync(Math.max(dt, 1e-3));
-  });
-}
-
-// ───────────────────────── the merchant balloon ─────────────────────────
-
-function balloon(z: Zone): void {
-  const id = 'kitewick';
-  const base = z.pt(id, 26, 31);
-  z.h.world.addClearing(id, base.x, base.z, 6);
-  const node = z.piece((k) => {
-    const b = k.b;
-    envelope(k, 10.5, 4.2, 5, 4.2, 0xc8482a, 0xf0d8a8);
-    // patches
-    b.blob(1.1, 0.9, 0.2, 1, { color: 0x4f8ab8 }, 1.6, 11.6, 3.7).blob(0.8, 0.7, 0.2, 1, { color: 0xe8b83a }, -2.2, 9.4, 3.3);
-    // basket, sandbags, a little awning and counter
-    b.box(2.6, 1.3, 2.6, { color: [0x9a6c40, 0xd8a868], jitter: 0.08 }, 0, 0.75, 0);
-    b.box(2.8, 0.14, 2.8, { color: C.timber }, 0, 1.44, 0);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      b.beam(V(sx * 1.3, 1.4, sz * 1.3), V(sx * 2.2, 6.4, sz * 2.2), 0.05, { color: C.rope });
-      b.blob(0.3, 0.36, 0.3, 1, { color: 0xd8b884 }, sx * 1.5, 0.9, sz * 1.5);
-    }
-    b.box(3.2, 0.14, 1.1, { color: [0x9a6c50, 0xc49870] }, 0, 1.0, 2.4);
-    b.box(0.14, 1.0, 0.14, { color: C.timber }, -1.4, 0.5, 2.8).box(0.14, 1.0, 0.14, { color: C.timber }, 1.4, 0.5, 2.8);
-    k.cloth.quad(V(-1.8, 2.9, 1.3), V(1.8, 2.9, 1.3), V(1.9, 2.3, 3.2), V(-1.9, 2.3, 3.2), { color: [0xc8482a, 0xf0d8a8], kind: 3, sway: 0.15, sss: 0.7, ao: 1 }, true);
-    for (const s of [-1, 1]) b.cyl(0.05, 0.05, 2.4, 5, { color: C.timber }, s * 1.8, 0, 3.1);
-    // wares
-    b.cyl(0.14, 0.18, 0.4, 6, { color: 0x6ad0c0, kind: 4, emissive: 0.8 }, -0.9, 1.07, 2.4).cyl(0.14, 0.18, 0.4, 6, { color: 0xffa040, kind: 4, emissive: 0.8 }, -0.4, 1.07, 2.5);
-    b.box(0.5, 0.3, 0.4, { color: C.plum }, 0.6, 1.2, 2.4);
-    k.lantern(1.9, 2.4, 3.1, 1.3);
-    k.lantern(-1.9, 2.4, 3.1, 1.3);
-    k.bunting(V(-1.8, 2.9, 1.3), V(1.8, 2.9, 1.3), 6, 0.3);
-  });
-  node.position.copy(base);
-  node.rotation.y = 0.5;
-  z.h.physics.addBox(base.x, base.y + 0.8, base.z, 1.5, 0.9, 1.5, 0.5);
-  z.site('merchant_balloon', V(base.x, base.y, base.z), 10);
-  const shop = V(base.x + Math.sin(0.5) * 4.6, base.y, base.z + Math.cos(0.5) * 4.6);
-  shop.y = (z.isl(id).topY(shop.x, shop.z) ?? base.y) + 0.02;
-  z.npcs.add('bartleby', shop, 0.5 + 0.2);
-  const it = z.h.sites.addInteractable({ id: 'merchant_balloon', kind: 'object', pos: V(base.x, base.y + 1, base.z), name: 'The Merchant Balloon', verb: 'Visit', radius: 0.1, markerY: 3 });
-  const bart = z.h.sites.interactable('bartleby');
-  // he drifts in when the happening starts and lifts away when it ends
-  let h = 60;
-  z.ticks.push((dt) => {
-    const open = !!bart?.enabled || it.enabled;
-    h += ((open ? 0 : 60) - h) * Math.min(1, dt * 0.6);
-    node.visible = h < 58;
-    node.position.y = base.y + h;
   });
 }
 

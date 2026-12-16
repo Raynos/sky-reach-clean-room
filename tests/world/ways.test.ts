@@ -132,7 +132,7 @@ describe('the ways across (real world, headless)', () => {
     for (const u of B.flows.updrafts) expect(ids.has(u.id), `updraft ${u.id}`).toBe(true);
     const count = (k: string) => W.ways.filter((w) => w.kind === k).length;
     expect(count('glow')).toBe(3);
-    expect(count('rope')).toBe(9);
+    expect(count('rope')).toBe(11);
     expect(count('vent')).toBeGreaterThanOrEqual(7);
     expect(W.ways.filter((w) => w.kind === 'road').map((w) => w.from.place).sort()).toEqual(['eastgate', 'northgate', 'southgate', 'westgate']);
     expect(W.ways.filter((w) => w.kind === 'road').every((w) => !w.open())).toBe(true);
