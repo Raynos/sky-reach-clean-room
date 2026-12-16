@@ -67,6 +67,8 @@ export interface WayOpts {
   noun?: string;
   /** Physical and route availability for a story vent. */
   open?: () => boolean;
+  /** A local air current can move the rider without joining route destinations. */
+  local?: boolean;
 }
 
 interface Vent {
@@ -231,7 +233,7 @@ export class Zone {
   /** A wind river: carries the board one way along `pts` (a loop when it ends where it starts). */
   river(id: string, pts: Vector3[], radius = 7, speed = 26, active = true, o: WayOpts = {}): void {
     const r = this.h.flows.addRiver(id, pts, radius, speed, active);
-    this.ways.add({
+    if (!o.local) this.ways.add({
       id: o.id ?? id, kind: 'river', needs: 'board', oneWay: true, gate: o.gate, noun: o.noun, speed, width: radius,
       // a loop has no mouths: it joins nothing by itself
       from: { place: r.closed ? (o.from ?? null) : o.from, pos: r.pts[0] },

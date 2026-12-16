@@ -406,7 +406,18 @@ describe('the ways across (real world, headless)', () => {
             }
           }
         }
-        rpg.dev.completeStep(id);
+        if (key === 'mq05/galleries') {
+          for (const [gallery, next] of [['rootvault_g1', 'rootvault_g2'], ['rootvault_g2', 'rootvault_g3'], ['rootvault_g3', 'rootvault_heart']]) {
+            const vent = W.ways.find((way) => way.id === `vent:${gallery}-${next}`)!;
+            expect(vent.open(), gallery).toBe(false);
+            rpg.flagEvent(gallery);
+            expect(vent.open(), gallery).toBe(true);
+            expect(W.route(gallery, [next], { board: true })?.[0].way).toBe(vent);
+            at = next;
+          }
+        } else {
+          rpg.dev.completeStep(id);
+        }
         if (key === 'mq08/launch') B.zone.kitewick?.restore({ phase: 'berth' });
         if (key === 'mq08/report') B.zone.kitewick?.restore({ phase: 'broadside' });
         if (key === 'mq10/vane') rpg.flagEvent('boss_defeated:vane');

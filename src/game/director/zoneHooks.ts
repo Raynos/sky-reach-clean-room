@@ -70,8 +70,7 @@ export function installCampaignHooks(zone: Zone): Site[] {
   const keel = sites.pos('rootvault_g3');
   if (keel) {
     const points = [[4, 0.65, -1], [5, 0.9, 3.5], [1, 0.65, 6], [-4, 0.65, 5.5], [-7, 0.55, 3.2]];
-    zone.river('rootvault_keel_draft', points.map(([x, y, z]) => keel.clone().add(new Vector3(x, y, z))),
-      2.2, 12, false, { from: 'rootvault_g3', to: 'rootvault_g3' });
+    zone.river('rootvault_keel_draft', points.map(([x, y, z]) => keel.clone().add(new Vector3(x, y, z))), 2.2, 12, false, { local: true });
     zone.ticks.push((_dt, { rpg }) => { zone.setWind('rootvault_keel_draft', !!rpg.flag('rootvault_keel_pressure') && !rpg.flag('rootvault_air_3')); });
   }
   beside('rootvault_heart', -9, -1, { id: 'rootvault_turn_wind', name: 'Keel Vane', verb: 'Reverse' });
