@@ -2,6 +2,8 @@ import { C } from '../kit';
 import type { Zone } from '../zone';
 import { V } from './craft';
 import { envelope } from './envelope';
+import { bellShelter, hangClapper } from './ferryBell';
+export { ringFerryBell } from './ferryBell';
 
 /** Local +Z and −Z are both boarding ends. Keep the original walk deck
  * 8.4 × 16.6 m and both rails aligned with the route docking point. */
@@ -10,6 +12,7 @@ export function makeEastFerry(z: Zone) {
   const W = 4.2; // half beam
   const { node, plat } = z.mover('ferry', (k) => {
     const b = k.b;
+    bellShelter(k);
     // a broad double-ended barge
     b.box(W * 2, 1.6, L * 2, { color: [0x2f8a86, 0x6ac0b0], ao: [0.7, 1], jitter: 0.04 }, 0, -0.85, 0);
     b.box(W * 2 - 1.2, 1.2, L * 2 - 1.6, { color: [0x2a6a70, 0x3f9a94] }, 0, -2.2, 0);
@@ -44,5 +47,6 @@ export function makeEastFerry(z: Zone) {
     k.bunting(V(-W + 0.2, 1.2, -L + 1), V(-2.6, 9.2, -5.6), 6, 0.6);
     k.bunting(V(-W + 0.2, 1.2, L - 1), V(-2.6, 9.2, 5.6), 6, 0.6);
   }, 'wood');
+  hangClapper(z, node);
   return { node, plat };
 }
