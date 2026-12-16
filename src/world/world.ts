@@ -135,30 +135,34 @@ export class World {
     const count = Math.round(area * 3.4 * this.grassDensity * lush);
     const tufts: GrassTuft[] = [];
     for (let i = 0; i < count; i++) {
-      const p = isl.randomPoint(rng, 0.985);
-      const lx = p.x - d.x;
-      const lz = p.z - d.z;
+      const p = isl.randomFootprint(rng, 0.985);
+      const x = p ? d.x + p.lx : d.x;
+      const z = p ? d.z + p.lz : d.z;
+      const lx = x - d.x;
+      const lz = z - d.z;
       if (isl.pathMask(lx, lz) > 0.25) continue;
       let skip = false;
       for (const c of clear) {
-        if (Math.hypot(c.x - p.x, c.z - p.z) < c.r) {
+        const dx = c.x - x, dz = c.z - z;
+        if (Math.abs(dx) < c.r && Math.abs(dz) < c.r && Math.hypot(dx, dz) < c.r) {
           skip = true;
           break;
         }
       }
       if (skip) continue;
       if (d.ponds) {
-        for (const pd of d.ponds) if (Math.hypot(d.x + pd.x - p.x, d.z + pd.z - p.z) < pd.r * 0.98) skip = true;
+        for (const pd of d.ponds) if (Math.hypot(d.x + pd.x - x, d.z + pd.z - z) < pd.r * 0.98) skip = true;
         if (skip) continue;
       }
-      isl.normalAt(p.x, p.z, _n);
+      isl.normalAt(x, z, _n);
       if (_n.y < 0.8) continue; // steep = bare rock
-      const tall = 0.5 + 0.5 * noise2(p.x * 0.11, p.z * 0.11, d.seed + 2);
+      const tall = 0.5 + 0.5 * noise2(x * 0.11, z * 0.11, d.seed + 2);
+      const y = p ? isl.heightLocal(p.lx, p.lz, p.r01) : d.y;
       tufts.push({
-        x: p.x,
-        y: p.y - 0.04,
-        z: p.z,
-        scale: (0.36 + tall * 0.4) * rng.range(0.8, 1.25) * (p.r01 > 0.9 ? 0.75 : 1),
+        x,
+        y: y - 0.04,
+        z,
+        scale: (0.36 + tall * 0.4) * rng.range(0.8, 1.25) * ((p?.r01 ?? 0) > 0.9 ? 0.75 : 1),
         rot: rng.range(0, Math.PI * 2),
         tint: 0.5 + fbm2(lx * 0.045 + d.seed, lz * 0.045, d.seed + 40, 3) * 0.5,
         nx: _n.x * 0.8,
