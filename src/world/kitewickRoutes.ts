@@ -58,9 +58,12 @@ export const CREW_VOYAGES = {
 } as const;
 
 const pilotMouth = v(-83, 260.2, 20);
+// Curl back towards the brass inlay at the eastern pier. The last metres
+// of both lines lie inside the deck sweep reserved above.
+const reelIn = [v(-95, 434, 70), v(-97, 434.5, 77), v(-103, 431.5, 79), v(-110, 429.58, 79)];
 export const KITEWICK_PILOT_ROUTES = {
-  high: [pilotMouth, v(-76, 265, 23), v(-80, 295, 27), v(-88, 340, 34), v(-94, 388, 52), v(-96, 436, 74)],
-  low: [pilotMouth, v(-75, 265, 19), v(-79, 296, 8), v(-87, 339, -15), v(-98, 389, 21), v(-96, 436, 74)],
+  high: [pilotMouth, v(-76, 265, 23), v(-80, 295, 27), v(-88, 340, 34), v(-94, 388, 52), ...reelIn],
+  low: [pilotMouth, v(-75, 265, 19), v(-79, 296, 8), v(-87, 339, -15), v(-98, 389, 21), ...reelIn],
 } as const;
 
 // The rig's mostly rectangular deck fits inside a 31 m radius. Reserve a wider volume

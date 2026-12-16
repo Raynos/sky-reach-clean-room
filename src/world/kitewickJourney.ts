@@ -40,6 +40,10 @@ declare module '../core/events' {
   }
 }
 
+// From Tam’s apron, a straight run just north of the fountain reaches the
+// brass rails. At the high berth the same bridle is worked from the pier.
+export const TAM_LAUNCH = new Vector3(-14.9, .08, -3.9);
+export const RUN_TO_PIER = 1.465;
 const LAUNCH_AT = new Vector3(20, 0.05, 0);
 const LAND_AT = new Vector3(22.8, 0.1, 0);
 const WEST_LAND_AT = new Vector3(-23, 0.08, 0);
@@ -90,6 +94,10 @@ export class KitewickJourney {
   get broadsideWake(): readonly Vector3[] { return WAKES[this.journey.side]; }
 
   get state(): Readonly<KitewickState> { return this.journey; }
+  get lifting(): boolean {
+    return !this.journey.voyage && (this.journey.phase === 'unfurling' || (this.journey.phase === 'sailing' && this.destination === 'berth'));
+  }
+
   get time(): number { return this.age; }
 
   /** The Gull can prepare while Kitewick is still on the approach. */
@@ -199,6 +207,7 @@ export class KitewickJourney {
     else if (s.phase === 'sailing' && (s.destination === 'broadside' || (voyage && Number(s.progress) >= 0.42))) phase = 'berth';
     else if (s.phase === 'returning' && Number(s.progress) < 0.42) phase = s.from === 'broadside' ? 'broadside' : 'berth';
     const airborne = phase !== 'moored';
+    this.moveHelm(phase);
     this.journey = { phase, route, side, variant, voyage, progress: airborne ? 1 : 0, unfurl: airborne ? 1 : 0, tension: 0, leading: false };
     this.from = this.destination = phase;
     this.curve = null;
@@ -228,8 +237,7 @@ export class KitewickJourney {
   /** Join the town to landings and ship stages after every island and hull exists. */
   finishBuild(): void {
     const { sites } = this.zone.h;
-    const who = sites.get('kitewick_launch');
-    const mark = who?.local ?? LAUNCH_AT;
+    const mark = TAM_LAUNCH;
     sites.set('kitewick_helm', mark, { anchor: this.node, platform: this.platform });
     sites.addInteractable({
       id: 'kitewick_helm', kind: 'object', pos: mark, anchor: this.node, name: 'Kitewick’s bridle', verb: 'Take the line',
@@ -425,7 +433,15 @@ export class KitewickJourney {
     }
   }
 
+  private moveHelm(phase: KitewickPhase) {
+    const sites = this.zone.h.sites;
+    const mark = phase === 'moored' || phase === 'unfurling' ? TAM_LAUNCH : sites.get('kitewick_launch')?.local ?? LAUNCH_AT;
+    sites.get('kitewick_helm')?.local?.copy(mark);
+    sites.interactable('kitewick_helm')?.local?.copy(mark);
+  }
+
   private setPhase(phase: KitewickPhase): void {
+    this.moveHelm(phase);
     this.journey.phase = phase;
     this.settledAt = this.age;
     this.linkWinds();
@@ -476,7 +492,7 @@ export class KitewickJourney {
   private addPilotWinds(): void {
     if (this.pilotFlows.length) return;
     const { flows } = this.zone.h;
-    this.pilotFlows = Object.entries(this.pilotRoutes).map(([id, points]) => flows.addRiver(`kitewick_pilot_${id}`, [...points], 8, 22));
+    this.pilotFlows = Object.entries(this.pilotRoutes).map(([id, points]) => flows.addRiver(`kitewick_pilot_${id}`, [...points], 8, 22, true, { exitSpeed: 7.5 }));
   }
 
   private removePilotWinds(): void {
@@ -505,17 +521,23 @@ export class KitewickJourney {
       this.animate(dt, nearby);
       return;
     }
-    const inReach = !!player && player.pos.distanceToSquared(this.node.position) < 178 * 178;
-    const eastOfBridle = this.node.position.x + (state.phase === 'unfurling' ? 17 : -10);
-    const piloting = state.variant !== 'passenger' && inReach && player!.mode === 'board' && !player!.platform
-      && player!.pos.y > this.node.position.y - 9 && player!.pos.x > eastOfBridle
-      && this.pilotFlows.some((wind) => wind.pts.some((p) => p.distanceToSquared(player!.pos) < 15 * 15));
-    state.leading = piloting && (state.phase === 'unfurling' || (state.phase === 'sailing' && this.destination === 'berth'));
+    const current = player?.currentRiver ?? '';
+    const piloting = state.variant !== 'passenger' && current.startsWith('kitewick_pilot_');
+    // A missed jump never counts as a pull. Wait for the board to take
+    // the actual current, then let a taut line accelerate the market.
+    const leading = piloting && this.lifting && !player!.platform;
+    if (leading && !state.leading) audio.play('thread_taut');
+    state.leading = leading;
+    if (piloting && player!.platform === this.platform && state.progress > .72) {
+      this.removePilotWinds();
+      state.leading = false;
+      player!.holdBoardOnDeck();
+    }
     if (state.phase === 'unfurling') {
       this.wait += dt;
       state.unfurl = smoothstep(0, 3.1, this.wait);
       state.tension = state.unfurl * 0.4;
-      if (state.leading) this.takeLine(player!.pos.z < 15 ? 'low' : 'high');
+      if (state.leading) this.takeLine(current === 'kitewick_pilot_low' ? 'low' : 'high');
       if (!nearby || this.wait > 16) this.held = true;
       const raiseAt = state.variant === 'pilot' && state.leading ? 1.55 : 3.1;
       if (this.held && this.wait >= raiseAt) {
@@ -533,9 +555,9 @@ export class KitewickJourney {
         this.wait += dt;
         if (state.leading || this.wait > 4.5) this.pauseHandoff = false;
       }
-      if (!state.voyage && !this.routeChosen && state.leading && state.progress < 0.2 && player!.pos.y > 276) {
+      if (!state.voyage && !this.routeChosen && state.leading && state.progress < 0.28 && player!.pos.y > 276) {
         this.routeChosen = true;
-        const chosen = player!.pos.z < 17 ? 'low' : 'high';
+        const chosen = current === 'kitewick_pilot_low' ? 'low' : 'high';
         if (chosen !== state.route) {
           // The routes leave the same mooring together and diverge after the first lift.
           state.route = chosen;
@@ -548,10 +570,18 @@ export class KitewickJourney {
           this.elapsed = fraction * this.duration;
         }
       }
-      const lead = state.leading ? clamp((player!.pos.y - this.node.position.y) / 26, 0, 1) : 0;
+      // Under tension the rider and the village share the same climb.
+      // The wind slackens when the rider gets a whole mast ahead. On
+      // final approach the current rolls inboard across the moving lip.
+      const gap = state.leading ? player!.pos.y - this.node.position.y : 0;
+      const lead = smoothstep(0, 16, gap);
+      for (const wind of this.pilotFlows) {
+        const speed = lerp(22, 6.5, smoothstep(9, 25, gap));
+        wind.speed = damp(wind.speed, speed, 4.8, dt);
+      }
       const gull = this.zone.h.sites.get('cinder_gull')?.pos;
       const waitingForGull = this.destination === 'broadside' && state.side === 'port' && state.progress === 0 && (!gull || gull.x > -151);
-      this.pace = damp(this.pace, this.pauseHandoff ? 0 : 1 + lead * 0.38, 2.8, dt);
+      this.pace = damp(this.pace, this.pauseHandoff ? 0 : 1 + lead * 1.21, 2.8, dt);
       if (!waitingForGull) this.elapsed = Math.min(this.duration, this.elapsed + dt * this.pace);
       const u = clamp(this.elapsed / this.duration, 0, 1);
       state.progress = u;
