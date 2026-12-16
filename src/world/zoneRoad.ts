@@ -6,11 +6,13 @@
 import { Vector3 } from 'three';
 import { C, ROOFS } from './kit';
 import { buildKitewick, crew } from './kitewick';
+import { orchardWorks } from './kitewick/orchard';
 import { installKitewick } from './kitewickJourney';
 import { haloMesh } from './skyways';
 import { TAU, V, type Zone } from './zone';
 
 export function buildRoadTier(z: Zone): void {
+  orchardWorks(z);
   const rig = buildKitewick(z);
   crew(z, installKitewick(z, rig));
   const rng = z.rng;
