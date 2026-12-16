@@ -27,6 +27,7 @@ import {
 import { shared, SUN_DIR } from './shared';
 import { Governor, tierQuality } from './governor';
 import { grassLod } from './grass';
+import { CONTACT } from './contact';
 
 export const LAYER_SHADOW = 1;
 
@@ -154,7 +155,7 @@ uniform vec4 uFx;      // x: radial blur (speed), y: damage flash, z: low-hp pul
 uniform vec4 uFx2;     // x: desaturate, y: vignette strength, z: cyan boost tint, w: dive tunnel
 uniform vec3 uFadeColor;
 uniform float uPaint;
-
+${CONTACT}
 vec3 tonemap(vec3 x){
   // filmic shoulder that keeps golden highlights saturated
   x = max(x, 0.0);
@@ -182,6 +183,10 @@ void main(){
   } else {
     col = texture2D(tScene, uv).rgb;
   }
+  if(uPaint>.5){
+    float ao=shadeNear(uv);
+    col*=mix(vec3(ao),vec3(1.),vec3(.013,.022,.113));
+  }
   vec3 bloom = texture2D(tBloom, uv).rgb;
   col += bloom * uBloom;
   vec3 ry = texture2D(tRays, uv).rgb;
@@ -207,7 +212,7 @@ void main(){
     float shade = 1.0-smoothstep(0.14,0.52,l);
     vec3 film = mix(col*col*(3.0-2.0*col),col*l*(3.0-2.0*l),shade);
     col = mix(col,film,mix(0.20,0.34,plum));
-    col += mix(vec3(.036,.027,.035),vec3(.024,.014,.034),plum)*shade;
+    col += mix(vec3(.036,.027,.035),vec3(.010,.006,.017),plum)*shade;
     col *= mix(vec3(1.02,1.0,.964),vec3(1.035,1.002,.944),plum);
   }
 
@@ -358,6 +363,11 @@ export class Engine {
     this.matComposite = fsMaterial(COMPOSITE_FRAG, {
       uPaint: shared.uPaint,
       tScene: { value: null },
+      tDepth: { value: null },
+      uLens: { value: new Vector4() },
+      uResolution: shared.uResolution,
+      uContact: { value: 2 },
+      uKeyView: { value: new Vector3() },
       tBloom: { value: null },
       tRays: { value: null },
       uBloom: { value: 0.5 },
@@ -432,6 +442,8 @@ export class Engine {
     this.sceneRT = new WebGLRenderTarget(pw, ph, {
       type: HalfFloatType,
       samples: q.msaa,
+      depthTexture: new DepthTexture(pw, ph, UnsignedIntType),
+      resolveDepthBuffer: true,
       depthBuffer: true,
       minFilter: LinearFilter,
       magFilter: LinearFilter,
@@ -593,6 +605,12 @@ export class Engine {
     // 5. composite
     const u = this.matComposite.uniforms;
     u.tScene.value = this.sceneRT.texture;
+    u.tDepth.value = this.sceneRT.depthTexture;
+    const lens=this.camera.projectionMatrix.elements;
+    u.uLens.value.set(1/lens[0],1/lens[5],this.camera.near,this.camera.far);
+    u.uKeyView.value.copy(SUN_DIR).transformDirection(this.camera.matrixWorldInverse);
+    u.uContact.value=this.governor.tier>1||this.eff.name==='low'?0:
+      this.governor.tier===0&&this.eff.name==='high'?2:1;
     u.tBloom.value = cur;
     u.tRays.value = this.raysRT.texture;
     u.uBloom.value = p.bloom / this.bloomRTs.length;
