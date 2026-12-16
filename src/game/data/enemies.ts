@@ -266,7 +266,7 @@ const GOAT = base({
     atk('ram', 'charge', {
       // the first thing a new warden fights, usually beside an edge: a ram bowls her over (about 4 m), it does not launch her off the island
       range: 14, minRange: 3.5, windup: 0.8, recover: 1.0, dmg: 1.2, knock: 11, lift: 5,
-      reach: 0.6, cooldown: 4, telegraph: 'paw', heavy: true, hitKind: 'ram', speed: 13, offset: 10,
+      reach: 0.6, cooldown: 4, telegraph: 'paw', heavy: true, hitKind: 'ram', speed: 13, offset: 2.6,
     }),
     atk('butt', 'arc', { range: 2.2, windup: 0.5, active: 0.2, recover: 0.6, dmg: 0.8, knock: 7, lift: 2, arcDeg: 90, reach: 2.0, cooldown: 1.6 }),
   ],
@@ -665,7 +665,14 @@ normal('rootling', 'Rootling', 'Bloomling', [4, 7], ROOTLING);
 normal('sentinel', 'Keel Sentinel', 'Runed Sentinel', [5, 9], SENTINEL);
 normal('stormcrow', 'Stormcrow', 'Thunderhead', [8, 11], STORMCROW);
 
-elite('elite_butterhorn', 'Old Butterhorn', 4, GOAT, 'goat');
+elite('elite_butterhorn', 'Old Butterhorn', 4, {
+  ...GOAT,
+  superArmor: true,
+  attacks: [
+    { ...GOAT.attacks[0], windup: 1.05, speed: 15, offset: 4.6, recover: 1.6, cooldown: 4.8 },
+    { ...GOAT.attacks[1], windup: 0.7 },
+  ],
+}, 'goat');
 elite('elite_meg', 'Whistling Meg', 5, WISP, 'wisp');
 elite('elite_jory', 'Red Jory', 6, KITE_RAIDER, 'kite_raider');
 elite('elite_tollkeeper', 'The Tollkeeper', 8, SENTINEL, 'sentinel');

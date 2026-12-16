@@ -491,8 +491,7 @@ export function createCombat(deps: CombatDeps): Combat {
       if (!sim.targetable(m) || m.kind === 'zephra') continue;
       const cx = m.pos.x - o.x, cz = m.pos.z - o.z;
       const d = Math.hypot(cx, cz);
-      const reversingRam = sweep.tag === 'fan' && m.kind === 'goat' && m.spawnId.startsWith('westgate_') &&
-        m.attackId === 'ram' && ((m.state === 'attack' && m.hitMask === 0) ||
+      const reversingRam = sweep.tag === 'fan' && m.kind === 'goat' && m.attackId === 'ram' && ((m.state === 'attack' && m.hitMask === 0) ||
           (m.state === 'windup' && m.stateTime >= m.stateDur * 0.5));
       if (d - m.radius > (reversingRam ? Math.max(4.5, sweep.range) : sweep.range)) continue;
       if (m.pos.y > o.y + sweep.height || m.pos.y + m.height < o.y - sweep.height) continue;
@@ -513,10 +512,13 @@ export function createCombat(deps: CombatDeps): Combat {
         nx /= l;
         nz /= l;
       }
+      const eliteRam = reversingRam && m.defId === 'elite_butterhorn';
+      if (eliteRam) m.ramRedirectUntil = sim.time + 0.8;
       const hs = sim.playerHitSpec(m, sweep.power, st.meleePower);
       hs.dx = nx;
       hs.dz = nz;
       hs.knock = (reversingRam ? Math.max(sweep.knock, 8) : sweep.knock) * st.knockPower;
+      if (eliteRam) hs.knock = Math.max(hs.knock, m.def.mass * 15);
       hs.lift = reversingRam ? 0 : sweep.lift;
       hs.stagger = reversingRam ? Math.max(sweep.stagger, 0.9) : sweep.stagger;
       hs.big = !!sweep.isGust;
@@ -526,7 +528,7 @@ export function createCombat(deps: CombatDeps): Combat {
       hs.py = m.pos.y + m.height * 0.5;
       hs.pz = m.pos.z - nz * m.radius;
       sim.damageEnemy(m, hs);
-      if (reversingRam) bus.emit('questFlag', { flag: 'starter_ram_reversal' });
+      if (reversingRam && m.spawnId.startsWith('westgate_')) bus.emit('questFlag', { flag: 'starter_ram_reversal' });
       count++;
     }
     return count;
@@ -614,6 +616,9 @@ export function createCombat(deps: CombatDeps): Combat {
     },
     useArenaAction,
     pulseBelfryBell,
+    setRamFence(point) {
+      sim.ramFence = point?.clone() ?? null;
+    },
     groupAlive,
     spawnOne(defId: string, pos: Vector3, level: number, opts?: { spawnId?: string; platform?: Platform | null; engaged?: boolean }) {
       return sim.spawnMob(defId, pos, level, {

@@ -65,6 +65,7 @@ declare module '../../core/events' {
     zephraLockBroken: { enemy: Enemy; index: number };
     /** Something was launched off an island (knock-off flourish). */
     enemyLeftEdge: { enemy: Enemy };
+    ramFenceBroken: { enemy: Enemy; point: Vector3 };
   }
 }
 

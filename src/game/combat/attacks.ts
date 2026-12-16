@@ -20,6 +20,7 @@ function locksAtWindup(a: AttackDef): boolean {
   switch (a.shape) {
     case 'circle':
       return a.offset > 0;
+    case 'charge':
     case 'sweep':
     case 'tip':
     case 'leap':
@@ -76,6 +77,11 @@ function windupStart(sim: Sim, m: Mob, atk: AttackDef): void {
   const T = m.stateDur;
   const p = sim.player.pos;
   switch (atk.shape) {
+    case 'charge':
+      m.lock.set(fx, 0, fz);
+      m.chargeDistance = Math.min(Math.hypot(p.x - m.pos.x, p.z - m.pos.z) + atk.offset, 24);
+      sim.telegraph(m, 'line', m.pos.x, m.pos.y, m.pos.z, m.radius + atk.reach, T, m.lock, m.chargeDistance);
+      break;
     case 'circle': {
       const cx = m.pos.x + fx * atk.offset, cz = m.pos.z + fz * atk.offset;
       sim.telegraph(m, 'circle', cx, m.pos.y, cz, atk.aoe, T);
@@ -189,16 +195,10 @@ export function beginActive(sim: Sim, m: Mob): void {
   m.fx.aim = 0;
   const p = sim.player.pos;
   switch (atk.shape) {
-    case 'charge': {
-      const dx = p.x - m.pos.x, dz = p.z - m.pos.z;
-      const d = Math.hypot(dx, dz);
-      if (d > 1e-3) m.lock.set(dx / d, 0, dz / d);
-      else m.lock.set(Math.sin(m.yaw), 0, Math.cos(m.yaw));
-      m.yaw = yawOf(m.lock.x, m.lock.z);
-      m.stateDur = Math.min(d + atk.offset, 24) / atk.speed;
+    case 'charge':
+      m.stateDur = m.chargeDistance / atk.speed;
       m.committed = true;
       break;
-    }
     case 'swoop':
     case 'dart': {
       chest(sim, tmpV);
@@ -462,7 +462,10 @@ export function endActive(sim: Sim, m: Mob): void {
   m.fx.beam = 0;
   m.fx.reach = 0;
   m.fx.dash = 0;
-  if (atk.shape === 'swoop' || atk.shape === 'dart') {
+  if (atk.shape === 'charge') {
+    m.mv.set(0, 0, 0);
+    m.kv.addScaledVector(m.lock, atk.speed * 0.27);
+  } else if (atk.shape === 'swoop' || atk.shape === 'dart') {
     m.kinematic = false;
     m.vel.set(m.lock.x * atk.speed * 0.4, Math.abs(m.lock.y) * atk.speed * 0.3, m.lock.z * atk.speed * 0.4);
   } else if (atk.shape === 'leap') {

@@ -52,6 +52,7 @@ export interface Combat {
   canUseArenaAction(action: ArenaAction, point: Vector3): boolean;
   useArenaAction(action: ArenaAction, point: Vector3): boolean;
   pulseBelfryBell(point: Vector3): number;
+  setRamFence(point: Vector3 | null): void;
   groupAlive(id: string): number;
   spawnOne(
     defId: string,
@@ -218,6 +219,8 @@ export class Mob implements Enemy {
   kinematic = false;
   /** Movement ignores edge checks (goat charge). */
   committed = false;
+  chargeDistance = 0;
+  ramRedirectUntil = 0;
   edgeBlocked = false;
   wallHit = false;
   /** Flyer knocked into a ballistic tumble. */

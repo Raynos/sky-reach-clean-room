@@ -50,6 +50,7 @@ export class Sim {
   stats: PlayerCombatStats;
   crownCheckpoint = crownCheckpoint({});
   private readonly threats = new Set<Mob>();
+  ramFence: Vector3 | null = null;
   lastCombatAt = -1e9;
   private nextId = 1;
   private nextHazardId = 1;
@@ -194,6 +195,21 @@ export class Sim {
     bus.emit('enemyThreatEnded', { enemy: m, attackId: m.threatAttack, time: this.time });
   }
 
+  /** Break the Goatfell fence when Butterhorn's charge or redirected skid reaches its rails. */
+  strikeRamFence(m: Mob, vx: number, vz: number, dt: number): void {
+    const f = this.ramFence;
+    if (!f || m.defId !== 'elite_butterhorn' || !m.alive || Math.abs(vz) < 2.1) return;
+    const charging = m.attackId === 'ram' && m.state === 'attack';
+    if (!charging && this.time >= m.ramRedirectUntil) return;
+    if (Math.abs(m.pos.y - f.y) > 1.6) return;
+    const timeToRail = (f.z - m.pos.z) / vz;
+    const reachTime = dt + (m.radius + 0.28) / Math.abs(vz);
+    if (timeToRail < 0 || timeToRail > reachTime) return;
+    if (Math.abs(m.pos.x + vx * timeToRail - f.x) > 2.25 + m.radius * 0.65) return;
+    this.ramFence = null;
+    bus.emit('ramFenceBroken', { enemy: m, point: f.clone() });
+  }
+
   // ───────────────────────── engagement ─────────────────────────
 
   engage(m: Mob): void {
@@ -287,7 +303,7 @@ export class Sim {
       bossAfterDamage(this, m);
       return false;
     }
-    const interrupt = !def.superArmor || hs.big;
+    const interrupt = !def.superArmor || hs.big || hs.tag === 'fan_reversal';
     // kite raider shot out of its glide
     if (m.state === 'spawn' && m.kinematic) {
       m.kinematic = false;

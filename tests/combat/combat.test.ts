@@ -96,9 +96,9 @@ describe('knock-off', () => {
   });
 
   it('a goat charges itself off the edge when the player sidesteps', () => {
-    h = harness({ R: 20, px: 14, pz: 0, level: 2 });
+    h = harness({ R: 20, px: 18, pz: 0, level: 2 });
     const { combat, player } = h;
-    const goat = combat.spawnOne('goat', v(6, ISLAND_Y, 0), 2, { engaged: true });
+    const goat = combat.spawnOne('goat', v(10, ISLAND_Y, 0), 2, { engaged: true });
     let sawWindup = false;
     let sidestepped = false;
     h.run(4, () => {

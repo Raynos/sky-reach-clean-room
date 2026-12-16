@@ -67,6 +67,7 @@ function groundStep(sim: Sim, m: Mob, dt: number): void {
   m.wallHit = false;
   // walls: one knee-height ray along the motion
   if (sp > 0.5) {
+    sim.strikeRamFence(m, vx, vz, dt);
     tmpO.set(x, y + Math.min(0.5, m.height * 0.5), z);
     tmpD.set(vx / sp, 0, vz / sp);
     const d = world.raycast(tmpO, tmpD, sp * dt + m.radius, tmpP, tmpN);

@@ -74,3 +74,49 @@ describe('Zephyrlings and the reed fan', () => {
     expect(wisp.alive).toBe(true);
   });
 });
+
+describe('Old Butterhorn’s fence', () => {
+  it('breaks when a readable ram crosses the rail after a sidestep', () => {
+    h = harness({ R: 30, level: 4, pz: 3 });
+    const { combat, player } = h;
+    combat.setRamFence(v(0, ISLAND_Y, 0));
+    const goat = combat.spawnOne('elite_butterhorn', v(0, ISLAND_Y, -8), 4, { engaged: true });
+    let told = false;
+    h.run(3, () => {
+      if (told || goat.state !== 'windup') return;
+      told = true;
+      player.pos.x = 3.5;
+    });
+    expect(h.of('ramFenceBroken')).toHaveLength(1);
+    expect(h.of('ramFenceBroken')[0].enemy).toBe(goat);
+    expect(player.hits).toHaveLength(0);
+  });
+
+  it('can be broken by turning Butterhorn’s shoulder with the starter fan', () => {
+    h = harness({ R: 30, level: 3, pz: -2.2 });
+    const { combat, player } = h;
+    const fence = v(6, ISLAND_Y, 0);
+    combat.setRamFence(fence);
+    const goat = combat.spawnOne('elite_butterhorn', v(4.2, ISLAND_Y, -2.2), 4, { engaged: true });
+    let turned = false;
+    h.run(2.4, () => {
+      if (turned || goat.attackId !== 'ram' || goat.state !== 'windup' || goat.stateTime < goat.stateDur * 0.5) return;
+      const origin = player.pos.clone().add(v(0, 1.05, 0));
+      turned = combat.playerMelee(reedFan(origin, fence)) > 0;
+    });
+    expect(turned).toBe(true);
+    expect(h.of('enemyHit').some(({ tag }) => tag === 'fan_reversal')).toBe(true);
+    expect(h.of('ramFenceBroken').map(({ point }) => point.toArray())).toEqual([fence.toArray()]);
+    expect(player.hits).toHaveLength(0);
+  });
+
+  it('does not open when Butterhorn charges alongside the fence', () => {
+    h = harness({ R: 30, level: 4, px: 5, pz: -1.2 });
+    const { combat } = h;
+    combat.setRamFence(v(0, ISLAND_Y, 0));
+    combat.spawnOne('elite_butterhorn', v(-7, ISLAND_Y, -1.2), 4, { engaged: true });
+    h.run(3);
+    expect(h.of('enemyAttack').some(({ attackId, phase }) => attackId === 'ram' && phase === 'active')).toBe(true);
+    expect(h.of('ramFenceBroken')).toHaveLength(0);
+  });
+});
