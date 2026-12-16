@@ -3,6 +3,10 @@
  * puts them, turning to look at you when you come close.
  */
 import { Mesh, Object3D, Vector3, type Scene } from 'three';
+import type { ReachTravel, ReachActorPose } from '../game/director/reachTravel';
+import type { SailclothPose } from '../game/director/shipmentWork';
+import { BOARD_STYLES, makeBoard } from '../entities/weapons';
+import { clothBolt } from './kitewick/shipment';
 import { Humanoid, type HumanLook } from '../entities/humanoid';
 import { bellStaff } from '../entities/people/trade';
 import { MeshBuilder } from '../util/meshBuilder';
@@ -47,15 +51,21 @@ interface Actor {
   bench: boolean;
   pause: number;
   stopped: number;
-  follow: number;
+  travel?: Readonly<ReachActorPose> | null;
+  board?: Object3D;
+  staff?: Mesh;
+  stride: number;
 }
 
 const _p = new Vector3();
-const right=new Vector3(),left=new Vector3();
+const right=new Vector3(),left=new Vector3(),watch=new Vector3();
 const service=new Set(['tam','ilse','ora']);
 
 export class NpcActors {
   readonly actors = new Map<string, Actor>();
+  private roll?: Mesh;
+  private cloth: SailclothPose | null=null;
+  private onCounter=false;
 
   constructor(
     private scene: Scene,
@@ -83,10 +93,11 @@ export class NpcActors {
     node.position.copy(pos);
     node.rotation.y = yaw;
     node.add(man.root);
+    let staff:Mesh|undefined;
     if(id==='maren'){
       const b=new MeshBuilder();
       bellStaff(b);
-      const staff=new Mesh(b.build(),propMaterialDouble());
+      staff=new Mesh(b.build(),propMaterialDouble());
       staff.position.set(-.297,.003,.273);
       staff.rotation.z=-.032;
       staff.scale.setScalar(man.scale);
@@ -98,7 +109,7 @@ export class NpcActors {
     (anchor ?? this.scene).add(node);
     man.anim.wind = 0.25;
     const it = this.sites.addInteractable({ id, kind: 'npc', pos, name: def?.name ?? id, verb: 'Talk', radius: 3.0, markerY: 2.25 * (man.scale || 1), anchor: anchor ?? null });
-    const a: Actor = { id, man, node, it, yaw, home: yaw, seen: false, wave: 0, bench:service.has(id), pause:0, stopped:0, follow:0 };
+    const a: Actor = { id, man, node, it, yaw, home: yaw, seen: false, wave: 0, bench:service.has(id), pause:0, stopped:0, stride:0, staff };
     this.actors.set(id, a);
     return a;
   }
@@ -107,15 +118,90 @@ export class NpcActors {
     return this.actors.get(id);
   }
 
+  /** The Director moves the real talk point. Project it onto its drawing
+   * parent before anyone, including a conversation camera, reads the head. */
+  placeResidents(travel: ReachTravel) {
+    for(const a of this.actors.values()){
+      const pose=a.travel=travel.pose(a.id);
+      if(!pose)continue;
+      const parent=a.node.parent;
+      a.node.position.copy(pose.pos);
+      if(parent&&parent!==this.scene)parent.worldToLocal(a.node.position);
+      if(pose.motion==='board'&&!a.board){
+        a.board=makeBoard(BOARD_STYLES.board_swift);
+        a.board.position.y=-.06;
+        a.node.add(a.board);
+      }
+      if(a.board)a.board.visible=pose.motion==='board';
+    }
+    const load=this.cloth=travel.sailcloth;
+    if(!load){if(this.roll)this.roll.visible=false;return;}
+    if(!this.roll){
+      const b=new MeshBuilder();
+      clothBolt(b,0x3d9594,.84);
+      this.roll=new Mesh(b.build(),propMaterialDouble());
+      this.roll.name='Ilse • the bolt of sailcloth';
+      this.roll.layers.enable(LAYER_SHADOW);
+      this.scene.add(this.roll);
+    }
+    const roll=this.roll;
+    roll.visible=true;
+    const holder=this.actors.get(load.holder)!;
+    const receiver=load.receiver?this.actors.get(load.receiver):undefined;
+    const lift=Math.sin(load.transfer*Math.PI);
+    const bench=holder.travel?.motion==='idle'&&(load.action==='cut'||load.action==='fit');
+    this.onCounter=bench;
+    const yaw=holder.yaw+(holder.it.anchor?.rotation.y??0);
+    if(bench){
+      // Move the roll clear of the shears and the sole of Tam's plane.
+      const tam=load.action==='fit';
+      roll.position.set(tam?-16.04:12.34,tam?1.14:1.046,tam?-5.61:-7.105);
+      holder.it.anchor!.localToWorld(roll.position);
+      roll.rotation.set(0,Math.PI*.5,0);
+    }else{
+      roll.position.set(0,1.07*holder.man.scale,.435);
+      holder.node.localToWorld(roll.position);
+      if(receiver&&load.transfer>0){
+        watch.set(0,1.07*receiver.man.scale,.435);
+        receiver.node.localToWorld(watch);
+        roll.position.lerp(watch,smoothstep(.065,.935,load.transfer));
+      }
+      roll.position.y+=.13*lift;
+      roll.rotation.set(.21*lift,yaw,.062*(1-lift),'YXZ');
+    }
+  }
+
+  private carry(a:Actor, weight:number) {
+    if(!this.roll||weight<.001)return;
+    const view=this.roll;
+    const side=this.cloth?.holder===a.id?1:-1;
+    // Palms lie under the cylinder. The receiver reaches inboard of
+    // the two thumb loops so both pairs of hands can meet at its midpoint.
+    const grip=side>0?.326:.194;
+    left.set(side*grip,-.077,0);
+    right.set(-side*grip,-.077,0);
+    view.localToWorld(left);view.localToWorld(right);
+    takeHold(a.man.rig,true,left,weight);
+    takeHold(a.man.rig,false,right,weight);
+  }
+
   update(dt: number, player: Vector3, cam: Vector3, talkingTo: string | null): void {
     const deck=this.journey();
     const age=deck?.time??0,unfurl=deck?.state.unfurl??0;
     const rpg=this.story();
     for(const a of this.actors.values()){
       const talking=talkingTo===a.id;
-      const job=a.bench&&deck&&a.node.parent===deck.node;
-      if(job){
-        if(talking) {
+      const pose=a.travel;
+      const walking=pose?.motion==='walk',riding=pose?.motion==='board';
+      const shift=pose?.job;
+      const atPost=shift==='launch'||shift==='inspection';
+      const atBench=a.bench&&deck&&a.node.parent===deck.node;
+      const job=atBench&&(!pose||shift==='bench');
+      const cargo=this.cloth;
+      const passing=this.onCounter?0:cargo?.holder===a.id?(cargo.receiver?1-smoothstep(.46,.86,cargo.transfer):1):
+        cargo?.receiver===a.id?smoothstep(.14,.54,cargo.transfer):0;
+      if(atBench){
+        if(talking||!job) {
           if(!a.stopped)a.stopped=Math.max(.00001,age-a.pause);
         }else if(a.stopped>0){
           a.pause=Math.max(0,age-a.stopped);
@@ -131,21 +217,40 @@ export class NpcActors {
       const near=d<6.5&&Math.abs(dy)<4;
       const waiting=rpg?.reach.waitingAt(a.id);
       const own=job?(1-smoothstep(a.id==='tam'?.28:.57,a.id==='tam'?.48:.93,unfurl)):0;
-      const idle=!talking&&!waiting;
+      const idle=!talking&&!waiting&&!walking&&!riding;
       const work=idle?own:0;
+      const reach=cargo?.receiver&&passing>0?Math.sin(cargo.transfer*Math.PI):0;
       const foreman=a.id==='maren';
       const m=a.man;
       const anim=m.anim;
-      const gaze=Math.atan2(dx,dz)-(a.node.parent&&a.node.parent!==this.scene?a.node.parent.rotation.y:0);
-      const want=near&&(!job||talking||waiting)?gaze:a.home;
-      a.yaw=dampAngle(a.yaw,want,talking?5.7:3.25,dt);
+      const anchorYaw=a.node.parent&&a.node.parent!==this.scene?a.node.parent.rotation.y:0;
+      const gaze=Math.atan2(dx,dz)-anchorYaw;
+      const partner=atPost&&pose?.keepsWatchFor?this.actors.get(pose.keepsWatchFor):undefined;
+      partner?.node.getWorldPosition(watch);
+      const turn=partner?Math.atan2(watch.x-_p.x,watch.z-_p.z)-anchorYaw:a.home;
+      const workYaw=pose&&(walking||riding||shift==='cargo')?pose.yaw-anchorYaw:turn;
+      const want=near&&(talking||(!job&&!walking&&!riding&&passing<.05&&!atPost)||waiting)?gaze:workYaw;
+      const twist=angleDelta(a.yaw,want);
+      a.yaw=dampAngle(a.yaw,want,riding?17:walking?12:talking?5.7:3.25,dt);
       a.node.rotation.y=a.yaw;
       anim.talking=talking;
-      const glance=near&&(d<3.8||talking||!job);
+      anim.mode=riding?'board':'foot';
+      anim.speed=walking?4.2:riding?21:0;
+      anim.grounded=!riding;
+      anim.lean=damp(anim.lean,riding?clamp(-twist*1.75,-.76,.76):0,7,dt);
+      if(a.board&&riding)a.board.rotation.z=anim.lean*.18;
+      if(a.staff){
+        a.stride+=dt*8.576;
+        const lift=walking?Math.max(0,Math.sin(a.stride)):0;
+        a.staff.position.y=.003+.125*lift;
+        a.staff.rotation.x=walking?.115*Math.cos(a.stride):0;
+      }
+      const glance=passing<.1&&!riding&&near&&(d<3.8||talking||!job);
       anim.lookYaw=damp(anim.lookYaw,glance?clamp(angleDelta(a.yaw,gaze),-.69,.69):0,8,dt);
       anim.lookPitch=damp(anim.lookPitch,glance?clamp(Math.atan2(dy+1.61-1.61*m.scale,Math.max(.66,d)),-.53,.53):0,6,dt);
-      anim.wind=.24+.54*unfurl+.08*Math.sin(age*2.51+a.home*3);
-      m.work=damp(m.work,foreman?.76:work,talking||own<.5?14:8,dt);
+      anim.wind=(riding?1.02:.24)+.54*unfurl+.08*Math.sin(age*2.51+a.home*3);
+      m.handover=damp(m.handover,reach*clamp(passing*3,0,1),13,dt);
+      m.work=damp(m.work,foreman?(walking?.28:.76):work,talking||own<.5?14:8,dt);
       if(camD<60&&job&&m.work>.0001){
         const t=this.workTime(a.id,age);
         if(a.id==='tam'){
@@ -167,26 +272,27 @@ export class NpcActors {
       } else m.stroke=foreman?-.23:0;
       if(near&&!a.seen){
         a.seen=true;
-        if(!talking&&!job&&!foreman)a.wave=1.1;
+        if(idle&&!job&&!foreman&&!passing&&!atPost)a.wave=1.1;
       }
       if(!near&&d>16)a.seen=false;
       if(a.wave>0){
-        a.wave=talking?0:a.wave-dt;
+        a.wave=talking||walking||riding||passing>0?0:a.wave-dt;
         anim.action=a.wave<=0?'':'wave';
         anim.actionT=1-Math.max(0,a.wave)/1.1;
       }
       if(camD>60)continue;
       m.setDetail(camD<11);
       m.update(dt);
-      if(foreman){
-        right.set(-.266,1.032,.273);
-        a.node.localToWorld(right);
+      if(a.staff){
+        right.set(0,1.029,0);
+        a.staff.localToWorld(right);
         takeHold(m.rig,false,right,1);
       }
       if(job){
         takeHold(m.rig,false,right,m.work);
         takeHold(m.rig,true,left,m.work);
       }
+      if(passing>0)this.carry(a,passing);
     }
   }
 }

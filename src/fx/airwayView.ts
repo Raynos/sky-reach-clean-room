@@ -9,6 +9,7 @@ import {
 } from 'three';
 import { Humanoid } from '../entities/humanoid';
 import { BOARD_STYLES, makeBoard } from '../entities/weapons';
+import type { ReachTravel } from '../game/director/reachTravel';
 import type { Player } from '../player/player';
 import { LAYER_SHADOW } from '../render/engine';
 import { propMaterialDouble } from '../render/materials';
@@ -221,7 +222,7 @@ function cargoBasket(){
 class Courier {
   readonly group=new Group();
   readonly basket:Mesh;
-  private brisa?:Humanoid;
+  private rider?:Humanoid;
   private board?:Group;
 
   constructor(scene:Scene,crate:Mesh){
@@ -231,15 +232,19 @@ class Courier {
     scene.add(this.group);
   }
   display(kind:RoadCargo){
-    if(kind==='post'&&!this.brisa){
-      this.brisa=new Humanoid({...NPC_LOOKS.brisa,id:'brisa'});
-      this.brisa.anim.mode='board';
-      this.brisa.anim.wind=1;
+    if(kind==='post'&&!this.rider){
+      this.rider=new Humanoid({
+        ...NPC_LOOKS.pim, id:'courier', outfit:'courier', height:.96,
+        skin:0xb87554, hair:0x322b44, hairStyle:'tail', scarf:0xfdcc56,
+        top:0x255c6c, coat:0x1b646a, hatColor:0x2e5e62, gloves:0x512833,
+      });
+      this.rider.anim.mode='board';
+      this.rider.anim.wind=1;
       this.board=makeBoard(BOARD_STYLES.board_swift);
-      this.group.add(this.brisa.root,this.board);
+      this.group.add(this.rider.root,this.board);
     }
     this.basket.visible=kind==='freight';
-    if(this.brisa&&this.board)this.brisa.root.visible=this.board.visible=kind==='post';
+    if(this.rider&&this.board)this.rider.root.visible=this.board.visible=kind==='post';
   }
   move(ride:RoadRide,dt:number,t:number){
     this.display(ride.kind);
@@ -247,11 +252,11 @@ class Courier {
     this.group.position.y+=.3+.084*Math.sin(t*4.3);
     const d=ride.direction;
     this.group.rotation.set(-Math.asin(clamp(d.y,-1,1))*.59,Math.atan2(d.x,d.z),.085*Math.sin(t*2.51),'YXZ');
-    if(this.brisa?.root.visible){
-      this.brisa.anim.lean=Math.sin(t*2.51)*.54;
-      this.brisa.anim.action=ride.arrived?'wave':'';
-      this.brisa.anim.actionT=ride.arrived?t%1:0;
-      this.brisa.update(dt);
+    if(this.rider?.root.visible){
+      this.rider.anim.lean=Math.sin(t*2.51)*.54;
+      this.rider.anim.action=ride.arrived?'wave':'';
+      this.rider.anim.actionT=ride.arrived?t%1:0;
+      this.rider.update(dt);
     }
     this.group.visible=true;
   }
@@ -280,7 +285,7 @@ export class AirwayView {
   private finish=new Vector3();
   private t=0;
 
-  constructor(private scene:Scene,private zone:Zone,private rider:Player){
+  constructor(private scene:Scene,private zone:Zone,private rider:Player,private travel:ReachTravel){
     for(const [id,ink] of [['orchard_overpass',silk],['orchard_underpass',cyan]] as const){
       const current=zone.h.flows.river(id)!;
       this.staticPaths.push(Brush.path(scene,current.curve,ink,1.64));
@@ -376,7 +381,7 @@ export class AirwayView {
     }
     let used=0;
     for(const ride of roads.rides){
-      if(ride.pos.distanceToSquared(p.pos)>160*160) continue;
+      if(this.travel.ownsRide(ride)||ride.pos.distanceToSquared(p.pos)>160*160) continue;
       if(!this.couriers[used])this.couriers[used]=new Courier(this.scene,this.freight);
       this.couriers[used++].move(ride,dt,this.t);
     }

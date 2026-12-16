@@ -367,6 +367,7 @@ export class Humanoid {
   /** Weight toward a craft pose and the lateral position of the stroke. */
   work = 0;
   stroke = 0;
+  handover = 0;
   readonly look: HumanLook;
   private base: Pose;
   private act: Pose;
@@ -669,6 +670,20 @@ export class Humanoid {
       p.add(B.SPINE,work*lean*.47,.043*work*push,-.084*push*work);
       p.add(B.CHEST,work*lean*.51,work*(.144+.064*push),-.112*push*work);
       p.add(B.HEAD,work*(shop==='maren'?-.14:shop==='ora'?.14:.21),work*(-.18+push*.22),.063*work*push);
+    }
+    if(this.handover>.001){
+      const k=this.handover;
+      // Weight onto the front foot as the other bearer takes the roll.
+      p.off.z+=.086*k;
+      p.off.y-=.058*k;
+      p.add(B.HIPS,.15*k);
+      p.add(B.LEGL,-.44*k,0,.054*k);
+      p.add(B.LEGR,-.17*k,0,-.079*k);
+      p.add(B.SHINL,.39*k);
+      p.add(B.SHINR,.27*k);
+      p.add(B.SPINE,.31*k);
+      p.add(B.CHEST,.18*k);
+      p.add(B.HEAD,-.34*k);
     }
     // head look
     p.add(B.HEAD, -a.lookPitch * 0.6, a.lookYaw, 0);

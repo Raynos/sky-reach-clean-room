@@ -127,7 +127,7 @@ export class Game {
     this.fx = new GameFx(this.engine.scene, this.player, this.rig, this.combat, coarse ? 1100 : 1800);
     this.enemyViews = new EnemyViews(this.engine.scene, this.fx.fx);
     this.zone.bind({ player: this.player, combat: this.combat, rpg: this.rpg, fx: this.fx.fx });
-    const airways = new AirwayView(this.engine.scene, this.zone, this.player);
+    const airways = new AirwayView(this.engine.scene, this.zone, this.player, this.reachTravel);
     this.onLate.push(dt => airways.update(dt));
     bindAudio(audio);
 
@@ -260,6 +260,7 @@ export class Game {
       this.rpg.update(dt);
       this.director.update(dt);
       this.zone.update(dt);
+      this.zone.npcs.placeResidents(this.reachTravel);
     }
     const p = this.player;
     this.rig.fpTarget = p.firstPerson ? 1 : 0;
