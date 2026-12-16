@@ -3,13 +3,14 @@
  * leviathan with an island on his back, and (below) the ferries.
  */
 import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
+import { backGarden } from './leviathan/garden';
 import { letHimSee } from './leviathan/gaze';
 import { growSkin } from './leviathan/skin';
 import { audio } from '../core/audio';
 import { bus } from '../core/events';
 import { COL } from '../fx/fx';
 import { Rng } from '../util/rng';
-import { bush, roundTree, willowTree } from './flora';
+import { roundTree, willowTree } from './flora';
 import { C } from './kit';
 import { shrineCrown } from './kitewick/shrine';
 import { GREAT_UPDRAFT, leviathanPath } from './layout';
@@ -122,38 +123,6 @@ function bodyLoft(rings: number, seg: number): BufferGeometry {
   return g;
 }
 
-/** Tufts, flowers and ferns so the back reads as meadow, not paint. */
-function turf(k: { b: import('../util/meshBuilder').MeshBuilder }, rng: Rng): void {
-  const b = k.b;
-  for (let i = 0; i < 260; i++) {
-    const a = rng.range(0, TAU);
-    const r = Math.sqrt(rng.range(0, 1)) * 0.93;
-    const x = Math.cos(a) * BACK.rx * r;
-    const zz = BACK.cz + Math.sin(a) * BACK.rz * r;
-    if (Math.hypot(x, zz - 4) < 4 || Math.abs(x) < 2.2) continue;
-    const y = backY(x, zz) - 0.1;
-    const kind = i % 5;
-    if (kind < 3) {
-      // a clump of long grass: a few thin leaning blades
-      for (let j = 0; j < 5; j++) {
-        const ba = rng.range(0, TAU);
-        const h = rng.range(0.5, 1.0);
-        const bx = x + Math.cos(ba) * 0.22;
-        const bz = zz + Math.sin(ba) * 0.22;
-        const w = 0.07;
-        b.tri(V(bx - Math.sin(ba) * w, y, bz + Math.cos(ba) * w), V(bx + Math.sin(ba) * w, y, bz - Math.cos(ba) * w), V(bx + Math.cos(ba) * 0.3, y + h, bz + Math.sin(ba) * 0.3), { color: kind === 0 ? 0xc8e060 : 0x86c048, kind: 3, sway: 0.8, sss: 0.5, ao: 1 }, true);
-      }
-    } else if (kind === 3) {
-      const col = [0xfff0a0, 0xffb0c0, 0xffffff, 0xa0e8ff][i % 4];
-      b.cyl(0.02, 0.02, 0.5, 3, { color: 0x6aa040, kind: 3, sway: 0.6 }, x, y, zz);
-      b.blob(0.16, 0.1, 0.16, 0, { color: col, kind: 3, sway: 0.6, sss: 0.6, ao: 1 }, x, y + 0.55, zz);
-    } else {
-      bush(b, rng, x, y, zz, rng.range(0.5, 0.9), rng.chance(0.3) ? { lo: 0xd9768e, hi: 0xffd2d8 } : { lo: 0x3f8436, hi: 0xa6cf4c });
-      b.reset();
-    }
-  }
-}
-
 const MARK = { color: [0x7ae8ff, 0xd8fbff] as [number, number], kind: 4 as const, emissive: 1.6 };
 
 function mossback(z: Zone): void {
@@ -162,36 +131,9 @@ function mossback(z: Zone): void {
 
   const { node, plat, kit } = z.mover('mossback', (k) => {
     const b = k.b;
-    // barnacle rock crusted along the waterline of the island
-    for (let i = 0; i < 46; i++) {
-      const a = (i / 46) * TAU + rng.range(-0.05, 0.05);
-      const x = Math.cos(a) * (BACK.rx + rng.range(-0.6, 1.4));
-      const zz = BACK.cz + Math.sin(a) * (BACK.rz + rng.range(-0.6, 1.6));
-      b.blob(rng.range(1.2, 2.8), rng.range(0.9, 2), rng.range(1.2, 2.8), 1, { color: [0x9a8088, 0xdcc4b4], kind: 2, ao: [0.6, 1], lump: [0.3, 0.5] }, x, -5.6 + rng.range(-0.8, 0.4), zz);
-    }
-
-    // ── the island he carries ──
-    b.blob(BACK.rx, BACK.ry, BACK.rz, 4, { color: [0x4f8a36, 0x8fc04c], kind: 1, ao: [0.75, 1], jitter: 0.1 }, 0, BACK.cy, BACK.cz);
-    turf(k, rng);
+    backGarden(b, backY);
     k.walk.reset().blob(BACK.rx, BACK.ry, BACK.rz, 3, { color: 0 }, 0, BACK.cy, BACK.cz);
     k.walk.reset().add(bodyLoft(16, 12), { color: 0 });
-    // a worn path down the spine
-    for (let i = 0; i < 16; i++) {
-      const zz = -24 + i * 3.1;
-      b.cyl(1.5, 1.7, 0.12, 8, { color: [0xd8c098, 0xf0dcb4] }, Math.sin(i * 0.8) * 1.2, backY(Math.sin(i * 0.8) * 1.2, zz) - 0.06, zz);
-    }
-    // moss and vines trailing off the rim
-    for (let i = 0; i < 40; i++) {
-      const a = (i / 40) * TAU;
-      const x = Math.cos(a) * (BACK.rx - 0.4);
-      const zz = BACK.cz + Math.sin(a) * (BACK.rz - 0.4);
-      const len = rng.range(3, 9);
-      const nx = Math.cos(a) * 1.6;
-      const nz = Math.sin(a) * 1.6;
-      const tx = -Math.sin(a) * rng.range(0.5, 1.1);
-      const tz = Math.cos(a) * rng.range(0.5, 1.1);
-      k.cloth.quad(V(x - tx, -5.2, zz - tz), V(x + tx, -5.2, zz + tz), V(x + nx + tx * 0.4, -5.2 - len, zz + nz + tz * 0.4), V(x + nx - tx * 0.4, -5.2 - len, zz + nz - tz * 0.4), { color: [0x5a8c3c, 0xa8cc54], kind: 3, sway: 0.7, sss: 0.5, ao: [0.6, 1] }, true);
-    }
     // trees that have never known ground
     const trees: [number, number, number][] = [[-14, -12, 1.2], [15, -16, 1.0], [-17, 6, 0.9], [16, 9, 1.1], [-8, -24, 0.9], [9, -27, 0.8], [-12, 20, 0.8]];
     for (const [x, zz, s] of trees) {

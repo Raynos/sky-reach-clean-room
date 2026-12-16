@@ -6,6 +6,7 @@
 import { Vector3 } from 'three';
 import { KIND, MeshBuilder, type Paint } from '../util/meshBuilder';
 import { buildCottage, type CottageOptions, type WindowStyle } from './kitewick/cottage';
+import { pavilion } from './kitewick/camp';
 import { contracts } from './kitewick/contracts';
 import { cargoCase, cask, cookFire, hayCart, lampPost, lantern, sack } from './kitewick/fittings';
 import { windShrine } from './kitewick/shrine';
@@ -490,19 +491,7 @@ export class Kit {
 
   /** A pirate / traveller tent. */
   tent(color: number, s = 1): this {
-    const c = this.cloth;
-    const w = 2.2 * s;
-    const l = 3.2 * s;
-    const h = 2.2 * s;
-    const p = (col: number): Paint => ({ color: col, kind: KIND.foliage, sway: 0.04, sss: 0.5, ao: 1 });
-    for (const sx of [-1, 1]) {
-      c.quad(V(0, h, -l / 2), V(sx * w, 0, -l / 2), V(sx * w, 0, l / 2), V(0, h, l / 2), p(sx > 0 ? color : 0xf2dcb8), true);
-    }
-    c.tri(V(-w, 0, -l / 2), V(0, h, -l / 2), V(w, 0, -l / 2), p(0xe8d0a8), true);
-    this.b.beam(V(0, 0, -l / 2), V(0, h + 0.3, -l / 2), 0.09, { color: C.timber });
-    this.b.beam(V(0, 0, l / 2), V(0, h + 0.3, l / 2), 0.09, { color: C.timber });
-    this.b.beam(V(0, h, -l / 2 - 0.2), V(0, h, l / 2 + 0.2), 0.07, { color: C.timber });
-    this.solid(0, h / 2, 0, w * 0.6, h / 2, l / 2, 'cloth');
+    pavilion(this,color,s);
     return this;
   }
 

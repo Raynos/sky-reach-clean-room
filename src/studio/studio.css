@@ -50,3 +50,4 @@
 #studio .st-actions{transition:opacity .22s}
 #studio.st-riding .st-actions{opacity:0;visibility:hidden}
 @media(max-height:510px){#studio.st-riding .st-head{background:#1d1928b3}}
+@media(hover:hover) and (pointer:fine){#studio.st-hidden .st-show{opacity:0}#studio.st-hidden .st-show:is(:hover,:focus-visible){opacity:.85}}

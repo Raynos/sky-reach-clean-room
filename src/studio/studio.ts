@@ -8,10 +8,11 @@ import type { RoadMode } from '../world/windRoads';
 import './studio.css';
 
 const scenes = {
-  launch: 'Fly Kitewick', orchard: 'Orchard Run', millstone: 'Millstone', light: 'Light', world: 'Westgate',
+  launch: 'Fly Kitewick', whale: 'Mossback', orchard: 'Orchard Run', millstone: 'Millstone', light: 'Light', world: 'Westgate',
 };
 type Scene = keyof typeof scenes;
 const launches = { passenger: 'Passenger', pilot: 'Pilot', handoff: 'Handoff' };
+const whaleTakes = { alongside:'Alongside', camp:'On his back', wake:'The flukes' };
 const roadNames = { branch: 'Choose a branch', trace: 'Keep my turn' };
 const stops = ['Square', 'Workshop', 'Westgate', 'Orchard', 'In flight'];
 const isScene = (s:string): s is Scene => Object.hasOwn(scenes, s);
@@ -22,12 +23,15 @@ export function openStudio(game: Game, params: URLSearchParams) {
   const { zone, player, rig, rpg, input, hud } = game;
   const town = zone.kitewick!;
   const roads = zone.windRoads;
+  const whale = game.sites.get('mossback')!.anchor!;
   const bar = document.createElement('aside');
   bar.id = 'studio';
   bar.dataset.ui = '';
   bar.setAttribute('aria-label', 'Sky Reach playtest');
   document.body.append(bar);
   const requested = params.get('studio') ?? '';
+  let wh: keyof typeof whaleTakes = params.get('variant')==='camp'?'camp':params.get('variant')==='wake'?'wake':'alongside';
+  let swimTime = 0;
   let stage: Scene = isScene(requested) ? requested : 'launch';
   let launch: LaunchVariant = params.get('variant') === 'pilot' ? 'pilot' : params.get('variant') === 'handoff' ? 'handoff' : 'passenger';
   let mode: RoadMode = params.get('variant') === 'trace' ? 'trace' : 'branch';
@@ -80,12 +84,13 @@ export function openStudio(game: Game, params: URLSearchParams) {
   }
   function options():[string,string][]{
     if(stage==='launch')return Object.entries(launches);
+    if(stage==='whale')return Object.entries(whaleTakes);
     if(stage==='orchard')return (['easy-catch','deep-carve','classic'] as const).map(key=>[key,BOARD_HANDLING[key]]);
     if(stage==='millstone')return Object.entries(roadNames);
     if(stage==='light')return Object.entries(LIGHT_NAMES).filter(([k])=>k!=='old');
     return [];
   }
-  const active=()=>stage==='launch'?launch:stage==='orchard'?tune:stage==='millstone'?mode:light;
+  const active=()=>stage==='whale'?wh:stage==='launch'?launch:stage==='orchard'?tune:stage==='millstone'?mode:light;
   function paintBar(){
     element('nav').textContent=scenes[stage]+' ⌄';
     const opts=options();
@@ -122,6 +127,28 @@ export function openStudio(game: Game, params: URLSearchParams) {
       place(pt.x,pt.y+.04,pt.z,-east);
     }
   }
+  function whaleView(){
+    const trail=wh!=='camp';
+    rig.cineTarget=rig.cine=trail?1:0;
+    hud.root.classList.toggle('st-outside',trail);
+    if(trail)frameWhale();
+    else if(player.platform?.id==='mossback')rig.snapBehind(whale.rotation.y,-.12);
+  }
+  function frameWhale(){
+    const tall=innerHeight>innerWidth;
+    const a=swimTime*.19;
+    if(wh==='alongside'){
+      const x=48.4+11.4*Math.sin(a);
+      const z=85.7+15*Math.cos(a*.7);
+      rig.cinePos.set(x,-16+11*Math.sin(a+.17),z);
+      rig.cineLook.set(tall?18:13,-13,48+5*Math.sin(a*.86));
+    }else{
+      rig.cinePos.set(-64+32*Math.sin(a),10+16*Math.cos(a*.67),tall?-153:-136);
+      rig.cineLook.set(0,-11,-54+17*Math.cos(a));
+    }
+    whale.localToWorld(rig.cinePos);
+    whale.localToWorld(rig.cineLook);
+  }
   function restart(){
     menu(false);
     game.menus.close();
@@ -143,6 +170,12 @@ export function openStudio(game: Game, params: URLSearchParams) {
       cue(launch==='pilot'?'Launch and ride straight off the pier into the rising current.':
         launch==='handoff'?'Launch on foot. When the village rises, jump and call the board.':
         touch?'Tap Launch. Walk across the square as the wing opens.':'Launch with G. Walk with WASD. V takes you outside.',9);
+    }else if(stage==='whale'){
+      swimTime=0;
+      const p=whale.localToWorld(cursor.set(1.08,.36,-15.8));
+      place(p.x,p.y,p.z,whale.rotation.y);
+      whaleView();
+      cue(wh==='camp'?'Explore the camp. Try the board at the edge.':'Choose B to walk to the shrine.',3);
     }else if(stage==='orchard'){
       zone.orchardRun.reset(player);
       cue(touch?'Ride straight for gold. Swipe down on the right first for blue. Pull back to brake.':'W for the gold line · Look down first to dive for blue · S to brake · Z to reset',7);
@@ -174,6 +207,12 @@ export function openStudio(game: Game, params: URLSearchParams) {
       paintBar();remember();
       return;
     }
+    if(stage==='whale'){
+      wh=key as keyof typeof whaleTakes;
+      whaleView();
+      cue('');paintBar();remember();
+      return;
+    }
     if(stage==='launch')launch=key as LaunchVariant;
     else if(stage==='orchard')tune=key as BoardHandling;
     else if(stage==='millstone')mode=key as RoadMode;
@@ -197,6 +236,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
         else if(town.state.phase==='broadside')town.sailHome();
         break;
       case 'outside':
+        if(stage==='whale'){choose(wh==='camp'?'alongside':'camp');return;}
         if(stage!=='launch')return;
         outside=!outside;
         hud.root.classList.toggle('st-outside',outside);
@@ -243,6 +283,11 @@ export function openStudio(game: Game, params: URLSearchParams) {
     if(riding && elapsed>0)cue('');
     if(moving&&stage==='launch'&&launch==='pilot'&&town.state.phase==='moored')act('sail');
     if(armed&&moving){armed=false;roads.begin('millstone',mode);}
+    if(stage==='whale' && wh!=='camp'){
+      swimTime+=dt;
+      if(moving)choose('camp');
+      else frameWhale();
+    }
     if(outside){
       const a=town.time*.036+.34;
       const distance=innerWidth<innerHeight?101:59;
