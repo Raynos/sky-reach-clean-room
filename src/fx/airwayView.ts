@@ -243,7 +243,12 @@ class Courier {
 export class AirwayView {
   private staticPaths:Brush[]=[];
   private pilot:Brush[]=[];
-  private transfers=new Map<string,Brush>();
+  private transfers=new Map<string,{stroke:Brush;curve:CatmullRomCurve3}>();
+  private isTransfer(id:string) {
+    return id==='tides_home_wake'||id==='great_updraft'||id.startsWith('kitewick_voyage_')
+      ||id.startsWith('kitewick_gull_wake')||id==='kitewick_echo_return'||id==='kitewick_crown_return'
+      ||id.startsWith('brisa_rescue')||id.startsWith('corwin_rescue');
+  }
   private completed=new Map<WindRoad,Brush>();
   private forks:Brush[]=[];
   private couriers:Courier[]=[];
@@ -263,10 +268,6 @@ export class AirwayView {
     }
     if(zone.kitewick) for(const [key,pts] of Object.entries(zone.kitewick.pilotRoutes)){
       this.pilot.push(Brush.path(scene,new CatmullRomCurve3([...pts]),key==='high'?silk:cyan,3.32));
-    }
-    for(const id of ['tides_home_wake','kitewick_echo_return','kitewick_gull_wake','kitewick_crown_return']){
-      const flow=zone.h.flows.river(id);
-      if(flow)this.transfers.set(id,Brush.path(scene,flow.curve,ice,2.2));
     }
     this.line=new Brush(scene,40,silk,.16,2,2);
     this.drawn=new Brush(scene,80,silk,.36,1,3);
@@ -290,7 +291,22 @@ export class AirwayView {
     const {windRoads:roads,kitewick:town}=this.zone;
     const p=this.rider;
     this.t+=dt;
-    for(const [id,art] of this.transfers)art.opacity(this.zone.h.flows.river(id)?.active ? .88 : 0);
+    // Mooring on the opposite side can replace a wake. Keep the visible
+    // curve in sync with the one the board is sampling.
+    const flows=this.zone.h.flows;
+    for(const [id,art] of this.transfers){
+      const stream=flows.river(id);
+      if(stream?.curve!==art.curve){
+        art.stroke.dispose();this.transfers.delete(id);
+      }else art.stroke.opacity(stream.active?.88:0);
+    }
+    for(const r of flows.rivers){
+      if(!r.active||this.transfers.has(r.id)||!this.isTransfer(r.id))continue;
+      const ink=r.id.includes('rescue')?silk:ice;
+      const stroke=Brush.path(this.scene,r.curve,ink,Math.min(2.83,r.radius*.48));
+      stroke.opacity(.88);
+      this.transfers.set(r.id,{stroke,curve:r.curve});
+    }
     const atOrchard=p.pos.distanceToSquared(this.zone.orchardRun.start)<86*86;
     for(const path of this.staticPaths)path.opacity(atOrchard?.84:0);
     const pilot=town && (town.state.phase==='unfurling'||town.state.phase==='sailing');

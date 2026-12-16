@@ -2,8 +2,11 @@
  * The people of the Reach: one Humanoid per NPC, standing where the world
  * puts them, turning to look at you when you come close.
  */
-import { Object3D, Vector3, type Scene } from 'three';
+import { Mesh, Object3D, Vector3, type Scene } from 'three';
 import { Humanoid, type HumanLook } from '../entities/humanoid';
+import { bellStaff } from '../entities/people/trade';
+import { MeshBuilder } from '../util/meshBuilder';
+import { propMaterialDouble } from '../render/materials';
 import { NPCS } from '../game/data/npcs';
 import { LAYER_SHADOW } from '../render/engine';
 import { takeHold } from '../entities/people/reach';
@@ -80,6 +83,17 @@ export class NpcActors {
     node.position.copy(pos);
     node.rotation.y = yaw;
     node.add(man.root);
+    if(id==='maren'){
+      const b=new MeshBuilder();
+      bellStaff(b);
+      const staff=new Mesh(b.build(),propMaterialDouble());
+      staff.position.set(-.297,.003,.273);
+      staff.rotation.z=-.032;
+      staff.scale.setScalar(man.scale);
+      staff.layers.enable(LAYER_SHADOW);
+      staff.name='Maren’s bell staff';
+      node.add(staff);
+    }
     man.rig.mesh.layers.enable(LAYER_SHADOW);
     (anchor ?? this.scene).add(node);
     man.anim.wind = 0.25;
@@ -164,6 +178,11 @@ export class NpcActors {
       if(camD>60)continue;
       m.setDetail(camD<11);
       m.update(dt);
+      if(foreman){
+        right.set(-.266,1.032,.273);
+        a.node.localToWorld(right);
+        takeHold(m.rig,false,right,1);
+      }
       if(job){
         takeHold(m.rig,false,right,m.work);
         takeHold(m.rig,true,left,m.work);

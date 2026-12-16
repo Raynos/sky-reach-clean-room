@@ -1,5 +1,5 @@
 // Capture the live simulation from a tracking camera or the rider's eye.
-// node tools/v2/reel.mjs URL DIRECTORY [launch|rider|stills] [dpl] [look]
+// node tools/v2/reel.mjs URL DIRECTORY [launch|rider|stills|work|posts] [dpl] [look]
 import { connect, browserUrlAsync, closeSession } from '../media/cdp.mjs';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -37,13 +37,20 @@ const adapter=(movie,look)=>{
   window.castOff=()=>j.launch('passenger','high');
   window.pass=t=>{simulate(Math.round(t/time));return here()};
   window.roll=(n)=>{
-    if(n===18)castOff();
+    if((movie==='work'?n===326:n===18))castOff();
     simulate(1);
     const t=n/30;
     if(movie==='launch'){
       const u=Math.min(1,t/14),b=u*u*(3-2*u);
       const a=-.11-.90*b,radius=(tall?110:60)+13*b;
       eye([Math.sin(a)*radius,16+b*21,Math.cos(a)*radius], [0,6.1+6.8*j.state.unfurl,0], tall?74:51);
+    }
+    if(movie==='work'){
+      const pan=(n%90)/90;
+      if(n<90)eye([-14.5-.87*pan,1.86,-4.455],[-15.01,1.429,-6.126],38);
+      else if(n<180)eye([12.36+.73*pan,1.72,-6.01],[13.06,1.281,-7.68],35);
+      else if(n<270)eye([-4.18-.29*pan,1.83,6.98],[-5.961,1.30,5.34],34);
+      else eye([-13.73-.003*(n-270),1.71,-3.8+.007*(n-270)],[-15.22,1.287,-6.15],47);
     }
     e.render(time);
     if(n%30===0)return here();
@@ -54,6 +61,12 @@ const dry=[
   ['quay',[-15,19,51],[0,6,-2],51],
   ['market',[-10,1.94,1.97],[0,3,-2],57],
   ['bench',[-13.9,1.72,-4.43],[-15.38,1.38,-7],55],
+];
+const posts=[
+  ['plane',[-14.62,1.816,-4.556],[-15.01,1.429,-6.126],38],
+  ['shears',[12.91,1.72,-6.01],[13.06,1.281,-7.68],35],
+  ['mortar',[-4.19,1.83,6.98],[-5.961,1.30,5.34],34],
+  ['reeve',[.69,1.42,1.65],[2.59,1.093,3.38],44],
 ];
 const air=[
   ['wing',[-23,35,65],[0,11,0],51],
@@ -87,13 +100,16 @@ try{
       writeFileSync(name,await client.shot(w,h,1,93));
       if(info){data.push(info);console.log(name.split('/').pop(),info.stage,info.local.map(v=>v.toFixed(1)).join(','),info.floor,info.unfurl.toFixed(2));}
     };
-    if(kind==='stills'){
+    if(kind==='posts'){
+      await client.eval('pass(1.25)');
+      for(const [id,...lens] of posts) await shoot(join(folder,id+'-'+view+'.jpg'),'still('+JSON.stringify(lens)+')');
+    }else if(kind==='stills'){
       for(const [id,...lens] of dry) await shoot(join(folder,id+'-'+view+'.jpg'),'still('+JSON.stringify(lens)+')');
       await client.eval('castOff();pass(14.5)');
       for(const [id,...lens] of air) await shoot(join(folder,id+'-'+view+'.jpg'),'still('+JSON.stringify(lens)+')');
     }else{
       for(let n=0;n<420;n++)await shoot(join(path,String(n).padStart(4,'0')+'.jpg'),'roll('+n+')');
-      execFileSync('ffmpeg',['-v','error','-y','-framerate','30','-i',path+'/%04d.jpg','-an','-c:v','libx264','-pix_fmt','yuv420p','-preset','fast','-crf','18','-movflags','+faststart',path+'.mp4']);
+      execFileSync('ffmpeg',['-v','error','-y','-framerate','30','-i',path+'/%04d.jpg','-an','-c:v','libx264','-pix_fmt','yuv420p','-preset','fast','-crf','22','-movflags','+faststart',path+'.mp4']);
     }
     writeFileSync(path+'.json',JSON.stringify(data,null,2)+'\n');
   }

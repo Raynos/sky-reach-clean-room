@@ -181,6 +181,10 @@ export function hairAndHeadwear(b:MeshBuilder,bone:BoneSetter,l:HumanLook,k:Feat
   } else if(hat==='helm'||hat==='cap'||hat==='bandana'){
     const base=hat==='helm'?metal(l.hatColor??0x6d5566):cloth(l.hatColor??l.top);
     loft(b,[[1.661,maxR*1.06,.143],[1.678,maxR*1.11,.146],[1.734,maxR*1.06,.133],[1.792,.082,.085],[1.801,.004,.004]],24,base);
+    if(hat==='cap'){
+      b.ring(.133*width,.012,6,28,hide,0,1.681,0);
+      stud(b,0,1.712,.134,.0145,line);
+    }
     if(hat==='cap')ellipse(b,0,1.686,.11,.124,.011,.102,base,22,7);
     if(hat==='helm')b.torus(.054,.012,6,20,trim,0,1.749,.116);
   }

@@ -10,6 +10,7 @@ import { fitLook } from './profile';
 import { hairAndHeadwear } from './hair';
 import { type BoneSetter, type Section, LIP, SKIN, cloth, leather, loft, metal, mix, patch, piping, skin, strap, stud, sweep, tint, v } from './shape';
 import { arms, legs } from './limbs';
+import { insignia } from './trade';
 import { trappings } from './dress';
 
 /** Weight contours on either side of a joint identically. This avoids the
@@ -238,6 +239,7 @@ export function tailoredBody(b:MeshBuilder,bone:BoneSetter,look:HumanLook,close:
   arms(b,bone,L,k,close);
   legs(b,bone,L,k,close);
   trappings(b,bone,L,k,close);
+  insignia(b,bone,L,k,close);
   portrait(b,bone,L,k,close);
   hairAndHeadwear(b,bone,L,k,close);
 }

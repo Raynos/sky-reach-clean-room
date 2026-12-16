@@ -123,7 +123,7 @@ export function arms(b:MeshBuilder,bone:BoneSetter,L:HumanLook,k:Features,close:
         const end=[.757,.75,.756,.768][j],curl=.016+.004*j;
         const path=[v(w+.006*s,.832-.002*j,z),v(w+.006*s,.812-.001*j,z+.004),
           v(w-s*.002,end+.027,z+.008),v(w-s*curl,end+.004,z+.012),v(w-s*(curl+.012),end+.006,z+.013),v(w-s*(curl+.014),end+.009,z+.013)];
-        sweep(b,path,t=>({w:.0117*broad*(1-.37*t-.56*t**10),color:tint(hand,.90+.10*t)}),glove,7);
+        sweep(b,path,t=>({w:.0117*broad*(1-.37*t-.56*t**10),color:k.name==='ilse'?mix(hand,0x302246,.67*t):tint(hand,.90+.10*t)}),glove,7);
         if(L.gloves&&k.name==='warden'){
           const tip=path[3];
           ellipse(b,tip.x,tip.y+.001,tip.z,.012,.008,.008,skin(L.skin),7,4);
