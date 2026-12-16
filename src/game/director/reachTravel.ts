@@ -1,17 +1,27 @@
 import { CatmullRomCurve3, Vector3, type Object3D } from 'three';
 import type { Physics } from '../../core/physics';
+import { smoothstep } from '../../util/noise';
+import type { KitewickPhase } from '../../world/kitewickJourney';
 import type { Interactable, Sites } from '../../world/sites';
 import type { RoadRide, WindRoads } from '../../world/windRoads';
 import { QUESTS } from '../data/quests';
 import { REACH_CALLS, type ReachCallId } from '../data/reach';
 import type { Rpg } from '../rpg';
 import type { ReachCall } from '../rpg/reach';
+import { BRISA_CREW_POST, RESIDENT_WORKERS, installWorkPosts, workJob, workPartner, workTarget, type ResidentJob } from './reachWork';
 
 export interface ReachActorPose {
   readonly pos: Vector3;
   yaw: number;
   motion: 'idle' | 'walk' | 'board';
   canTalk: boolean;
+  job: ResidentJob | null;
+  readonly keepsWatchFor: string | null;
+}
+
+interface WorkRest {
+  pos: Vector3;
+  anchor: Object3D | null;
 }
 
 interface Route {
@@ -20,6 +30,8 @@ interface Route {
   anchor: Object3D | null;
   elapsed: number;
   motion: 'walk' | 'board';
+  /** Moving destination for the final descent of a board trip. */
+  end: Vector3 | null;
 }
 
 interface Resident {
@@ -28,7 +40,8 @@ interface Resident {
   pose: ReachActorPose;
   target: string | null;
   route: Route | null;
-  rest: Vector3 | null;
+  rest: WorkRest | null;
+  workSeconds: number;
   request: ReachCallId | null;
   departed: boolean;
   arrivedFor: number;
@@ -40,6 +53,7 @@ const _target = new Vector3();
 const _next = new Vector3();
 const _prev = new Vector3();
 const _open = new Vector3();
+const _landing = new Vector3();
 
 /** Keeps one live talk point and pose for each resident who can answer calls. */
 export class ReachTravel {
@@ -49,17 +63,17 @@ export class ReachTravel {
   constructor(private readonly rpg: Rpg, private readonly sites: Sites, private readonly physics: Physics,
       private readonly roads?: Pick<WindRoads, 'rides'>) {
     this.state = rpg.core.state;
-    for (const { npc } of Object.values(REACH_CALLS)) {
-      if (this.residents.has(npc)) continue;
+    for (const npc of new Set([...RESIDENT_WORKERS, ...Object.values(REACH_CALLS).map((call) => call.npc)])) {
       const it = sites.interactable(npc);
       if (!it) continue;
       const currentCanUse = it.canUse;
       const resident: Resident = { it, home: (it.local ?? it.pos).clone(),
-        pose: { pos: it.pos.clone(), yaw: 0, motion: 'idle', canTalk: true },
-        target: null, route: null, rest: null, request: null, departed: false, arrivedFor: 0,
+        pose: { pos: it.pos.clone(), yaw: 0, motion: 'idle', canTalk: true, job: workJob(npc, null), keepsWatchFor: workPartner(npc) },
+        target: null, route: null, rest: null, request: null, departed: false, arrivedFor: 0, workSeconds: 0,
         firstRide: null, onFirstRide: false };
       it.canUse = () => resident.pose.canTalk && (currentCanUse?.() ?? true);
       this.residents.set(npc, resident);
+      installWorkPosts(sites, it);
     }
   }
 
@@ -73,14 +87,14 @@ export class ReachTravel {
   }
 
   /** Run after Sites.update, before the Director and the character view read the talk points. */
-  update(dt: number): void {
+  update(dt: number, phase: KitewickPhase = 'moored'): void {
     const reset = this.state !== this.rpg.core.state;
     this.state = this.rpg.core.state;
     const calls = this.rpg.reach.calls;
     for (const [id, resident] of this.residents) {
       if (reset) this.reset(resident);
       const request = calls.find((call) => call.npc === id && call.active && call.reply !== null);
-      if (id !== 'brisa' || !this.followFirstRoad(resident)) this.updateResident(resident, request, dt);
+      if (id !== 'brisa' || !this.followFirstRoad(resident)) this.updateResident(resident, request, dt, phase);
       resident.it.pos.copy(resident.pose.pos);
     }
   }
@@ -92,10 +106,12 @@ export class ReachTravel {
     resident.request = null;
     resident.departed = false;
     resident.arrivedFor = 0;
+    resident.workSeconds = 0;
     resident.firstRide = null;
     resident.onFirstRide = false;
     resident.pose.motion = 'idle';
     resident.pose.canTalk = true;
+    resident.pose.job = workJob(resident.it.id, null);
     this.homeWorld(resident, resident.pose.pos);
   }
 
@@ -127,13 +143,20 @@ export class ReachTravel {
     pose.yaw = Math.atan2(ride.direction.x, ride.direction.z);
     pose.motion = 'board';
     pose.canTalk = false;
+    pose.job = null;
     return !ride.arrived;
   }
 
-  private targetFor(resident: Resident, call: ReachCall | undefined, dt: number): string | null {
-    if (this.hasQuestDuty(resident.it.id)) return null;
-    if (resident.it.id === 'brisa' && this.rpg.flag('first_road_passenger') && this.rpg.quests.isActive('mq03')) return 'windfall_lookout';
-    if (!call) return null;
+  private targetFor(resident: Resident, call: ReachCall | undefined, dt: number, phase: KitewickPhase): string | null {
+    const npc = resident.it.id;
+    if (npc === 'brisa') {
+      if (this.rpg.flag('first_road_passenger') && this.rpg.quests.isActive('mq03')) return 'windfall_lookout';
+      if (this.sites.get(BRISA_CREW_POST) && (this.rpg.quests.isActive('mq08') || (phase !== 'moored' &&
+          (!this.rpg.flag('kitewick_home') || this.rpg.crewVoyage === 'mail')))) return BRISA_CREW_POST;
+    }
+    const opening = (npc === 'maren' && this.rpg.quests.isActive('mq01')) || (npc === 'tam' && !this.rpg.boardPatch);
+    const work = opening ? null : workTarget(npc, resident.workSeconds, phase);
+    if (!call || this.hasQuestDuty(npc)) return work;
     if (resident.request !== call.id) {
       resident.arrivedFor = 0;
       resident.departed = false;
@@ -148,13 +171,14 @@ export class ReachTravel {
       resident.arrivedFor += dt;
       if (resident.arrivedFor < 17) return 'windfall_lookout';
     }
-    return null;
+    return work;
   }
 
-  private updateResident(resident: Resident, call: ReachCall | undefined, dt: number): void {
+  private updateResident(resident: Resident, call: ReachCall | undefined, dt: number, phase: KitewickPhase): void {
     const { pose, it } = resident;
     const talking = this.rpg.dialog.current?.npcId === it.id;
-    const desired = talking ? resident.target : this.targetFor(resident, call, dt);
+    if (!talking) resident.workSeconds += dt;
+    const desired = talking ? resident.target : this.targetFor(resident, call, dt, phase);
     if (!call) resident.request = null;
     if (resident.target !== desired) {
       resident.target = desired;
@@ -163,11 +187,12 @@ export class ReachTravel {
     const route = resident.route;
     if (!route) {
       if (resident.rest) {
-        pose.pos.copy(resident.rest);
-        it.anchor?.localToWorld(pose.pos);
+        pose.pos.copy(resident.rest.pos);
+        resident.rest.anchor?.localToWorld(pose.pos);
       } else this.homeWorld(resident, pose.pos);
       pose.canTalk = true;
       pose.motion = 'idle';
+      pose.job = workJob(it.id, resident.target);
       return;
     }
     if (!talking) route.elapsed += dt * (route.motion === 'board' ? 24 : 4.2);
@@ -178,11 +203,17 @@ export class ReachTravel {
       route.anchor.localToWorld(_next);
       _prev.transformDirection(route.anchor.matrixWorld);
     }
+    if (route.end && resident.rest?.anchor) {
+      _landing.copy(resident.rest.pos);
+      resident.rest.anchor.localToWorld(_landing);
+      _next.addScaledVector(_landing.sub(route.end), smoothstep(0.45, 1, fraction));
+    }
     if (route.motion === 'walk') routePoint(_next, _next, this.physics);
     pose.pos.copy(_next);
     if (Math.hypot(_prev.x, _prev.z) > 0.01) pose.yaw = Math.atan2(_prev.x, _prev.z);
     pose.canTalk = route.motion === 'walk' || fraction === 1;
     pose.motion = talking || fraction === 1 ? 'idle' : route.motion;
+    pose.job = fraction === 1 ? workJob(it.id, resident.target) : null;
     if (fraction === 1) resident.route = null;
   }
 
@@ -204,12 +235,12 @@ export class ReachTravel {
       this.homeWorld(resident, resident.pose.pos);
       return;
     }
-    if (dst) resident.rest = anchor?.worldToLocal(to.clone()) ?? to.clone();
+    if (dst) resident.rest = { pos: support?.worldToLocal(to.clone()) ?? to.clone(), anchor: support };
     if (span < 0.5) return;
     const points = crossSky ? this.flight(from, to) : this.walk(from, to, anchor);
     const path = new CatmullRomCurve3(points);
     resident.route = { path, length: Math.max(0.5, path.getLength()), anchor: crossSky ? null : anchor,
-      motion: crossSky ? 'board' : 'walk', elapsed: 0 };
+      motion: crossSky ? 'board' : 'walk', elapsed: 0, end: crossSky && support ? to : null };
   }
 
   private walk(from: Vector3, to: Vector3, anchor: Object3D | null): Vector3[] {

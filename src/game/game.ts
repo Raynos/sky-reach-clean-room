@@ -26,6 +26,7 @@ import { EnemyViews } from '../entities/enemyViews';
 import { bindAudio, MoodDirector } from './audioBindings';
 import { createDirector, type Director } from './director';
 import { createJourneySaveAdapter } from './director/journeySave';
+import { ReachTravel } from './director/reachTravel';
 import { Hud } from '../hud/hud';
 import { createMenus } from '../hud/menus';
 import { HappeningView } from '../fx/happeningView';
@@ -51,6 +52,7 @@ export class Game {
   readonly zone: Zone;
   private talkingTo: string | null = null;
   readonly director: Director;
+  readonly reachTravel: ReachTravel;
   readonly hud: Hud;
   readonly moods = new MoodDirector();
   /** Set by the world/director: what the music should know. */
@@ -110,6 +112,7 @@ export class Game {
 
     this.input = new Input({ canvas, root });
     this.rpg = createRpg({ autoload: false });
+    this.reachTravel = new ReachTravel(this.rpg, this.sites, physics, this.zone.windRoads);
     this.rig = new CameraRig(this.engine, physics);
     this.player = new Player(physics, this.input, this.rig, this.rpg);
     this.player.flow = this.flows;
@@ -250,6 +253,7 @@ export class Game {
       this.physics.step(dt);
       this.player.update(dt);
       this.sites.update();
+      this.reachTravel.update(dt, this.zone.kitewick?.state.phase);
       if (!this.holdCombat) this.combat.update(dt);
       this.rpg.update(dt);
       this.director.update(dt);

@@ -1,10 +1,54 @@
 import { describe, expect, it } from 'vitest';
 import { ReachTravel } from '../../src/game/director/reachTravel';
+import { RESIDENT_WORKERS } from '../../src/game/director/reachWork';
 import { bindStandIn, buildRealWorld } from '../world/harness';
 
 const WORLD_TEST_TIMEOUT = 20_000;
 
 describe('Reach rendezvous use the real residents and their live talk points', () => {
+  it('moves ten named residents between reachable posts during a five-minute working day', async () => {
+    const world = await buildRealWorld();
+    const { rpg, run, director } = bindStandIn(world);
+    const travel = new ReachTravel(rpg, world.sites, world.physics);
+    const homes = new Map(RESIDENT_WORKERS.map((id) => [id, world.sites.interactable(id)!.pos.clone()]));
+    const decorated = new Set<string>();
+    const moved = new Set<string>();
+    const blocked = new Set<string>();
+    let samples = 0;
+    try {
+      rpg.dev.completeQuest('mq01');
+      rpg.dev.completeStep('mq02');
+      expect(rpg.chooseBoardPatch('courier')).toBe(true);
+      run(300, () => {
+        travel.update(1 / 60);
+        if (++samples % 12 !== 0) return;
+        for (const id of RESIDENT_WORKERS) {
+          const pose = travel.pose(id)!;
+          const talk = world.sites.interactable(id)!;
+          if (pose.job === 'inspection') {
+            if (world.physics.isOpenGround(pose.pos) && talk.canUse?.()) {
+              if (pose.pos.distanceTo(homes.get(id)!) >= 1.8) decorated.add(id);
+            } else blocked.add(`${id}: work post`);
+          }
+          if (pose.motion === 'walk') {
+            moved.add(id);
+            if (!world.physics.isOpenGround(pose.pos) || !talk.canUse?.()) blocked.add(`${id}: work path`);
+          }
+        }
+      });
+      expect([...blocked]).toEqual([]);
+      expect([...moved].sort()).toEqual([...RESIDENT_WORKERS].sort());
+      expect([...decorated].sort()).toEqual([...RESIDENT_WORKERS].sort());
+      for (const id of RESIDENT_WORKERS) {
+        expect(world.sites.interactables.filter((it) => it.id === id)).toHaveLength(1);
+        expect(world.sites.interactable(id)!.pos.distanceTo(homes.get(id)!)).toBeLessThan(0.1);
+      }
+    } finally {
+      director!.dispose();
+      rpg.dispose();
+    }
+  }, WORLD_TEST_TIMEOUT);
+
   it('takes the actual first delivery to Windfall and meets the player at Pim’s after the call closes', async () => {
     const world = await buildRealWorld();
     const { rpg, run, director } = bindStandIn(world);

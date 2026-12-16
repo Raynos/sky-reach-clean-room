@@ -43,6 +43,8 @@ Oda’s same `oda_ride_start` kite opens repeat rides after the credits. `odaRid
 
 Construct `ReachTravel(rpg, sites, physics, zone.windRoads)` after creating the talk sites. `ReachTravel.update(dt)` runs after `Sites.update()` and writes the actor’s live talk point before the Director reads it. `ReachTravel.pose(npcId)` supplies world position, facing and walk or board motion for the same character model. Actors pause during conversations and protect active quest duties. A talking resident remains on the same moving support throughout the pause. `ReachTravel.ownsRide(ride)` lets the wind-road view defer Brisa’s first delivery to that same actor. She continues to Pim’s lookout when the invitation closes on delivery and waits through the lookout chapter.
 
+The same sampler runs five-minute shifts for Maren, Tam, Ilse, Ora, Wick, Corwin, Brisa, Pim, Dell and Nan. Game passes the Kitewick phase to `ReachTravel.update`. Each resident moves between their ordinary station and `crew_<id>_inspection`. Tam stays at his bench through the patch introduction, and Maren stays by the fountain through the opening. The traveling crew use `crew_<id>_launch`. Brisa flies to `crew_brisa_launch_watch` on the live deck before departure. Corwin keeps watch from the fixed wharf. `pose.job` distinguishes bench contact, a settled inspection and a launch station. `pose.keepsWatchFor` names each resident’s counterpart. Talk, shop access and the journal marker follow the same actor.
+
 The live Crown victory holds the home current for 2.4 seconds. Continue after an earned victory opens the same current at the restored berth immediately.
 
 ## Chapter economy
