@@ -845,6 +845,17 @@ export const SFX: Record<SfxName, Recipe> = {
       v.noise({ kind: 'white', ft: 'highpass', f: 7000, at: 0.65, a: 0.1, d: 0.8, g: 0.05 });
     },
   },
+  ferry_bell: {
+    vol: .53, vary: .004, rev: .4, dly: .11, cool: .5,
+    fn: v => {
+      // A warm bronze A with a beating fifth and a much quieter return strike.
+      const bronze = [1, 1, 2.62, 1.504, .42, 1.57, 2.02, .63, 1.7, 2.75, .33, .91, 4.19, .19, .55, 5.42, .14, .3];
+      v.bell(220, bronze, .41);
+      v.bell(221.2, bronze, .12);
+      v.bell(220, bronze, .084, .547);
+      v.noise({ kind:'pink', ft:'bandpass', f:1570, q:1.7, d:.045, g:.22 });
+    },
+  },
   ferry_horn: {
     vol: 0.5, vary: 0.01, rev: 0.55, dly: 0.2, cool: 2,
     fn: (v) => {

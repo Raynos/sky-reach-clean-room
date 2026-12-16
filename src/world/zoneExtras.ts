@@ -10,7 +10,8 @@ import { Rng } from '../util/rng';
 import type { Vehicle } from '../player/player';
 import { C, type Kit } from './kit';
 import { installMerchantVoyage } from '../game/director/merchantVoyage';
-import { makeEastFerry } from './kitewick/ferry';
+import { audio } from '../core/audio';
+import { makeEastFerry, ringFerryBell } from './kitewick/ferry';
 import { TAU, V, type Zone } from './zone';
 
 const _p = new Vector3();
@@ -68,6 +69,8 @@ function ferry(z: Zone): void {
     return { from, to, trip, lift };
   });
   const period = legs.reduce((s, leg) => s + REST + leg.trip, 0);
+  const bellPos = new Vector3();
+  let last = 0;
   const place = (t: number) => {
     let time = t % period;
     for (const leg of legs) {
@@ -81,6 +84,16 @@ function ferry(z: Zone): void {
       node.rotation.y = leg.from.yaw + turn * e;
       node.position.lerpVectors(leg.from.center, leg.to.center, e);
       node.position.y += Math.pow(Math.sin(Math.PI * e), 0.8) * leg.lift + Math.sin(t * 0.9) * 0.06;
+      // One chime on approach, a double chime while there's still time to board.
+      const previous = time - (t - last);
+      last = t;
+      const crossed = (at: number) => previous < at && time >= at;
+      if (time > previous && time - previous < 1 &&
+          (crossed(REST + leg.trip - 1.75) || crossed(REST - 3.5) || crossed(REST - 2.32))) {
+        ringFerryBell(node);
+        node.localToWorld(bellPos.set(3.792, 3.16, -2.432));
+        audio.play('ferry_bell', { pos: bellPos, volume: 1.4 });
+      }
       return;
     }
   };

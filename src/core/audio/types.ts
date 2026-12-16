@@ -51,7 +51,7 @@ export const SFX_NAMES = [
   'thunder', 'ray_whoosh', 'enemy_die', 'elite_roar', 'boss_roar', 'boss_slam', 'chain_break',
   'eel_cry',
   // world
-  'bell_toll', 'shrine_light', 'chime_collect', 'chest_open', 'ferry_horn', 'whale_song',
+  'bell_toll', 'shrine_light', 'chime_collect', 'chest_open', 'ferry_horn', 'ferry_bell', 'whale_song',
   'bridge_creak', 'door_stone', 'lightning', 'kitewright', 'village_lift', 'thread_taut',
   // rpg / ui
   'xp', 'level_up', 'loot', 'loot_rare', 'coin', 'quest_accept', 'quest_update', 'quest_complete',
