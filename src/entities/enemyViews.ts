@@ -179,7 +179,7 @@ class HumanView implements EnemyView {
       const s = this.root.scale.x;
       const ox = e.pos.x + Math.sin(e.yaw) * 0.7 * s, oy = e.pos.y + 1.25 * s, oz = e.pos.z + Math.cos(e.yaw) * 0.7 * s;
       const tx = e.fx.ax ?? ox, ty = e.fx.ay ?? oy, tz = e.fx.az ?? oz;
-      const locked = aim >= 0.8;
+      const locked = aim >= 0.7;
       const g = this.fx.parts.glow;
       const c = COL.danger;
       const n = 14;
