@@ -1,3 +1,4 @@
+import { sternCastle } from './castle';
 import { prow } from './prow';
 import { forecastle } from './forecastle';
 import { body, halfW } from './body';
@@ -14,7 +15,6 @@ import { yardCatch } from './yard';
 import type { Zone } from '../zone';
 
 const HULL: [number, number] = [0x4c3246, 0x9a5c50];
-const PLANK: [number, number] = [0x8e6048, 0xc09068];
 const EMBER = { color: [0xff6a2a, 0xffc060] as [number, number], kind: 4 as const, emissive: 1.8 };
 /** Deck heights, stern to bow. */
 export const HOLD_Y = -11;
@@ -231,51 +231,7 @@ function dressGull(k: Kit): void {
   foundry(k);
   castingRoom(k);
 
-  // ── the stern castle's upper works: great cabin, balcony, tiled roof, the helm ──
-  const cy = HOLD_Y + 15.5; // the castle's flat top
-  b.box(18, 6.6, 7.4, { color: [0x5a3a4c, 0xa86858], ao: [0.7, 1], jitter: 0.04 }, 0, cy + 3.3, -67.2);
-  k.walk.box(18, 6.6, 7.4, { color: 0 }, 0, cy + 3.3, -67.2);
-  for (let i = -3; i <= 3; i++) {
-    for (const zf of [-63.45, -70.95]) {
-      b.box(1.4, 2.4, 0.2, { color: [0xff9a3a, 0xffe8a8], kind: 4, emissive: 2.4 }, i * 2.4, cy + 3.3, zf);
-      b.box(1.7, 0.2, 0.3, { color: [0xd8a23a, 0xffe090], kind: 7 }, i * 2.4, cy + 4.6, zf);
-      b.box(0.12, 2.4, 0.26, { color: 0x4a3030 }, i * 2.4, cy + 3.3, zf);
-    }
-  }
-  for (const s of [-1, 1]) for (const zz of [-65.4, -69]) b.box(0.2, 2.2, 1.3, { color: [0xff9a3a, 0xffe8a8], kind: 4, emissive: 2.2 }, s * 9.05, cy + 3.3, zz);
-  // balcony rail round the castle top
-  for (const s of [-1, 1]) {
-    b.box(0.16, 0.14, 11.4, { color: [0xd8a23a, 0xffe090], kind: 7 }, s * 11.6, cy + 1.25, -67);
-    for (let zz = -72.6; zz <= -61.4; zz += 1.4) b.box(0.14, 1.1, 0.14, { color: wood }, s * 11.6, cy + 0.7, zz);
-  }
-  b.box(23.2, 0.14, 0.16, { color: [0xd8a23a, 0xffe090], kind: 7 }, 0, cy + 1.25, -61.4);
-  for (let x = -11.6; x <= 11.6; x += 1.45) b.box(0.14, 1.1, 0.14, { color: wood }, x, cy + 0.7, -61.4);
-  // roof: two tiled slopes and gables
-  const ry = cy + 6.6;
-  const tile = { color: [0x8a3038, 0xd86a48] as [number, number], ao: [0.8, 1] as [number, number], jitter: 0.06 };
-  b.quad(V(-9.8, ry - 0.3, -62.9), V(9.8, ry - 0.3, -62.9), V(9.8, ry + 3.4, -67.2), V(-9.8, ry + 3.4, -67.2), tile, true);
-  b.quad(V(9.8, ry - 0.3, -71.5), V(-9.8, ry - 0.3, -71.5), V(-9.8, ry + 3.4, -67.2), V(9.8, ry + 3.4, -67.2), tile, true);
-  for (const s of [-1, 1]) b.tri(V(s * 9.4, ry, -63.5), V(s * 9.4, ry, -70.9), V(s * 9.4, ry + 3.3, -67.2), { color: [0x5a3a4c, 0xa86858] }, true);
-  b.box(20, 0.3, 0.4, { color: [0xd8a23a, 0xffe090], kind: 7 }, 0, ry + 3.45, -67.2);
-  for (let i = 0; i < 5; i++) {
-    b.box(19.8, 0.1, 0.12, { color: 0x6a2830 }, 0, ry + 0.3 + i * 0.66, -63.25 - i * 0.77);
-    b.box(19.8, 0.1, 0.12, { color: 0x6a2830 }, 0, ry + 0.3 + i * 0.66, -71.15 + i * 0.77);
-  }
-  // the helm, out on the balcony over the hold
-  b.box(0.4, 1.3, 0.4, { color: dark }, 0, cy + 0.65, -62.2);
-  b.push().translate(0, cy + 1.5, -61.9);
-  b.torus(0.9, 0.08, 5, 16, { color: wood });
-  b.torus(0.3, 0.1, 5, 10, { color: [0xd8a23a, 0xffe090], kind: 7 });
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
-    b.beam(V(0, 0, 0), V(Math.cos(a) * 1.2, Math.sin(a) * 1.2, 0), 0.07, { color: wood });
-  }
-  b.pop();
-  // carved brass down the castle's corners
-  for (const s of [-1, 1]) {
-    b.box(0.5, 15.4, 0.5, { color: [0xb07030, 0xf0c060], kind: 7 }, s * 10.9, HOLD_Y + 7.8, -61.9);
-    b.box(0.4, 6.6, 0.4, { color: [0xb07030, 0xf0c060], kind: 7 }, s * 8.9, cy + 3.3, -63.4);
-  }
+  sternCastle(k);
 }
 
 export function buildGull(z: Zone) {
@@ -304,20 +260,6 @@ export function buildGull(z: Zone) {
     rails(k, halfW, -8, 30, MAIN_Y);
     rails(k, halfW, 30, 42, MAIN_Y);
     rails(k, halfW, 42, 53, MAIN_Y);
-    // ── the stern castle: Grask's forge and the captain's lanterns ──
-    b.box(22, 15, 10, { color: HULL, ao: [0.7, 1], jitter: 0.04 }, 0, HOLD_Y + 7.5, -67);
-    k.walk.box(22, 15, 10, { color: 0 }, 0, HOLD_Y + 7.5, -67);
-    b.box(23.4, 0.6, 11.4, { color: PLANK }, 0, HOLD_Y + 15.2, -67);
-    for (let i = -3; i <= 3; i++) {
-      b.box(1.5, 2.2, 0.3, { color: [0xff9a3a, 0xffe8a8], kind: 4, emissive: 2.4 }, i * 2.8, HOLD_Y + 6, -72.1);
-    }
-    b.cyl(1.2, 1.5, 9, 8, { color: [0x6a4a48, 0x9a6a58] }, 6, HOLD_Y + 15, -67).cyl(1.5, 1.2, 0.8, 8, { color: 0x5a3c40 }, 6, HOLD_Y + 24, -67);
-    // stern lanterns, big as a man
-    for (const s of [-1, 0, 1]) {
-      b.cyl(0.08, 0.08, 2.4, 5, { color: C.iron }, s * 8, HOLD_Y + 15.4, -71.6);
-      b.cyl(0.7, 0.9, 1.6, 8, { color: [0xff9a3a, 0xffe8a8], kind: 4, emissive: 2.8 }, s * 8, HOLD_Y + 17.8, -71.6);
-      b.cone(1.0, 0.9, 8, { color: C.brass, kind: 7 }, s * 8, HOLD_Y + 19.4, -71.6);
-    }
 
     // ── masts, sails, and the kite deck slung between the foremasts ──
     mast(k, 0, 6, MAIN_Y, 38.431);

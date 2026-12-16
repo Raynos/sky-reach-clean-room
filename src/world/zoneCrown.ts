@@ -154,7 +154,7 @@ function cinderGull(z: Zone): void {
     smoke -= dt;
     if (smoke <= 0 && ctx.player.pos.distanceToSquared(node.position) < 220 * 220) {
       smoke = 0.5;
-      node.localToWorld(_p.set(6, HOLD_Y + 25, -67));
+      node.localToWorld(_p.set(6, HOLD_Y + 27.14, -67));
       ctx.fx.poof(_p, 2.2, [0.5, 0.36, 0.42]);
       node.localToWorld(_p.set(0, HOLD_Y + 3, -61));
       ctx.fx.burst(_p, 3, [3, 1.2, 0.3], 3, 0.08, 1.2, -2);
