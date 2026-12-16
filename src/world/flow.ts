@@ -15,6 +15,8 @@ export interface FlowSample {
   id: string;
   /** Nearest point on the flow's centre line. */
   center: Vector3;
+  radius?: number;
+  top?: number;
 }
 
 export interface FlowField {
@@ -108,6 +110,7 @@ export class Flows implements FlowField {
     out.strength = 0;
     out.kind = null;
     out.id = '';
+    out.radius = out.top = undefined;
     out.vel.set(0, 0, 0);
     for (const u of this.updrafts) {
       if (!u.active) continue;
@@ -122,6 +125,8 @@ export class Flows implements FlowField {
         out.strength = s;
         out.kind = 'updraft';
         out.id = u.id;
+        out.radius = u.radius;
+        out.top = u.y1;
         out.vel.set((u.x - p.x) * 0.6, u.speed, (u.z - p.z) * 0.6);
         out.center.set(u.x, p.y, u.z);
       }
@@ -167,6 +172,8 @@ export class Flows implements FlowField {
               out.strength = s;
               out.kind = 'river';
               out.id = r.id;
+              out.radius = r.radius;
+              out.top = undefined;
               const slow = Math.max(0, (along - 0.78) / 0.22);
               const speed = r.speed + (r.exitSpeed - r.speed) * slow;
               out.vel.copy(_a).normalize().multiplyScalar(speed);

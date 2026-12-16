@@ -132,7 +132,7 @@ describe('the ways across (real world, headless)', () => {
     for (const u of B.flows.updrafts) expect(ids.has(u.id), `updraft ${u.id}`).toBe(true);
     const count = (k: string) => W.ways.filter((w) => w.kind === k).length;
     expect(count('glow')).toBe(3);
-    expect(count('rope')).toBe(7);
+    expect(count('rope')).toBe(9);
     expect(count('vent')).toBeGreaterThanOrEqual(7);
     expect(W.ways.filter((w) => w.kind === 'road').map((w) => w.from.place).sort()).toEqual(['eastgate', 'northgate', 'southgate', 'westgate']);
     expect(W.ways.filter((w) => w.kind === 'road').every((w) => !w.open())).toBe(true);
@@ -236,7 +236,7 @@ describe('the ways across (real world, headless)', () => {
     run(0.5);
     wp = director.waypoint!;
     expect(rpg.quests.progress('mq01')?.step).toBe(3);
-    expect(wp.kind).toBe('mover');
+    expect(wp.kind).toBe('rope');
     expect(wp.finalLabel).toBe('Speak with Reeve Maren in Kitewick');
     standOn('kitewick_deck');
     run(0.3);
@@ -441,8 +441,8 @@ describe('the ways across (real world, headless)', () => {
     const derived = story.filter((s) => s.route?.some((l) => l.kind === 'glide' || l.kind === 'shrine'));
     expect(derived.map((s) => `${s.key}: ${s.route!.filter((l) => l.kind === 'glide' || l.kind === 'shrine').map((l) => l.way.id).join(', ')}`)).toEqual([
       'mq08/hesk: kitewick:echo',
-      'mq10/crown: glide:cinder_gull>shrine_gale',
     ]);
+    expect(story.find((s) => s.key === 'mq10/crown')?.route?.map((l) => l.way.id)).toEqual(['gull_departure', 'gale_road']);
     expect(story.find((s) => s.key === 'mq10/homeward')?.route?.map((l) => l.way.id)).toEqual(['kitewick_crown_return']);
   });
 });

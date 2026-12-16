@@ -6,7 +6,7 @@ import type { Player } from '../player/player';
 import { clamp, damp, lerp, smoothstep } from '../util/noise';
 import type { River } from './flow';
 import type { Solid } from './kit';
-import { KITEWICK_BERTH, KITEWICK_BROADSIDE, KITEWICK_HOME, KITEWICK_PATHS, KITEWICK_PILOT_ROUTES, type KitewickRoute } from './kitewickRoutes';
+import { CREW_VOYAGES, KITEWICK_BERTH, KITEWICK_BROADSIDE, KITEWICK_BROADSIDE_PORT, KITEWICK_HOME, KITEWICK_PATHS, KITEWICK_PILOT_ROUTES, type BoardingSide, type CrewVoyage, type KitewickRoute } from './kitewickRoutes';
 import type { Zone } from './zone';
 import { skiffMesh } from './zoneExtras';
 
@@ -17,6 +17,8 @@ export interface KitewickState {
   phase: KitewickPhase;
   variant: LaunchVariant;
   route: KitewickRoute;
+  side: BoardingSide;
+  voyage: CrewVoyage | null;
   /** Fraction of the committed leg completed. */
   progress: number;
   unfurl: number;
@@ -33,22 +35,29 @@ export interface KitewickRig {
 declare module '../core/events' {
   interface GameEvents {
     kitewickPhase: KitewickState;
+    kitewickVoyageArrived: { voyage: CrewVoyage; berth: string };
+    kitewickVoyageReturned: { voyage: CrewVoyage };
   }
 }
 
 const LAUNCH_AT = new Vector3(20, 0.05, 0);
 const LAND_AT = new Vector3(22.8, 0.1, 0);
+const WEST_LAND_AT = new Vector3(-23, 0.08, 0);
 const BRIDLE = new Vector3(7.5, 5.8, 0);
 const TEMP = new Vector3();
 const TURN = new Vector3();
 const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
+const SIDES: BoardingSide[] = ['starboard', 'port'];
+const STARBOARD_WAKE = [v(-85.8, 454, -23), v(-82, 456.4, -23.5), v(-77, 461.4, -26.5), v(-72, 464.2, -32), v(-66, 464.7, -37), v(-60, 462.8, -37)];
+const WAKES = { starboard: STARBOARD_WAKE, port: STARBOARD_WAKE.map((p) => v(-215 - p.x, p.y, p.z - 22)) };
 
 export class KitewickJourney {
   readonly node: Group;
   readonly platform: MovingPlatform;
-  private journey: KitewickState = { phase: 'moored', variant: 'handoff', route: 'high', progress: 0, unfurl: 0, tension: 0, leading: false };
+  private journey: KitewickState = { phase: 'moored', variant: 'handoff', route: 'high', side: 'starboard', voyage: null, progress: 0, unfurl: 0, tension: 0, leading: false };
   private curve: CatmullRomCurve3 | null = null;
   private destination: KitewickPhase = 'berth';
+  private from: KitewickPhase = 'moored';
   private reverse = false;
   private age = 0;
   private settledAt = 0;
@@ -70,17 +79,22 @@ export class KitewickJourney {
   private ferrySailedAt = -10;
   private pilotFlows: River[] = [];
   private echoReturn: River | null = null;
-  private gullRide: River | null = null;
-  private crownReturn: River | null = null;
+  private gullRide = new Map<BoardingSide, River>();
+  private gullDeparture = new Map<BoardingSide, River>();
+  private crownReturn = new Map<BoardingSide, River>();
+  private crewWinds = new Map<CrewVoyage, River>();
+  private songDeparture: River | null = null;
   readonly pilotRoutes = KITEWICK_PILOT_ROUTES;
-  readonly broadsideWake = [v(-85.8, 454.0, -23), v(-82, 456.4, -23.5), v(-77, 461.4, -26.5), v(-72, 464.2, -32), v(-66, 464.7, -37), v(-60, 462.8, -37)];
+  get broadsideWake(): readonly Vector3[] { return WAKES[this.journey.side]; }
 
   get state(): Readonly<KitewickState> { return this.journey; }
   get time(): number { return this.age; }
 
   /** The Gull can prepare while Kitewick is still on the approach. */
   get meetingGull(): boolean {
-    return this.journey.phase === 'broadside' || (this.journey.phase === 'sailing' && this.destination === 'broadside');
+    const { phase, side, progress } = this.journey;
+    return phase === 'broadside' || (phase === 'sailing' && this.destination === 'broadside')
+      || (phase === 'returning' && this.from === 'broadside' && side === 'port' && progress < 0.56);
   }
 
   constructor(private zone: Zone, private rig: KitewickRig) {
@@ -93,7 +107,7 @@ export class KitewickJourney {
     const { sites, physics } = zone.h;
     const town = sites.set('kitewick_deck', new Vector3(), { radius: 30, halfHeight: 13, anchor: this.node, platform: this.platform });
     const landing = sites.set('kitewick_boarding_edge', LAND_AT, { anchor: this.node, platform: this.platform });
-    const west = sites.set('kitewick_boarding_west', v(-23, 0.08, 0), { anchor: this.node, platform: this.platform });
+    const west = sites.set('kitewick_boarding_west', WEST_LAND_AT, { anchor: this.node, platform: this.platform });
     zone.ways.addMover(town.id, 'Kitewick', town, undefined, [landing.pos, west.pos], (p) => {
       const local = this.node.worldToLocal(TEMP.copy(p));
       return Math.abs(local.x) <= 25.2 && Math.abs(local.z) <= 18.2 && local.y >= -0.22 && local.y <= 31;
@@ -101,14 +115,16 @@ export class KitewickJourney {
     physics.onBeforeStep((dt) => this.update(dt));
   }
 
-  launch(variant: LaunchVariant = 'handoff', route: KitewickRoute = 'high'): boolean {
+  launch(variant: LaunchVariant = 'handoff', route: KitewickRoute = 'high', voyage: CrewVoyage | null = null): boolean {
     if (this.journey.phase !== 'moored') return false;
     this.journey.variant = variant;
-    this.journey.route = route;
+    this.journey.route = voyage ? CREW_VOYAGES[voyage].route : route;
+    this.journey.side = 'starboard';
+    this.journey.voyage = voyage;
     this.journey.progress = 0;
     this.wait = 0;
     this.held = variant !== 'pilot';
-    this.addPilotWinds();
+    if (!voyage) this.addPilotWinds();
     this.setPhase('unfurling');
     return true;
   }
@@ -122,26 +138,27 @@ export class KitewickJourney {
     return true;
   }
 
-  dock(): boolean {
-    if (this.journey.phase !== 'berth') return false;
-    this.begin(KITEWICK_PATHS.broadside, 'broadside', false, 'sailing');
+  dock(side?: BoardingSide): boolean {
+    if (this.journey.phase !== 'berth' || this.journey.voyage) return false;
+    this.journey.side = side ?? (this.zone.ctx?.rpg.shrineOrder.at(-1) === 'gale' ? 'port' : 'starboard');
+    this.begin(this.journey.side === 'port' ? KITEWICK_PATHS.broadsidePort : KITEWICK_PATHS.broadside, 'broadside', false, 'sailing');
     return true;
   }
 
   sailHome(): boolean {
     if (this.journey.phase === 'broadside') {
-      this.begin(KITEWICK_PATHS.homeward, 'moored', false, 'returning');
+      this.begin(this.journey.side === 'port' ? KITEWICK_PATHS.homewardPort : KITEWICK_PATHS.homeward, 'moored', false, 'returning');
       return true;
     }
     if (this.journey.phase === 'berth') {
-      this.begin(KITEWICK_PATHS[this.journey.route], 'moored', true, 'returning');
+      this.begin(this.outwardPath, 'moored', true, 'returning');
       return true;
     }
     return false;
   }
 
   boardingPoint(out: Vector3): Vector3 {
-    return out.copy(LAND_AT).applyMatrix4(this.node.matrixWorld);
+    return out.copy(this.journey.phase === 'broadside' && this.journey.side === 'port' ? WEST_LAND_AT : LAND_AT).applyMatrix4(this.node.matrixWorld);
   }
 
   lineAnchor(out: Vector3): Vector3 {
@@ -160,20 +177,28 @@ export class KitewickJourney {
     this.restore(null);
   }
 
-  export(): KitewickState {
-    return { ...this.journey };
+  export(): KitewickState & { from: KitewickPhase; destination: KitewickPhase } {
+    return { ...this.journey, from: this.from, destination: this.destination };
+  }
+
+  private get outwardPath(): CatmullRomCurve3 {
+    const { voyage, route } = this.journey;
+    return voyage ? CREW_VOYAGES[voyage].path : KITEWICK_PATHS[route];
   }
 
   restore(raw: unknown): void {
-    const s = raw && typeof raw === 'object' ? raw as Partial<KitewickState> : {};
+    const s = raw && typeof raw === 'object' ? raw as Partial<ReturnType<KitewickJourney['export']>> : {};
     const route = s.route === 'low' ? 'low' : 'high';
     const variant = s.variant === 'passenger' || s.variant === 'pilot' ? s.variant : 'handoff';
+    const voyage = s.voyage === 'mail' || s.voyage === 'salvage' || s.voyage === 'song' ? s.voyage : null;
+    const side = s.side === 'port' ? 'port' : 'starboard';
     let phase: KitewickPhase = 'moored';
     if (s.phase === 'berth' || s.phase === 'broadside') phase = s.phase;
-    else if (s.phase === 'sailing' && Number(s.progress) >= 0.42) phase = 'berth';
-    else if (s.phase === 'returning' && Number(s.progress) < 0.42) phase = 'berth';
+    else if (s.phase === 'sailing' && (s.destination === 'broadside' || (voyage && Number(s.progress) >= 0.42))) phase = 'berth';
+    else if (s.phase === 'returning' && Number(s.progress) < 0.42) phase = s.from === 'broadside' ? 'broadside' : 'berth';
     const airborne = phase !== 'moored';
-    this.journey = { phase, route, variant, progress: airborne ? 1 : 0, unfurl: airborne ? 1 : 0, tension: 0, leading: false };
+    this.journey = { phase, route, side, variant, voyage, progress: airborne ? 1 : 0, unfurl: airborne ? 1 : 0, tension: 0, leading: false };
+    this.from = this.destination = phase;
     this.curve = null;
     this.pauseHandoff = this.handoff = this.held = false;
     this.wait = this.elapsed = this.age = 0;
@@ -192,6 +217,9 @@ export class KitewickJourney {
     this.rig.animate(0, this.journey.unfurl, 0.3);
     this.linkWinds();
     this.zone.h.sites.update();
+    if (voyage && phase === 'berth') this.crewArrived(voyage);
+    if (voyage && s.phase === 'returning' && phase === 'moored') bus.emit('kitewickVoyageReturned', { voyage });
+    if (!voyage && s.phase === 'returning' && s.from === 'broadside' && phase === 'moored') bus.emit('questFlag', { flag: 'kitewick_home' });
   }
 
   /** Join the town to landings and ship stages after every island and hull exists. */
@@ -203,17 +231,21 @@ export class KitewickJourney {
     sites.addInteractable({
       id: 'kitewick_helm', kind: 'object', pos: mark, anchor: this.node, name: 'Kitewick’s bridle', verb: 'Take the line',
       radius: 3.5, canUse: () => {
-        const { phase } = this.journey;
+        const { phase, voyage } = this.journey;
         const rpg = this.zone.ctx?.rpg;
         const free = rpg?.quests.isComplete('mq10');
         return (phase === 'moored' && !!(rpg?.flag('kitewick_launch_ready') || free))
-          || (phase === 'berth' && !!(rpg?.flag('heights_shrines_lit') || free))
+          || (phase === 'berth' && (voyage ? this.crewReadyToReturn : !!(rpg?.flag('heights_shrines_lit') || free)))
           || (phase === 'broadside' && !!(rpg?.flag('boss_defeated:vane') || free));
       },
       onUse: () => {
-        if (this.journey.phase === 'berth') this.dock();
+        if (this.journey.phase === 'berth' && this.journey.voyage) this.sailHome();
+        else if (this.journey.phase === 'berth') this.dock();
         else if (this.journey.phase === 'broadside') this.sailHome();
-        else this.launch();
+        else {
+          const voyage = this.crewDeparture;
+          this.launch(voyage ? 'passenger' : 'handoff', 'high', voyage);
+        }
       },
     });
     const wharf = sites.get('kitewick_return') ?? sites.get('kitewick_dock');
@@ -221,8 +253,8 @@ export class KitewickJourney {
     const edge = sites.get('kitewick_boarding_edge')!;
     const west = sites.get('kitewick_boarding_west')!;
     const westWharf = this.zone.pt('kitewick', -39, 0, 0.14);
-    this.zone.ways.add({ id: 'kitewick:gangway_west', kind: 'mover', noun: 'Gangway', from: { place: 'kitewick', pos: westWharf }, to: { place: 'kitewick_deck', pos: west.pos }, open: () => this.state.phase === 'moored' });
-    this.zone.ways.add({ id: 'kitewick:gangway', kind: 'mover', noun: 'Gangway', from: { place: 'kitewick', pos: wharf.pos }, to: { place: 'kitewick_deck', pos: edge.pos }, open: () => this.state.phase === 'moored' });
+    this.zone.ways.add({ id: 'kitewick:gangway_west', kind: 'rope', noun: 'Gangway', from: { place: 'kitewick', pos: westWharf }, to: { place: 'kitewick_deck', pos: west.pos }, open: () => this.state.phase === 'moored' });
+    this.zone.ways.add({ id: 'kitewick:gangway', kind: 'rope', noun: 'Gangway', from: { place: 'kitewick', pos: wharf.pos }, to: { place: 'kitewick_deck', pos: edge.pos }, open: () => this.state.phase === 'moored' });
     this.zone.ways.add({ id: 'kitewick:skiff', kind: 'skiff', oneWay: true, from: { place: 'kitewick', pos: wharf.pos }, to: { place: 'kitewick_deck', pos: edge.pos }, open: () => this.canFerry });
     this.ferryMooring = wharf.pos.clone().add(v(2.4, -0.74, -4.8));
     this.ferryBoat = this.zone.piece(skiffMesh);
@@ -239,7 +271,7 @@ export class KitewickJourney {
       lip.y += 0.8;
       this.zone.ways.add({
         id: 'kitewick:echo', kind: 'glide', needs: 'board', oneWay: true,
-        from: { place: 'kitewick_deck', pos: edge.pos }, to: { place: 'shrine_echo', pos: lip }, open: () => this.state.phase === 'berth',
+        from: { place: 'kitewick_deck', pos: edge.pos }, to: { place: 'shrine_echo', pos: lip }, open: () => this.state.phase === 'berth' && !this.state.voyage,
       });
       const approach = KITEWICK_BERTH.clone().add(LAND_AT);
       const pts = [lip, lip.clone().lerp(approach, 0.4).add(new Vector3(0, 4.7, 0)), approach.clone().add(new Vector3(5, 2.1, 0)), approach.clone().add(new Vector3(-1, 1, 0))];
@@ -251,34 +283,103 @@ export class KitewickJourney {
         width: river.radius, speed: river.speed, open: () => river.active,
       });
     }
-    const gull = sites.get('gull_off_starboard');
     const rigging = sites.get('gull_rigging');
-    if (gull && rigging) {
+    const galeLanding = this.zone.pt('shrine_gale', -3, 9, 1.1);
+    for (const side of SIDES) {
+      const gull = sites.get(`gull_off_${side}`);
+      if (!gull || !rigging) continue;
+      const stage = side === 'port' ? west : edge;
+      const suffix = side === 'port' ? '_port' : '';
+      const from = { place: 'kitewick_deck', pos: stage.pos };
+      const river = this.zone.h.flows.addRiver(`kitewick_gull_wake${suffix}`, WAKES[side], 4.2, 17, false, { exitSpeed: 7 });
+      this.gullRide.set(side, river);
       this.zone.ways.add({
-        id: 'kitewick:gull', kind: 'mover', needs: 'board', noun: 'Jump', speed: 5,
-        from: { place: 'kitewick_deck', pos: edge.pos }, to: { place: 'cinder_gull', pos: gull.pos }, open: () => this.state.phase === 'broadside',
+        id: `kitewick:gull${suffix}`, kind: 'mover', needs: 'board', noun: 'Jump', speed: 5,
+        from, to: { place: 'cinder_gull', pos: gull.pos }, open: () => river.active,
       });
-      const river = this.zone.h.flows.addRiver('kitewick_gull_wake', this.broadsideWake, 4.2, 17, this.state.phase === 'broadside', { exitSpeed: 7 });
-      this.gullRide = river;
       this.zone.ways.add({
         id: river.id, kind: 'river', needs: 'board', oneWay: true, noun: 'Gull’s wake',
-        from: { place: 'kitewick_deck', pos: edge.pos }, to: { place: 'cinder_gull', pos: rigging.pos }, path: river.pts,
+        from, to: { place: 'cinder_gull', pos: rigging.pos }, path: river.pts,
         speed: river.speed, width: river.radius, open: () => river.active,
+      });
+      // Use the western stage on either alignment, with the port berth routing behind Kitewick.
+      const jump = sites.get('gull_off_starboard')!;
+      const path = side === 'port'
+        ? [v(-166, 451.1, -43), v(-182, 453, -46), v(-164, 443, -88), v(-118, 424, -98), v(-95, 407, -82)]
+        : [v(-72, 451.1, -21), v(-79, 455, -26), v(-76, 453, -45), v(-86, 420, -65), v(-94, 407, -74)];
+      const departure = this.zone.h.flows.addRiver(`gull_departure${suffix}`, [...path, galeLanding], 5.2, 19, false, { draft: true, exitSpeed: 8 });
+      this.gullDeparture.set(side, departure);
+      this.zone.h.world.clearFlyingRocks(departure.pts, 5.2);
+      this.zone.ways.add({
+        id: departure.id, kind: 'river', needs: 'board', oneWay: true, noun: 'Departing gale',
+        from: { place: 'cinder_gull', pos: jump.pos }, to: { place: 'shrine_gale', pos: galeLanding }, path: departure.pts,
+        speed: departure.speed, width: departure.radius, open: () => departure.active,
       });
     }
     const crown = sites.get('storm_crown');
     if (crown) {
-      const lip = this.zone.rim('storm_crown', KITEWICK_BROADSIDE.x, 12, 0.8);
-      lip.y += 1.5;
-      const points = [lip, v(-40, 473, 6), v(-64, 476, 1), v(-84, 463, -13), v(-94, 454, -20)];
-      const river = this.zone.h.flows.addRiver('kitewick_crown_return', points, 5.5, 23, false, { exitSpeed: 9 });
-      this.crownReturn = river;
-      this.zone.ways.add({
-        id: river.id, kind: 'river', needs: 'board', oneWay: true, noun: 'Homeward current',
-        from: { place: 'storm_crown', pos: lip }, to: { place: 'kitewick_deck', pos: edge.pos }, path: river.pts,
-        speed: river.speed, width: river.radius, open: () => river.active,
-      });
+      const lip = this.zone.pt('storm_crown', -18, 16, 1.5);
+      for (const side of SIDES) {
+        const points = side === 'port'
+          ? [lip, v(-32, 470, 10), v(-48, 477, 1), v(-64, 476, -15), v(-84, 463, -31), v(-94, 454, -43)]
+          : [lip, v(-32, 470, 10), v(-48, 477, 5), v(-64, 476, 1), v(-84, 463, -13), v(-94, 454, -20)];
+        const suffix = side === 'port' ? '_port' : '';
+        const river = this.zone.h.flows.addRiver(`kitewick_crown_return${suffix}`, points, 5.5, 23, false, { exitSpeed: 9 });
+        this.crownReturn.set(side, river);
+        this.zone.ways.add({
+          id: river.id, kind: 'river', needs: 'board', oneWay: true, noun: 'Homeward current',
+          from: { place: 'storm_crown', pos: lip }, to: { place: 'kitewick_deck', pos: edge.pos }, path: river.pts,
+          speed: river.speed, width: river.radius, open: () => river.active,
+        });
+      }
     }
+    for (const voyage of Object.keys(CREW_VOYAGES) as CrewVoyage[]) this.buildCrewBerth(voyage);
+  }
+
+  private get crewDeparture(): CrewVoyage | null {
+    return this.zone.ctx?.rpg.crewVoyage ?? null;
+  }
+
+  private get crewReadyToReturn(): boolean {
+    return this.zone.ctx?.rpg.crewVoyageReady ?? false;
+  }
+
+  private buildCrewBerth(voyage: CrewVoyage): void {
+    const { berth, island } = CREW_VOYAGES[voyage];
+    const id = `kitewick_voyage_${voyage}`;
+    const edge = this.zone.h.sites.set(id, LAND_AT, { anchor: this.node, platform: this.platform });
+    const lip = this.zone.rim(island, berth.x, berth.z, 0.78);
+    lip.y += 0.8;
+    const shore = voyage === 'song' ? this.zone.pt(island, -4, 10, 0.4) : lip;
+    const returnLocal = voyage === 'song' ? v(18.2, 0.1, -6.7) : LAND_AT;
+    const returnEdge = voyage === 'song'
+      ? this.zone.h.sites.set(`${id}_gangway`, returnLocal, { anchor: this.node, platform: this.platform }) : edge;
+    const returnTo = berth.clone().add(returnLocal);
+    const approach = returnTo.clone().add(v(4.2, 2.5, 0));
+    const mid = lip.clone().lerp(approach, 0.48);
+    mid.y += 2.9;
+    const river = this.zone.h.flows.addRiver(`${id}:return`, [lip, mid, approach, returnTo.clone().add(v(-0.9, 1.1, 0))], 5.8, 17, false, { exitSpeed: 8.5 });
+    this.crewWinds.set(voyage, river);
+    this.zone.h.world.clearFlyingRocks(river.pts, 4.5);
+    const from = { place: 'kitewick_deck', pos: edge.pos };
+    const to = { place: island, pos: shore };
+    if (voyage === 'song') {
+      const path = [v(-113.2, 434.2, 108), v(-105, 433, 109), v(-94, 426, 111), v(-85, 422, 111), shore];
+      const outbound = this.zone.h.flows.addRiver(`${id}:outbound`, path, 5.4, 16, false, { draft: true, exitSpeed: 8.5 });
+      this.songDeparture = outbound;
+      this.zone.h.world.clearFlyingRocks(outbound.pts, 4.5);
+      this.zone.ways.add({
+        id: outbound.id, kind: 'river', needs: 'board', oneWay: true, noun: 'Listening pipe current', from, to,
+        path: outbound.pts, speed: outbound.speed, width: outbound.radius, open: () => outbound.active,
+      });
+    } else {
+      this.zone.ways.add({ id, kind: 'glide', needs: 'board', oneWay: true, from, to, open: () => river.active });
+    }
+    this.zone.ways.add({
+      id: river.id, kind: 'river', needs: 'board', oneWay: true, noun: 'Return current',
+      from: { place: island, pos: lip }, to: { place: 'kitewick_deck', pos: returnEdge.pos }, path: river.pts,
+      speed: river.speed, width: river.radius, open: () => river.active,
+    });
   }
 
   private get canFerry(): boolean {
@@ -287,15 +388,17 @@ export class KitewickJourney {
 
   private ferryToTown(from: Vector3): void {
     if (!this.canFerry || this.ferry.length || this.ferryStop) return;
-    const end = this.boardingPoint(new Vector3());
+    const end = this.node.localToWorld(LAND_AT.clone());
     const outer = Math.max(from.x, end.x + 9);
-    this.ferry.push(new Vector3(outer, 322, from.z), new Vector3(outer, 390, (from.z + end.z) / 2), new Vector3(end.x + 7, end.y + 3, end.z), end);
+    if (end.y < from.y) this.ferry.push(v(-112, 278, 55), v(-152, 272, 85), v(-163, 221, 87), v(-159, 166, 81));
+    else this.ferry.push(v(outer, lerp(from.y, end.y, 0.35), from.z), v(outer, lerp(from.y, end.y, 0.72), (from.z + end.z) / 2));
+    this.ferry.push(v(end.x + 7, end.y + 3, end.z), end);
     audio.play('ferry_horn', { power: 0.58 });
   }
 
   private updateFerryBoat(dt: number, player: Player): void {
     const boat = this.ferryBoat!;
-    if (player.ridingSkiff) {
+    if (this.ferryStop && player.ridingSkiff) {
       this.ferrySailedAt = this.age;
       boat.position.copy(player.pos).y -= 0.34;
       boat.rotation.y = player.yaw;
@@ -320,26 +423,38 @@ export class KitewickJourney {
     this.linkWinds();
     if (phase === 'berth') {
       this.journey.leading = false;
-      bus.emit('questFlag', { flag: 'kitewick_launched' });
+      if (!this.journey.voyage) bus.emit('questFlag', { flag: 'kitewick_launched' });
     }
     if (phase === 'broadside') bus.emit('questFlag', { flag: 'kitewick_broadside' });
     if (phase === 'moored') {
       this.mooringSettled = false;
-      bus.emit('questFlag', { flag: 'kitewick_home' });
+      const voyage = this.journey.voyage;
+      if (voyage) bus.emit('kitewickVoyageReturned', { voyage });
+      else bus.emit('questFlag', { flag: 'kitewick_home' });
     }
     bus.emit('kitewickPhase', this.export());
   }
 
+  private crewArrived(voyage: CrewVoyage): void {
+    bus.emit('kitewickVoyageArrived', { voyage, berth: `kitewick_voyage_${voyage}` });
+  }
+
   private linkWinds(): void {
-    const phase = this.journey.phase;
-    if (this.echoReturn) this.echoReturn.active = phase === 'berth';
-    if (this.gullRide) this.gullRide.active = phase === 'broadside';
-    if (this.crownReturn) this.crownReturn.active = phase === 'broadside' && !!this.zone.ctx?.rpg.flag('boss_defeated:vane');
+    const { phase, side, voyage } = this.journey;
+    if (this.echoReturn) this.echoReturn.active = phase === 'berth' && !this.journey.voyage;
+    const cleared = !!this.zone.ctx?.rpg.flag('boss_defeated:vane');
+    const chimes = this.zone.ctx?.rpg.quests.isComplete('mq09');
+    for (const [berth, river] of this.gullRide) river.active = phase === 'broadside' && side === berth;
+    for (const [berth, river] of this.gullDeparture) river.active = phase === 'broadside' && side === berth && !!chimes;
+    for (const [berth, river] of this.crownReturn) river.active = phase === 'broadside' && side === berth && cleared;
+    for (const [leg, river] of this.crewWinds) river.active = phase === 'berth' && voyage === leg;
+    if (this.songDeparture) this.songDeparture.active = phase === 'berth' && voyage === 'song';
   }
 
   private begin(curve: CatmullRomCurve3, destination: KitewickPhase, reverse: boolean, phase: KitewickPhase): void {
     this.curve = curve;
     this.reverse = reverse;
+    this.from = this.journey.phase;
     this.destination = destination;
     this.duration = curve.getLength() / 9 + 5;
     this.elapsed = this.wait = 0;
@@ -364,6 +479,7 @@ export class KitewickJourney {
   private update(dt: number): void {
     this.age += dt;
     const state = this.journey;
+    const phaseAtStart = state.phase;
     const player = this.zone.ctx?.player;
     if (state.phase === 'broadside') {
       this.linkWinds();
@@ -394,7 +510,7 @@ export class KitewickJourney {
       const raiseAt = state.variant === 'pilot' && state.leading ? 1.55 : 3.1;
       if (this.held && this.wait >= raiseAt) {
         this.handoff = state.variant === 'handoff' && !!player && player.platform === this.platform;
-        this.begin(KITEWICK_PATHS[state.route], 'berth', false, 'sailing');
+        this.begin(this.outwardPath, 'berth', false, 'sailing');
       }
     }
     if (this.curve) {
@@ -407,7 +523,7 @@ export class KitewickJourney {
         this.wait += dt;
         if (state.leading || this.wait > 4.5) this.pauseHandoff = false;
       }
-      if (!this.routeChosen && state.leading && state.progress < 0.2 && player!.pos.y > 276) {
+      if (!state.voyage && !this.routeChosen && state.leading && state.progress < 0.2 && player!.pos.y > 276) {
         this.routeChosen = true;
         const chosen = player!.pos.z < 17 ? 'low' : 'high';
         if (chosen !== state.route) {
@@ -423,8 +539,10 @@ export class KitewickJourney {
         }
       }
       const lead = state.leading ? clamp((player!.pos.y - this.node.position.y) / 26, 0, 1) : 0;
+      const gull = this.zone.h.sites.get('cinder_gull')?.pos;
+      const waitingForGull = this.destination === 'broadside' && state.side === 'port' && state.progress === 0 && (!gull || gull.x > -151);
       this.pace = damp(this.pace, this.pauseHandoff ? 0 : 1 + lead * 0.38, 2.8, dt);
-      this.elapsed = Math.min(this.duration, this.elapsed + dt * this.pace);
+      if (!waitingForGull) this.elapsed = Math.min(this.duration, this.elapsed + dt * this.pace);
       const u = clamp(this.elapsed / this.duration, 0, 1);
       state.progress = u;
       const along = smoothstep(0, 1, u);
@@ -444,6 +562,10 @@ export class KitewickJourney {
       if (state.phase === 'berth' && this.age - this.settledAt > 7) this.removePilotWinds();
     }
     this.platform.sync(dt);
+    if (phaseAtStart !== 'berth' && state.phase === 'berth' && state.voyage) {
+      this.zone.h.sites.update();
+      this.crewArrived(state.voyage);
+    }
     this.animate(dt, nearby);
 
     if (player && !player.launched) {
@@ -475,8 +597,10 @@ export class KitewickJourney {
   }
 
   private placeAtBerth(): void {
-    const { phase } = this.journey;
-    const at = phase === 'berth' ? KITEWICK_BERTH : phase === 'broadside' ? KITEWICK_BROADSIDE : KITEWICK_HOME;
+    const { phase, side, voyage } = this.journey;
+    const berth = voyage ? CREW_VOYAGES[voyage].berth : KITEWICK_BERTH;
+    const broadside = side === 'port' ? KITEWICK_BROADSIDE_PORT : KITEWICK_BROADSIDE;
+    const at = phase === 'berth' ? berth : phase === 'broadside' ? broadside : KITEWICK_HOME;
     const weight = smoothstep(0, 2, this.age - this.settledAt);
     const bob = phase === 'berth' || phase === 'broadside' ? weight * Math.sin(this.age * 0.33) : 0;
     this.node.position.copy(at);

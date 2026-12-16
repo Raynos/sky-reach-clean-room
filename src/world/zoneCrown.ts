@@ -8,7 +8,7 @@ import { GLSL_NOISE, GLSL_UNIFORMS, withShared } from '../render/shared';
 import { C, type Kit } from './kit';
 import { bus } from '../core/events';
 import { galeRoad, gullPath } from './layout';
-import { GULL_BROADSIDE_U } from './kitewickRoutes';
+import { GULL_BROADSIDE_U, GULL_PORT_SHIFT } from './kitewickRoutes';
 import { softLights } from './skyways';
 import { chimeNode } from './zoneDeep';
 import { TAU, V, type Zone } from './zone';
@@ -709,8 +709,12 @@ function cinderGull(z: Zone): void {
   let u = 0.3;
   let wasMeeting = false;
   let meetingVelocity = 0;
+  let portBlend = 0;
   const place = (t: number, dt = 0) => {
-    const meeting = z.kitewick?.meetingGull ?? false;
+    const town = z.kitewick;
+    const meeting = town?.meetingGull ?? false;
+    const port = meeting && town?.state.side === 'port';
+    const stationed = town?.state.phase === 'broadside';
     if (meeting) {
       const step = ((GULL_BROADSIDE_U - u + 1.5) % 1) - 0.5;
       const wish = Math.sign(step) * Math.min(0.045, Math.abs(step) * 0.4);
@@ -719,13 +723,18 @@ function cinderGull(z: Zone): void {
         ? GULL_BROADSIDE_U : (u + meetingVelocity * dt + 1) % 1;
     } else {
       meetingVelocity = 0;
-      u = (u + dt / PERIOD) % 1;
+      if (portBlend < 0.001) u = (u + dt / PERIOD) % 1;
     }
+    if (stationed) u = GULL_BROADSIDE_U;
+    const portTarget = port && Math.abs(u - GULL_BROADSIDE_U) < 0.02 ? 1 : 0;
+    if (stationed) portBlend = portTarget;
+    else portBlend += Math.max(-dt * 0.1, Math.min(dt * 0.1, portTarget - portBlend));
     gullPath(u, _p);
     gullPath(u + 0.004, _q);
     node.rotation.y = Math.atan2(_q.x - _p.x, _q.z - _p.z);
     node.position.set(_p.x, _p.y + Math.sin(t * 0.4) * 0.5 - (shown || meeting ? 0 : 3000), _p.z);
-    if (meeting && Math.abs(u - GULL_BROADSIDE_U) < 0.02) node.position.add(z.kitewick!.broadsideDrift(_q));
+    node.position.addScaledVector(GULL_PORT_SHIFT, portBlend);
+    if (meeting && town && Math.abs(u - GULL_BROADSIDE_U) < 0.02) node.position.add(town.broadsideDrift(_q));
     if (meeting !== wasMeeting) node.visible = shown || meeting;
     wasMeeting = meeting;
   };

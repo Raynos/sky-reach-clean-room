@@ -1620,7 +1620,9 @@ export class Player implements PlayerPort {
       this.wind();
       lift = _flow.id.startsWith('kitewick_pilot_');
       weaving = _flow.id.startsWith('line:');
-      draft = weaving || _flow.id === 'kitewick_gull_wake' || _flow.id === 'kitewick_crown_return';
+      draft = weaving || _flow.id.startsWith('kitewick_gull_wake') || _flow.id.startsWith('kitewick_crown_return')
+        || _flow.id.startsWith('kitewick_voyage_') || _flow.id.startsWith('gull_departure')
+        || (_flow.id === 'great_updraft' && _flow.kind === 'river');
       orchard = _flow.id.startsWith('orchard_');
       if (tune && _flow.kind === 'river' && _flow.strength > 0.02) {
         _v2.copy(this.pos).sub(_flow.center).setY(0);
@@ -1693,15 +1695,21 @@ export class Player implements PlayerPort {
       const carrySpeed = Math.min(BOARD_BOOST, Math.hypot(_flow.vel.x, _flow.vel.z) * 0.8);
       this.boardSpeed = tune ? Math.max(this.boardSpeed, damp(this.boardSpeed, carrySpeed, k * 7, dt)) : Math.max(this.boardSpeed, carrySpeed);
     } else if (flowed && _flow.kind === 'updraft') {
-      this.vel.y = Math.min(_flow.vel.y, this.vel.y + 55 * _flow.strength * dt);
       this.boardAir = 0.3;
       // hands off the stick, the column keeps you: you spiral up its core instead of sliding out of its side
+      const belowTop = (_flow.top ?? Infinity) - this.pos.y;
+      if (belowTop < 18) {
+        const rise = clamp((belowTop - (mag < 0.25 ? 2.6 : 0.4)) * 2.4, -6, _flow.vel.y);
+        this.vel.y = damp(this.vel.y, rise, 7, dt);
+      } else {
+        this.vel.y = Math.min(_flow.vel.y, this.vel.y + 55 * _flow.strength * dt);
+      }
       if (mag < 0.25) {
         const cx = _flow.center.x - this.pos.x;
         const cz = _flow.center.z - this.pos.z;
         const d = Math.hypot(cx, cz) || 1;
-        const reach = d / Math.max(0.2, Math.cbrt(Math.max(0.008, 1 - _flow.strength)));
-        const pull = clamp((d - reach * 0.38) * 0.9, -3, 9);
+        const reach = _flow.radius ?? d / Math.max(0.2, Math.cbrt(Math.max(0.008, 1 - _flow.strength)));
+        const pull = clamp((d - reach * 0.35) * 0.9, -3, 9);
         const sp = Math.min(8, reach * 0.55);
         vx = (-cz / d) * sp + (cx / d) * pull;
         vz = (cx / d) * sp + (cz / d) * pull;

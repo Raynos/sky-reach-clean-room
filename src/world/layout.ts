@@ -7,7 +7,7 @@
 import { Vector3 } from 'three';
 import type { Biome, IslandDef, Tier } from './island';
 import { Rng } from '../util/rng';
-import { clearKitewickSweep } from './kitewickRoutes';
+import { clearGullRendezvous, clearKitewickSweep } from './kitewickRoutes';
 
 export const ZONE = { half: 250, top: 500, cloudY: 12, roadY: 250 };
 
@@ -155,6 +155,7 @@ export const GREAT_UPDRAFT = { x: 106, z: 106, y0: 98, y1: 372, r: 15 };
 const _p = new Vector3();
 function corridorClear(x: number, yTop: number, yBot: number, z: number, r: number): boolean {
   if (!clearKitewickSweep(x, yTop, yBot, z, r * 1.3)) return false;
+  if (!clearGullRendezvous(x, yTop, yBot, z, r * 1.3)) return false;
   // Keep the Orchard Steps underpass, the takeoff side and the lower rescue net clear of filler.
   if (Math.abs(x + 175) < r + 12 && Math.abs(z - 9) < r + 7 && yTop > 239 && yBot < 256) return false;
   // sample both loops; reject when the island's bounding capsule comes close

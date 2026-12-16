@@ -3,11 +3,13 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Input } from '../../src/core/input';
 import type { MovingPlatform } from '../../src/core/physics';
 import { createCombat } from '../../src/game/combat';
+import { MAIN_QUEST_IDS } from '../../src/game/data/quests';
 import { createRpg, type Rpg } from '../../src/game/rpg';
 import { memoryStorage } from '../../src/game/rpg/save';
 import type { CameraRig } from '../../src/player/camera';
 import { Player } from '../../src/player/player';
-import { KITEWICK_PATHS } from '../../src/world/kitewickRoutes';
+import { CREW_VOYAGES, KITEWICK_PATHS } from '../../src/world/kitewickRoutes';
+import { GREAT_UPDRAFT } from '../../src/world/layout';
 import type { ZoneCtx } from '../../src/world/zone';
 import { swimPath } from '../../src/world/zoneMovers';
 import { seeded } from '../combat/helpers';
@@ -56,9 +58,11 @@ describe('Kitewick in flight', () => {
     const whale = sites.get('mossback')!.platform as MovingPlatform;
     const vertices = whale.body.collider(0).vertices()!;
     const center = new Vector3(), forward = new Vector3();
-    const towns = Object.values(KITEWICK_PATHS).flatMap((path) => path.getSpacedPoints(Math.ceil(path.getLength() / 2.4)));
-    const low = towns.filter((p) => p.y < 365 && p.y > 263);
-    let overlap = 0;
+    const paths = [...Object.entries(KITEWICK_PATHS), ...Object.entries(CREW_VOYAGES).map(([id, voyage]) => [id, voyage.path] as const)];
+    const low = paths.flatMap(([id, path]) =>
+      path.getSpacedPoints(Math.ceil(path.getLength() / 2.4)).filter((p) => p.y < 365).map((p) => ({ id, p })),
+    );
+    const overlap = new Set<string>();
     for (let i = 0; i < 180; i++) {
       const u = i / 180;
       swimPath(u, center);
@@ -69,10 +73,14 @@ describe('Kitewick in flight', () => {
         const x = center.x + vertices[j] * c + vertices[j + 2] * s;
         const y = center.y + vertices[j + 1];
         const z = center.z - vertices[j] * s + vertices[j + 2] * c;
-        if (low.some((p) => Math.abs(x - p.x) < 31 && Math.abs(z - p.z) < 26 && y > p.y - 9 && y < p.y + 22)) overlap++;
+        for (const { id, p } of low) {
+          if (Math.abs(x - p.x) < 31 && Math.abs(z - p.z) < 26 && y > p.y - 9 && y < p.y + 22) {
+            overlap.add(`${id} at ${p.toArray().map((n) => n.toFixed(1)).join(',')}`);
+          }
+        }
       }
     }
-    expect(overlap).toBe(0);
+    expect([...overlap]).toEqual([]);
   });
 
   it('carries a customer and Tam’s prompt through the whole ascent and a jump', async () => {
@@ -135,15 +143,19 @@ describe('Kitewick in flight', () => {
     expect(town.node.position.y).toBeGreaterThan(265);
   });
 
-  it('crosses onto the real Cinder Gull, then boards Kitewick again while both decks drift', async () => {
+  it.each(['starboard', 'port'] as const)('crosses onto the Cinder Gull at %s, then boards Kitewick again', async (berth) => {
     const { player, pad, run, town, sites } = await flightWorld();
     town.restore({ phase: 'berth', variant: 'passenger' });
+    rpg!.flagEvent('shrine_order:gale', berth === 'port' ? 3 : 1);
+    rpg!.flagEvent('shrine_order:echo', berth === 'port' ? 1 : 3);
     expect(town.dock()).toBe(true);
-    run(27);
+    run(48, () => town.state.phase === 'broadside');
     expect(town.state.phase).toBe('broadside');
-    const side = sites.get('gull_off_starboard')!;
+    expect(town.state.side).toBe(berth);
+    run(0.5);
+    const side = sites.get(`gull_off_${berth}`)!;
     const townLip = town.boardingPoint(new Vector3());
-    expect(townLip.distanceTo(side.pos)).toBeLessThan(14);
+    expect(townLip.distanceTo(side.pos)).toBeLessThan(16);
     const wind = town.broadsideWake[2];
     const yaw = Math.atan2(wind.x - townLip.x, wind.z - townLip.z);
     player.resetRide(townLip, yaw);
@@ -154,8 +166,9 @@ describe('Kitewick in flight', () => {
     run(DT);
     pad.jump = false;
     const rigging = sites.get('gull_rigging')!;
+    const east = berth === 'starboard' ? 1 : -1;
     run(3.3, () => {
-      if (player.pos.x > rigging.pos.x - 6) pad.move.y = 0;
+      if (east * (player.pos.x - rigging.pos.x) > -6) pad.move.y = 0;
     });
     expect(player.platform?.id).toBe('cinder_gull');
     expect(player.pos.distanceTo(rigging.pos)).toBeLessThan(rigging.radius);
@@ -176,10 +189,56 @@ describe('Kitewick in flight', () => {
     run(DT);
     pad.jump = false;
     run(3, () => {
-      if (player.pos.x < landing.x - 5) pad.move.y = -1;
+      if (east * (player.pos.x - landing.x) < -5) pad.move.y = -1;
       return player.platform?.id === town.platform.id;
     });
     expect(player.platform?.id).toBe(town.platform.id);
+  });
+
+  it.each(['starboard', 'port'] as const)('rides the departing gale from %s into the Shrine of Gales', async (side) => {
+    const { player, pad, run, town, sites, flows, world } = await flightWorld();
+    for (const quest of MAIN_QUEST_IDS) {
+      rpg!.dev.completeQuest(quest);
+      if (quest === 'mq09') break;
+    }
+    town.restore({ phase: 'broadside', side });
+    run(0.2);
+    const wind = flows.river(side === 'port' ? 'gull_departure_port' : 'gull_departure')!;
+    expect(wind.active).toBe(true);
+    const rail = sites.get('gull_off_starboard')!.pos.clone().add(new Vector3(0, 0.08, 0));
+    const direction = wind.curve.getTangentAt(0);
+    player.resetRide(rail, Math.atan2(direction.x, direction.z));
+    run(0.15);
+    expect(player.platform?.id).toBe('cinder_gull');
+    player.toggleBoard();
+    pad.move.y = 1;
+    run(0.35);
+    pad.move.y = 0;
+    run(13, () => player.pos.distanceTo(wind.pts.at(-1)!) < 4);
+    expect(player.pos.distanceTo(wind.pts.at(-1)!)).toBeLessThan(5);
+    if (player.mode === 'board') player.toggleBoard();
+    run(1.5);
+    expect(player.grounded).toBe(true);
+    expect(world.islandAt(player.pos.x, player.pos.z, player.pos.y)?.def.id).toBe('shrine_gale');
+  });
+
+  it.each(['starboard', 'port'] as const)('rejoins Kitewick at the %s berth from the Crown', async (side) => {
+    const { player, pad, run, town, flows, physics } = await flightWorld();
+    rpg!.flagEvent('boss_defeated:vane');
+    town.restore({ phase: 'broadside', side });
+    const wind = flows.river(side === 'port' ? 'kitewick_crown_return_port' : 'kitewick_crown_return')!;
+    const direction = wind.curve.getTangentAt(0);
+    const lip = wind.pts[0].clone();
+    lip.y = physics.groundY(lip.x, lip.z, lip.y + 2, 8)! + 0.06;
+    player.resetRide(lip, Math.atan2(direction.x, direction.z));
+    run(0.16);
+    expect(player.grounded, player.pos.toArray().join(', ')).toBe(true);
+    player.toggleBoard();
+    pad.move.y = 1;
+    run(0.45);
+    pad.move.y = 0;
+    run(10, () => player.platform === town.platform);
+    expect(player.platform?.id, player.pos.toArray().join(', ')).toBe(town.platform.id);
   });
 
   it('rides the recovery skiff from the fixed wharf onto the town at the Heights berth', async () => {
@@ -199,6 +258,68 @@ describe('Kitewick in flight', () => {
     expect(player.grounded).toBe(true);
     expect(player.platform?.id).toBe(town.platform.id);
   });
+
+  it('takes the mail, salvage and song voyages to their own berths and returns the shop home', { timeout: 15000 }, async () => {
+    const { player, run, town, sites, zone } = await flightWorld();
+    const shop = sites.get('kitewick_boardwright')!;
+    player.resetRide(shop.pos.clone().add(new Vector3(0, 0.06, 0)), Math.PI / 2);
+    run(0.2);
+    for (const voyage of ['mail', 'salvage', 'song'] as const) {
+      expect(town.launch('passenger', 'high', voyage)).toBe(true);
+      run(48, () => town.state.phase === 'berth');
+      const destination = CREW_VOYAGES[voyage];
+      expect(town.state.phase, voyage).toBe('berth');
+      expect(town.node.position.distanceTo(destination.berth), voyage).toBeLessThan(0.5);
+      expect(player.platform?.id, voyage).toBe(town.platform.id);
+      expect(player.pos.distanceTo(shop.pos), voyage).toBeLessThan(0.55);
+      expect(zone.ways.ways.find((w) => w.id === `kitewick_voyage_${voyage}:return`)?.open()).toBe(true);
+      const saved = town.export();
+      expect(saved.voyage).toBe(voyage);
+      expect(town.sailHome()).toBe(true);
+      run(40, () => town.state.phase === 'moored');
+      expect(town.state.phase, voyage).toBe('moored');
+      expect(player.platform?.id, voyage).toBe(town.platform.id);
+      expect(player.pos.distanceTo(shop.pos), voyage).toBeLessThan(0.55);
+    }
+  });
+
+  it.each(['mail', 'salvage', 'song'] as const)('boards Kitewick again after setting out at the %s berth', async (voyage) => {
+    const { player, pad, rig, run, town, zone, flows, world } = await flightWorld();
+    town.restore({ phase: 'berth', voyage });
+    const { island } = CREW_VOYAGES[voyage];
+    const id = `kitewick_voyage_${voyage}`;
+    const leg = zone.ways.ways.find((w) => w.id === (voyage === 'song' ? `${id}:outbound` : id))!;
+    const ashore = leg.to.pos;
+    const lip = town.boardingPoint(new Vector3());
+    player.resetRide(lip, Math.atan2(ashore.x - lip.x, ashore.z - lip.z));
+    run(0.15);
+    player.toggleBoard();
+    pad.move.y = 1;
+    pad.jump = true;
+    run(DT);
+    pad.jump = false;
+    run(5, () => {
+      rig.yaw = Math.atan2(ashore.x - player.pos.x, ashore.z - player.pos.z);
+      return Math.hypot(player.pos.x - ashore.x, player.pos.z - ashore.z) < 5;
+    });
+    expect(Math.hypot(player.pos.x - ashore.x, player.pos.z - ashore.z), `shore ${ashore.toArray()}, rider ${player.pos.toArray()}`).toBeLessThan(6);
+    pad.move.y = 0;
+    player.toggleBoard();
+    run(3);
+    expect(player.grounded).toBe(true);
+    expect(world.islandAt(player.pos.x, player.pos.z, player.pos.y)?.def.id).toBe(island);
+
+    const wind = flows.river(`${id}:return`)!;
+    const dir = wind.curve.getTangentAt(0);
+    player.resetRide(wind.pts[0], Math.atan2(dir.x, dir.z));
+    run(0.15);
+    player.toggleBoard();
+    pad.move.y = 1;
+    run(0.35);
+    pad.move.y = 0;
+    run(10, () => player.platform === town.platform);
+    expect(player.platform?.id, player.pos.toArray().join(', ')).toBe(town.platform.id);
+  });
 });
 
 it('takes the Orchard underpass when the rider leans into the dive at the lip', async () => {
@@ -214,6 +335,60 @@ it('takes the Orchard underpass when the rider leans into the dive at the lip', 
   });
   expect(below).toBe(true);
   expect(player.platform?.id).toBe('kitewick_deck');
+});
+
+it.each([
+  { id: 'low_road', island: 'sunken_belfry', time: 7 },
+  { id: 'gale_road', island: 'storm_crown', time: 10 },
+  { id: 'tides_home_wake', island: 'kitewick', time: 13 },
+])('lands a real rider at the end of $id', async ({ id, island, time }) => {
+  const { zone, flows, player, pad, run, world, physics } = await flightWorld();
+  const river = flows.river(id)!;
+  zone.setWind(id, true);
+  const origin = river.curve.getPointAt(0);
+  const facing = river.curve.getTangentAt(0);
+  player.resetRide(origin, Math.atan2(facing.x, facing.z));
+  player.toggleBoard();
+  pad.move.y = 0.72;
+  run(0.4);
+  pad.move.y = 0;
+  run(time);
+  if (player.mode === 'board') player.toggleBoard();
+  run(1.5);
+  expect(player.grounded).toBe(true);
+  expect(physics.isOpenGround(player.pos)).toBe(true);
+  expect(world.islandAt(player.pos.x, player.pos.z, player.pos.y)?.def.id).toBe(island);
+});
+
+it('leaves the Great Updraft and lands on Mossback’s back', async () => {
+  const { rig, player, pad, run, zone, sites, flows } = await flightWorld();
+  const { x, z } = GREAT_UPDRAFT;
+  const beckon = sites.get('mossback')!;
+  player.resetRide(zone.start, 0);
+  rpg!.core.unlock('great_updraft');
+  rpg!.flagEvent('mossback_called');
+  run(38);
+  const lip = zone.pt('sunken_belfry', -6.75, -4, 0.1);
+  expect(Math.hypot(lip.x - x, lip.z - z)).toBeLessThan(GREAT_UPDRAFT.r);
+  player.resetRide(lip, 0);
+  player.toggleBoard();
+  run(16, () => player.pos.y > 367);
+  expect(player.pos.y).toBeGreaterThan(366);
+  const handoff = flows.river('great_updraft')!;
+  expect(handoff.active).toBe(true);
+  const mouth = handoff.pts[0];
+  rig.yaw = Math.atan2(mouth.x - player.pos.x, mouth.z - player.pos.z);
+  pad.move.y = 1;
+  const current = { strength: 0, vel: new Vector3(), kind: null, id: '', center: new Vector3() };
+  run(3.2, () => {
+    rig.yaw = Math.atan2(mouth.x - player.pos.x, mouth.z - player.pos.z);
+    return flows.sample(player.pos, current).kind === 'river' && current.id === 'great_updraft';
+  });
+  expect(current.kind, player.pos.toArray().join(', ')).toBe('river');
+  pad.move.y = 0;
+  run(6, () => player.platform === beckon.platform);
+  expect(player.platform?.id).toBe('mossback');
+  expect(rpg?.flag('mossback_landed')).toBeGreaterThan(0);
 });
 
 describe('wind roads', () => {

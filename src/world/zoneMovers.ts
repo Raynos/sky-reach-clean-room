@@ -8,7 +8,7 @@ import { COL } from '../fx/fx';
 import { Rng } from '../util/rng';
 import { bush, roundTree, willowTree } from './flora';
 import { C } from './kit';
-import { leviathanPath } from './layout';
+import { GREAT_UPDRAFT, leviathanPath } from './layout';
 import { TAU, V, type Zone } from './zone';
 
 const _p = new Vector3();
@@ -334,6 +334,21 @@ function mossback(z: Zone): void {
   // the waypoint for "catch him" rides on the back of his island, the end nearest the Great Updraft
   z.h.sites.set('hint_mossback_landed', V(-4, backY(-4, -16) + 1, -16), { anchor: node, platform: plat });
 
+  // As he settles by the column, his wake rolls over the gap to the back meadow.
+  // The bend starts outside the neutral spiral so it is an exit the rider chooses.
+  const rest = swimPath(STOP_UP, new Vector3());
+  const forward = swimPath(STOP_UP + 0.004, new Vector3()).sub(rest);
+  const yaw = Math.atan2(forward.x, forward.z);
+  const g = GREAT_UPDRAFT;
+  const mouth = V(g.x - 11.6, g.y1 - 2.7, g.z + 9.2);
+  const meadow = V(-4, backY(-4, -11) + 2.1, -11).applyAxisAngle(V(0, 1, 0), yaw).add(rest);
+  const wakeLine = [
+    mouth, mouth.clone().lerp(meadow, 0.35).add(V(0, 2, 3)),
+    mouth.clone().lerp(meadow, 0.72).add(V(0, 1.2, 1)), meadow,
+  ];
+  const tow = z.h.flows.addRiver('great_updraft', wakeLine, 6.1, 18, false, { exitSpeed: 6.5 });
+  z.h.world.clearFlyingRocks(tow.pts, 6);
+
   // ── the swim ──
   let u = 0.62; // lap fraction
   let dwell = 0;
@@ -362,6 +377,7 @@ function mossback(z: Zone): void {
     const everLanded = rpg.flag('mossback_landed') > 0;
     // he waits over the Great Updraft until the Warden has caught him once
     const holdUp = called && !everLanded;
+    if (holdUp && dwell > 0 && Math.abs(u - STOP_UP) > 1e-6) dwell = 0;
     if (dwell > 0) {
       dwell -= dt;
     } else {
@@ -372,6 +388,7 @@ function mossback(z: Zone): void {
       const speed = CRUISE * pace;
       u = (u + (speed * dt) / LAP) % 1;
       for (const stop of [STOP_DOCK, STOP_UP]) {
+        if (holdUp && stop === STOP_DOCK) continue;
         const crossed = before < stop ? u >= stop && u - before < 0.5 : before > 0.9 && u >= stop && u < 0.5;
         if (crossed) {
           u = stop;
@@ -380,6 +397,7 @@ function mossback(z: Zone): void {
       }
     }
     if (holdUp && Math.abs(u - STOP_UP) < 1e-6) dwell = Math.max(dwell, 1);
+    tow.active = dwell > 0 && Math.abs(u - STOP_UP) < 1e-6 && rpg.unlocked('great_updraft');
     place(z.time);
     plat.sync(Math.max(dt, 1e-3));
 
