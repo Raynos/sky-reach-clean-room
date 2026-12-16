@@ -129,6 +129,40 @@ describe('the marker on her decks with the Storm Crown to reach (mq10)', () => {
     for (let i = 0; i < 60; i++) expect(stair(-2.96 + i * 0.388)).toBeCloseTo(0.49, 2);
   });
 
+  it('closes the hold in a restored game and gives every edge of the vent a clear path to its gallery', () => {
+    const hatchAt = () => B.physics.cast(gull.object.localToWorld(new Vector3(2, 10, -43)), new Vector3(0, -1, 0), 9, G.PLATFORM);
+    const vent = B.sites.interactable('gull_vent')!;
+    S.rpg.core.setFlag('boss_defeated:grask');
+    S.rpg.core.setFlag('gull_louvers', 0);
+    S.run(1.6);
+    B.physics.step(1 / 60);
+    expect(vent.canUse!()).toBe(false);
+    expect(hatchAt()).toBeGreaterThan(0);
+    S.rpg.core.setFlag('gull_louvers');
+    S.run(1.6);
+    B.physics.step(1 / 60);
+    expect(vent.canUse!()).toBe(true);
+    expect(hatchAt()).toBeLessThan(0);
+    const source = B.sites.get('gull_vent')!.local!;
+    const gallery = B.sites.get('gull_vent_gallery')!.local!;
+    const up = new Vector3(0, 1, 0);
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6;
+      const base = source.clone().add(new Vector3(Math.sin(a) * 1.61, 0, Math.cos(a) * 1.61));
+      for (let j = 0; j <= 111; j++) {
+        const t = j / 111;
+        const at = base.clone().lerp(gallery, t);
+        at.y += 15.8 * 4 * t * (1 - t);
+        for (let k = 0; k < 4; k++) {
+          const f = Math.PI * k / 2;
+          const foot = gull.object.localToWorld(at.clone().add(new Vector3(Math.cos(f) * 0.42, 0, Math.sin(f) * 0.42)));
+          const hit = B.physics.cast(foot, up, 1.84, G.PLATFORM);
+          if (hit >= 0) throw new Error('Deck blocks gust at ' + at.toArray().join(', '));
+        }
+      }
+    }
+  });
+
   it('in the hold: the stairs up to the gun deck (gull_hold_way)', () => {
     standAt('gull_hold');
     const wp = S.director!.waypoint!;

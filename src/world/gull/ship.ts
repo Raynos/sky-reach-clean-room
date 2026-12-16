@@ -1,6 +1,8 @@
 import { BufferAttribute, BufferGeometry } from 'three';
 import { C, type Kit } from '../kit';
 import { V } from '../kitewick/craft';
+import { hatchFrame } from './louvers';
+import { louverRing } from './vent';
 import { yardCatch } from './yard';
 import type { Zone } from '../zone';
 
@@ -415,7 +417,8 @@ function dressGull(k: Kit): void {
       b.box(0.07, 2, 0.07, { color: [0x4a3c48, 0x8a7480], kind: 7 }, s * 11.6 + e, HOLD_Y + 1, -34.4 - 0.85 + i * 0.425);
     }
   }
-  grating(k, 0, HOLD_Y, -44, 5, 5);
+  louverRing(k);
+  hatchFrame(k);
   // the forge: hood, anvil, bellows, quench trough, a rack of half-made blades
   b.box(8.4, 0.5, 2.4, { color: [0x5a3c40, 0x8a5a50] }, 0, HOLD_Y + 5.6, -60.9);
   for (const s of [-1, 1]) b.beam(V(s * 4, HOLD_Y + 5.4, -59.8), V(s * 4, HOLD_Y + 3.6, -61.6), 0.3, { color: [0x5a3c40, 0x8a5a50] });

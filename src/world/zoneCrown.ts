@@ -32,7 +32,7 @@ export function buildCrown(z: Zone): void {
 function cinderGull(z: Zone): void {
   const { node, plat } = buildGull(z);
   node.rotation.order = 'YXZ';
-  const gear = installGullGear(z, node);
+  const gear = installGullGear(z, node, plat);
 
   // forge light spilling over the hold, warm pools under the lanterns
   const glow = softLights(z.h.scene, [
