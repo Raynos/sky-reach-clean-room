@@ -168,6 +168,47 @@ describe('dialog & side quests', () => {
     expect(rpg.trackedQuest?.stepTitle).toBe('Glow again');
     rpg.dispose();
   });
+
+  it('lets Wick hang earned hunt proof and Ilse finish the village kite using actual materials', () => {
+    const h = makeHarness();
+    const { rpg, bus } = h;
+    rpg.dev.completeQuest('mq01');
+    rpg.dev.completeQuest('mq02');
+    rpg.dev.give('kite_silk', 3);
+    rpg.dialog.open('ilse');
+    rpg.dialog.choose('village_kite');
+    expect(rpg.dialog.choose('kite:gull')?.lines[0]).toMatch(/five chimes/);
+    rpg.dialog.close();
+    expect(rpg.inventory.count('kite_silk')).toBe(3);
+    expect(rpg.quests.accept('sq_chimes')).toBe(true);
+    for (let i = 0; i < 5; i++) rpg.collect('chime', `chime_${i}`);
+    bus.emit('npcTalked', { npcId: 'ora' });
+    expect(rpg.flag('ora_chimes_arranged')).toBe(1);
+    rpg.dialog.open('ilse');
+    rpg.dialog.choose('village_kite');
+    expect(rpg.dialog.choose('kite:gull')?.lines[0]).toMatch(/the square has a kite/i);
+    expect(rpg.inventory.count('kite_silk')).toBe(0);
+
+    h.kill('elite_butterhorn', 'goat', 4, { rank: 'elite', byPlayer: false });
+    expect(rpg.keepsakes.trophies).toEqual([]);
+    h.kill('elite_butterhorn', 'goat', 4, { rank: 'elite' });
+    h.kill('elite_butterhorn', 'goat', 4, { rank: 'elite' });
+    h.kill('wisp_rare', 'wisp', 3, { rank: 'rare' });
+    expect(rpg.keepsakes.trophies.map(({ id }) => id)).toEqual(expect.arrayContaining(['elite_butterhorn', 'wisp_rare']));
+    expect(rpg.keepsakes.trophies).toHaveLength(2);
+    rpg.dialog.open('wick');
+    rpg.dialog.choose('trophies');
+    rpg.dialog.choose('trophy:elite_butterhorn');
+    expect(rpg.keepsakes.trophy).toBe('elite_butterhorn');
+    rpg.dialog.choose('trophy:wisp_rare');
+    expect(rpg.keepsakes.trophy).toBe('wisp_rare');
+    rpg.save();
+    const continued = makeHarness({ storage: h.storage });
+    expect(continued.rpg.keepsakes.kite).toBe('gull');
+    expect(continued.rpg.keepsakes.trophy).toBe('wisp_rare');
+    continued.rpg.dispose();
+    rpg.dispose();
+  });
 });
 
 describe('Reach calls', () => {
@@ -251,10 +292,12 @@ describe('happenings', () => {
     h.rpg.dispose();
   });
 
-  it('mossback song: reach the back while it sings', () => {
+  it('mossback song credits listening at the shrine during the rendezvous', () => {
     const h = makeHarness();
     h.rpg.happenings.start('mossback_song');
     h.bus.emit('locationReached', { id: 'mossback' });
+    expect(h.rpg.happenings.isActive('mossback_song')).toBe(true);
+    h.bus.emit('questFlag', { flag: 'mossback_song_heard' });
     expect(h.events('happeningEnded')).toEqual([{ id: 'mossback_song', success: true, tier: 0 }]);
     h.rpg.dispose();
   });

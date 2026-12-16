@@ -26,6 +26,8 @@ import { Happenings } from './happenings';
 import { FerryShipment } from './ferry';
 import { ReachChannel } from './reach';
 import { CourierTrials } from './courier';
+import { CrewOutings } from './crew';
+import { TownKeepsakes } from './keepsakes';
 import { EQUIP_SLOTS, itemView, type InvSlotView, type ItemView, type Result } from './inventory';
 import { LootManager, rollCache, rollLoot } from './loot';
 import {
@@ -101,6 +103,8 @@ export class Rpg {
   readonly ferry: FerryShipment;
   readonly reach: ReachChannel;
   readonly courier: CourierTrials;
+  readonly crew: CrewOutings;
+  readonly keepsakes: TownKeepsakes;
   readonly shop: Shops;
   readonly dialog: DialogEngine;
   private storage: StorageLike;
@@ -123,8 +127,10 @@ export class Rpg {
     this.ferry = new FerryShipment(this.core);
     this.reach = new ReachChannel(this.core);
     this.courier = new CourierTrials(this.core);
+    this.crew = new CrewOutings(this.core);
+    this.keepsakes = new TownKeepsakes(this.core);
     this.shop = new Shops(this.core, this.quests, this.happenings);
-    this.dialog = new DialogEngine(this.core, this.quests, this.bounties, this.shop, this.ferry, this.courier, (patch) => this.chooseBoardPatch(patch));
+    this.dialog = new DialogEngine(this.core, this.quests, this.bounties, this.shop, this.ferry, this.courier, this.crew, this.keepsakes, (patch) => this.chooseBoardPatch(patch));
     this.subscribe();
     if (opts.autoload === false || !this.load()) this.newGame();
   }
@@ -160,6 +166,8 @@ export class Rpg {
       }
     });
     on('questFlag', (p) => this.flagEvent(p.flag, p.count ?? 1));
+    on('kitewickVoyageArrived', ({ voyage, berth }) => this.crew.arrive(voyage, berth));
+    on('kitewickVoyageReturned', ({ voyage }) => this.crew.returnHome(voyage));
     on('encounterCleared', (p) => {
       this.core.setFlag(`encounter:${p.id}`);
       if (p.id === 'ember_tow_defense') this.milestone('shrine_ember_ready');
@@ -275,6 +283,7 @@ export class Rpg {
     }
     if (p.byPlayer || e.rank === 'boss') this.quests.onKill(e);
     if (!p.byPlayer && e.rank !== 'boss') return;
+    if (e.rank === 'rare' || e.rank === 'elite') this.keepsakes.earn(e.defId);
     this.bounties.onKill(e);
     this.happenings.onKill(e);
     this.core.addXp(xpForKill(e, this.core.state.level, p.knockedOff), 'kill');
@@ -460,6 +469,9 @@ export class Rpg {
   get outfit(): Outfit {
     return OUTFITS[this.flag('outfit')] ?? 'road';
   }
+
+  get crewVoyage() { return this.crew.selected; }
+  get crewVoyageReady(): boolean { return this.crew.ready; }
 
   get shrineOrder(): readonly HeightsShrine[] {
     return HEIGHTS_SHRINES.filter((name) => this.flag(`shrine_order:${name}`) > 0)

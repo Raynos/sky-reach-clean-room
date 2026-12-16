@@ -5,6 +5,7 @@ import type { EquipSlot } from '../data/items';
 import type { FerryCargoStatus } from './ferry';
 import type { ReachCall, ReachReply } from './reach';
 import type { CourierMode } from './courier';
+import type { CrewVoyage } from '../data/crew';
 
 export interface LootEntry {
   itemId: string;
@@ -67,6 +68,7 @@ declare module '../../core/events' {
     reachChanged: { unread: number };
     reachReplied: ReachCall & { reply: ReachReply };
     courierChanged: { trial: { mode: CourierMode; remaining: number } | null };
+    crewVoyageChanged: { voyage: CrewVoyage | null; ashore: boolean; ready: boolean };
     bountiesChanged: {};
     collectibleFound: { kind: CollectKind; id: string; have: number; total: number };
     shrineUnlocked: { id: string };

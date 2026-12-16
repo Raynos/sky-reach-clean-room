@@ -11,6 +11,9 @@ import type { QuestEngine } from './quests';
 import type { Shops } from './shops';
 import { FERRY_SALVAGE, type FerryShipment } from './ferry';
 import type { CourierTrials } from './courier';
+import type { CrewOutings } from './crew';
+import { CREW_JOBS, CREW_VOYAGES, isCrewVoyage } from '../data/crew';
+import type { TownKeepsakes } from './keepsakes';
 
 export class DialogEngine {
   current: DialogView | null = null;
@@ -24,6 +27,8 @@ export class DialogEngine {
     private shops: Shops,
     private ferry: FerryShipment,
     private courier: CourierTrials,
+    private crew: CrewOutings,
+    private keepsakes: TownKeepsakes,
     private choosePatch: (patch: BoardPatch) => boolean,
   ) {}
 
@@ -80,6 +85,7 @@ export class DialogEngine {
     if (npcId === 'ilse' && this.ferry.status === 'lost' && this.ferry.salvageCount === FERRY_SALVAGE.length) {
       out.push({ id: 'ferry_salvage', label: 'Return the ferry’s sailcloth', kind: 'turnin' });
     }
+    if (npcId === 'ilse' && this.keepsakes.canAskAboutKite) out.push({ id: 'village_kite', label: 'Finish a kite for the square', kind: 'more' });
     if (npcId === 'brisa' && this.quests.isComplete('sq_courier') && !this.courier.active) {
       out.push(
         { id: 'race:stock', label: 'Race the stock plank', kind: 'more' },
@@ -92,6 +98,7 @@ export class DialogEngine {
     }
     if (npcId === 'wick') {
       out.push({ id: 'bounty', label: this.bounties.hasTurnIn ? 'Collect bounty' : 'Bounty board', kind: 'bounty' });
+      if (this.keepsakes.trophies.length) out.push({ id: 'trophies', label: 'Hang a hunt trophy', kind: 'more' });
     }
     const npc = NPCS[npcId];
     if (npc?.shop) {
@@ -136,8 +143,23 @@ export class DialogEngine {
         choices.push({ id: `bounty_accept:${b.id}`, label: `Take: ${b.title}`, kind: 'accept' });
       }
     }
+    if (this.keepsakes.trophies.length) choices.push({ id: 'trophies', label: 'Hang a hunt trophy', kind: 'more' });
     choices.push({ id: 'bye', label: this.data(npcId).bye ?? 'Goodbye', kind: 'bye' });
     return this.make(npcId, lines, choices);
+  }
+
+  private trophyView(npcId: string, lead = 'One good hook. Choose what goes on it.'): DialogView {
+    const current = this.keepsakes.trophy;
+    const choices: DialogChoice[] = this.keepsakes.trophies.filter(({ id }) => id !== current)
+      .map(({ id, name }) => ({ id: `trophy:${id}`, label: name, kind: 'more' }));
+    choices.push({ id: 'bounty', label: 'Bounty board', kind: 'bounty' }, { id: 'bye', label: 'Close', kind: 'bye' });
+    return this.make(npcId, [lead], choices);
+  }
+
+  private villageKiteView(npcId: string, lead: string): DialogView {
+    const choices: DialogChoice[] = BOARD_PATCHES.map(({ id, label }) => ({ id: `kite:${id}`, label, kind: 'more' }));
+    choices.push({ id: 'bye', label: 'Come back later', kind: 'bye' });
+    return this.make(npcId, [lead], choices);
   }
 
   /** Called on `npcTalked`. Resolves what the npc says, completing talk objectives. */
@@ -173,6 +195,16 @@ export class DialogEngine {
   open(npcId: string): DialogView | null {
     this.core.emit('npcTalked', { npcId });
     return this.current;
+  }
+
+  openDepartureBell(): DialogView | null {
+    if (!this.quests.isComplete('mq10') || this.crew.ashore) return null;
+    const choices: DialogChoice[] = CREW_VOYAGES.map((voyage) => ({ id: `voyage:${voyage}`, label: CREW_JOBS[voyage].title, kind: 'more' }));
+    if (this.crew.selected) choices.push({ id: 'voyage:clear', label: 'Cancel the planned outing', kind: 'more' });
+    choices.push({ id: 'bye', label: 'Leave the town docked', kind: 'bye' });
+    const selected = this.crew.selected;
+    const lead = selected ? CREW_JOBS[selected].departure : 'The market can spare you and a sail. Where shall we go?';
+    return this.set(this.make('maren', [lead], choices));
   }
 
   close(): void {
@@ -212,6 +244,25 @@ export class DialogEngine {
         if (!result.ok) return this.set(this.make(npcId, [result.reason ?? 'The clock is already running.'], this.menuChoices(npcId)));
         this.core.toast('Ninety seconds to the Kitewick dock. Go!', 'quest');
         return this.set(null);
+      }
+      case 'voyage': {
+        if (arg === 'clear' && this.crew.select(null)) return this.set(null);
+        if (!isCrewVoyage(arg) || !this.crew.select(arg)) return cur;
+        this.core.toast(CREW_JOBS[arg].departure, 'quest');
+        return this.set(null);
+      }
+      case 'trophies': return this.set(this.trophyView(npcId));
+      case 'trophy': {
+        if (!arg || !this.keepsakes.hangTrophy(arg)) return cur;
+        return this.set(this.trophyView(npcId, 'I hung it where the light reaches. It can tell the story from there.'));
+      }
+      case 'village_kite': return this.set(this.villageKiteView(npcId, 'I’ll take the pattern from Ora and three lengths of kite silk from you. Pick the cloth.'));
+      case 'kite': {
+        const patch = BOARD_PATCHES.find(({ id }) => id === arg);
+        if (!patch) return cur;
+        const result = this.keepsakes.finishKite(patch.id);
+        if (!result.ok) return this.set(this.villageKiteView(npcId, result.reason ?? 'Come back when you have the cloth.'));
+        return this.set(this.make(npcId, ['The square has a kite of its own. Ask Ora which note I stitched on the tail.'], this.menuChoices(npcId)));
       }
       case 'offer':
         return this.set(this.offerView(npcId, arg!));

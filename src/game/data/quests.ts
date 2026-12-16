@@ -987,10 +987,10 @@ export const HAPPENINGS: Readonly<Record<string, HappeningDef>> = {
   },
   mossback_song: {
     id: 'mossback_song', title: 'Mossback Sings',
-    description: 'Old Mossback is singing. While the song lasts, the wind around him is thick with luck. Land on his back before it ends.',
+    description: 'Old Mossback is singing. Land by his shrine and listen for the low note before he moves on.',
     duration: 75,
-    objective: { type: 'reach', location: 'mossback' },
-    objectiveText: 'Reach the leviathan\'s back',
+    objective: { type: 'flag', flag: 'mossback_song_heard', count: 1 },
+    objectiveText: 'Listen quietly by Mossback’s shrine',
     tiers: [{ at: 1, name: 'Gold', xpKills: 8, marks: 60, items: [{ item: 'tonic', count: 2 }], gear: true }],
   },
   merchant_balloon: {

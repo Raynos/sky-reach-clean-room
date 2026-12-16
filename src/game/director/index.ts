@@ -492,7 +492,7 @@ export class Director {
   /** Use an interactable (what the interact button does). */
   use(it: Interactable): void {
     const rpg = this.host.rpg;
-    if (!this.campaign.canUse(it)) return;
+    if ((it.canUse && !it.canUse()) || !this.campaign.canUse(it)) return;
     it.onUse?.();
     this.campaign.use(it);
     switch (it.kind) {
@@ -812,7 +812,19 @@ export class Director {
     const tq = rpg.trackedQuest;
     const step = tq ? QUESTS[tq.id]?.steps[tq.stepIndex] : undefined;
     if (!tq || !step) {
-      this.waypoint = null;
+      const task = rpg.courier.active ? { id: 'kitewick_dock', label: 'Race to the Kitewick dock' }
+        : rpg.crewVoyage ? rpg.crew.nextTask ?? { id: 'kitewick_helm', label: rpg.crewVoyageReady ? 'Return to the bridle and sail home' : 'Take the bridle to depart' }
+        : rpg.happenings.isActive('mossback_song') ? { id: 'mossback_listen', label: 'Listen by Mossback’s shrine' }
+        : null;
+      const wp = this.wp;
+      if (!task || !this.placePos(task.id, wp.pos)) {
+        this.waypoint = null;
+        return;
+      }
+      wp.label = task.label;
+      wp.hold = '';
+      this.routeWaypoint(wp, task.id);
+      this.waypoint = wp;
       return;
     }
     const qp = rpg.quests.progress(tq.id);

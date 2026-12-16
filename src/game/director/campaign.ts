@@ -26,6 +26,7 @@ export class Campaign {
   private readonly openGround = new Vector3();
   private ferryWarning = 75;
   private ferryDefense = 0;
+  private listening: { id: 'mossback_listen' | 'crew_song_pipe'; seconds: number } | null = null;
 
   constructor(
     private readonly host: DirectorHost,
@@ -38,6 +39,7 @@ export class Campaign {
     this.ringing.clear();
     this.ferryWarning = 75;
     this.ferryDefense = 0;
+    this.listening = null;
   }
 
   private step(quest: string, step: string): boolean {
@@ -96,6 +98,12 @@ export class Campaign {
       case 'crown_practice': return this.step('mq10', 'vane') && !rpg.equipped.ranged;
       case 'oda_ride_start': return this.step('mq10', 'last_ride') && !rpg.flag('oda_last_ride');
       case 'ferry_cargo': return rpg.ferry.engaged && this.ferryDefense > 14 && this.ferryAtLanding();
+      case 'departure_bell': return rpg.quests.isComplete('mq10') && !rpg.crew.ashore && (it.canUse?.() ?? true);
+      case 'crew_mail_post':
+      case 'crew_salvage_drop_1':
+      case 'crew_salvage_drop_2':
+      case 'crew_song_pipe': return this.onFoot() && rpg.crew.hasTask(id) && this.listening?.id !== id;
+      case 'mossback_listen': return this.onFoot() && rpg.happenings.isActive('mossback_song') && this.listening?.id !== id;
       default: return true;
     }
   }
@@ -137,7 +145,41 @@ export class Campaign {
         this.odaRide = true;
         this.bus.emit('odaRideStarted', {});
         break;
+      case 'departure_bell': rpg.dialog.openDepartureBell(); break;
+      case 'crew_mail_post':
+      case 'crew_salvage_drop_1':
+      case 'crew_salvage_drop_2': rpg.crew.doTask(it.id); break;
+      case 'mossback_listen':
+      case 'crew_song_pipe':
+        this.listening = { id: it.id, seconds: 0 };
+        rpg.core.toast('Stand quietly and listen.', 'info');
+        break;
     }
+  }
+
+  private onFoot(): boolean {
+    const { player } = this.host;
+    return player.mode === 'foot' && (player.grounded ?? Math.abs(player.vel.y) < 0.5);
+  }
+
+  private updateListening(dt: number): void {
+    if (!this.listening) return;
+    const { player, rpg, sites } = this.host;
+    const { id } = this.listening;
+    const listener = sites.interactable(id);
+    if (!listener || player.pos.distanceToSquared(listener.pos) > 4.5 ** 2 || !this.onFoot()) {
+      this.listening = null;
+      return;
+    }
+    if (Math.hypot(player.vel.x, player.vel.z) > 1.15) {
+      this.listening.seconds = 0;
+      return;
+    }
+    this.listening.seconds += dt;
+    if (this.listening.seconds < 2) return;
+    this.listening = null;
+    if (id === 'crew_song_pipe') rpg.crew.doTask(id);
+    else if (rpg.happenings.isActive('mossback_song')) rpg.flagEvent('mossback_song_heard');
   }
 
   private ferryAtLanding(): boolean {
@@ -205,6 +247,7 @@ export class Campaign {
   update(dt: number, canStartHappening: boolean): void {
     const { rpg, combat, player, sites } = this.host;
     this.updateFerry(dt, canStartHappening);
+    this.updateListening(dt);
     for (const [id, age] of this.ringing) {
       const point = sites.pos(id);
       if (!point || age <= dt || combat.pulseBelfryBell(point) > 0) this.ringing.delete(id);

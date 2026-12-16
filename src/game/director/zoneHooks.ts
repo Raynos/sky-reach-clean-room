@@ -2,6 +2,7 @@ import { Vector3 } from 'three';
 import type { Physics } from '../../core/physics';
 import type { Site, Sites } from '../../world/sites';
 import type { Zone } from '../../world/zone';
+import { installBrisaRescue } from './brisaRescue';
 
 interface Hook {
   id: string;
@@ -14,6 +15,7 @@ interface Hook {
 export function installCampaignHooks(zone: Zone): Site[] {
   const { sites, world } = zone.h;
   const fixed: Site[] = [];
+  installBrisaRescue(zone);
 
   function add(hook: Hook, pos: Vector3, anchor?: Site): void {
     const options = anchor?.anchor ? { anchor: anchor.anchor, platform: anchor.platform ?? undefined } : {};
@@ -57,6 +59,7 @@ export function installCampaignHooks(zone: Zone): Site[] {
   onIsland('sunken_belfry', -11, -10, { id: 'belfry_lure_bell_1', name: 'Lower Bell', verb: 'Swing' });
   onIsland('sunken_belfry', 11, 10, { id: 'belfry_lure_bell_2', name: 'Hanging Bell', verb: 'Swing' });
   beside('mossback_shrine', 4.7, -3, { id: 'mossback_approach_line', name: 'Boarding Line', verb: 'Cut' });
+  beside('mossback_shrine', -2.6, 1.7, { id: 'mossback_listen', name: 'Mossback’s Listening Spot', verb: 'Listen to', radius: 3.5 });
   const mossback = sites.get('mossback');
   if (mossback?.anchor) {
     sites.set('mossback_ray_wake', new Vector3(20, 4, -43), { anchor: mossback.anchor, platform: mossback.platform ?? undefined });
@@ -80,6 +83,13 @@ export function installCampaignHooks(zone: Zone): Site[] {
   onIsland('orchard1', 2, 3.4, { id: 'ferry_salvage_1', name: 'Sailcloth Parcel', verb: 'Salvage' });
   onIsland('orchard2', -1, -2.2, { id: 'ferry_salvage_2', name: 'Sailcloth Parcel', verb: 'Salvage' });
   onIsland('kitewick', -42, -17, { id: 'ferry_salvage_3', name: 'Sailcloth Parcel', verb: 'Salvage' });
+  beside('kitewick_square', 7.6, -3, { id: 'departure_bell', name: 'Kitewick Departure Bell', verb: 'Ring', radius: 4 });
+  const departure = sites.interactable('departure_bell');
+  if (departure) departure.canUse = () => zone.kitewick?.state.phase === 'moored';
+  onIsland('fisher_cove', 8, 6, { id: 'crew_mail_post', name: 'Fishers’ Post', verb: 'Deliver at' });
+  onIsland('highmeadow', -6, 3, { id: 'crew_salvage_drop_1', name: 'Lower Meadow Windglass', verb: 'Gather' });
+  onIsland('highmeadow', 10, -5, { id: 'crew_salvage_drop_2', name: 'Upper Meadow Windglass', verb: 'Gather' });
+  onIsland('shrine_echo', -9, 10, { id: 'crew_song_pipe', name: 'Leeward Listening Pipe', verb: 'Listen at', radius: 4 });
   return fixed;
 }
 

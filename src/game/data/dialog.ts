@@ -78,6 +78,9 @@ export const DIALOG: Readonly<Record<string, NpcDialog>> = {
     chatter: [
       { lines: ['Forty years on this dock. Forty! And I\'ve only fallen off it nine times.'] },
       { lines: ['Ferries run to Anchorhold and back. When the raiders let them.'] },
+      { when: { flags: ['brisa_corwin_recovered'] }, lines: ['Brisa says the ferry missed her. I say I had time to put a kettle on before she came round the bend.'] },
+      { when: { flags: ['brisa_helped'] }, lines: ['That turn off the Orchard net? I’ve put it in the skiff log. Brisa wants her name first.'] },
+      { when: { flags: ['corwin_gull_recovery'] }, lines: ['We came round wider for you under the Gull. The kettle stayed on this time.'] },
       { when: { done: ['mq09'] }, lines: ['You boarded the Cinder Gull? From the RIGGING? Warden, I want to shake your hand. Both hands.'] },
     ],
     shopLabel: 'Crossbows & skiffs',
@@ -160,6 +163,10 @@ export const DIALOG: Readonly<Record<string, NpcDialog>> = {
     chatter: [
       { lines: ['Eastgate road runs off the edge of the map. I\'ve run it. Nothing out there but more post.'] },
       { when: { done: ['sq_courier'] }, lines: ['Still sixty-one. Still mine.'] },
+      { when: { flags: ['courier_medal:post'] }, lines: ['It was sixty-one for three years. The bag gets lighter after the first turn. That’s where you got me.'] },
+      { when: { flags: ['brisa_helped'] }, lines: ['You drew a good turn off the Orchard net. I kept it. For work.'] },
+      { when: { flags: ['brisa_corwin_recovered'] }, lines: ['Corwin took the whole sky to turn. I had time to sort the mail while I waited.'] },
+      { when: { flags: ['brisa_returned_favor'] }, lines: ['Under the Gull? Same turn you gave me. Closer to the rigging, that’s all.'] },
     ],
     bye: 'Go.',
   },
