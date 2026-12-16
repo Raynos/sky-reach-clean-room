@@ -40,6 +40,14 @@ The frozen five-minute recording in `/tmp/skyreach-v2/oldwalk` is an assisted ru
 
 For assisted diagnosis, run `URL=http://127.0.0.1:5394/ tools/playtest/play.sh opening "" 1000`. Every invocation starts a private browser and writes to its own printed run directory. `PLAYTEST_FIXTURE` accepts an explicit file for assisted Continue. The runner transfers just Sky Reach’s save and journal keys and leaves all other origin storage alone.
 
+### Continuous journey by touch
+
+`node tools/playtest/campaign-touch.mjs http://127.0.0.1:5399/ /tmp/campaign-proof 15` opens a disposable portrait browser at 402 × 874 and device pixel ratio 2. It starts from the ordinary new-journey button. Route decisions use read-only HUD, terrain and encounter data. The driver sends ordinary touch events throughout and runs on the real game clock. Each run records the touch actions, chapter changes, sampled state and screenshots. `CAMPAIGN_TOUCH_KEEP=1` keeps the named `CAMPAIGN_TOUCH_SESSION` open. `CAMPAIGN_TOUCH_RESUME=1` attaches to that live journey. `CAMPAIGN_TOUCH_STOP_AT=mq03/0` ends the recording after the first road and passenger, and `CAMPAIGN_TOUCH_PLAIN_TAM=1` uses the normal marker on the approach to Tam’s workshop.
+
+On `4241512`, a fresh run passed Westgate’s road ram, reached Maren at 37.5 seconds, reached Tam’s prompt at 42.2 seconds, chose Orchard green, gathered five windglass slivers and fitted the heart at 98.5 seconds. It drew the road and saw the first passenger finish at 126.9 seconds. The approach to Tam used the revised bay and the normal marker. The recording is in `/tmp/skyreach-v2/campaign-touch-r6`.
+
+An earlier continuous run on `5fb57d5` reached Pim, turned the raiders’ sail, crossed back to Kitewick, spoke with Ilse and Corwin and shot three moving dock targets. The recording is split across `campaign-touch-r5` and its numbered continuations in `/tmp/skyreach-v2`. The later sections include pauses while inspecting live geometry. The rider recovered at Windfall’s shrine after confronting its optional elite and made the return after taking the west shore. The current build limits that elite’s chase and guides low approaches to the lookout through the updraft. This is assisted screen-input evidence. First-time human route finding and handset play remain open.
+
 ## Belfry and Gale Road
 
 `tools/playtest/approaches.mjs` stages each chapter on a disposable build and records the authored entry and exit, live marker, support, rider height, current, controls and result. The guided leg sends browser touches. The bot leg starts back from the entry and follows the live waypoint through the debug input layer. The staged chapters are excluded from fresh-game evidence.

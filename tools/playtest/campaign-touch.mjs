@@ -19,6 +19,8 @@ mkdirSync(output, { recursive: true });
 const W = 402, H = 874;
 const existing = process.env.CAMPAIGN_TOUCH_RESUME === '1';
 const keep = process.env.CAMPAIGN_TOUCH_KEEP === '1';
+const plainTam = process.env.CAMPAIGN_TOUCH_PLAIN_TAM === '1';
+const stopAt = process.env.CAMPAIGN_TOUCH_STOP_AT || '';
 const session = process.env.CAMPAIGN_TOUCH_SESSION ?? `sky-campaign-${randomUUID()}`;
 assert(!existing || process.env.CAMPAIGN_TOUCH_SESSION, 'Resume requires the name of an existing campaign browser');
 const page = await connect(await browserUrlAsync(session));
@@ -48,6 +50,24 @@ const SAMPLE = `(() => {
   const g = window.__dbg?.game;
   if (!g) return null;
   const p = g.player, q = g.rpg.trackedQuest, route = g.director.waypoint;
+  const progress = q ? g.rpg.quests.progress(q.id) : null;
+  const beat = progress ? g.rpg.quests.currentStep(progress)?.id ?? '' : '';
+  const routeWay = route?.wayId ? g.zone.ways.ways.find((way) => way.id === route.wayId) : null;
+  const entry = routeWay && route?.exit
+    ? (routeWay.from.pos.distanceToSquared(route.exit) < routeWay.to.pos.distanceToSquared(route.exit) ? routeWay.to.pos : routeWay.from.pos)
+    : route?.pos;
+  let ribbonAim = null;
+  let ribbon = null;
+  if (routeWay?.kind === 'glow' && route?.exit) {
+    const points = routeWay.to.pos.distanceToSquared(route.exit) < routeWay.from.pos.distanceToSquared(route.exit)
+      ? routeWay.path : [...routeWay.path].reverse();
+    ribbon = points.map((point) => point.toArray());
+    let closest = 0;
+    for (let i = 1; i < points.length; i++) {
+      if (points[i].distanceToSquared(p.pos) < points[closest].distanceToSquared(p.pos)) closest = i;
+    }
+    ribbonAim = points[Math.min(closest + 2, points.length - 1)].toArray();
+  }
   const real = g.director.prompt;
   const visible = (selector) => document.querySelector(selector)?.innerText ?? '';
   const actions = [...document.querySelectorAll('.dialog:not(.hidden) .choice')].map((node, index) =>
@@ -57,6 +77,7 @@ const SAMPLE = `(() => {
   const walking = place && q?.id === 'mq01' && q.stepIndex >= 2
     ? g.zone.ways.route(place, ['kitewick_deck'], { board: false, origin: p.pos })?.[0] : null;
   const draft = g.zone.windRoads.active;
+  const lookoutLift = g.zone.ways.ways.find((way) => way.id === 'windfall_updraft')?.from.pos.toArray() ?? null;
   const goatfellReturn = g.zone.ways.ways.find((way) => way.id === 'vent:goatfell-kitewick')?.from.pos.toArray() ?? null;
   const line = draft?.flows[0];
   let next = null;
@@ -72,19 +93,24 @@ const SAMPLE = `(() => {
   }
   const nearby = g.combat.enemies.filter((e) => e.alive && e.pos.distanceToSquared(p.pos) < 42 ** 2)
     .map((e) => ({ id: e.id, group: e.spawnId, kind: e.kind, def: e.defId, x: e.pos.x, y: e.pos.y, z: e.pos.z, hp: e.hp,
-      engaged: e.engaged, attack: e.attack?.id ?? '', rank: e.rank }));
+      engaged: e.engaged, attack: e.attackId, rank: e.rank }));
+  const diversion = beat === 'raid' && place === 'windfall' ? 'windfall_raider_sail'
+    : beat === 'boarding' && p.platform?.id === 'mossback' ? 'mossback_approach_line' : null;
+  const aimTargets = beat === 'kites' ? g.zone.targets.filter((target) => target.alive).map((target) => target.pos.toArray()) : [];
   return { time: g.time, layout: g.hud.layout, scheme: g.input.scheme, overlay: g.overlay, title: !!document.querySelector('.tt'),
     position: p.pos.toArray(), velocity: p.vel.toArray(), yaw: g.rig.yaw, pitch: g.rig.pitch, airborne: !p.grounded,
-    mode: p.mode, launched: p.launched, support: p.platform?.id ?? null, place, river: p.currentRiver ?? '', hp: g.rpg.hp, maxHp: g.rpg.maxHp,
+    mode: p.mode, launched: p.launched, support: p.platform?.id ?? null, place, river: p.currentRiver ?? '', onGlow: p.onGlow, hp: g.rpg.hp, maxHp: g.rpg.maxHp,
     floor: g.physics.groundY(p.pos.x, p.pos.z, p.pos.y + 0.6, 3),
     level: g.rpg.level, marks: g.rpg.marks, board: g.rpg.equipped.board?.itemId ?? '', melee: g.rpg.equipped.melee?.itemId ?? '',
+    beat, diversion: diversion ? { id: diversion, pos: get(diversion) } : null, aimTargets,
+    firstPerson: p.firstPerson, eye: g.engine.camera.position.toArray(), aimBlend: g.rig.fp,
     step: q ? q.id + '/' + q.stepIndex : '', objective: visible('.tracker'), hint: visible('.hint.show'), dialog: g.rpg.dialog.current?.npcId ?? null,
     prompt: real ? { id: real.id, kind: real.kind, name: real.name, pos: real.pos.toArray() } : null,
     marker: route ? { id: route.wayId ?? '', kind: route.kind, pos: route.pos.toArray(), goal: (route.target ?? route.pos).toArray(),
-      exit: (route.exit ?? route.pos).toArray(), onWay: route.onWay, name: route.label, final: route.finalLabel } : null,
-    walking: walking?.kind === 'rope' ? { id: walking.way.id, kind: 'rope', pos: walking.from.pos.toArray(), exit: walking.to.pos.toArray(),
+      entry: entry?.toArray(), exit: (route.exit ?? route.pos).toArray(), onWay: route.onWay, name: route.label, final: route.finalLabel, ribbonAim, ribbon } : null,
+    walking: walking?.kind === 'rope' ? { id: walking.way.id, kind: 'rope', pos: walking.from.pos.toArray(), entry: walking.from.pos.toArray(), exit: walking.to.pos.toArray(),
       goal: route?.target?.toArray() ?? walking.to.pos.toArray() } : null,
-    drawing: line && next ? { id: line.id, next, end: draft.definition.end.toArray(), progress: draft.progress } : null, goatfellReturn,
+    drawing: line && next ? { id: line.id, next, end: draft.definition.end.toArray(), progress: draft.progress } : null, goatfellReturn, lookoutLift,
     actors: nearby, actions, firstRoad: g.rpg.flag('first_road_drawn') > 0, firstPassenger: g.rpg.flag('first_road_passenger') > 0,
     slivers: g.rpg.inventory.count('windglass'), patch: g.rpg.boardPatch,
     pins: ['oda', 'maren', 'tam', 'windglass_line_1', 'windglass_line_2', 'kite_run_pennant', 'kitewick_helm'].map(get),
@@ -178,6 +204,57 @@ async function safeFootHeading(state, target) {
   })()`);
 }
 
+async function planOnFoot(target) {
+  return page.eval(`(() => {
+    const g = window.__dbg.game, p = g.player.pos, physics = g.physics, Vector = p.constructor;
+    const goal = ${JSON.stringify(target)};
+    const step = 0.9, key = (x, z) => x + ',' + z;
+    const heuristic = (x, y, z) => Math.hypot(x - goal[0], z - goal[2]) + Math.abs(y - goal[1]) * 1.25;
+    const neighbors = [[0,1],[1,0],[0,-1],[-1,0],[1,1],[-1,1],[1,-1],[-1,-1]];
+    const origin = { ix: 0, iz: 0, x: p.x, y: p.y, z: p.z, cost: 0, h: heuristic(p.x,p.y,p.z), prev: null };
+    const seen = new Map([[key(0,0), origin]]), open = [origin];
+    let best = origin;
+    for (let i = 0; open.length && i < 1050; i++) {
+      open.sort((a,b) => b.cost + b.h - a.cost - a.h);
+      const base = open.pop();
+      if (base.h < best.h) best = base;
+      if (base.h < 1.65) break;
+      for (const [ix, iz] of neighbors) {
+        const tx = base.ix + ix, tz = base.iz + iz;
+        if (Math.hypot(tx,tz) > 39) continue;
+        const id = key(tx,tz), old = seen.get(id);
+        const x = p.x + tx * step, z = p.z + tz * step;
+        const floor = physics.groundY(x,z,base.y + 1.35,2.85);
+        if (floor === null || Math.abs(floor - base.y) > 0.97) continue;
+        const y = floor + 0.045;
+        if (physics.embeddedSpot(new Vector(x,y,z))) continue;
+        const ray = new Vector(x - base.x, y - base.y, z - base.z);
+        const distance = ray.length();
+        const cost = base.cost + distance;
+        if (old && old.cost <= cost) continue;
+        ray.multiplyScalar(1 / distance);
+        const horizontal = Math.hypot(ray.x,ray.z);
+        const cross = [ray.z / horizontal, -ray.x / horizontal];
+        let clear = true;
+        for (const lane of [-0.29,0,0.29]) {
+          for (const shoulder of [0.5,1.1,1.6]) {
+            if (physics.cast(new Vector(base.x + cross[0] * lane, base.y + shoulder, base.z + cross[1] * lane), ray, distance + 0.13, 3) < 0) continue;
+            clear = false; break;
+          }
+          if (!clear) break;
+        }
+        if (!clear) continue;
+        const node = {ix:tx,iz:tz,x,y,z,cost,h:heuristic(x,y,z),prev:base};
+        seen.set(id,node);
+        open.push(node);
+      }
+    }
+    const path = [];
+    for (let at = best; at?.prev; at = at.prev) path.push([at.x,at.y,at.z]);
+    return path.reverse();
+  })()`, 8000);
+}
+
 async function startReady(maximum, probe) {
   const end = performance.now() + maximum;
   do {
@@ -208,6 +285,12 @@ let bridgeExit = null;
 let bridgeEntry = null;
 let boardedAt = -60;
 let currentLeg = '';
+let footPlan = [];
+let footGoal = null;
+let lastShot = -60;
+let leavingLookoutLift = false;
+let lastHop = -60;
+let mountedRibbon = null;
 
 async function move(state) {
   if (state.overlay) return 'overlay';
@@ -237,18 +320,70 @@ async function move(state) {
     return 'wait-for-first-passenger';
   }
   const bridge = !state.place && onBridge && bridgeExit ? { id: onBridge, kind: 'rope', pos: bridgeEntry,
-    exit: bridgeExit, goal: bridgeExit, onWay: true } : null;
-  const route = state.walking ?? bridge ?? state.marker;
+    entry: bridgeEntry, exit: bridgeExit, goal: bridgeExit, onWay: true } : null;
+  let route = state.walking ?? bridge ?? state.marker;
+  if (state.mode === 'board' && mountedRibbon && mountedRibbon.id !== route?.id && horizontal(state.position, mountedRibbon.exit) > 2.4) {
+    const { ribbon } = mountedRibbon;
+    let nearest = 0;
+    for (let i = 1; i < ribbon.length; i++) {
+      if (horizontal(state.position, ribbon[i]) < horizontal(state.position, ribbon[nearest])) nearest = i;
+    }
+    if (state.onGlow || (state.position[1] >= ribbon[nearest][1] - 0.9 && horizontal(state.position, ribbon[nearest]) < 2.5)) {
+      route = { ...mountedRibbon, ribbonAim: ribbon[Math.min(nearest + 2, ribbon.length - 1)] };
+    }
+  }
+  if (state.mode !== 'board') mountedRibbon = null;
   const prompt = state.prompt;
+  if (state.step === 'mq03/1' && state.lookoutLift && route && !prompt &&
+      (state.place === 'windfall' || state.river === 'windfall_updraft' || leavingLookoutLift)) {
+    const goal = route.goal;
+    const ridingLift = state.river === 'windfall_updraft';
+    if (ridingLift && state.position[1] > goal[1] + 4) leavingLookoutLift = true;
+    if (leavingLookoutLift && state.mode === 'board') {
+      if (!ridingLift && horizontal(state.position, goal) < 3.8) await tap('.actions .b-board');
+      else await stick(state, goal, 510, 0.8);
+      return 'leave-lookout-updraft';
+    }
+    if (ridingLift) { await wait(370); return 'ride-lookout-updraft'; }
+    if (!leavingLookoutLift && goal[1] - state.position[1] > 3.6) {
+      if (horizontal(state.position, state.lookoutLift) < 2.8 && state.mode === 'foot') await tap('.actions .b-board');
+      else await stick(state, state.lookoutLift, 520, 0.85);
+      return 'approach-lookout-updraft';
+    }
+  }
+  if (state.diversion?.pos && state.mode === 'foot') {
+    if (prompt?.id === state.diversion.id) await tap('.prompt:not(.hidden)');
+    else await stick(state, state.diversion.pos, 510);
+    return `divert:${state.diversion.id}`;
+  }
   const nearTask = prompt && (!route || horizontal(prompt.pos, route.goal) < 8 || horizontal(prompt.pos, route.pos) < 5);
   const welcome = prompt && ['oda', 'maren', 'tam', 'pim', 'corwin', 'ilse', 'nan', 'suli', 'hesk'].includes(prompt.id);
-  if (prompt && (nearTask || welcome) && !(prompt.id === lastPrompt && state.time - lastPromptTime < 4)) {
+  if (prompt && state.beat !== 'kites' && (nearTask || welcome) && !(prompt.id === lastPrompt && state.time - lastPromptTime < 4)) {
     if (await tap('.prompt:not(.hidden)')) {
       lastPrompt = prompt.id;
       lastPromptTime = state.time;
       await wait(140);
       return `use:${prompt.id}`;
     }
+  }
+  if (state.beat === 'kites' && state.place === 'kitewick' && route && horizontal(state.position, route.goal) < 15 && state.aimTargets.length) {
+    if (!state.firstPerson) {
+      await tap('.actions .b-swap');
+      await wait(440);
+      return 'draw-crossbow';
+    }
+    const target = [...state.aimTargets].sort((a,b) => horizontal(a, state.eye) - horizontal(b, state.eye))[0];
+    const aimYaw = Math.atan2(target[0] - state.eye[0], target[2] - state.eye[2]);
+    const aimPitch = Math.atan2(target[1] - state.eye[1], horizontal(target, state.eye));
+    const turn = angle(aimYaw - state.yaw), elevation = aimPitch - state.pitch;
+    if (Math.abs(turn) > 0.025 || Math.abs(elevation) > 0.025) {
+      await drag('aim', 295, 357, clamp(-turn * 120, -153, 86), clamp(-elevation * 142, -88, 88), 20);
+    } else if (state.time - lastShot > 0.75 && await tap('.actions .b-attack', 0, 310)) lastShot = state.time;
+    else await wait(130);
+    return 'shoot-dock-kite';
+  }
+  if (state.firstPerson && state.beat !== 'kites') {
+    if (await tap('.actions .b-swap')) return 'stow-crossbow';
   }
 
   const openingRam = state.step === 'mq01/1' && state.position[0] < -202;
@@ -260,7 +395,8 @@ async function move(state) {
   }
   const walkingIntro = state.step === 'mq01/2' || state.step === 'mq01/3';
   const fight = state.actors.filter((enemy) => Math.abs(enemy.y - state.position[1]) < 6 &&
-      (openingRam ? enemy.group === 'westgate_road' : !walkingIntro && enemy.engaged && (state.step !== 'mq01/1' || enemy.group === 'westgate_duel')))
+      (openingRam ? enemy.group === 'westgate_road' : !walkingIntro && enemy.engaged && enemy.rank !== 'elite' &&
+        (state.step !== 'mq01/1' || enemy.group === 'westgate_duel')))
     .sort((a, b) => horizontal([a.x, a.y, a.z], state.position) - horizontal([b.x, b.y, b.z], state.position))[0];
   if (fight && horizontal([fight.x, fight.y, fight.z], state.position) < (openingRam ? 29 : 13) && state.mode === 'foot') {
     const target = [fight.x, fight.y, fight.z];
@@ -278,6 +414,15 @@ async function move(state) {
   if (!route) { await wait(240); return 'no-marker'; }
   const distance = horizontal(state.position, route.pos);
   const airWay = route.kind === 'river' || route.kind === 'glide' || route.kind === 'updraft' || route.kind === 'glow';
+  if (route.kind === 'glow' && state.mode === 'foot' && !state.airborne && route.entry &&
+      state.position[1] < route.entry[1] - 2.3 && horizontal(state.position, route.entry) < 12 && state.time - lastHop > 1.4) {
+    lastHop = state.time;
+    await tap('.actions .b-jump');
+    await stick(state, route.entry, 225, 0.85);
+    await tap('.actions .b-jump');
+    await stick(state, route.entry, 420, 0.88);
+    return 'jump-back-to-glow-entrance';
+  }
   if (state.river && airWay && state.river === route.id && route.kind !== 'glow' &&
       (route.kind !== 'updraft' || state.position[1] < route.exit[1] - 10)) {
     currentLeg = route.id;
@@ -307,11 +452,13 @@ async function move(state) {
     await tap('.actions .b-board');
     return 'foot';
   }
-  if (airWay && distance < 5 && state.mode === 'foot' && state.time - boardedAt > 1.1) {
-    const faced = await face(state, route.exit);
+  const mountRadius = route.kind === 'glow' ? 1.55 : 5;
+  if (airWay && distance < mountRadius && state.mode === 'foot' && state.time - boardedAt > 1.1) {
+    const faced = await face(state, route.ribbonAim ?? route.exit);
     if (await tap('.actions .b-board')) {
       boardedAt = state.time;
       currentLeg = route.id;
+      if (route.ribbon) mountedRibbon = route;
       if (route.kind === 'glide' && faced.support) await tap('.actions .b-jump');
       return `board:${route.kind}`;
     }
@@ -319,7 +466,7 @@ async function move(state) {
 
   let target = route.pos;
   const tam = state.pins[2];
-  if (state.support === 'kitewick_deck' && tam && state.step.startsWith('mq02/') && horizontal(route.goal, tam) < 1.4) {
+  if (!plainTam && state.support === 'kitewick_deck' && tam && state.step.startsWith('mq02/') && horizontal(route.goal, tam) < 1.4) {
     // Use the open front apron when the straight marker crosses the workshop wall.
     const dx = state.position[0] - tam[0];
     const apron = tam[2] + 4.15;
@@ -335,26 +482,56 @@ async function move(state) {
     // Approach the first broken line on the clear side of the return vent.
     target = [Math.max(state.position[0], glass[0] + 4.4), glass[1], glass[2] - 0.4];
   }
-  if (route.kind === 'rope' && (distance < 2.4 || route.onWay) && onBridge !== route.id) {
-    onBridge = route.id;
-    bridgeEntry = route.pos;
-    bridgeExit = route.exit;
-  }
-  if (onBridge && route.id === onBridge && bridgeExit) {
-    const span = horizontal(bridgeEntry, bridgeExit);
-    const extension = span > 2 ? 1.8 / span : 0;
-    target = [bridgeExit[0] + (bridgeExit[0] - bridgeEntry[0]) * extension, bridgeExit[1],
-      bridgeExit[2] + (bridgeExit[2] - bridgeEntry[2]) * extension];
+  if (route.kind === 'rope' && route.entry) {
+    const [sx, sy, sz] = route.entry;
+    const [ex, ey, ez] = route.exit;
+    const dx = ex - sx, dz = ez - sz;
+    const [px, py, pz] = state.position;
+    const span = Math.max(0.2, Math.hypot(dx, dz));
+    const progress = clamp(((px - sx) * dx + (pz - sz) * dz) / span ** 2, 0, 1);
+    const below = py < sy + (ey - sy) * progress - 2;
+    const atMouth = horizontal(state.position, route.entry) < 1.45;
+    if (!below && (atMouth || route.onWay || onBridge === route.id)) {
+      onBridge = route.id;
+      bridgeEntry = route.entry;
+      bridgeExit = route.exit;
+      const extension = span > 2 ? 1.65 / span : 0;
+      target = [ex + dx * extension, ey, ez + dz * extension];
+    } else {
+      onBridge = '';
+      bridgeEntry = bridgeExit = null;
+      target = route.entry;
+    }
   } else if (route.id !== onBridge) { onBridge = ''; bridgeEntry = bridgeExit = null; }
   if (state.mode === 'board' && (distance < 5 || state.airborne) && airWay) target = route.exit;
+  if (state.mode === 'board' && route.ribbonAim) target = route.ribbonAim;
 
   const remaining = horizontal(state.position, target);
   if (remaining < 0.65) { await wait(220); return 'at-marker'; }
-  if (walkStalls > 0 && state.mode === 'foot' && !state.airborne) {
-    if (route.kind !== 'rope') {
+  if (route.kind === 'glow' && state.mode === 'board') {
+    await stick(state, target, 145, 0.74);
+    return 'follow-glow-ribbon';
+  }
+  if (state.mode === 'foot' && !state.airborne && route.kind !== 'rope') {
+    if (!footGoal || horizontal(footGoal, target) > 2.1) footPlan = [];
+    if (walkStalls > 0 && !footPlan.length) {
+      footPlan = await planOnFoot(target);
+      footGoal = target;
+    }
+    while (footPlan.length && horizontal(state.position, footPlan[0]) < 0.85) footPlan.shift();
+    if (footPlan.length) {
+      const hop = walkStalls > 1 && state.time - lastHop > 2.3;
+      const lead = footPlan[Math.min(hop ? 3 : 1, footPlan.length - 1)];
+      if (hop && await tap('.actions .b-jump')) lastHop = state.time;
+      await stick(state, lead, clamp(horizontal(state.position, lead) * 108, 105, hop ? 420 : 270), hop ? 1 : 0.7);
+      return 'walk-planned';
+    }
+    if (walkStalls > 0) {
       const detour = await safeFootHeading(state, target);
       if (detour) { await stick(state, detour, 410); return 'walk-around'; }
     }
+  }
+  if (walkStalls > 0 && state.mode === 'foot' && !state.airborne) {
     const side = walkStalls % 2 ? 0.87 : -0.87;
     const yaw = bearing(state, target) + side;
     await tap('.actions .b-jump');
@@ -367,14 +544,15 @@ async function move(state) {
 
 try {
   mark('browser', { session, existing, origin: url.origin });
+  await page.viewport(W, H, 2);
+  await page.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  assert.deepEqual(await page.eval('[innerWidth, innerHeight, devicePixelRatio]'), [W, H, 2]);
   if (existing) {
     assert.equal(await page.eval('location.href'), url.href);
     latest = await sample();
     assert(latest && !latest.title, 'Resume requires a journey already running in this browser');
     mark('resumed-live', { state: latest });
   } else {
-    await page.viewport(W, H, 2);
-    await page.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     await page.open(url.href);
     assert.equal(await page.eval('location.origin'), url.origin);
     latest = await startReady(45000, async () => {
@@ -408,6 +586,7 @@ try {
       mark('chapter', changes.at(-1));
       await screen(lastStep || 'between-chapters');
     }
+    if (stopAt && latest.step === stopAt) break;
     const description = `${latest.step}|${latest.objective}|${latest.marker?.id}|${latest.marker?.name}`;
     if (!descriptors.has(description)) {
       descriptors.add(description);
@@ -416,11 +595,12 @@ try {
     }
     if (latest.time - photoAt > 30) { photoAt = latest.time; await screen(`t${Math.round(photoAt)}-${lastStep}`); }
     const still = lastPos && horizontal(latest.position, lastPos) < 0.42;
-    if (still && !latest.airborne && previousAction.startsWith('move:')) noProgress++;
+    if (still && !latest.airborne && (previousAction.startsWith('move:') || previousAction === 'walk-planned')) noProgress++;
     else noProgress = 0;
     if (still && latest.airborne && previousAction.startsWith('move:')) airStalls++;
     else if (previousAction !== 'carve-off-cliff' || !still) airStalls = 0;
     walkStalls = noProgress >= 3 ? (walkStalls + 1) || 1 : 0;
+    if (walkStalls > 2) footPlan = [];
     lastPos = latest.position;
     if (latest.time - progressAt > 125) {
       mark('blocker', { since: progressAt, state: latest, input: previousAction });
@@ -433,7 +613,7 @@ try {
   mark(stop ? 'stopped' : 'finished', { state: latest, chapters: changes.length, errors });
 } finally {
   writeFileSync(join(output, 'summary.json'), JSON.stringify({ build: url.href, category: 'assisted read-only sensing and ordinary touch inputs',
-    session, existing, minutes, changes, last: latest, errors }, null, 2) + '\n');
+    session, existing, minutes, plainTam, stopAt, changes, last: latest, errors }, null, 2) + '\n');
   page.close();
   if (!keep) await closeSession(session);
 }
