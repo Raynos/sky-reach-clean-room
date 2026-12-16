@@ -96,7 +96,8 @@ export class Gale {
       .applyQuaternion(body.bones[0].quaternion).add(points[0]);
     body.setTint(.97+.29*free,1+.34*free,1.06+.36*free);
     // The release keeps the whole serpent intact as it leaves the cloud.
-    body.dissolve=freed?smoothstep(3.34,4,e.stateTime):e.state==='spawn'?1-smoothstep(.04,.68,e.stateTime):0;
+    // The shackles and the creature they hold enter on the same frame.
+    body.dissolve=freed?smoothstep(3.34,4,e.stateTime):0;
   }
 }
 
