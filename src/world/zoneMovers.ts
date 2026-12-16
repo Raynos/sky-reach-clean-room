@@ -2,7 +2,10 @@
  * Things that move through the sky and carry you: Old Mossback the
  * leviathan with an island on his back, and (below) the ferries.
  */
-import { BufferAttribute, BufferGeometry, Vector3, type Group } from 'three';
+import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
+import { letHimSee } from './leviathan/gaze';
+import { growSkin } from './leviathan/skin';
+import { audio } from '../core/audio';
 import { bus } from '../core/events';
 import { COL } from '../fx/fx';
 import { Rng } from '../util/rng';
@@ -77,12 +80,7 @@ function curve(ys: number[], s: number): number {
   const k = i === 0 ? Math.sqrt(t) : t * t * (3 - 2 * t);
   return ys[i] + (ys[i + 1] - ys[i]) * k;
 }
-/** A point on his skin: s along the body, th round it (0 = flank, +π/2 = back), side ±1. */
-function surf(s: number, th: number, side: number, out = 1): Vector3 {
-  const w = curve(SPINE_W, s) * out;
-  const h = (th >= 0 ? curve(SPINE_T, s) : curve(SPINE_B, s)) * out;
-  return new Vector3(side * w * Math.cos(th), curve(SPINE_C, s) + h * Math.sin(th), NOSE_Z - BODY_LEN * s);
-}
+// Keep the conservative, low-resolution walking surface independent of fin animation.
 function bodyLoft(rings: number, seg: number): BufferGeometry {
   const pos: number[] = [];
   const idx: number[] = [];
@@ -156,8 +154,6 @@ function turf(k: { b: import('../util/meshBuilder').MeshBuilder }, rng: Rng): vo
   }
 }
 
-const SKIN = { color: [0xf6dcc0, 0x5a9a96] as [number, number], ao: [0.72, 1] as [number, number], lump: [0.9, 0.05] as [number, number] };
-const SKIN_FIN = { color: [0xf0d0b4, 0x4f8c8e] as [number, number], ao: [0.75, 1] as [number, number], lump: [0.4, 0.08] as [number, number] };
 const MARK = { color: [0x7ae8ff, 0xd8fbff] as [number, number], kind: 4 as const, emissive: 1.6 };
 
 function mossback(z: Zone): void {
@@ -166,44 +162,6 @@ function mossback(z: Zone): void {
 
   const { node, plat, kit } = z.mover('mossback', (k) => {
     const b = k.b;
-    // ── the body: one long lofted shape, belly pale as cream, back the colour of deep lichen ──
-    b.add(bodyLoft(34, 28), SKIN);
-    // brow ridges and the great slow eyes
-    for (const s of [-1, 1]) {
-      const eye = surf(0.115, 0.2, s, 1.0);
-      b.blob(4.2, 2.2, 7, 2, SKIN, eye.x * 0.93, eye.y + 3.4, eye.z);
-      b.sphere(2.4, 12, 9, { color: [0xfff0d0, 0xfffaf0] }, eye.x - s * 0.9, eye.y, eye.z);
-      b.sphere(1.55, 10, 8, { color: 0x4a3050 }, eye.x + s * 0.25, eye.y - 0.1, eye.z + 0.7);
-      b.sphere(0.5, 6, 5, { color: 0xffffff, kind: 4, emissive: 2 }, eye.x + s * 1.35, eye.y + 0.7, eye.z + 1.3);
-      b.torus(3.3, 0.24, 5, 22, MARK, eye.x - s * 0.5, eye.y, eye.z);
-      // the long smile
-      for (let i = 0; i < 16; i++) {
-        const p0 = surf(0.012 + i * 0.013, -0.42 + Math.sin(i / 15 * Math.PI) * 0.16, s, 1.005);
-        const p1 = surf(0.012 + (i + 1) * 0.013, -0.42 + Math.sin((i + 1) / 15 * Math.PI) * 0.16, s, 1.005);
-        b.pole(p0, p1, 0.55, 5, { color: 0x7a5068 }, 0.55);
-      }
-      // old scars of light: the wind's own marks down each flank
-      for (let i = 0; i < 12; i++) {
-        const t = 0.2 + i * 0.058;
-        const hi = surf(t, 0.42 + Math.sin(i * 0.9) * 0.08, s, 1.0);
-        const lo = surf(t + 0.02, 0.2 + Math.sin(i * 0.9) * 0.08, s, 1.0);
-        b.sphere(1.0 - i * 0.05, 7, 5, MARK, hi.x, hi.y, hi.z);
-        b.sphere(0.5, 6, 4, MARK, lo.x, lo.y, lo.z);
-      }
-      // throat pleats
-      for (let j = 1; j <= 4; j++) {
-        for (let i = 0; i < 12; i++) {
-          const th = -Math.PI / 2 + j * 0.2;
-          b.pole(surf(0.04 + i * 0.034, th, s, 1.004), surf(0.04 + (i + 1) * 0.034, th, s, 1.004), 0.4, 4, { color: 0xdcb49c }, 0.4);
-        }
-      }
-    }
-    // baleen like a pale comb under the smile
-    for (let i = 0; i < 60; i++) {
-      const t = 0.016 + (i % 30) * 0.0062;
-      const p0 = surf(t, -0.47 + Math.sin(((t - 0.012) / 0.195) * Math.PI) * 0.16, i < 30 ? -1 : 1, 0.985);
-      b.box(0.5, 2.6, 0.7, { color: [0xf0c8a0, 0xfff0d8] }, p0.x, p0.y - 1.5, p0.z);
-    }
     // barnacle rock crusted along the waterline of the island
     for (let i = 0; i < 46; i++) {
       const a = (i / 46) * TAU + rng.range(-0.05, 0.05);
@@ -284,31 +242,11 @@ function mossback(z: Zone): void {
   void kit;
   node.rotation.order = 'YXZ';
 
-  // ── fins and flukes, each on its own hinge ──
-  const fins: { g: Group; side: number }[] = [];
-  for (const s of [-1, 1]) {
-    const g = z.piece((k) => {
-      k.b.push().rotateY(s * 0.35);
-      k.b.blob(15, 1.5, 7, 2, SKIN_FIN, s * 14, 0, -2);
-      k.b.blob(9, 1.1, 5, 2, SKIN_FIN, s * 27, -0.4, -6);
-      for (let i = 0; i < 4; i++) k.b.sphere(0.6, 6, 4, MARK, s * (8 + i * 6), 1.1 - i * 0.12, -1 - i * 1.4);
-      k.b.pop();
-    });
-    g.position.set(s * 21, -25, 20);
-    node.add(g);
-    fins.push({ g, side: s });
-  }
-  const tail = z.piece((k) => {
-    k.b.blob(3.6, 2.6, 9, 2, SKIN, 0, 0, -5);
-    for (const s of [-1, 1]) {
-      k.b.push().translate(0, 0, -11).rotateY(s * 0.5);
-      k.b.blob(13, 1.3, 6.5, 2, SKIN_FIN, s * 11, 0, -3);
-      k.b.pop();
-      for (let i = 0; i < 3; i++) k.b.sphere(0.6, 6, 4, MARK, s * (6 + i * 5), 1.2, -13 - i * 2.2);
-    }
-  });
-  tail.position.set(0, -14.5, NOSE_Z - BODY_LEN + 6);
-  node.add(tail);
+  const swim = growSkin(node, z.h.world);
+  const eyes = letHimSee(node, z.h.world);
+  let beat = 0;
+  let song = 0;
+  let phrase = 0;
 
   // ── who lives here ──
   const suli = z.npcs.add('suli', V(3.2, backY(3.2, -1.5), -1.5), 0.4, node);
@@ -363,12 +301,7 @@ function mossback(z: Zone): void {
     swimPath(u + 0.004, _q);
     node.position.set(_p.x, _p.y + Math.sin(t * 0.33) * 1.6, _p.z);
     node.rotation.y = Math.atan2(_q.x - _p.x, _q.z - _p.z);
-    for (const f of fins) {
-      f.g.rotation.z = f.side * (0.12 + Math.sin(t * 0.7 + (f.side > 0 ? 0 : 0.5)) * 0.24);
-      f.g.rotation.y = Math.sin(t * 0.7 + 1.2) * 0.1 * f.side;
-    }
-    tail.rotation.x = Math.sin(t * 0.7 + 2) * 0.2;
-    tail.rotation.y = Math.sin(t * 0.35) * 0.12;
+    swim(beat, .81 + .2 * pace, song);
   };
   place(0);
   plat.sync(1 / 60, false);
@@ -400,7 +333,16 @@ function mossback(z: Zone): void {
     }
     if (holdUp && Math.abs(u - STOP_UP) < 1e-6) dwell = Math.max(dwell, 1);
     tow.active = dwell > 0 && Math.abs(u - STOP_UP) < 1e-6 && rpg.unlocked('great_updraft');
+    const singing = rpg.happenings?.isActive('mossback_song');
+    song += ((singing ? 1 : 0) - song) * Math.min(1, dt * 1.65);
+    beat += dt * (.59 + .17 * pace + .08 * song);
+    phrase -= dt;
+    if (singing && phrase <= 0 && player.pos.distanceToSquared(node.position) < 170 * 170) {
+      phrase = 11.6;
+      audio.play('whale_song', { pos: node.position, volume: 1.19 });
+    } else if (!singing) phrase = 0;
     place(z.time);
+    eyes(dt, z.time, player.pos);
     plat.sync(Math.max(dt, 1e-3));
 
     // first landing

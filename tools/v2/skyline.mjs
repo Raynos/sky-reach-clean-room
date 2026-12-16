@@ -10,6 +10,22 @@ const id='sky-air-'+process.pid,p=await connect(await browserUrlAsync(id));
 const errors=[];
 p.on(m=>{if(m.method==='Runtime.exceptionThrown') errors.push(m.params.exceptionDetails?.exception?.description||'exception');if(m.method==='Runtime.consoleAPICalled'&&m.params.type==='error')errors.push(m.params.args.map(a=>a.value).join(' '))});
 const cameras=[
+  ['moss-long',[145,9,124],[0,-12,-7],48,'mossback'],
+  ['moss-cove',[76,-33,113],[0,-11,26],51,'mossback'],
+  ['moss-hello',[39,-15,69],[15,-14,52],55,'mossback'],
+  ['moss-close',[33,-18,54],[20,-15,53],52,'mossback'],
+  ['moss-under',[-24,-66,93],[0,-23,26],59,'mossback'],
+  ['moss-climb',[-72,-27,-26],[-5,-12,14],62,'mossback'],
+  ['moss-wake',[-73,17,-137],[0,-10,-39],61,'mossback'],
+  ['moss-sun',[-148,17,105],[0,-12,-8],52,'mossback'],
+  ['moss-village',[-33,23,39],[0,0,1],60,'mossback'],
+  ['moss-kin',[3.3,1.86,-16.7],[0,3,13],65,'mossback'],
+  ['moss-camp',[10,2.7,-20],[-5,3,-3],61,'mossback'],
+  ['moss-well',[4,1,21],[0,1,14],58,'mossback'],
+  ['moss-lips',[-28,-20,80],[0,-18,55],60,'mossback'],
+  ['moss-tail',[26,-11,-129],[0,-15,-90],60,'mossback'],
+  ['moss-fin',[72,-9,18],[16,-17,1],55,'mossback'],
+  ['moss-up',[47,6,110],[0,-5,24],52,'mossback'],
   ['east',[217,343,119],[378,356,89],66],
   ['north',[52,323,-227],[119,310,-396],61],
   ['west',[-206,289,120],[-379,307,121],56],
@@ -61,7 +77,12 @@ const start=()=>{
   else hero.teleport(start,.5);
   for(let i=0;i<5;i++)g.frame(1/30);
   hero.root.visible=false;
-  window.renderView=(a,b,f)=>{
+  window.renderView=(a,b,f,anchor)=>{
+    if(anchor){
+      const mover=g.sites.get(anchor).anchor;
+      a=mover.localToWorld(c.position.clone().set(...a)).toArray();
+      b=mover.localToWorld(c.position.clone().set(...b)).toArray();
+    }
     c.position.set(...a);c.lookAt(...b);c.near=.1;c.fov=f+(innerWidth<innerHeight?20:0);
     c.updateProjectionMatrix();c.updateMatrixWorld(true);
     e.shadowFocus.copy(c.position);
@@ -80,10 +101,10 @@ try{
     await p.open(url.replace(/\/$/,'')+'/?media&fresh&nogov&tier='+(view==='d'?'desktop':'phone')+'&look='+look);
     await p.eval('new Promise((ok,fail)=>{let i=0; const ready=()=>window.__dbg?.game?ok(1):++i>135?fail(new Error(document.body.innerText)):setTimeout(ready,100);ready()})');
     await p.eval('('+start+')()');
-    for(const [name,a,b,f] of cameras){
+    for(const [name,a,b,f,anchor] of cameras){
       if(only&&!only.split(',').includes(name))continue;
       const stem=name+'-'+view;
-      const row=await p.eval('renderView(...'+JSON.stringify([a,b,f])+')');
+      const row=await p.eval('renderView(...'+JSON.stringify([a,b,f,anchor])+')');
       if(errors.length)throw Error(errors.join(' ').slice(-2000));
       if(row.device)throw Error('GL error '+row.device);
       rows.push({stem,...row});console.log(stem,row.info.join(' '));
