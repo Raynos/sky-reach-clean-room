@@ -99,7 +99,7 @@ export interface Harness {
 }
 
 const ALL: (keyof GameEvents)[] = [
-  'enemySpawned', 'enemyRemoved', 'enemyHit', 'enemyKilled', 'enemyAttack', 'aoeTelegraph',
+  'enemySpawned', 'enemyRemoved', 'enemyHit', 'enemyKilled', 'enemyAttack', 'enemyThreatEnded', 'aoeTelegraph',
   'projectileSpawned', 'projectileHit', 'projectileRemoved', 'bossPhase', 'enemyLeftEdge',
 ];
 

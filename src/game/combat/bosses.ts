@@ -233,7 +233,6 @@ export function bossOnKilled(sim: Sim, m: Mob, hs: HitSpec): boolean {
 }
 
 function special(sim: Sim, m: Mob, id: string, dur: number): void {
-  sim.releaseToken(m);
   m.atk = null;
   m.kinematic = false;
   m.committed = false;
@@ -336,8 +335,7 @@ function nextAttack(sim: Sim, m: Mob): void {
     const atk = findAttack(m.def, pat[b.seq % pat.length]);
     const ok = d <= atk.range && d >= atk.minRange && (atk.airOk || !sim.playerAir());
     if (ok) {
-      b.seq++;
-      beginWindup(sim, m, atk);
+      if (beginWindup(sim, m, atk)) b.seq++;
       return;
     }
     if (m.stateTime < m.stateDur + 2) return; // keep closing in for a bit
@@ -367,7 +365,6 @@ function resetBoss(sim: Sim, m: Mob): void {
   const b = m.boss!;
   const adds = `${m.spawnId}:adds`, zep = `${m.spawnId}:zephra`;
   for (const o of sim.mobs) if (o.spawnId === adds || o.spawnId === zep) sim.despawn(o);
-  sim.releaseToken(m);
   sim.clearThreats(m);
   m.hp = m.maxHp;
   b.seq = 0;
@@ -515,7 +512,7 @@ function zephraThink(sim: Sim, m: Mob, dt: number): void {
     case 'idle':
       if (m.stateTime >= m.stateDur && sim.playerTargetable()) {
         const pat = patternFor(m);
-        beginWindup(sim, m, findAttack(m.def, pat[b.seq++ % pat.length]));
+        if (beginWindup(sim, m, findAttack(m.def, pat[b.seq % pat.length]))) b.seq++;
       }
       break;
     case 'windup':

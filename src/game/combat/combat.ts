@@ -318,7 +318,6 @@ export function createCombat(deps: CombatDeps): Combat {
     // a group riding a deck waits until she stands on one, or he lands where the deck was
     if (rt.g.platform && !plat) return false;
     if (!recallPoint(m, tmpP)) return false;
-    sim.releaseToken(m);
     m.atk = null;
     m.committed = false;
     m.kinematic = false;
@@ -438,7 +437,6 @@ export function createCombat(deps: CombatDeps): Combat {
     sim.time += dt;
     sim.stats = deps.stats();
     updateGroups();
-    sim.recountTokens();
     separation();
     const mobs = sim.mobs;
     const n = mobs.length;
@@ -561,7 +559,6 @@ export function createCombat(deps: CombatDeps): Combat {
     const m = arenaActor(action, point);
     if (!m) return false;
     sim.clearThreats(m);
-    sim.releaseToken(m);
     m.atk = null;
     m.committed = m.kinematic = false;
     m.mv.set(0, 0, 0);

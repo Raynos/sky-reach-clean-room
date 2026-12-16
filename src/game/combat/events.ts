@@ -44,7 +44,16 @@ declare module '../../core/events' {
       shove: number;
     };
     enemyKilled: { enemy: Enemy; pos: Vector3; knockedOff: boolean; byPlayer: boolean };
-    enemyAttack: { enemy: Enemy; attackId: string; phase: 'windup' | 'active' };
+    enemyAttack: {
+      enemy: Enemy;
+      attackId: string;
+      phase: 'windup' | 'active';
+      /** Combat clock and duration of the announced phase. */
+      time?: number;
+      duration?: number;
+    };
+    /** All damage from this tell has been resolved, cancelled or expired. Time is the combat clock. */
+    enemyThreatEnded: { enemy: Enemy; attackId: string; time: number };
     aoeTelegraph: AoeTelegraph;
     projectileSpawned: { p: Projectile };
     projectileHit: { p: Projectile; pos: Vector3; normal: Vector3; enemy: Enemy | null; hitPlayer: boolean };

@@ -168,6 +168,8 @@ export class Hazard implements HazardView {
   tall = false;
   hit = false;
   source: Mob | null = null;
+  threat = false;
+  startedAt = 0;
 }
 
 export class Mob implements Enemy {
@@ -209,8 +211,9 @@ export class Mob implements Enemy {
   atk: AttackDef | null = null;
   /** Per attack: sim time when ready again. */
   cd: number[];
-  /** 0 none, 1 melee, 2 ranged, 3 swarm. */
-  token = 0;
+  attackCommitted = false;
+  threatEffects = 0;
+  threatAttack = '';
   /** AI writes pos directly (glide, leap, swoop, orbit). */
   kinematic = false;
   /** Movement ignores edge checks (goat charge). */

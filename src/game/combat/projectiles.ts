@@ -24,6 +24,7 @@ export class Proj implements Projectile {
   fx: Record<string, number> = {};
   // runtime
   owner: Mob | null = null;
+  startedAt = 0;
   prev = new Vector3();
   anchor = new Vector3();
   /** Player shots: multiplier on rangedPower. */
@@ -79,6 +80,8 @@ export class ProjectileSystem {
     p.kind = kind;
     p.fromPlayer = fromPlayer;
     p.owner = owner;
+    p.startedAt = this.sim.time;
+    if (owner && !fromPlayer) this.sim.retainEffect(owner);
     p.pos.copy(pos);
     p.prev.copy(pos);
     p.vel.set(0, 0, 0);
@@ -119,6 +122,7 @@ export class ProjectileSystem {
     if (!p.alive) return;
     p.alive = false;
     p.target = null;
+    if (p.owner && !p.fromPlayer) this.sim.releaseEffect(p.owner);
     p.owner = null;
     if (emitRemoved) bus.emit('projectileRemoved', { p });
   }
@@ -265,7 +269,7 @@ export class ProjectileSystem {
     const n = list.length;
     for (let i = 0; i < n; i++) {
       const p = list[i];
-      if (!p.alive) continue;
+      if (!p.alive || (!p.fromPlayer && p.startedAt === sim.time)) continue;
       p.age += dt;
       p.prev.copy(p.pos);
       this.steer(p, dt);

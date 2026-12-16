@@ -63,7 +63,6 @@ function toCombat(sim: Sim, m: Mob): void {
 
 function endRecover(sim: Sim, m: Mob): void {
   const atk = m.atk;
-  sim.releaseToken(m);
   m.atk = null;
   if (atk && m.kind === 'kiteRaider' && atk.id === 'combo') {
     sim.setState(m, 'flee', 0.45, 'backhop');
@@ -202,12 +201,12 @@ function attackReachable(sim: Sim, m: Mob, a: AttackDef, d: number, dy: number):
 }
 
 function pickAttack(sim: Sim, m: Mob, d: number, dy: number): AttackDef | null {
+  if (!sim.canCommitAttack(m)) return null;
   const atks = m.def.attacks;
   for (let i = 0; i < atks.length; i++) {
     const a = atks[i];
     if (sim.time < m.cd[i]) continue;
     if (!attackReachable(sim, m, a, d, dy)) continue;
-    if (!sim.tokenFree(a)) continue;
     return a;
   }
   return null;

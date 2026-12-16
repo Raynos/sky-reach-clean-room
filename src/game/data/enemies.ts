@@ -68,8 +68,6 @@ export type TelegraphKind =
   | 'ring' // expanding ring decal
   | 'roar';
 
-export type AttackToken = 'melee' | 'ranged' | 'swarm' | 'none';
-
 export interface AttackDef {
   id: string;
   shape: AttackShape;
@@ -93,7 +91,6 @@ export interface AttackDef {
   hits: number;
   cooldown: number;
   telegraph: TelegraphKind;
-  token: AttackToken;
   heavy: boolean;
   hitKind: HitKind;
   /** Can reach a board / diving / vehicle player. */
@@ -217,7 +214,6 @@ function atk(id: string, shape: AttackShape, o: Partial<AttackDef>): AttackDef {
     hits: 1,
     cooldown: 2,
     telegraph: 'flash',
-    token: 'melee',
     heavy: false,
     hitKind: 'melee',
     airOk: false,
@@ -291,7 +287,7 @@ const WISP = base({
   attacks: [
     atk('puff', 'projectile', {
       range: 16, windup: 0.7, active: 0.1, recover: 0.8, dmg: 0.5, knock: 12, lift: 4, cooldown: 3,
-      telegraph: 'inflate', token: 'ranged', hitKind: 'blast', airOk: true, speed: 7, projectile: 'enemyPuff', aoe: 0.5,
+      telegraph: 'inflate', hitKind: 'blast', airOk: true, speed: 7, projectile: 'enemyPuff', aoe: 0.5,
     }),
   ],
 });
@@ -333,7 +329,7 @@ const GUNNER = base({
     atk('bash', 'arc', { range: 2.0, windup: 0.5, active: 0.2, recover: 0.6, dmg: 0.6, knock: 8, lift: 2, arcDeg: 90, reach: 2.0, cooldown: 2 }),
     atk('shot', 'projectile', {
       range: 24, minRange: 3, windup: 0.9, active: 0.1, recover: 0.8, dmg: 1.0, knock: 4, lift: 1, cooldown: 2.8,
-      telegraph: 'aim', token: 'ranged', hitKind: 'ranged', airOk: true, speed: 45, projectile: 'enemyShot', aoe: 0.15,
+      telegraph: 'aim', hitKind: 'ranged', airOk: true, speed: 45, projectile: 'enemyShot', aoe: 0.15,
     }),
   ],
 });
@@ -350,7 +346,7 @@ const BOMBARDIER = base({
   attacks: [
     atk('bomb', 'projectile', {
       range: 20, minRange: 4, windup: 0.8, active: 0.1, recover: 1.0, dmg: 1.1, knock: 14, lift: 7, cooldown: 3.5,
-      telegraph: 'fuse', token: 'ranged', heavy: true, hitKind: 'blast', projectile: 'enemyBomb', aoe: 3.5,
+      telegraph: 'fuse', heavy: true, hitKind: 'blast', projectile: 'enemyBomb', aoe: 3.5,
     }),
   ],
 });
@@ -417,7 +413,7 @@ const GLOOMWING = base({
   attacks: [
     atk('bite', 'dart', {
       range: 3.8, windup: 0.35, active: 0.3, recover: 0.6, dmg: 0.45, knock: 3, lift: 0.5, reach: 0.6,
-      cooldown: 1.2, telegraph: 'screech', token: 'swarm', speed: 11,
+      cooldown: 1.2, telegraph: 'screech', speed: 11,
     }),
   ],
 });
@@ -479,12 +475,11 @@ const STORMCROW = base({
   attacks: [
     atk('dive', 'swoop', {
       range: 26, minRange: 6, windup: 0.7, active: 1, recover: 1.4, dmg: 1.1, knock: 10, lift: 4, reach: 0.9,
-      // a dive takes a melee token like any other body blow: a flock comes down two at a time, not all at once
-      cooldown: 5, telegraph: 'screech', airOk: true, speed: 20, offset: 6, hitKind: 'ram', token: 'melee',
+      cooldown: 5, telegraph: 'screech', airOk: true, speed: 20, offset: 6, hitKind: 'ram',
     }),
     atk('spit', 'projectile', {
       range: 26, minRange: 4, windup: 0.8, active: 0.1, recover: 0.8, dmg: 0.8, knock: 4, lift: 1, cooldown: 3,
-      telegraph: 'glow', token: 'ranged', hitKind: 'ranged', airOk: true, speed: 30, projectile: 'lightning', aoe: 0.25,
+      telegraph: 'glow', hitKind: 'ranged', airOk: true, speed: 30, projectile: 'lightning', aoe: 0.25,
     }),
   ],
 });
@@ -510,15 +505,15 @@ const KEELWARDEN = base({
   attacks: [
     atk('fist', 'circle', {
       range: 40, windup: 1.4, active: 0.3, recover: 1.4, dmg: 1.6, knock: 12, lift: 8, cooldown: 0,
-      telegraph: 'circle', token: 'none', heavy: true, hitKind: 'blast', aoe: 3.5, offset: 4.5,
+      telegraph: 'circle', heavy: true, hitKind: 'blast', aoe: 3.5, offset: 4.5,
       ring: { speed: 10, maxR: 24, width: 1.4, dmg: 0.8 },
     }),
     atk('sweep', 'sweep', {
       range: 11, windup: 1.2, active: 0.7, recover: 1.2, dmg: 1.3, knock: 18, lift: 5, arcDeg: 200, reach: 10,
-      cooldown: 0, telegraph: 'arc', token: 'none', heavy: true,
+      cooldown: 0, telegraph: 'arc', heavy: true,
     }),
-    atk('summon', 'special', { range: 99, windup: 0, active: 2, recover: 0, dmg: 0, telegraph: 'roar', token: 'none' }),
-    atk('roar', 'special', { range: 99, windup: 0, active: 1.5, recover: 0, dmg: 0, telegraph: 'roar', token: 'none' }),
+    atk('summon', 'special', { range: 99, windup: 0, active: 2, recover: 0, dmg: 0, telegraph: 'roar' }),
+    atk('roar', 'special', { range: 99, windup: 0, active: 1.5, recover: 0, dmg: 0, telegraph: 'roar' }),
   ],
 });
 
@@ -541,21 +536,21 @@ const GRASK = base({
   attacks: [
     atk('anchor', 'tip', {
       range: 18, windup: 1.0, active: 0.9, recover: 0.9, dmg: 1.4, knock: 12, lift: 3, reach: 16, aoe: 1.4,
-      cooldown: 0, telegraph: 'line', token: 'none', heavy: true, hitKind: 'melee',
+      cooldown: 0, telegraph: 'line', heavy: true, hitKind: 'melee',
     }),
     atk('chain', 'sweep', {
       range: 7.5, windup: 1.1, active: 0.8, recover: 1.0, dmg: 1.2, knock: 14, lift: 4, arcDeg: 270, reach: 7.5,
-      cooldown: 0, telegraph: 'arc', token: 'none', heavy: true,
+      cooldown: 0, telegraph: 'arc', heavy: true,
     }),
     atk('leap', 'leap', {
       range: 22, windup: 0.8, active: 0.9, recover: 1.2, dmg: 1.6, knock: 13, lift: 7, aoe: 4,
-      cooldown: 0, telegraph: 'circle', token: 'none', heavy: true, hitKind: 'blast',
+      cooldown: 0, telegraph: 'circle', heavy: true, hitKind: 'blast',
     }),
     atk('kegs', 'projectile', {
       range: 24, windup: 0.9, active: 0.2, recover: 1.0, dmg: 1.0, knock: 14, lift: 7, aoe: 3.5, hits: 3,
-      cooldown: 0, telegraph: 'fuse', token: 'none', heavy: true, hitKind: 'blast', projectile: 'enemyBomb',
+      cooldown: 0, telegraph: 'fuse', heavy: true, hitKind: 'blast', projectile: 'enemyBomb',
     }),
-    atk('call', 'special', { range: 99, windup: 0, active: 1.5, recover: 0, dmg: 0, telegraph: 'roar', token: 'none' }),
+    atk('call', 'special', { range: 99, windup: 0, active: 1.5, recover: 0, dmg: 0, telegraph: 'roar' }),
   ],
 });
 
@@ -577,22 +572,22 @@ const VANE = base({
   attacks: [
     atk('dash', 'dash', {
       range: 14, windup: 0.5, active: 1.5, recover: 0.7, dmg: 0.6, knock: 8, lift: 2, reach: 0.9, hits: 3,
-      cooldown: 0, telegraph: 'flash', token: 'none', speed: 20,
+      cooldown: 0, telegraph: 'flash', speed: 20,
     }),
     atk('whirl', 'circle', {
       range: 3.6, windup: 0.8, active: 1.0, recover: 0.8, dmg: 0.7, knock: 10, lift: 3, aoe: 3.6, hits: 2,
-      cooldown: 0, telegraph: 'circle', token: 'none',
+      cooldown: 0, telegraph: 'circle',
     }),
     atk('hawks', 'projectile', {
       range: 40, windup: 0.7, active: 0.3, recover: 0.8, dmg: 0.7, knock: 6, lift: 2, hits: 3, speed: 13,
-      cooldown: 0, telegraph: 'glow', token: 'none', hitKind: 'ranged', airOk: true, projectile: 'lightning', aoe: 0.4,
+      cooldown: 0, telegraph: 'glow', hitKind: 'ranged', airOk: true, projectile: 'lightning', aoe: 0.4,
     }),
     atk('gust', 'wave', {
       range: 40, windup: 1.0, active: 0.3, recover: 1.0, dmg: 0.3, knock: 16, lift: 4, speed: 14, aoe: 2.5,
-      cooldown: 0, telegraph: 'ring', token: 'none', hitKind: 'blast', heavy: true,
+      cooldown: 0, telegraph: 'ring', hitKind: 'blast', heavy: true,
     }),
-    atk('withdraw', 'special', { range: 99, windup: 0, active: 1.2, recover: 0, dmg: 0, telegraph: 'roar', token: 'none' }),
-    atk('return', 'special', { range: 99, windup: 0, active: 1.5, recover: 0, dmg: 0, telegraph: 'roar', token: 'none' }),
+    atk('withdraw', 'special', { range: 99, windup: 0, active: 1.2, recover: 0, dmg: 0, telegraph: 'roar' }),
+    atk('return', 'special', { range: 99, windup: 0, active: 1.5, recover: 0, dmg: 0, telegraph: 'roar' }),
   ],
 });
 
@@ -613,17 +608,17 @@ const ZEPHRA = base({
   attacks: [
     atk('breath', 'beam', {
       range: 999, windup: 1.2, active: 2.2, recover: 1.0, dmg: 1.4, knock: 8, lift: 4, aoe: 1.4,
-      cooldown: 0, telegraph: 'line', token: 'none', hitKind: 'blast', airOk: true,
+      cooldown: 0, telegraph: 'line', hitKind: 'blast', airOk: true,
     }),
     atk('rain', 'rain', {
       range: 999, windup: 0.6, active: 0.3, recover: 1.2, dmg: 1.1, knock: 8, lift: 5, aoe: 2.6, hits: 6,
-      cooldown: 0, telegraph: 'circle', token: 'none', hitKind: 'blast', airOk: true,
+      cooldown: 0, telegraph: 'circle', hitKind: 'blast', airOk: true,
     }),
     atk('tail', 'strike', {
       range: 999, windup: 1.0, active: 0.4, recover: 1.3, dmg: 1.5, knock: 16, lift: 6, aoe: 4.5,
-      cooldown: 0, telegraph: 'circle', token: 'none', hitKind: 'blast', heavy: true,
+      cooldown: 0, telegraph: 'circle', hitKind: 'blast', heavy: true,
     }),
-    atk('roar', 'special', { range: 99, windup: 0, active: 1.5, recover: 0, dmg: 0, telegraph: 'roar', token: 'none' }),
+    atk('roar', 'special', { range: 99, windup: 0, active: 1.5, recover: 0, dmg: 0, telegraph: 'roar' }),
   ],
 });
 

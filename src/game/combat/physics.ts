@@ -102,7 +102,6 @@ function groundStep(sim: Sim, m: Mob, dt: number): void {
       m.airPeakY = y;
       const offIsland = g === null || g < y - 6;
       if (m.alive) {
-        sim.releaseToken(m);
         if (offIsland) {
           m.atk = null;
           m.committed = false;

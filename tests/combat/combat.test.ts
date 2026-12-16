@@ -280,53 +280,6 @@ describe('projectiles', () => {
 });
 
 describe('AI', () => {
-  it('limits simultaneous attackers with tokens (2 melee, 2 ranged)', () => {
-    h = harness({ R: 60, level: 6 });
-    const { combat, player } = h;
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      combat.spawnOne('deckhand', v(Math.cos(a) * 3, ISLAND_Y, Math.sin(a) * 3), 6, { engaged: true });
-    }
-    for (let i = 0; i < 4; i++) combat.spawnOne('gunner', v(-15 + i * 3, ISLAND_Y, 15), 6, { engaged: true });
-    let maxMelee = 0, maxRanged = 0;
-    const busy = new Set(['windup', 'attack', 'recover']);
-    h.run(12, () => {
-      let m = 0, r = 0;
-      for (const e of combat.enemies) {
-        if (!busy.has(e.state)) continue;
-        if (e.kind === 'deckhand') m++;
-        else if (e.attackId === 'shot') r++;
-      }
-      maxMelee = Math.max(maxMelee, m);
-      maxRanged = Math.max(maxRanged, r);
-    });
-    expect(maxMelee).toBe(2);
-    expect(maxRanged).toBe(2);
-    expect(player.hits.length).toBeGreaterThan(0);
-  });
-
-  it('a stormcrow dive takes a melee token: of a flock of five at most two are diving at once', () => {
-    const dive = ENEMY_DEFS.stormcrow.attacks.find((a) => a.id === 'dive')!;
-    expect(dive.token).toBe('melee');
-    h = harness({ R: 60, level: 8 });
-    const { combat } = h;
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * Math.PI * 2;
-      combat.spawnOne('stormcrow', v(Math.cos(a) * 14, ISLAND_Y + 10, Math.sin(a) * 14), 8, { engaged: true });
-    }
-    const busy = new Set(['windup', 'attack', 'recover']);
-    let most = 0;
-    let dives = 0;
-    h.run(30, () => {
-      let n = 0;
-      for (const e of combat.enemies) if (e.alive && e.attackId === 'dive' && busy.has(e.state)) n++;
-      most = Math.max(most, n);
-      dives += n;
-    });
-    expect(dives, 'the flock dives at all').toBeGreaterThan(0);
-    expect(most).toBe(2);
-  });
-
   it('does not attack a dead or cutscene player, and only ranged/swoops reach a board player', () => {
     h = harness({ R: 60, level: 6 });
     const { combat, player } = h;

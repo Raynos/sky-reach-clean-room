@@ -13,6 +13,7 @@ const tmpV = new Vector3();
 const tmpDir = new Vector3();
 
 const DEG = Math.PI / 180;
+export const MIN_WINDUP = 0.5;
 
 /** Shapes whose direction / spot is fixed when the windup starts (telegraph must be honest). */
 function locksAtWindup(a: AttackDef): boolean {
@@ -53,14 +54,14 @@ function arenaR(m: Mob): number {
   return m.fx.arenaR || m.boss?.r || 14;
 }
 
-/** Start an attack. Returns false when no attack token is free. */
+/** Start a damaging attack, including its tell, when a shared threat slot is free. */
 export function beginWindup(sim: Sim, m: Mob, atk: AttackDef): boolean {
-  if (!sim.acquireToken(m, atk)) return false;
+  if (!sim.commitAttack(m, atk.id)) return false;
   m.atk = atk;
   m.hitMask = 0;
   const idx = m.def.attacks.indexOf(atk);
   if (idx >= 0) m.cd[idx] = sim.time + atk.cooldown * (0.85 + 0.3 * sim.rng());
-  sim.setState(m, 'windup', atk.windup * m.tempo, atk.id);
+  sim.setState(m, 'windup', Math.max(MIN_WINDUP, atk.windup * m.tempo), atk.id);
   m.fx.aim = 0;
   if (locksAtWindup(atk)) faceInstant(sim, m);
   chest(sim, m.lock);
@@ -136,7 +137,8 @@ function windupStart(sim: Sim, m: Mob, atk: AttackDef): void {
       const R = arenaR(m) - 1.5;
       const x = cx + dx * R, z = cz + dz * R;
       const y = sim.world.groundY(x, z, (b ? b.c.y : p.y) + 4, 12) ?? (b ? b.c.y : p.y);
-      strike(sim, m, atk, x, y, z, T + 0.05);
+      m.lock.set(x, y, z);
+      sim.telegraph(m, 'circle', x, y, z, atk.aoe, T + 0.05);
       break;
     }
     default:
@@ -158,7 +160,6 @@ function strike(sim: Sim, m: Mob, atk: AttackDef, x: number, y: number, z: numbe
   h.lift = atk.lift;
   h.heavy = atk.heavy;
   h.hitKind = atk.hitKind;
-  sim.telegraph(m, 'circle', x, y, z, atk.aoe, delay);
 }
 
 /** Per-frame windup: tracking and tells. Switches to active at the end. */
@@ -229,6 +230,7 @@ export function beginActive(sim: Sim, m: Mob): void {
     }
     case 'projectile':
       sim.proj.fireAttack(m, atk);
+      sim.finishAttack(m);
       break;
     case 'wave': {
       const h = sim.addHazard('gust', m, m.pos.x, m.pos.y, m.pos.z);
@@ -242,8 +244,13 @@ export function beginActive(sim: Sim, m: Mob): void {
       h.lift = atk.lift;
       h.heavy = atk.heavy;
       h.hitKind = atk.hitKind;
+      sim.finishAttack(m);
       break;
     }
+    case 'strike':
+      strike(sim, m, atk, m.lock.x, m.lock.y, m.lock.z, 0.05);
+      sim.finishAttack(m);
+      break;
     case 'rain': {
       const b = m.boss;
       const cx = b ? b.c.x : p.x, cy = b ? b.c.y : p.y, cz = b ? b.c.z : p.z;
@@ -257,7 +264,9 @@ export function beginActive(sim: Sim, m: Mob): void {
         }
         const y = sim.world.groundY(x, z, Math.max(cy, p.y) + 4, 14) ?? cy;
         strike(sim, m, atk, x, y, z, 1.4);
+        sim.telegraph(m, 'circle', x, y, z, atk.aoe, 1.4);
       }
+      sim.finishAttack(m);
       break;
     }
     case 'beam':
@@ -310,7 +319,6 @@ export function activeStep(sim: Sim, m: Mob, dt: number): void {
         // bonk: stunned by a wall
         m.committed = false;
         m.mv.set(0, 0, 0);
-        sim.releaseToken(m);
         m.atk = null;
         sim.setState(m, 'stagger', 1.2, 'bonk');
         return;
@@ -422,7 +430,29 @@ export function activeStep(sim: Sim, m: Mob, dt: number): void {
     default:
       break;
   }
+  if (contactsResolved(m, atk)) sim.finishAttack(m);
   if (m.stateTime >= m.stateDur) endActive(sim, m);
+}
+
+/** Multi-hit attacks keep the slot until the last possible contact. */
+function contactsResolved(m: Mob, atk: AttackDef): boolean {
+  switch (atk.shape) {
+    case 'arc':
+    case 'circle':
+      return m.hitMask >= atk.hits;
+    case 'dash':
+      return m.hitMask === (1 << atk.hits) - 1;
+    case 'charge':
+    case 'swoop':
+    case 'dart':
+    case 'hop':
+    case 'sweep':
+    case 'tip':
+    case 'beam':
+      return (m.hitMask & 1) !== 0;
+    default:
+      return false;
+  }
 }
 
 export function endActive(sim: Sim, m: Mob): void {

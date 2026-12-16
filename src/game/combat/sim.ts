@@ -19,7 +19,6 @@ import {
   enemyMaxHp,
   getEnemyDef,
   levelFactor,
-  type AttackDef,
 } from '../data/enemies';
 import './events';
 import type { TelegraphShape } from './events';
@@ -50,10 +49,7 @@ export class Sim {
   private hazardPool: Hazard[] = [];
   stats: PlayerCombatStats;
   crownCheckpoint = crownCheckpoint({});
-  /** Live token counts, index 1 melee, 2 ranged, 3 swarm. */
-  readonly tokens = [0, 0, 0, 0];
-  readonly tokenLimit = [0, 2, 2, 4];
-  bossEngaged = false;
+  private readonly threats = new Set<Mob>();
   lastCombatAt = -1e9;
   private nextId = 1;
   private nextHazardId = 1;
@@ -129,14 +125,19 @@ export class Sim {
   // ───────────────────────── state helpers ─────────────────────────
 
   setState(m: Mob, s: EnemyState, dur = 0, attackId = ''): void {
+    const wasAttacking = m.state === 'windup' || m.state === 'attack';
     m.state = s;
     m.stateTime = 0;
     m.stateDur = dur;
     m.attackId = attackId;
+    if (wasAttacking && s !== 'attack' && s !== 'windup') {
+      m.fx.aim = 0;
+      this.finishAttack(m);
+    }
   }
 
   emitAttack(m: Mob, phase: 'windup' | 'active'): void {
-    bus.emit('enemyAttack', { enemy: m, attackId: m.attackId, phase });
+    bus.emit('enemyAttack', { enemy: m, attackId: m.attackId, phase, time: this.time, duration: m.stateDur });
   }
 
   telegraph(
@@ -159,44 +160,38 @@ export class Sim {
     bus.emit('enemyLeftEdge', { enemy: m });
   }
 
-  // ───────────────────────── tokens ─────────────────────────
+  // ───────────────────────── threat budget ─────────────────────────
 
-  recountTokens(): void {
-    const t = this.tokens;
-    t[1] = t[2] = t[3] = 0;
-    let boss = false;
-    for (const m of this.mobs) {
-      if (m.token) t[m.token]++;
-      if (m.boss && m.engaged && m.alive) boss = true;
-    }
-    this.bossEngaged = boss;
-    const extra = boss ? 1 : 0;
-    this.tokenLimit[1] = 2 + extra;
-    this.tokenLimit[2] = 2 + extra;
-    this.tokenLimit[3] = 4 + extra;
+  canCommitAttack(m: Mob): boolean {
+    return !this.threats.has(m) && this.threats.size < (this.stats.level <= 3 ? 1 : 2);
   }
 
-  tokenFree(a: AttackDef): boolean {
-    const k = a.token === 'melee' ? 1 : a.token === 'ranged' ? 2 : a.token === 'swarm' ? 3 : 0;
-    return k === 0 || this.tokens[k] < this.tokenLimit[k];
-  }
-
-  acquireToken(m: Mob, a: AttackDef): boolean {
-    const k = a.token === 'melee' ? 1 : a.token === 'ranged' ? 2 : a.token === 'swarm' ? 3 : 0;
-    if (k === 0) return true;
-    if (m.token === k) return true;
-    this.releaseToken(m);
-    if (this.tokens[k] >= this.tokenLimit[k]) return false;
-    this.tokens[k]++;
-    m.token = k;
+  commitAttack(m: Mob, attackId: string): boolean {
+    if (!this.canCommitAttack(m)) return false;
+    m.attackCommitted = true;
+    m.threatAttack = attackId;
+    this.threats.add(m);
     return true;
   }
 
-  releaseToken(m: Mob): void {
-    if (m.token) {
-      this.tokens[m.token] = Math.max(0, this.tokens[m.token] - 1);
-      m.token = 0;
-    }
+  finishAttack(m: Mob): void {
+    if (!m.attackCommitted) return;
+    m.attackCommitted = false;
+    this.finishThreat(m);
+  }
+
+  retainEffect(m: Mob): void {
+    m.threatEffects++;
+  }
+
+  releaseEffect(m: Mob): void {
+    m.threatEffects--;
+    this.finishThreat(m);
+  }
+
+  private finishThreat(m: Mob): void {
+    if (m.attackCommitted || m.threatEffects > 0 || !this.threats.delete(m)) return;
+    bus.emit('enemyThreatEnded', { enemy: m, attackId: m.threatAttack, time: this.time });
   }
 
   // ───────────────────────── engagement ─────────────────────────
@@ -240,7 +235,6 @@ export class Sim {
 
   disengage(m: Mob): void {
     m.engaged = false;
-    this.releaseToken(m);
     m.atk = null;
     m.committed = false;
   }
@@ -314,7 +308,6 @@ export class Sim {
         m.airPeakY = m.pos.y;
         m.vel.set(m.kv.x, lift, m.kv.z);
         m.kv.set(0, 0, 0);
-        this.releaseToken(m);
         m.atk = null;
         this.setState(m, 'airborne', 1.1);
         return false;
@@ -323,7 +316,6 @@ export class Sim {
       this.launch(m, lift);
     }
     if (interrupt && m.state !== 'airborne' && m.state !== 'spawn') {
-      this.releaseToken(m);
       m.atk = null;
       m.committed = false;
       m.kinematic = false;
@@ -341,7 +333,6 @@ export class Sim {
     m.airPeakY = m.pos.y;
     m.committed = false;
     if (m.alive) {
-      this.releaseToken(m);
       m.atk = null;
       this.setState(m, 'airborne');
     }
@@ -351,7 +342,6 @@ export class Sim {
     if (!m.alive) return;
     m.alive = false;
     m.hp = 0;
-    this.releaseToken(m);
     m.atk = null;
     m.kinematic = false;
     m.committed = false;
@@ -378,6 +368,9 @@ export class Sim {
     h.id = this.nextHazardId++;
     h.kind = kind;
     h.source = source;
+    h.threat = source !== null;
+    h.startedAt = this.time;
+    if (source) this.retainEffect(source);
     h.pos.set(x, y, z);
     h.dir.set(0, 0, 1);
     h.kc.set(x, y, z);
@@ -402,7 +395,7 @@ export class Sim {
   updateHazards(dt: number): void {
     const p = this.player.pos;
     for (const h of this.hazards) {
-      if (!h.alive) continue;
+      if (!h.alive || h.startedAt === this.time) continue;
       h.age += dt;
       if (h.kind === 'strike') {
         const before = h.delay;
@@ -415,6 +408,7 @@ export class Sim {
             const nx = d > 1e-3 ? dx / d : 0, nz = d > 1e-3 ? dz / d : 1;
             this.hitPlayer(h.source, h.raw, nx * h.knock, h.lift, nz * h.knock, h.hitKind, h.heavy, true);
           }
+          this.finishHazardThreat(h);
         }
         if (h.delay < -0.4) h.alive = false;
         continue;
@@ -447,6 +441,7 @@ export class Sim {
         }
       }
       if (h.r >= h.maxR) h.alive = false;
+      if (h.hit || !h.alive) this.finishHazardThreat(h);
     }
     // compact
     let w = 0;
@@ -454,7 +449,11 @@ export class Sim {
     for (let i = 0; i < list.length; i++) {
       const h = list[i];
       if (h.alive) list[w++] = h;
-      else { h.source = null; this.hazardPool.push(h); }
+      else {
+        this.finishHazardThreat(h);
+        h.source = null;
+        this.hazardPool.push(h);
+      }
     }
     list.length = w;
   }
@@ -519,14 +518,24 @@ export class Sim {
     if (m.removed) return;
     m.removed = true;
     m.alive = false;
-    this.releaseToken(m);
+    this.finishAttack(m);
     if (m.boss) this.clearThreats(m);
     m.state = 'dead';
   }
 
   clearThreats(m: Mob): void {
-    for (const h of this.hazards) if (h.source === m) h.alive = false;
+    for (const h of this.hazards) {
+      if (h.source !== m) continue;
+      h.alive = false;
+      this.finishHazardThreat(h);
+    }
     this.proj.clearFrom(m);
+  }
+
+  private finishHazardThreat(h: Hazard): void {
+    if (!h.threat || !h.source) return;
+    h.threat = false;
+    this.releaseEffect(h.source);
   }
 
   // ───────────────────────── queries ─────────────────────────
