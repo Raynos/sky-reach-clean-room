@@ -76,7 +76,7 @@ function rootvault(z: Zone): void {
   // the way in: a vent on the lip, just inside the old gatehouse
   const lip = z.pt(id, 0, d.hole! + 3.2);
   const first = V(cx + 2, levels[0] + 0.3, cz + R * 0.45);
-  z.ventAt(z.put(id, 0, d.hole! + 3.2, 0, 2.2), lip, first, 6, 2.6, { from: id, to: 'rootvault_g1', id: 'vent:anchorhold-rootvault_g1' });
+  z.ventAt(z.put(id, 0, d.hole! + 3.2, 0, 2.2), lip, first, 6, 2.6, { from: id, to: 'rootvault_g1', id: 'vent:anchorhold-rootvault_g1', bend: V(cx + 1.3, top, cz + 15.027) });
 
   z.shafts.push({ top: V(cx + 3, top + 2, cz - 2), height: 34, rTop: minR * 0.8, rBot: R * 0.75, color: 0xffd8a0, power: 0.3 });
   z.shafts.push({ top: V(cx, isl.bottomY + 4, cz), height: 12, rTop: 7, rBot: 13, color: 0x8af0ff, power: 0.16 });
@@ -115,6 +115,9 @@ function rootvault(z: Zone): void {
     const next = i < 2 ? names[i + 1] : 'rootvault_heart';
     z.ventAt(k, vp, to, 5, i < 2 ? 2.5 : 3.2, {
       from: names[i], to: next, id: `vent:${names[i]}-${next}`,
+      // The launch board ends at R + 2.7. Curl the descent through
+      // the open gap between that end and the inner face of the shaft.
+      bend: V(cx + ox * (R + 4.016), y, cz + oz * (R + 4.016)),
       open: () => !z.ctx?.rpg.quests.isActive('mq05') || !!z.ctx.rpg.flag(names[i]),
     });
   });

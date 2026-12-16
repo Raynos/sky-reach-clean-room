@@ -15,6 +15,7 @@ import { BOARD_STYLES, FAN_STYLES, makeBoard, makeCrossbow, makeFan, makeFlintlo
 import { HERO_AT, NEAR_FADE } from '../render/materials';
 import { LAYER_SHADOW } from '../render/engine';
 import { angleDelta, clamp, damp, dampAngle, lerp, smoothstep } from '../util/noise';
+import { gustDrop } from './gustDrop';
 import type { CameraRig } from './camera';
 import { BOARD_TUNES, type BoardHandling } from './boardHandling';
 import type { FlowField, FlowSample } from '../world/flow';
@@ -508,11 +509,11 @@ export class Player implements PlayerPort {
     this.pendingOk = true;
   }
 
-  private arc: { a: Vector3; b: Vector3; h: number; t: number; dur: number; skiff: boolean; frame?: MovingPlatform } | null = null;
+  private arc: { a: Vector3; b: Vector3; h: number; t: number; dur: number; skiff: boolean; frame?: MovingPlatform; bend?: Vector3 } | null = null;
 
   /** Both ends are world positions. Pass a frame to keep the entire flight
    * on the same moving deck, including a passage through a turning hatch. */
-  rideGust(to: Vector3, height: number, dur: number, skiff = false, frame?: MovingPlatform): void {
+  rideGust(to: Vector3, height: number, dur: number, skiff = false, frame?: MovingPlatform, bend?: Vector3): void {
     if (this.mode === 'dead' || this.mode === 'vehicle') return;
     if (this.mode === 'dive') this.setMode('foot');
     const a = this.pos.clone(), b = to.clone();
@@ -520,7 +521,7 @@ export class Player implements PlayerPort {
       frame.object.worldToLocal(a);
       frame.object.worldToLocal(b);
     }
-    this.arc = { a, b, h: height, t: 0, dur, skiff, frame };
+    this.arc = { a, b, h: height, t: 0, dur, skiff, frame, bend: frame && bend ? frame.object.worldToLocal(bend.clone()) : bend };
     this.platform = null;
     this.launchVelocity.set(0, 0, 0);
     this.launchDeck = null;
@@ -559,8 +560,11 @@ export class Player implements PlayerPort {
     // ease out of the launch, ease into the landing
     const t = a.t;
     const prev = _delta.copy(this.pos);
-    this.pos.lerpVectors(a.a, a.b, t);
-    this.pos.y += a.h * 4 * t * (1 - t);
+    if (a.bend) gustDrop(this.pos, a.a, a.b, a.bend, a.h, t);
+    else {
+      this.pos.lerpVectors(a.a, a.b, t);
+      this.pos.y += a.h * 4 * t * (1 - t);
+    }
     if (a.frame) a.frame.object.localToWorld(this.pos);
     this.vel.copy(this.pos).sub(prev).divideScalar(Math.max(dt, 1e-4));
     const hs = Math.hypot(this.vel.x, this.vel.z);

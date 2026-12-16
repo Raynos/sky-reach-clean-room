@@ -10,6 +10,7 @@ import type { Combat } from '../game/combat';
 import { QUESTS } from '../game/data/quests';
 import type { Rpg } from '../game/rpg';
 import { COL, type Fx } from '../fx/fx';
+import { gustDrop } from '../player/gustDrop';
 import type { Player } from '../player/player';
 import type { MovingPlatform, Physics } from '../core/physics';
 import { G } from '../core/physics';
@@ -67,11 +68,14 @@ export interface WayOpts {
   noun?: string;
   /** Physical and route availability for a story vent. */
   open?: () => boolean;
+  /** Horizontal guide outside a diving vent's deck. */
+  bend?: Vector3;
   /** A local air current can move the rider without joining route destinations. */
   local?: boolean;
 }
 
 interface Vent {
+  bend?: Vector3;
   pos: Vector3;
   to: Vector3;
   h: number;
@@ -476,12 +480,17 @@ export class Zone {
   recoveryVent(p: Vector3, to: Vector3, height: number, dur: number, o: WayOpts = {}): void {
     const mid = p.clone().lerp(to, 0.5);
     mid.y = Math.max(p.y, to.y) + height;
+    const bend = o.bend;
+    const path = bend ? Array.from({ length: 17 }, (_, i) => gustDrop(new Vector3(), p, to, bend, height, i / 16))
+      : [p.clone(), mid, to.clone()];
+    const distance = bend ? path.reduce((sum, point, i) => sum + (i ? point.distanceTo(path[i - 1]) : 0), 0)
+      : p.distanceTo(to);
     this.ways.add({
       id: o.id ?? `vent:${o.from ?? 'v'}:${this.vents.length}`, kind: 'vent', oneWay: true, noun: o.noun,
-      from: { place: o.from, pos: p.clone() }, to: { place: o.to, pos: to.clone() }, path: [p.clone(), mid, to.clone()],
-      speed: p.distanceTo(to) / dur, open: o.open,
+      from: { place: o.from, pos: p.clone() }, to: { place: o.to, pos: to.clone() }, path,
+      speed: distance / dur, open: o.open,
     });
-    this.vents.push({ pos: p, to, h: height, dur, cool: 0, open: o.open });
+    this.vents.push({ pos: p, to, h: height, dur, cool: 0, open: o.open, bend });
   }
 
   /** A paper kite to shoot for practice; pops and comes back. */
@@ -562,7 +571,7 @@ export class Zone {
       const dz = p.pos.z - v.pos.z;
       if (dx * dx + dz * dz < 1.5 * 1.5 && Math.abs(p.pos.y - v.pos.y) < 2.2 && (p.mode === 'foot' || p.mode === 'board')) {
         v.cool = 2.5;
-        p.rideGust(v.to, v.h, v.dur);
+        p.rideGust(v.to, v.h, v.dur, false, undefined, v.bend);
         ctx.fx.ring(v.pos, 0.6, 4.5, 0.5, COL.cyan, 0.5);
         ctx.fx.burst(_a.copy(v.pos).setY(v.pos.y + 0.6), 26, COL.cyan, 9, 0.09, 0.7, -4);
       }
