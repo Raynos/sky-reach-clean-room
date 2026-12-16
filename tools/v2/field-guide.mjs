@@ -37,8 +37,8 @@ const prepare=()=>{
     const t=n/89,film=angle==='reel',kind=enemy.kind;
     const wing=['gloomwing','stormcrow','skyray'].includes(kind);
     const m=enemy.height;
-    const factor=({gloomwing:3.9,stormcrow:3.77,skyray:6.85,goat:1.68,wisp:1.52,rootling:1.46,keelwarden:1.44,sentinel:1.36,brute:1.25,grask:1.23})[kind]??1.14;
-    const head=({gloomwing:.91,stormcrow:.63,skyray:.61,goat:.917,wisp:.59,rootling:.56,keelwarden:.77,sentinel:.79})[kind]??.896;
+    const factor=({gloomwing:3.9,stormcrow:4.45,skyray:6.85,goat:1.68,wisp:1.52,rootling:1.46,keelwarden:1.44,sentinel:1.36,brute:1.25,grask:1.23})[kind]??1.14;
+    const head=({gloomwing:.91,stormcrow:.762,skyray:.61,goat:.917,wisp:.59,rootling:.56,keelwarden:.77,sentinel:.79})[kind]??.896;
     const snout=({goat:.556,stormcrow:.59,skyray:1.12,gloomwing:.312})[kind]??0;
     const lift=enemy.flying?Math.max(.57,m*(angle==="below"?factor+1:.81)):0;
     enemy.pos.copy(pos).y+=lift;

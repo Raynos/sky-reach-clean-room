@@ -436,7 +436,7 @@ function makeView(e: Enemy, fx: Fx, scene: Scene): EnemyView {
     case 'keelwarden':
       return new CreatureView(e, new Golem('warden'));
     case 'stormcrow':
-      return new CreatureView(e, new Stormcrow(rare));
+      return new CreatureView(e, new Stormcrow(rare,e.defId));
     case 'zephra':
       return new ZephraView(e, fx, scene);
     default:

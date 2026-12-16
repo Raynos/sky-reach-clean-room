@@ -9,6 +9,7 @@ import { clamp, damp, smoothstep } from '../util/noise';
 import { zephyrling } from './bestiary/zephyrling';
 import { cragram } from './bestiary/cragram';
 import { wingSkin } from './bestiary/wing';
+import { stormcrow } from './bestiary/stormcrow';
 import { gloomwing } from './bestiary/gloomwing';
 import { driftray } from './bestiary/driftray';
 import type { Builder } from './bestiary/form';
@@ -567,59 +568,49 @@ const CROW: BoneSpec[] = [
   { name: 'r1', parent: 'body', pos: [-0.2, 0.5, 0.05] },
   { name: 'r2', parent: 'r1', pos: [-0.85, 0.52, 0] },
   { name: 'tail', parent: 'body', pos: [0, 0.42, -0.42] },
+  {name:'jaw',parent:'head',pos:[0,.548,.529]},
+  {name:'footL',parent:'body',pos:[.123,.311,-.062]},
+  {name:'footR',parent:'body',pos:[-.123,.311,-.062]},
 ];
 
 export class Stormcrow extends Creature {
-  readonly modelHeight = 0.8;
-  constructor(thunder = false) {
-    super(CROW, (b, bone) => {
-      const fea: Paint = { color: thunder ? [0x6a5aa8, 0xb0a0e8] : [0x4a5c96, 0x8098d4], lump: [0.03, 6] };
-      const tip: Paint = { color: thunder ? 0xfff0a0 : 0xb8f6ff, kind: KIND.glow, emissive: 1.3 };
-      const beak: Paint = { color: [0xffb040, 0xffe080], kind: KIND.metal };
-      bone('body');
-      b.blob(0.27, 0.25, 0.44, 2, fea, 0, 0.42, 0);
-      b.blob(0.2, 0.17, 0.2, 1, { color: 0xaab8e4 }, 0, 0.36, 0.24);
-      for (const s of [1, -1]) b.pole(V(0.1 * s, 0.24, -0.02), V(0.12 * s, 0.04, 0.1), 0.025, 4, beak, 0.04);
-      bone('head');
-      b.blob(0.17, 0.17, 0.19, 2, fea, 0, 0.62, 0.42);
-      b.push().translate(0, 0.6, 0.58).rotateX(Math.PI / 2 + 0.25).cone(0.07, 0.3, 5, beak).pop();
-      for (const s of [1, -1]) b.sphere(0.035, 6, 5, tip, 0.12 * s, 0.67, 0.5);
-      for (let i = 0; i < 3; i++) b.push().translate(0, 0.76, 0.4 - i * 0.1).rotateX(-0.7 - i * 0.2).cone(0.035, 0.24 - i * 0.03, 4, tip).pop();
-      const wing = (n1: string, n2: string, s: number) => {
-        bone(n1);
-        b.quad(V(0.18 * s, 0.52, 0.2), V(0.85 * s, 0.54, 0.16), V(0.85 * s, 0.5, -0.4), V(0.18 * s, 0.48, -0.3), fea, true);
-        bone(n2);
-        b.quad(V(0.85 * s, 0.54, 0.16), V(1.6 * s, 0.52, -0.1), V(1.5 * s, 0.5, -0.5), V(0.85 * s, 0.5, -0.4), fea, true);
-        for (let i = 0; i < 4; i++) {
-          const x = (1.0 + i * 0.18) * s;
-          b.tri(V(x, 0.51, -0.42 - i * 0.02), V(x + 0.14 * s, 0.51, -0.44 - i * 0.02), V(x + 0.1 * s, 0.5, -0.74 - i * 0.03), tip, true);
-        }
-      };
-      wing('l1', 'l2', 1);
-      wing('r1', 'r2', -1);
-      bone('tail');
-      for (let i = -2; i <= 2; i++) b.tri(V(i * 0.05, 0.44, -0.4), V(i * 0.05 + 0.06, 0.44, -0.4), V(i * 0.16, 0.42, -0.95), i % 2 === 0 ? fea : tip, true);
-    }, thunder ? 'crow_thunder' : 'crow');
+  readonly modelHeight = .8;
+  private tuck = 0;
+  private shore = 0;
+  private stroke = 0;
+  private beak = 0;
+  constructor(thunder=false,id='') {
+    super(CROW,stormcrow(thunder,id),id||('crow'+(thunder?'_thunder':'')),true,wingSkin(3,.206,.847,.11,.283));
   }
   protected animate(e: Enemy, dt: number): void {
-    const p = this.pose;
-    const dive = e.attackId === 'dive' && e.state === 'attack';
-    this.phase += dt * (dive ? 1 : 5.2);
-    const f = Math.sin(this.phase);
-    const f2 = Math.sin(this.phase - 0.8);
-    const tuck = dive ? 0.9 : 0;
-    p.set(3, 0, -tuck, f * 0.6 * (1 - tuck) + 0.1).set(4, 0, -tuck * 0.7, f2 * 0.75 * (1 - tuck));
-    p.set(5, 0, tuck, -f * 0.6 * (1 - tuck) - 0.1).set(6, 0, tuck * 0.7, -f2 * 0.75 * (1 - tuck));
-    const sp = Math.hypot(e.vel.x, e.vel.z) + 0.01;
-    this.pitch = damp(this.pitch, clamp(-Math.atan2(e.vel.y, sp), -1.2, 0.8), 6, dt);
-    p.set(1, this.pitch, 0, clamp(-this.turn * 0.3, -0.7, 0.7));
-    p.set(7, 0.1 - f * 0.12, 0, 0);
-    p.off.y = -f * 0.1;
-    if (e.state === 'windup') {
-      const w = clamp(e.stateTime / Math.max(0.1, e.stateDur), 0, 1);
-      p.set(2, -0.6 * w, Math.sin(this.t * 22) * 0.08 * w, 0);
-    } else if (e.state === 'attack' && !dive) p.set(2, 0.5, 0, 0);
-    else p.set(2, -this.pitch * 0.6, 0, 0);
-    if (e.state === 'stagger' || e.state === 'airborne' || e.state === 'dying') p.add(1, 0.4, 0, this.t * 9);
+    const p=this.pose, dive=e.attackId==='dive', striking=e.state==='attack', wind=e.state==='windup';
+    const charge=wind?smoothstep(0,.937,e.stateTime/Math.max(.01,e.stateDur)):0;
+    const gust=e.attackId==='shrine_gust';
+    this.tuck=damp(this.tuck,dive&&striking?1:0,striking?20:7,dt);
+    this.shore=damp(this.shore,e.fx.groundedOpening?1:0,12,dt);
+    this.stroke=damp(this.stroke,!dive&&striking?1:0,striking?21:8,dt);
+    this.beak=damp(this.beak,striking?(dive?.068:.769):charge*(dive?.68:.48),16,dt);
+    const flying=1-this.shore;
+    this.phase+=dt*(5.14-2.7*this.tuck+1.9*charge);
+    const beat=flying*(1-.97*this.tuck)*(1-.871*charge)*(1-.9*this.stroke);
+    const f=Math.sin(this.phase),f2=Math.sin(this.phase-.881);
+    const tuck=.825*this.tuck+.957*this.shore-.243*charge-.558*this.stroke;
+    const lift=f*.706*beat+.066+.782*charge-.678*this.stroke-.093*this.tuck+.318*this.shore;
+    const fold=f2*.791*beat-.275*charge+.326*this.stroke-.856*this.shore;
+    for(const s of [-1,1]){
+      const j=s>0?3:5;
+      p.set(j,(.16*f2-.066)*beat-.387*this.stroke,tuck*s,lift*s);
+      p.set(j+1,-.17*f*beat,s*tuck*.633,s*fold);
+      p.set(s>0?9:10,.31+.078*f-.615*charge+.443*this.tuck-.296*this.shore);
+    }
+    const sp=Math.hypot(e.vel.x,e.vel.z)+.63;
+    this.pitch=damp(this.pitch,clamp(-Math.atan2(e.vel.y,sp),-1.2,.8),8,dt);
+    p.set(1,this.pitch*flying+charge*.183+.297*this.shore-.235*this.stroke,0,clamp(-this.turn*.286*flying,-.78,.78));
+    p.set(7,.108-f*.122-.375*this.tuck+.28*this.shore,-.13*this.turn);
+    p.off.y=-f*.123*beat+.089*charge-.04*this.shore;
+    p.set(2,-.759*charge+.538*this.stroke-this.pitch*.63*flying-.13*this.shore,
+      Math.sin(this.t*22)*.084*charge-.079*this.turn,.047*f);
+    p.set(8,this.beak*(gust?1.32:1)+.018*Math.cos(this.t*3.51));
+    if (e.state==='stagger'||e.state==='airborne'||e.state==='dying')p.add(1,.4,0,this.t*9);
   }
 }
