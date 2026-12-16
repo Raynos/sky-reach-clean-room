@@ -3,7 +3,7 @@
  * character body and the world queries the game systems use.
  */
 import RAPIER from '@dimforge/rapier3d-compat';
-import { Matrix4, Object3D, Quaternion, Vector3 } from 'three';
+import { Euler, Matrix4, Object3D, Quaternion, Vector3 } from 'three';
 import type { Platform, WorldQuery } from '../game/contracts';
 import { worldStamp, type StampWorld } from './worldStamp';
 import { insideMesh, lineClear, overlapsInto, type P3 } from './unstuck-shared';
@@ -29,10 +29,10 @@ const SKIN = 0.03;
 const JAM_HITS = 12;
 
 const _ray = { origin: { x: 0, y: 0, z: 0 }, dir: { x: 0, y: -1, z: 0 } };
-const _m = new Matrix4();
 const _q = new Quaternion();
 const _v = new Vector3();
 const _s = new Vector3();
+const _euler = new Euler(0, 0, 0, 'YXZ');
 
 /** A rigid moving piece of world that carries whatever stands on it. */
 export class MovingPlatform implements Platform {
@@ -41,6 +41,8 @@ export class MovingPlatform implements Platform {
   readonly body: RAPIER.RigidBody;
   private prev = new Matrix4();
   private delta = new Matrix4();
+  private inverseDelta = new Matrix4();
+  private invDt = 0;
   private yawDelta = 0;
   private prevYaw = 0;
   /** World-space velocity of the platform origin (m/s), for jump-off inheritance. */
@@ -54,17 +56,20 @@ export class MovingPlatform implements Platform {
     object.updateMatrixWorld(true);
     this.prev.copy(object.matrixWorld);
     this.lastPos.setFromMatrixPosition(object.matrixWorld);
-    this.prevYaw = object.rotation.y;
+    this.prevYaw = Math.atan2(this.prev.elements[8], this.prev.elements[10]);
   }
 
   /** Call after moving `object` this frame. */
-  sync(dt: number): void {
+  sync(dt: number, carry = true): void {
     const o = this.object;
     o.updateMatrixWorld(true);
     this.delta.copy(this.prev).invert().premultiply(o.matrixWorld);
+    if (!carry) this.delta.identity();
+    this.inverseDelta.copy(this.delta).invert();
+    this.invDt = carry ? 1 / Math.max(dt, 1e-4) : 0;
     this.prev.copy(o.matrixWorld);
     o.matrixWorld.decompose(_v, _q, _s);
-    this.velocity.copy(_v).sub(this.lastPos).multiplyScalar(1 / Math.max(dt, 1e-4));
+    this.velocity.copy(_v).sub(this.lastPos).multiplyScalar(this.invDt);
     this.lastPos.copy(_v);
     this.body.setTranslation(_v, true);
     this.body.setRotation(_q, true);
@@ -72,7 +77,7 @@ export class MovingPlatform implements Platform {
     let d = yaw - this.prevYaw;
     if (d > Math.PI) d -= Math.PI * 2;
     if (d < -Math.PI) d += Math.PI * 2;
-    this.yawDelta = d;
+    this.yawDelta = carry ? d : 0;
     this.prevYaw = yaw;
   }
 
@@ -80,6 +85,20 @@ export class MovingPlatform implements Platform {
     pos.applyMatrix4(this.delta);
     return this.yawDelta;
   }
+
+  /** World velocity at a point on the current deck, including lift from banking. */
+  velocityAt(pos: Vector3, out: Vector3): Vector3 {
+    return out.subVectors(pos, _s.copy(pos).applyMatrix4(this.inverseDelta)).multiplyScalar(this.invDt);
+  }
+}
+
+interface PlatformBox {
+  x: number; y: number; z: number;
+  hx: number; hy: number; hz: number;
+  yaw: number;
+  pitch?: number;
+  roll?: number;
+  surface?: string;
 }
 
 export interface MoveResult {
@@ -106,6 +125,7 @@ export class Physics implements WorldQuery {
   windFn: ((p: Vector3, out: Vector3) => Vector3) | null = null;
   readonly result: MoveResult = { grounded: false, groundHandle: -1, groundNormal: new Vector3(0, 1, 0), hitWall: false, hitCeiling: false };
   private fixedBody: RAPIER.RigidBody;
+  private beforeStep: ((dt: number) => void)[] = [];
 
   static async create(cloudY: number): Promise<Physics> {
     await RAPIER.init();
@@ -179,6 +199,7 @@ export class Physics implements WorldQuery {
   removeCollider(c: RAPIER.Collider): void {
     this.surfaces.delete(c.handle);
     this.slim.delete(c.handle);
+    this.platforms.delete(c.handle);
     this.world.removeCollider(c, false);
   }
 
@@ -187,14 +208,35 @@ export class Physics implements WorldQuery {
    * space. Move `object`, then call `platform.sync(dt)` each frame.
    */
   addPlatform(id: string, object: Object3D, vertices: Float32Array, indices: Uint32Array, surface = 'wood'): MovingPlatform {
+    const p = this.makePlatform(id, object);
+    this.addPlatformCollider(p, RAPIER.ColliderDesc.trimesh(vertices, indices), surface);
+    return p;
+  }
+
+  /** Floors, walls and roofs with independent materials, all in one moving local frame. */
+  addPlatformBoxes(id: string, object: Object3D, boxes: readonly PlatformBox[]): MovingPlatform {
+    const p = this.makePlatform(id, object);
+    for (const b of boxes) {
+      _q.setFromEuler(_euler.set(b.pitch ?? 0, b.yaw, b.roll ?? 0));
+      const box = RAPIER.ColliderDesc.cuboid(b.hx, b.hy, b.hz).setTranslation(b.x, b.y, b.z).setRotation(_q);
+      const c = this.addPlatformCollider(p, box, b.surface ?? 'wood');
+      if ((b.hx <= 0.3 ? 1 : 0) + (b.hy <= 0.3 ? 1 : 0) + (b.hz <= 0.3 ? 1 : 0) >= 2) this.slim.add(c.handle);
+    }
+    return p;
+  }
+
+  private makePlatform(id: string, object: Object3D): MovingPlatform {
     object.updateMatrixWorld(true);
     object.matrixWorld.decompose(_v, _q, _s);
     const body = this.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(_v.x, _v.y, _v.z).setRotation(_q));
-    const c = this.world.createCollider(RAPIER.ColliderDesc.trimesh(vertices, indices).setCollisionGroups(groups(G.PLATFORM, 0xffff)), body);
-    const p = new MovingPlatform(id, object, body);
+    return new MovingPlatform(id, object, body);
+  }
+
+  private addPlatformCollider(p: MovingPlatform, desc: RAPIER.ColliderDesc, surface: string): RAPIER.Collider {
+    const c = this.world.createCollider(desc.setCollisionGroups(groups(G.PLATFORM, 0xffff)), p.body);
     this.platforms.set(c.handle, p);
     this.surfaces.set(c.handle, surface);
-    return p;
+    return c;
   }
 
   platformOf(handle: number): MovingPlatform | null {
@@ -209,8 +251,13 @@ export class Physics implements WorldQuery {
   }
 
   step(dt: number): void {
+    for (const move of this.beforeStep) move(dt);
     this.world.timestep = Math.max(dt, 1e-3);
     this.world.step();
+  }
+
+  onBeforeStep(move: (dt: number) => void): void {
+    this.beforeStep.push(move);
   }
 
   // ── the player's body ──
@@ -604,4 +651,3 @@ const _bo = new Vector3();
 const _from = new Vector3();
 const _rot = { x: 0, y: 0, z: 0, w: 1 };
 
-void _m;

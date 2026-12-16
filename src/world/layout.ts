@@ -7,6 +7,7 @@
 import { Vector3 } from 'three';
 import type { Biome, IslandDef, Tier } from './island';
 import { Rng } from '../util/rng';
+import { clearKitewickSweep } from './kitewickRoutes';
 
 export const ZONE = { half: 250, top: 500, cloudY: 12, roadY: 250 };
 
@@ -153,6 +154,7 @@ export const GREAT_UPDRAFT = { x: 106, z: 106, y0: 98, y1: 372, r: 15 };
 
 const _p = new Vector3();
 function corridorClear(x: number, yTop: number, yBot: number, z: number, r: number): boolean {
+  if (!clearKitewickSweep(x, yTop, yBot, z, r * 1.3)) return false;
   // sample both loops; reject when the island's bounding capsule comes close
   for (let i = 0; i < 48; i++) {
     leviathanPath(i / 48, _p);

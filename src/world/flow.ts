@@ -59,9 +59,9 @@ export class Flows implements FlowField {
   readonly ambient = new Vector3(0.86, 0, 0.5);
   ambientSpeed = 2.2;
 
-  addRiver(id: string, points: Vector3[], radius = 7, speed = 26, active = true): River {
+  addRiver(id: string, points: Vector3[], radius = 7, speed = 26, active = true, fitted?: CatmullRomCurve3): River {
     const closed = points.length > 3 && points[0].distanceToSquared(points[points.length - 1]) < 1;
-    const curve = new CatmullRomCurve3(closed ? points.slice(0, -1) : points, closed, 'catmullrom', 0.5);
+    const curve = fitted ?? new CatmullRomCurve3(closed ? points.slice(0, -1) : points, closed, 'catmullrom', 0.5);
     const length = curve.getLength();
     const n = Math.max(8, Math.round(length / 4));
     const pts = curve.getSpacedPoints(n);
@@ -76,6 +76,11 @@ export class Flows implements FlowField {
     const r: River = { id, curve, radius, speed, length, pts, active, closed, min, max };
     this.rivers.push(r);
     return r;
+  }
+
+  removeRiver(river: River): void {
+    const i = this.rivers.indexOf(river);
+    if (i !== -1) this.rivers.splice(i, 1);
   }
 
   addUpdraft(id: string, x: number, z: number, y0: number, y1: number, radius = 7, speed = 26, active = true): Updraft {

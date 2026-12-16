@@ -266,6 +266,13 @@ export class Ways {
     return w;
   }
 
+  remove(way: Way): void {
+    const i = this.ways.indexOf(way);
+    if (i === -1) return;
+    this.ways.splice(i, 1);
+    this.pending = this.pending.filter((end) => end !== way.from && end !== way.to);
+  }
+
   /** Find the place of every end the builders left open (call once the zone is built; queries do it too). */
   resolve(): void {
     if (!this.pending.length) return;

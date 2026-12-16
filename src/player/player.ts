@@ -145,8 +145,8 @@ export class Player implements PlayerPort {
   readonly height = 1.7;
   mode: PlayerMode = 'foot';
   platform: MovingPlatform | null = null;
-  /** The deck she last left by a hop or a step off, whose speed her own took on. */
-  private leftDeck: MovingPlatform | null = null;
+  /** The departing deck's world-space velocity, used as the reference for air steering. */
+  private launchVelocity = new Vector3();
 
   readonly root = new Group();
   readonly hero: Humanoid;
@@ -408,7 +408,8 @@ export class Player implements PlayerPort {
   teleport(p: Vector3, yaw?: number): void {
     this.pos.copy(p);
     this.vel.set(0, 0, 0);
-    this.platform = this.leftDeck = null;
+    this.platform = null;
+    this.launchVelocity.set(0, 0, 0);
     if (yaw !== undefined) {
       this.yaw = yaw;
       this.boardHeading = this.boardYaw = yaw;
@@ -425,6 +426,18 @@ export class Player implements PlayerPort {
     this.markSafe();
   }
 
+  /** Put a practice rider back at the lip with a fresh board and camera. */
+  resetRide(p: Vector3, yaw: number): void {
+    this.arc = null;
+    this.setMode('foot');
+    this.teleport(p, yaw);
+    this.boosts = this.maxBoosts;
+    this.boostT = this.boostRegen = this.airTime = this.noCatchT = 0;
+    this.inFlow = '';
+    this.onGlow = false;
+    this.rig.snapBehind(yaw);
+  }
+
   /**
    * Put her here as she is, with no open-ground check: what a solid growing round her, a deck
    * carrying her into rock or an old build's save does. For tests and tools; the game teleports.
@@ -432,7 +445,8 @@ export class Player implements PlayerPort {
   placeUnchecked(p: Vector3): void {
     this.pos.copy(p);
     this.vel.set(0, 0, 0);
-    this.platform = this.leftDeck = null;
+    this.platform = null;
+    this.launchVelocity.set(0, 0, 0);
     this.pendingOk = false;
     this.root.position.copy(p);
     this.stuck?.reset();
@@ -483,7 +497,8 @@ export class Player implements PlayerPort {
     if (this.mode === 'dead' || this.mode === 'vehicle') return;
     if (this.mode === 'dive') this.setMode('foot');
     this.arc = { a: this.pos.clone(), b: to.clone(), h: height, t: 0, dur };
-    this.platform = this.leftDeck = null;
+    this.platform = null;
+    this.launchVelocity.set(0, 0, 0);
     this.grounded = false;
     this.swing = null;
     audio.play('gust');
@@ -521,6 +536,14 @@ export class Player implements PlayerPort {
     }
   }
 
+  private leaveDeck(): void {
+    const deck = this.platform;
+    if (!deck) return;
+    deck.velocityAt(this.pos, this.launchVelocity);
+    this.vel.add(this.launchVelocity);
+    this.platform = null;
+  }
+
   setMode(m: PlayerMode): void {
     if (m === this.mode) return;
     const prev = this.mode;
@@ -540,6 +563,8 @@ export class Player implements PlayerPort {
       this.boardAir = 0;
       this.boardBraking = this.boardSupported = false;
       this.releaseT = this.carveT = 0;
+      // A board caught in mid-air starts from the complete world velocity.
+      this.launchVelocity.set(0, 0, 0);
     }
     if (m === 'dive') this.diveT = 0;
     bus.emit('playerMode', { mode: m, prev });
@@ -630,6 +655,7 @@ export class Player implements PlayerPort {
       this.boardYaw += dy;
       this.boardHeading += dy;
       rig.yaw += dy;
+      this.vel.applyAxisAngle(_up, dy);
     }
 
     // camera-relative intent
@@ -860,6 +886,10 @@ export class Player implements PlayerPort {
     const accel = (this.grounded ? 62 : 20) * ctl;
     let wx = _move.x * speed;
     let wz = _move.z * speed;
+    if (!this.grounded) {
+      wx += this.launchVelocity.x;
+      wz += this.launchVelocity.z;
+    }
 
     if (this.dodgeT > 0) {
       this.dodgeT -= dt;
@@ -899,7 +929,7 @@ export class Player implements PlayerPort {
           this.vel.y = JUMP_V * 1.1;
           this.grounded = false;
           this.coyote = 0;
-          this.platform = null;
+          this.leaveDeck();
           this.noCatchT = 0;
           bus.emit('playerJump', { air: false, board: false });
         }
@@ -916,16 +946,10 @@ export class Player implements PlayerPort {
     if (this.jumpBuffer > 0 && this.stagger <= 0) {
       if (this.coyote > 0) {
         this.vel.y = JUMP_V;
-        if (this.platform) {
-          this.vel.x += this.platform.velocity.x;
-          this.vel.z += this.platform.velocity.z;
-          this.vel.y += Math.max(0, this.platform.velocity.y);
-          this.leftDeck = this.platform;
-        }
+        this.leaveDeck();
         this.grounded = false;
         this.coyote = 0;
         this.jumpBuffer = 0;
-        this.platform = null;
         audio.play('jump');
         bus.emit('playerJump', { air: false, board: false });
       } else if (this.airJumps > 0) {
@@ -964,23 +988,14 @@ export class Player implements PlayerPort {
       this.platform = this.physics.platformOf(res.groundHandle);
       this.surface = this.physics.surfaceOf(res.groundHandle);
       if (!wasGrounded) {
-        // down on the deck she hopped or stepped off: it carries her again, so its speed leaves hers
-        // (kept, she ran off Old Mossback's tail at his speed and more, and over the edge)
-        if (this.platform && this.platform === this.leftDeck) {
-          this.vel.x -= this.platform.velocity.x;
-          this.vel.z -= this.platform.velocity.z;
-        }
-        this.leftDeck = null;
-        this.onLand(-vyBefore);
+        // The platform will carry her on the next frame. Keep only motion relative to its deck.
+        if (this.platform) this.vel.sub(this.platform.velocityAt(this.pos, _v2));
+        this.launchVelocity.set(0, 0, 0);
+        this.onLand(this.platform ? _v2.y - vyBefore : -vyBefore);
       }
     } else if (wasGrounded && this.vel.y <= 0) {
       this.vel.y = 0;
-      if (this.platform) {
-        this.vel.x += this.platform.velocity.x;
-        this.vel.z += this.platform.velocity.z;
-        this.leftDeck = this.platform;
-        this.platform = null;
-      }
+      this.leaveDeck();
     }
 
     // a long fall becomes a dive
@@ -1171,6 +1186,7 @@ export class Player implements PlayerPort {
     if (this.mode === 'board') {
       this.setMode('foot');
       this.vel.y = Math.max(this.vel.y, 2);
+      this.leaveDeck();
       this.grounded = false;
       this.noCatchT = 3.5;
       audio.play('board_dismount');
@@ -1467,6 +1483,7 @@ export class Player implements PlayerPort {
     const st = this.rpg.combatStats();
     const bs = st.boardSpeed || 1;
     const tune = this.boardHandling === 'classic' ? null : BOARD_TUNES[this.boardHandling];
+    const lastDeck = this.platform;
     this.mountT = Math.max(0, this.mountT - dt);
     if (this.actionAnim) {
       this.actionT += dt / this.actionDur;
@@ -1633,8 +1650,9 @@ export class Player implements PlayerPort {
     }
     this.boardPitch = damp(this.boardPitch, clamp(this.vel.y / 14, -1, 1), 6, dt);
 
-    this.vel.x = vx;
-    this.vel.z = vz;
+    this.vel.x = vx + this.launchVelocity.x;
+    this.vel.z = vz + this.launchVelocity.z;
+    if (lastDeck && (this.boardAir > 0 || !hovering)) this.leaveDeck();
     const fallSpeed = -this.vel.y;
     _delta.copy(this.vel).multiplyScalar(dt);
     const before = _v.copy(this.pos);
@@ -1658,7 +1676,21 @@ export class Player implements PlayerPort {
     this.boardSupported = supported;
     if (res.grounded && this.vel.y < 0) this.vel.y = 0;
     this.grounded = false;
-    this.platform = hovering && handle >= 0 ? this.physics.platformOf(handle) : null;
+    const deckHandle = res.grounded ? res.groundHandle : handle;
+    const nextDeck = supported && this.boardAir <= 0 && deckHandle >= 0 ? this.physics.platformOf(deckHandle) : null;
+    if (nextDeck) {
+      if (lastDeck !== nextDeck) {
+        const atDeck = nextDeck.velocityAt(this.pos, _v2);
+        this.vel.x -= atDeck.x;
+        this.vel.z -= atDeck.z;
+        this.boardSpeed = Math.hypot(this.vel.x, this.vel.z);
+        if (this.boardSpeed > 1) this.boardHeading = Math.atan2(this.vel.x, this.vel.z);
+      }
+      this.launchVelocity.set(0, 0, 0);
+    } else {
+      this.launchVelocity.multiplyScalar(Math.exp(-1.15 * dt));
+    }
+    this.platform = nextDeck;
     this.yaw = this.boardYaw;
     this.hoverBob += dt;
 
@@ -1666,6 +1698,7 @@ export class Player implements PlayerPort {
     if (live && inp.pressed('attack')) {
       this.setMode('foot');
       this.vel.y = Math.max(this.vel.y, 4);
+      this.leaveDeck();
       this.queued = true;
       audio.play('board_dismount');
     }

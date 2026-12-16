@@ -1,0 +1,378 @@
+import { CatmullRomCurve3, Vector3 } from 'three';
+import { bus } from '../core/events';
+import { clamp } from '../util/noise';
+import type { River } from './flow';
+import type { Way } from './ways';
+import type { Zone } from './zone';
+
+export type RoadMode = 'branch' | 'trace';
+export type RoadCargo = 'post' | 'freight';
+export type RoadLoss = 'slack' | 'landing' | 'clearance' | 'timeout' | 'cancelled';
+
+interface RoadLane {
+  readonly id: string;
+  readonly cargo: RoadCargo;
+  readonly width: number;
+  readonly points: readonly Vector3[];
+  readonly curve: CatmullRomCurve3;
+  readonly line: readonly Vector3[];
+  readonly radius: number;
+}
+
+export interface RoadDefinition {
+  readonly id: string;
+  readonly name: string;
+  readonly pennant: string;
+  readonly from: string;
+  readonly to: string;
+  readonly start: Vector3;
+  readonly end: Vector3;
+  readonly lanes: readonly RoadLane[];
+}
+
+export interface WindRoad {
+  readonly id: string;
+  readonly mode: RoadMode;
+  readonly lane: string;
+  readonly cargo: RoadCargo;
+  readonly curve: CatmullRomCurve3;
+  readonly points: readonly Vector3[];
+  readonly width: number;
+  readonly length: number;
+}
+
+interface CompletedRoad extends WindRoad {
+  river: River;
+  way: Way;
+  riders: number;
+}
+
+export interface RoadDraft {
+  readonly definition: RoadDefinition;
+  readonly mode: RoadMode;
+  readonly points: readonly Vector3[];
+  readonly started: boolean;
+  readonly progress: number;
+  readonly slack: number;
+}
+
+interface Draft extends RoadDraft {
+  points: Vector3[];
+  started: boolean;
+  progress: number;
+  slack: number;
+  elapsed: number;
+  previous: Vector3;
+  flows: River[];
+  seen: Map<RoadLane, { middle: boolean; furthest: number }>;
+}
+
+export interface RoadRide {
+  readonly serial: number;
+  readonly road: WindRoad;
+  readonly kind: RoadCargo;
+  readonly pos: Vector3;
+  readonly direction: Vector3;
+  progress: number;
+  arrived: boolean;
+}
+
+interface Ride extends RoadRide {
+  road: CompletedRoad;
+  elapsed: number;
+  duration: number;
+}
+
+export interface SavedWindRoad {
+  id: string;
+  mode: RoadMode;
+  lane: string;
+  points: [number, number, number][];
+}
+
+declare module '../core/events' {
+  interface GameEvents {
+    windRoad: { id: string; status: 'armed' | 'lost' | 'woven' | 'arrived'; reason?: RoadLoss };
+  }
+}
+
+const START_RADIUS = 5;
+const END_RADIUS = 5.5;
+const POINT_GAP = 1.6;
+const _point = new Vector3();
+const _next = new Vector3();
+const _dir = new Vector3();
+const _offset = new Vector3();
+
+function nearest(p: Vector3, line: readonly Vector3[]): { distance: number; along: number } {
+  let distance = Infinity;
+  let along = 0;
+  for (let i = 0; i < line.length - 1; i++) {
+    const a = line[i];
+    _dir.subVectors(line[i + 1], a);
+    const t = clamp(_offset.subVectors(p, a).dot(_dir) / Math.max(1e-7, _dir.lengthSq()), 0, 1);
+    const d = _point.copy(a).addScaledVector(_dir, t).distanceToSquared(p);
+    if (d < distance) {
+      distance = d;
+      along = (i + t) / (line.length - 1);
+    }
+  }
+  return { distance: Math.sqrt(distance), along };
+}
+
+function makeLane(id: string, cargo: RoadCargo, points: Vector3[], width: number, radius: number): RoadLane {
+  const curve = new CatmullRomCurve3(points);
+  return { id, cargo, points, width, radius, curve, line: curve.getSpacedPoints(Math.ceil(curve.getLength() / 2.4)) };
+}
+
+const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
+
+export class WindRoads {
+  readonly definitions = new Map<string, RoadDefinition>();
+  private complete = new Map<string, CompletedRoad>();
+  private inFlight: Ride[] = [];
+  private draft: Draft | null = null;
+  private serial = 0;
+  private retell = new Map<string, number>();
+  private mode: RoadMode = 'trace';
+
+  get active(): RoadDraft | null { return this.draft; }
+  get rides(): readonly RoadRide[] { return this.inFlight; }
+  get roads(): Iterable<WindRoad> { return this.complete.values(); }
+
+  constructor(private zone: Zone) {}
+
+  build(): void {
+    const kiteRun = this.zone.h.flows.river('kite_run');
+    if (kiteRun) {
+      const pts = kiteRun.curve.points.map((p) => p.clone());
+      const start = pts[0], end = pts[pts.length - 1];
+      this.add({
+        id: 'practice', name: 'The Kite Run', pennant: 'kite_run_pennant', from: 'kitewick', to: 'windfall', start, end,
+        lanes: [makeLane('skyward', 'post', pts, 1.6, 7.8)],
+      });
+    }
+
+    const start = v(-82, 259.8, -97), end = v(-101, 255.35, -24);
+    const mouth = v(-85, 264, -83), merge = v(-102, 258, -37);
+    this.add({
+      id: 'millstone', name: 'Millstone’s line', pennant: 'millstone_pennant', from: 'millstone', to: 'kitewick', start, end,
+      lanes: [
+        makeLane('freight', 'freight', [start, mouth, v(-86, 272, -71), v(-86, 276, -62), v(-95, 269, -49), merge, end], 2.2, 7.5),
+        makeLane('post', 'post', [start, mouth, v(-101, 265, -72), v(-105, 263, -60), v(-106, 261, -50), merge, end], 1.15, 6.6),
+      ],
+    });
+  }
+
+  private add(definition: RoadDefinition): void {
+    this.definitions.set(definition.id, definition);
+    const { start, pennant, name, id } = definition;
+    this.zone.site(pennant, start, 0, 0);
+    this.zone.h.sites.addInteractable({
+      id: pennant, kind: 'object', pos: start, name, verb: 'Take the line', radius: 4.5,
+      canUse: () => !!this.zone.ctx?.rpg.unlocked('threaded_line') && this.draft === null,
+      onUse: () => { this.begin(id, this.mode); },
+    });
+  }
+
+  setMode(mode: RoadMode): void { this.mode = mode; }
+
+  get(id: string): WindRoad | undefined { return this.complete.get(id); }
+
+  begin(id: string, mode = this.mode): boolean {
+    const definition = this.definitions.get(id);
+    if (!definition) return false;
+    this.cancel();
+    const flows = definition.lanes.map((lane) => this.zone.h.flows.addRiver(
+      `line:${id}:${lane.id}`, [...lane.points], lane.radius * 0.85, 19, true, lane.curve,
+    ));
+    this.draft = {
+      definition, mode, flows, points: [], started: false, progress: 0, elapsed: 0, slack: 0,
+      previous: new Vector3(), seen: new Map(definition.lanes.map((lane) => [lane, { middle: false, furthest: 0 }])),
+    };
+    bus.emit('windRoad', { id, status: 'armed' });
+    return true;
+  }
+
+  cancel(reason: RoadLoss = 'cancelled'): void {
+    if (!this.draft) return;
+    const id = this.draft.definition.id;
+    this.clearDraft();
+    bus.emit('windRoad', { id, status: 'lost', reason });
+  }
+
+  private clearDraft(): void {
+    for (const flow of this.draft?.flows ?? []) this.zone.h.flows.removeRiver(flow);
+    this.draft = null;
+  }
+
+  sample(pos: Vector3, dt: number, riding = true): void {
+    const draft = this.draft;
+    if (!draft) return;
+    const { definition } = draft;
+    draft.elapsed += dt;
+    if (draft.elapsed > 32) { this.cancel('timeout'); return; }
+
+    if (!draft.started) {
+      if (!riding || pos.distanceToSquared(definition.start) > START_RADIUS * START_RADIUS) return;
+      draft.started = true;
+      draft.previous.copy(pos);
+      draft.points.push(definition.start.clone());
+    }
+
+    const frameDistance = draft.previous.distanceTo(pos);
+    draft.previous.copy(pos);
+    if (frameDistance > 3 + dt * 54 || !Number.isFinite(frameDistance)) { this.cancel('slack'); return; }
+    let within = false;
+    let arrival: RoadLane | null = null;
+    let arrivalDistance = Infinity;
+    for (const [lane, seen] of draft.seen) {
+      const here = nearest(pos, lane.line);
+      if (here.distance > lane.radius || !riding) continue;
+      within = true;
+      if (here.along >= 0.32 && here.along <= 0.67 && here.distance < lane.radius * 0.66) {
+        // When branches are close, use the nearer middle gate, not both.
+        if (!definition.lanes.some((other) => other !== lane && nearest(pos, other.line).distance + 0.5 < here.distance)) seen.middle = true;
+      }
+      seen.furthest = Math.max(seen.furthest, here.along);
+      draft.progress = Math.max(draft.progress, here.along);
+      if (seen.middle && seen.furthest >= 0.89 && here.distance < arrivalDistance) {
+        arrival = lane;
+        arrivalDistance = here.distance;
+      }
+    }
+    draft.slack = within ? Math.max(0, draft.slack - dt * 2) : draft.slack + dt;
+    if (draft.slack > (riding ? 0.8 : 0.48)) { this.cancel(riding ? 'slack' : 'landing'); return; }
+    if (within && pos.distanceToSquared(draft.points[draft.points.length - 1]) >= POINT_GAP * POINT_GAP) draft.points.push(pos.clone());
+    if (!arrival || pos.distanceToSquared(definition.end) > END_RADIUS * END_RADIUS) return;
+
+    const points = draft.mode === 'branch' ? [...arrival.points] : this.fit(draft, arrival);
+    if (!points || !this.commit(definition, draft.mode, arrival, points)) { this.cancel('clearance'); return; }
+    this.clearDraft();
+    if (definition.id === 'practice') bus.emit('questFlag', { flag: 'first_road_drawn' });
+    bus.emit('windRoad', { id: definition.id, status: 'woven' });
+    this.send(definition.id);
+  }
+
+  private fit(draft: Draft, lane: RoadLane): Vector3[] | null {
+    const traced = draft.points.filter((p) => nearest(p, lane.line).distance <= lane.radius);
+    const points = [draft.definition.start.clone()];
+    let along = 0;
+    for (const p of traced) {
+      const next = nearest(p, lane.line).along;
+      if (next + 0.009 < along || p.distanceToSquared(points[points.length - 1]) < 5) continue;
+      if (p.distanceToSquared(draft.definition.end) < 5) break;
+      points.push(p.clone());
+      along = Math.max(along, next);
+    }
+    if (points.length < 4) return null;
+    points.push(draft.definition.end.clone());
+    return points;
+  }
+
+  private commit(def: RoadDefinition, mode: RoadMode, lane: RoadLane, points: Vector3[]): boolean {
+    const curve = new CatmullRomCurve3(points);
+    const line = curve.getSpacedPoints(Math.ceil(curve.getLength() / 1.3));
+    if (!this.hasClearance(line, lane)) return false;
+    const old = this.complete.get(def.id);
+    if (old) {
+      this.zone.ways.remove(old.way);
+      if (old.riders === 0) this.zone.h.flows.removeRiver(old.river);
+    }
+    const river = this.zone.h.flows.addRiver(`road:${def.id}`, points, lane.width + 3.7, 23, true, curve);
+    const way = this.zone.ways.add({
+      id: `road:${def.id}`, kind: 'river', needs: 'board', oneWay: true, noun: 'Woven road',
+      from: { place: def.from, pos: def.start }, to: { place: def.to, pos: def.end }, path: river.pts,
+      width: river.radius, speed: 23,
+    });
+    this.complete.set(def.id, { id: def.id, mode, lane: lane.id, cargo: lane.cargo, width: lane.width, points, curve, length: curve.getLength(), river, way, riders: 0 });
+    this.retell.set(def.id, 25);
+    return true;
+  }
+
+  private hasClearance(line: readonly Vector3[], lane: RoadLane): boolean {
+    const { physics } = this.zone.h;
+    // The first and last few metres are approaches over ground. The carrier's centre is above the line.
+    for (let i = 0; i < line.length - 1; i++) {
+      if (nearest(line[i], lane.line).distance > lane.radius + 0.3) return false;
+      _next.copy(line[i + 1]).sub(line[i]);
+      const distance = _next.length();
+      if (distance < 1e-5) continue;
+      const radius = lane.cargo === 'freight' ? 1.4 : 0.52;
+      _point.copy(line[i]).y += radius + 0.35;
+      if (physics.insideMesh(_point.x, _point.y, _point.z)) return false;
+      if (physics.sweepSphere(_point, _next.multiplyScalar(1 / distance), distance + 0.01, radius) < distance - 0.02) return false;
+    }
+    return true;
+  }
+
+  send(id: string, cargo?: RoadCargo): RoadRide | null {
+    const road = this.complete.get(id);
+    const kind = cargo ?? road?.cargo;
+    if (!road || !kind || (kind === 'freight' && road.cargo !== 'freight')) return null;
+    if (this.inFlight.filter((ride) => !ride.arrived && ride.road.id === id).length >= 3) return null;
+    const duration = road.length / (kind === 'freight' ? 13.5 : 20.5);
+    const ride: Ride = {
+      serial: ++this.serial, road, kind, pos: road.curve.getPointAt(0), direction: road.curve.getTangentAt(0),
+      progress: 0, arrived: false, elapsed: -0.65, duration,
+    };
+    road.riders++;
+    this.inFlight.push(ride);
+    return ride;
+  }
+
+  update(dt: number): void {
+    for (const ride of this.inFlight) {
+      ride.elapsed += dt;
+      if (ride.elapsed < 0 || ride.arrived) continue;
+      ride.progress = clamp(ride.elapsed / ride.duration, 0, 1);
+      ride.road.curve.getPointAt(ride.progress, ride.pos);
+      ride.road.curve.getTangentAt(ride.progress, ride.direction);
+      if (ride.progress < 1) continue;
+      ride.arrived = true;
+      const road = ride.road;
+      if (--road.riders === 0 && this.complete.get(road.id) !== road) this.zone.h.flows.removeRiver(road.river);
+      if (road.id === 'practice') bus.emit('questFlag', { flag: 'first_road_passenger' });
+      bus.emit('windRoad', { id: road.id, status: 'arrived' });
+    }
+    this.inFlight = this.inFlight.filter((ride) => !ride.arrived || ride.elapsed < ride.duration + 4);
+    for (const [id, time] of this.retell) {
+      this.retell.set(id, time - dt);
+      if (time > 0) continue;
+      this.retell.set(id, id === 'practice' ? 24 : 36);
+      this.send(id);
+    }
+  }
+
+  export(): SavedWindRoad[] {
+    return [...this.complete.values()].map((road) => ({
+      id: road.id, lane: road.lane, mode: road.mode, points: road.points.map((p) => [p.x, p.y, p.z]),
+    }));
+  }
+
+  restore(raw: unknown): void {
+    this.clearDraft();
+    const prior = new Set([...this.complete.values(), ...this.inFlight.map((ride) => ride.road)]);
+    for (const road of prior) {
+      this.zone.h.flows.removeRiver(road.river);
+      this.zone.ways.remove(road.way);
+    }
+    this.complete.clear();
+    this.inFlight = [];
+    this.retell.clear();
+    if (!Array.isArray(raw)) return;
+    for (const item of raw.slice(0, this.definitions.size * 2)) {
+      if (!item || typeof item !== 'object') continue;
+      const { id, mode, lane: laneId, points } = item as Partial<SavedWindRoad>;
+      const def = typeof id === 'string' ? this.definitions.get(id) : undefined;
+      const lane = def?.lanes.find((l) => l.id === laneId);
+      if (!def || !lane || (mode !== 'trace' && mode !== 'branch') || this.complete.has(def.id)) continue;
+      if (!Array.isArray(points) || points.length < 2 || points.length > 192) continue;
+      if (!points.every((p) => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite))) continue;
+      const path = points.map(([x, y, z]) => v(x, y, z));
+      if (path[0].distanceToSquared(def.start) > 0.25 || path.at(-1)!.distanceToSquared(def.end) > 0.25) continue;
+      if (path.some((p) => !this.zone.h.world.byId.has(def.from) || p.distanceToSquared(def.start) > 300 * 300)) continue;
+      if (this.commit(def, mode, lane, path)) this.retell.set(def.id, 2);
+    }
+  }
+}
