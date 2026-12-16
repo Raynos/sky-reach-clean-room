@@ -49,6 +49,9 @@ export interface SharedUniforms {
   uCloudY: IUniform<number>;
   uResolution: IUniform<Vector2>;
   uPaint: IUniform<number>;
+  uLampPos: IUniform<Vector4[]>;
+  uLampColor: IUniform<Vector3[]>;
+  uLampCount: IUniform<number>;
 }
 
 /** One instance, referenced (not cloned) by every material so a single write updates the world. */
@@ -75,6 +78,9 @@ export const shared: SharedUniforms = {
   uResolution: { value: new Vector2(1, 1) },
   // 0 = archived light, 1 = linen, 2 = plum. Change the light without moving the camera.
   uPaint: { value: 0 },
+  uLampPos: { value: Array.from({length:4},()=>new Vector4(0,0,0,0)) },
+  uLampColor: { value: Array.from({length:4},()=>new Vector3()) },
+  uLampCount: { value: 0 },
 };
 
 /** Merge the shared uniforms (by reference) with material-local ones. */
@@ -198,6 +204,26 @@ float getShadow(vec3 wpos, vec3 N){
  * no shadow ever goes black, back-light glow for thin things and a gold rim.
  */
 export const GLSL_LIGHT = /* glsl */ `
+uniform vec4 uLampPos[4];
+uniform vec3 uLampColor[4];
+uniform int uLampCount;
+vec3 localLight(vec3 N,vec3 p,vec3 v,float wrap,float shine) {
+  vec3 c=vec3(0.);
+  for(int i=0;i<4;i++){
+    if(i>=uLampCount)break;
+    vec3 ray=uLampPos[i].xyz-p;
+    float m2=dot(ray,ray);
+    float edge=1.-m2*uLampPos[i].w;
+    if(edge>0.){
+      vec3 l=ray*inversesqrt(m2+.002);
+      float falloff=edge*edge/(.94+1.16*m2);
+      float nl=max(0.,dot(l,N));
+      float sh=shine*pow(max(dot(normalize(l+v),N),0.),27.)*nl;
+      c+=uLampColor[i]*falloff*(nl+wrap*.35+sh);
+    }
+  }
+  return c;
+}
 vec3 ambientLight(vec3 N){
   float up = N.y * 0.5 + 0.5;
   vec3 amb = mix(uAmbGround, uAmbSky, smoothstep(0.1, 0.95, up));
@@ -236,6 +262,9 @@ vec3 shadeToon(vec3 albedo, vec3 N, vec3 wpos, float ao, float sss, float emissi
   fr = fr * fr * fr * fr;
   if(uPaint > 1.5) col += fr * vec3(0.25,0.134,0.052) * shadow * smoothstep(-0.14,0.54,ndl) * (0.46+toSun);
   col += uSunColor * (albedo * 0.6 + 0.1) * fr * (0.2 + 0.8 * toSun) * (0.3 + 0.7 * shadow) * smoothstep(-0.5, 0.2, N.y) * 0.3;
+  if(uPaint>.5 && uLampCount>0) {
+    col+=albedo*ao*localLight(N,wpos,V,sss+.16,.19);
+  }
   col += albedo * emissive;
   return col;
 }

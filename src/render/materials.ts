@@ -214,7 +214,15 @@ void main(){
     n = mat3(instanceMatrix) * n;
   #endif
   vec4 wp = modelMatrix * lp;
+  float mode=floor(aMat.x*255.+.5);
+  bool fire=mode==149.;
   float sway = aMat.y * uSwayScale;
+  if(fire){
+    float tick=wp.x*1.77+wp.z*2.6+uTime*9.1;
+    float curl=wp.y*5.6;
+    wp.xz+=sway*vec2(sin(tick+curl),sin(1.51*tick-curl))*.21;
+    wp.y+=sway*(sin(tick)*.20+cos(tick*2.13)*.18);
+  }
   if (sway > 0.0) {
     float t = uTime * uWind.w;
     vec2 wd = uWind.xy;
@@ -283,6 +291,10 @@ void main(){
   #endif
   float ao = vColor.a;
   float emissive = vMat.z * 8.0;
+  if(kind==4. && finish==21.){
+    float phase=dot(vRest,vec3(2.14,4.65,-1.42));
+    emissive*=.98+.18*sin(phase+uTime*12.7)+.24*sin(phase*2.11-uTime*17.35);
+  }
   float sss = vMat.w;
   float metal = kind == 7.0 ? 1.0 : 0.0;
   float grain = floor((vMat.x * 255. - kind * 32. + .5) * .25);
@@ -411,6 +423,7 @@ void main(){
     vec3 V = normalize(cameraPosition-vWpos);
     col *= 1.-.53*metal;
     col += finishSurface(N,V,albedo,shadow,ao,metal,rough,gloss)*max(nearFade,metal);
+    if(metal>.5&&uLampCount>0)col+=sqrt(albedo)*.28*localLight(N,vWpos,V,.18,3.56);
     if(kind==0. && finish>=17. && finish<=23.) {
       float ndl=dot(N,uSunDir);
       float nv=clamp(dot(N,V),0.,1.);
@@ -430,6 +443,7 @@ void main(){
         vec3 flesh=albedo*(fill*.90+.63*key*scatter*shadow)*ao;
         flesh+=vec3(1.,.56,.36)*.044*max(0.,1.-ndl*ndl)*shadow*ao;
         flesh+=roll*(.025+smoothstep(-.3,.35,ndl)*.20)*uSunColor*(.12+.88*shadow);
+        if(uLampCount>0)flesh+=albedo*ao*localLight(N,vWpos,V,.52,.46);
         col=mix(col,flesh,.94*nearFade);
         col+=finishSurface(N,V,albedo,shadow,ao,0.,rough,gloss)*nearFade;
       }else if(finish==18.){

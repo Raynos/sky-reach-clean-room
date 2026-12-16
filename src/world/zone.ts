@@ -20,6 +20,7 @@ import type { Island } from './island';
 import { C, Kit } from './kit';
 import { stageIslandArt } from './artDistance';
 import { buildWestgate } from './kitewick/westgate';
+import { Lamps } from '../render/lamps';
 import { NpcActors } from './npcs';
 import type { Sites } from './sites';
 import { glowBridge, haloMesh, ropeBridge, updateWind, updraftVisual, windRiverVisual, type WindVisual, softLights } from './skyways';
@@ -100,6 +101,7 @@ function padBounds(geo: BufferGeometry): BufferGeometry {
 
 export class Zone {
   readonly npcs: NpcActors;
+  readonly lamps = new Lamps();
   readonly winds = new Map<string, WindVisual>();
   /** Every way across, recorded by the builders below (see ways.ts). */
   readonly ways: Ways;
@@ -350,6 +352,8 @@ export class Zone {
       for (const s of k.solids) this.h.physics.addBox(s.x, s.y, s.z, s.hx, s.hy, s.hz, s.yaw, { surface: s.surface });
       for (const l of k.lights) lights.push(l);
     }
+    this.lamps.add(lights);
+    this.h.world.onView.push(eye=>this.lamps.update(eye,this.time));
     haloMesh(this.h.scene, lights);
     softLights(this.h.scene, this.pools, this.shafts);
   }
@@ -377,6 +381,7 @@ export class Zone {
       g.add(m);
     }
     this.h.scene.add(g);
+    this.lamps.add(k.lights, g);
     return { node: g, kit: k };
   }
 

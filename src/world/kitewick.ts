@@ -50,6 +50,13 @@ export function buildKitewick(z: Zone): KitewickRig {
   tools();
   const sail = canopy(node, () => z.ctx?.rpg.boardPatch ?? null, levels);
   bake(node, k, 'Kitewick • streets', true, levels);
+  z.lamps.add(k.lights, node);
+  z.lamps.add([
+    {pos:V(-13.62,2.28,-5.23),size:2.23,color:0xffcf84},
+    {pos:V(11.49,2.09,-7.05),size:2.08,color:0xffcc94},
+    {pos:V(-5.72,2.06,5.97),size:1.66,color:0xffcc77},
+    {pos:V(0,1.24,0),size:2.4,color:0x64bfff},
+  ],node);
   let tier: ViewTier = 0;
   z.h.world.onView.push((camera) => {
     const next = tierAt(tier, node.position.distanceTo(camera), 76, 163);
