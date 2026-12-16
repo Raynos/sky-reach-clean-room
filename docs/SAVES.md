@@ -5,27 +5,35 @@ world, and how she gets out if the world ever traps her anyway.
 
 ## What is saved
 
-Two localStorage keys, written together (autosave, "Save now"):
+Autosave and Save now write the RPG and world records together.
 
 | Key                    | Version          | Holds                         |
 |------------------------|------------------|-------------------------------|
-| `skyreach.save.v2`     | `SAVE_VERSION` 2 | progress: xp, pack, quests    |
-| `skyreach.director.v2` | 2                | world stamp, zones, `at`      |
+| `skyreach.save.v2`     | 3                | Quest progress, equipment, inventory, flags, buybacks and rewards awaiting pickup |
+| `skyreach.director.v2` | 3                | World stamp, discovery and gallery records, checked shrine ID, committed roads and Kitewick voyage |
+| `skyreach.save.transaction` | 3          | The paired write while it is in progress |
 
 - `skyreach.save.v2` (src/game/rpg/save.ts): `{ v, savedAt, xp, marks,
   hp, slots, equipped, quests, flags, unlocks, bounties, collectibles,
-  shrines, lastShrine, uncollected }`.
+  shrines, lastShrine, uncollected, sales, nextSale }`. Active quest steps
+  use a stable step ID. Partial credit and used interactables are saved by
+  objective identity.
 - `skyreach.director.v2` (src/game/director/index.ts): `{ v, world,
-  savedAt, discovered, cleared, at }`. `at` is the id of the attuned
+  savedAt, discovered, cleared, at, journey }`. `at` is the ID of the attuned
   wind shrine nearest to where she saved.
-- No coordinates are ever saved. Where she stands is a shrine id,
-  resolved in the world that is built on load. No mount, board, craft
-  or mode is saved: she always loads on foot.
+- The player always loads on foot at a shrine ID resolved in the built
+  world. Committed road shapes save their control points. The road builder
+  validates the road and lane against the authored course before restoring
+  the path and its passenger. An unfinished line starts again at the pennant.
 - Preferences are separate and survive everything: `skyreach.input.v1`
   (camera), `skyreach.audio` (sound).
 
-All nine rooms are served from one origin and share one localStorage.
-Every key here starts with `skyreach.`; never touch another room's.
+All nine rooms share one origin and localStorage. Sky Reach uses keys
+under `skyreach.`. The two main key names stay stable so cached builds
+can read their version guards. Once the journal has been written,
+Continue can recover both new records even if the browser stopped
+between writes. Preview and media modes switch save reads, writes
+and legacy cleanup to session memory at boot.
 
 ## The world stamp
 
@@ -45,15 +53,34 @@ The rule:
   it. A test proves it is the same for the same build and changes
   when a static collider is added or moved.
 - **Change the save schema: bump `SAVE_VERSION`** (or the director's
-  version), and migrate the old version in `deserialize` /
-  `parseDirectorSave`, or let it drop. A save of an older version is
-  removed from storage and the game starts fresh. It is never
-  half-loaded.
+  version), and migrate the old version in `deserialize` and
+  `parseDirectorSave`. The V2 reader maps progress by the old objective's
+  meaning. An unrecognised or corrupt version starts fresh.
 - **A newer version is left alone** (`newerSave`, src/game/rpg/save.ts,
   either key): not loaded, not removed by a load, Reset or New game,
   never written over (`save()` returns false, "Save now" says so), and
   Continue does not offer it. Every build of every room shares one
   origin: an older build cached in a tab must never eat a newer save.
+
+## Continuing the campaign
+
+- Earlier players receive the opening board once if they still need it.
+  Earned equipment, completed quests, attunements, consumed turn-ins and
+  reserve windglass survive migration. The installed heart satisfies the
+  old hand-in. Pending loot is claimed when the pair is loaded.
+- Kitewick resumes at an authored berth for the saved campaign chapter.
+  A completed journey begins at home. Midair trips recover at a stable
+  end of their committed leg. Crew outing choices, completed shore jobs
+  and previous round trips persist. Local calls and the current courier
+  clock expire on Continue. Mute, record times and paid medals persist.
+- The Crown catches an ordinary fall during a live fight on a checked rim
+  and keeps HP and lock damage. Death and reload rebuild the last completed
+  phase, with each already-broken collar preserved. Older aggregate lock
+  counts fill collars in release order. When the Crown is won the game
+  writes both records immediately, before the return flight and Oda’s ride.
+- An interrupted ferry defence resumes as a recoverable lost shipment.
+  The account of saved, lost or repaired cargo controls Ilse’s work and
+  the merchant stock. One shipment can pay out once.
 
 ## Every place she is put is checked
 

@@ -66,6 +66,23 @@ describe('save / load', () => {
     h.rpg.dispose();
   });
 
+  it('retries an interrupted autosave after storage is available again', () => {
+    const saved = memoryStorage();
+    let blocked = true;
+    const storage = { ...saved, setItem(key: string, value: string) {
+      if (blocked) throw new Error('temporarily unavailable');
+      saved.setItem(key, value);
+    } };
+    const { rpg } = makeHarness({ storage });
+    rpg.dev.addMarks(22);
+    for (let i = 0; i < 8; i++) rpg.update(0.25);
+    expect(saved.getItem(SAVE_KEY)).toBeNull();
+    blocked = false;
+    for (let i = 0; i < 8; i++) rpg.update(0.25);
+    expect(deserialize(saved.getItem(SAVE_KEY))?.marks).toBe(rpg.marks);
+    rpg.dispose();
+  });
+
   it('rejects garbage and future versions, drops unknown ids', () => {
     expect(deserialize('not json')).toBeNull();
     expect(deserialize(JSON.stringify({ v: 99 }))).toBeNull();

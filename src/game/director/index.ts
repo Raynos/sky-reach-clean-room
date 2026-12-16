@@ -1291,8 +1291,10 @@ export class Director {
     this.saveAt = -1;
     this.sinceSave = 0;
     const rpg = this.host.rpg;
-    rpg.saved();
-    if (newerSave(this.storage)) return false;
+    if (newerSave(this.storage)) {
+      rpg.saved();
+      return false;
+    }
     const data: DirectorSave = {
       v: DIRECTOR_SAVE_VERSION,
       world: this.worldStamp,
@@ -1302,7 +1304,9 @@ export class Director {
       at: this.host.player.alive && !this.resp.active ? this.nearestShrine() : null,
       journey: this.journey?.snapshot(),
     };
-    return writeSavePair(this.storage, rpg.savePayload(), data);
+    const wrote = writeSavePair(this.storage, rpg.savePayload(), data);
+    rpg.saved(wrote);
+    return wrote;
   }
 
   /**

@@ -579,14 +579,17 @@ export class Rpg {
   /** Write the save. Returns false, writing nothing, when a newer build's save is there (save.ts newerSave). */
   save(): boolean {
     if (this.saveTogether) return this.saveTogether();
-    this.saved();
-    if (newerSave(this.storage)) return false;
+    if (newerSave(this.storage)) {
+      this.saved();
+      return false;
+    }
     try {
       this.storage.setItem(SAVE_KEY, this.savePayload());
     } catch {
-      // storage full / unavailable: keep playing
+      this.saved(false);
       return false;
     }
+    this.saved();
     return true;
   }
 
@@ -594,8 +597,8 @@ export class Rpg {
     return serialize({ ...this.core.state, uncollected: this.loot.snapshot() });
   }
 
-  saved(): void {
-    this.core.dirty = false;
+  saved(success = true): void {
+    if (success) this.core.dirty = false;
     this.saveTimer = 0;
   }
 
