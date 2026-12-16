@@ -29,7 +29,7 @@ export function makeMerchantBalloon(z: Zone) {
     b.box(2.593, 0.811, 0.719, redwood, 0, 0.401, -0.131);
     b.box(2.683, 0.118, 0.799, beam, 0, 0.871, -0.13);
     k.solid(0, 0.46, -0.13, 1.315, 0.46, 0.38);
-    envelope(k, 10.5, 4.2, 5, 4.2, P.red, P.ivory);
+    envelope(k, 10.5, 4.2, 5, 4.2, P.red, P.ivory, 'pear');
   }, 'wood');
   rig.node.name = 'Bartleby • travelling workshop';
   rig.node.position.copy(base);

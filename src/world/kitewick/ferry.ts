@@ -35,7 +35,7 @@ export function makeEastFerry(z: Zone) {
     k.at(-1.6, 0, -4.8, 0.3).crate(0.9).crate(0.7, 1.0, 0, 0.2, 0.3).barrel(0.2, 0, 1.2);
     k.at(0, 0, 0, 0);
     // the bag that carries her, on four stays
-    envelope(k, 11.5, 4.6, 3.6, 8.6, 0xe8a23a, 0xc8482a);
+    envelope(k, 11.5, 4.6, 3.6, 8.6, 0xe8a23a, 0xc8482a, 'long');
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.beam(V(sx * (W - 0.2), 1.1, sz * (L - 1.2)), V(sx * 2.6, 9.2, sz * 5.6), 0.07, { color: C.rope });
     for (const sz of [-1, 1]) {
       b.cyl(0.07, 0.09, 3.2, 5, { color: C.timber }, W - 0.4, 0, sz * (L - 0.6));
