@@ -20,7 +20,7 @@ function windowBay(b: MeshBuilder, x: number, y: number, scale: number): void {
   b.box(1.839, 2.857, 0.184, tar, 0, 0, 0.074);
   b.box(1.488, 2.38, 0.137, sun, 0, -0.062, 0.134);
   b.box(2.032, 0.181, 0.377, copper, 0, -1.371, 0.139);
-  const mid = detail(b, 'throughMid');
+  const closeTrim = detail(b, 'near');
   b.box(0.087, 2.519, 0.169, iron, 0, -0.047, 0.193);
   b.box(1.587, 0.091, 0.168, iron, 0, 0.52, 0.194);
   b.box(1.594, 0.068, 0.139, iron, 0, -0.379, 0.198);
@@ -33,7 +33,7 @@ function windowBay(b: MeshBuilder, x: number, y: number, scale: number): void {
     .box(0.396, 0.396, 0.08, iron)
     .box(0.231, 0.231, 0.107, furnace).pop();
   near();
-  mid();
+  closeTrim();
   b.pop();
 }
 
@@ -55,14 +55,14 @@ function transom(k: Kit): void {
     b.box(0.277, 14.93, 0.382, copper, s * 10.691, 7.723, 0.827);
     b.beam(V(s * 10.71, 0.119, 0.363), V(s * 3.811, -4.419, -0.11), 0.636, tar);
     b.beam(V(s * 10.31, 0.144, 0.452), V(s * 3.811, -4.419, 0.13), 0.287, copper);
-    const mid = detail(b, 'throughMid');
+    const closeTrim = detail(b, 'near');
     for (let j = 0; j < 4; j++) {
       const x = (1.241 + 2.522 * j) * s;
       b.box(0.334, 8.543, 0.585, chestnut, x, 4.55, 0.426);
       b.box(0.431, 0.341, 0.779, copper, x, 2.589, 0.432);
       b.beam(V(x, 0.201, 0.674), V(x * 0.621, -3.527, -0.011), 0.344, russet);
     }
-    mid();
+    closeTrim();
   }
   b.box(21.338, 4.618, 0.374, chestnut, 0, 11.469, 0.183);
   b.box(17.615, 3.462, 0.891, indigo, 0, 11.6, 0.381);
@@ -128,9 +128,9 @@ function awning(b: MeshBuilder): void {
           b.quad(p(4, x), p(4, x1), p(4, x1).add(y), p(4, x).add(y), lead, true);
         }
       }
-      const mid = detail(b, 'throughMid');
+      const closeTrim = detail(b, 'near');
       for (let i = -10; i <= 10; i++) b.beam(p(j, i), p(j + 1, i), i % 5 === 0 ? 0.192 : 0.074, i % 5 ? lead : copper);
-      mid();
+      closeTrim();
       for (const t of SIDES) {
         b.tri(p(j, t * 8.913), p(j + 1, t * 8.913), V(t * 8.913, 10.817, -67.2), chestnut, true);
       }
@@ -205,14 +205,14 @@ function rail(b: MeshBuilder, length: number): void {
   const n = Math.ceil(length / 1.417);
   b.box(length, 0.147, 0.142, copper, 0, 1.124, 0);
   b.box(length, 0.228, 0.271, chestnut, 0, 0.114, 0);
-  const mid = detail(b, 'throughMid');
+  const closeTrim = detail(b, 'near');
   for (let j = 0; j <= n; j++) {
     const x = length * (j / n - 0.5);
     b.box(0.141, 1.109, 0.165, tar, x, 0.562, 0);
     b.box(0.162, 0.08, 0.183, brass, x, 1.037, 0);
     if (j < n) b.beam(V(x, 0.193, 0), V(x + length / n, 1.122, 0), 0.093, teal);
   }
-  mid();
+  closeTrim();
 }
 
 function flags(k: Kit): void {

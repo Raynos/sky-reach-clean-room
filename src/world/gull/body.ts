@@ -160,7 +160,7 @@ function ports(k: Kit): void {
       b.push().translate(p.x, p.y, z).rotateY(s * PI / 2);
       b.box(2.711, 2.281, 0.299, tar);
       b.box(2.321, 1.719, 0.061, ruined ? iron : sun, 0, 0, 0.162);
-      const mid = detail(b, 'throughMid');
+      const closeTrim = detail(b, 'near');
       b.box(0.166, 1.899, 0.19, iron, 0, 0, 0.196);
       b.box(2.422, 0.121, 0.211, copper, 0, 0.227, 0.178);
       b.box(2.914, 0.261, 0.547, copper, 0, 1.009, 0.097);
@@ -169,7 +169,7 @@ function ports(k: Kit): void {
         b.beam(V(-1.161, -0.64, 0.32), V(1.109, 0.64, 0.32), 0.292, chestnut);
         b.beam(V(-0.456, -0.803, 0.361), V(1.256, 0.139, 0.361), 0.237, russet);
       }
-      mid();
+      closeTrim();
       b.pop();
     }
 
@@ -186,9 +186,9 @@ function ports(k: Kit): void {
       b.box(0.202, 2.934, 1.472, furnace, s * 13.172, -3.026, z);
       b.box(0.267, 2.976, 0.164, tar, s * 13.192, -3.004, z);
       b.beam(V(s * 13.097, -5.923, z), line(s, 0.372, z), 0.449, russet);
-      const mid = detail(b, 'throughMid');
+      const closeTrim = detail(b, 'near');
       for (let i = -2; i <= 2; i++) b.box(0.291, 0.161, 1.653, iron, s * 13.203, -3.142 + i * 0.538, z);
-      mid();
+      closeTrim();
     }
   }
 }
@@ -218,8 +218,45 @@ function fin(k: Kit): void {
 
 export function body(k: Kit): void {
   k.walk.reset().add(hullLoft(12, 6), { color: 0 });
+  const mid = detail(k.b, 'throughMid');
   planking(k);
   ribs(k);
   ports(k);
   fin(k);
+  mid();
+  const far = detail(k.b, 'far');
+  distantHull(k);
+  far();
+}
+
+/** Beyond 200 m retain the raised sheer, copper belt, two cutbacks
+ * in the waist, window rhythm and iron keel. */
+function distantHull(k: Kit): void {
+  const b = k.b;
+  const z = [-72, -62, -47, -32, -30, -24, -14, 0, 17, 30, 38, 42, 48, 54];
+  const cut = [0, 0.043, 0.076, 0.186, 0.217, 0.461, 0.561, 0.606, 0.803, 1];
+  const paint = [chestnut, copper, teal, russet, chestnut, tar, copper, iron, tar];
+  for (const s of SIDES) {
+    for (let i = 0; i + 1 < z.length; i++) {
+      for (let j = 0; j + 1 < cut.length; j++) {
+        const up = line(s, cut[j], z[i]), end = line(s, cut[j], z[i + 1]);
+        const low = line(s, cut[j + 1], z[i]), toe = line(s, cut[j + 1], z[i + 1]);
+        b.quad(up, s > 0 ? end : low, toe, s > 0 ? low : end, paint[j]);
+      }
+      if (z[i] > -72 && z[i + 1] <= 42) {
+        const a = line(s, 1, z[i]), c = line(s, 1, z[i + 1]);
+        b.quad(a, c, c.clone().add(V(0, -3.48, 0)), a.clone().add(V(0, -3.48, 0)), tar, true);
+      }
+    }
+    for (const end of [-72, 54]) {
+      const a = V(0, 0, end);
+      for (let j = 0; j + 1 < cut.length; j++) b.tri(a, line(s, cut[j], end), line(s, cut[j + 1], end), chestnut, true);
+    }
+    for (let j = 0; j < 17; j++) {
+      const zz = -59.5 + 5.39 * j;
+      if (s > 0 && zz > -16 && zz < -1) continue;
+      const p = line(s, 0.123, zz, 0.267);
+      b.box(0.156, 1.514, 2.065, sun, p.x, p.y, zz);
+    }
+  }
 }

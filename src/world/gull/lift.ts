@@ -19,13 +19,13 @@ function hearth(b: MeshBuilder, ribs: number, damaged: boolean): void {
     if (damaged && j === 2) continue;
     b.push().rotateY(j * TAU / ribs);
     b.beam(V(-0.521, -1.549, 2.416), V(0.538, 1.134, 2.687), 0.648, iron, 0.287);
-    const mid = detail(b, 'throughMid');
+    const closeTrim = detail(b, 'near');
     b.beam(V(0.548, 1.249, 2.701), V(0.228, 2.993, 0.842), 0.183, copper);
     if (j % 2 === 0) {
       b.box(0.35, 0.358, 0.392, brass, 0.482, 1.062, 2.748);
       b.beam(V(-0.538, -1.598, 2.492), V(-0.238, -2.449, 1.743), 0.304, copper);
     }
-    mid();
+    closeTrim();
     b.pop();
   }
   const mid = detail(b, 'throughMid');
@@ -53,7 +53,20 @@ export function liftChambers(k: Kit): void {
       const damaged = s > 0 && z === -8;
       b.push().translate(x, y, z).scale(scale);
       if (damaged) b.rotateZ(0.206).rotateX(-0.134);
+      const cage = detail(b, 'throughMid');
       hearth(b, 10, damaged);
+      cage();
+      const far = detail(b, 'far');
+      b.cyl(2.396, 1.837, 1.278, 8, iron, 0, -2.452, 0);
+      b.cyl(2.501, 2.416, 2.557, 8, damaged ? furnace : sun, 0, -1.203, 0);
+      b.cyl(0.715, 2.774, 1.77, 8, copper, 0, 1.24, 0);
+      for (let j = 0; j < 4; j++) {
+        b.push().rotateY(j * PI / 2);
+        b.beam(V(-0.477, -1.346, 2.411), V(0.456, 1.332, 2.481), 0.673, iron);
+        b.pop();
+      }
+      if (!damaged) b.cyl(1.239, 0.017, 2.161, 7, furnace, 0, -4.55, 0);
+      far();
       b.pop();
       for (const end of SIDES) {
         const tip = V(x - s * 0.872, y + 0.34, z + end * 1.981);
@@ -64,10 +77,10 @@ export function liftChambers(k: Kit): void {
         b.beam(cap, tip, 0.651, chestnut, 0.549);
         b.box(0.841, 0.946, 0.921, copper, cap.x, cap.y, cap.z);
         b.box(0.917, 0.689, 1.128, copper, tip.x, tip.y, tip.z);
-        const mid = detail(b, 'throughMid');
+        const closeTrim = detail(b, 'near');
         b.beam(toe.clone().lerp(tip, 0.649), cap.clone().lerp(tip, 0.466), 0.283, iron);
         b.beam(cap.clone().add(V(0.376 * s, 0, 0)), tip.clone().add(V(0.338 * s, 0, 0)), 0.178, brass);
-        mid();
+        closeTrim();
       }
       // Swept wooden fins and a feather of beaten copper.
       for (const end of SIDES) {

@@ -103,7 +103,7 @@ function gallery(k: Kit, s: number): void {
   floor(k, s < 0 ? -13 : 6.4, s < 0 ? -6.4 : 13, -32.5, -24, 0, false, 0.4);
   floor(k, s < 0 ? -13 : 10, s < 0 ? -10 : 13, -62, -32.5, 0, false, 0.4);
   const b = k.b;
-  const mid = detail(b, 'throughMid');
+  const closeTrim = detail(b, 'near');
   b.box(0.239, 0.434, 24.5, chestnut, s * 6.451, -0.177, -20.25);
   b.box(0.269, 0.074, 24.5, copper, s * 6.452, -0.348, -20.25);
   b.box(0.311, 0.558, 29.5, chestnut, s * 10.12, -0.192, -47.25);
@@ -151,7 +151,7 @@ function gallery(k: Kit, s: number): void {
     }
     k.walk.box(0.2, 1.0, end - start, { color: 0 }, x, 0.5, midZ);
   }
-  mid();
+  closeTrim();
 }
 
 /** High tie beams and the traverse across the mouth of the hold.

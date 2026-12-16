@@ -1,3 +1,4 @@
+import { detail } from '../artDistance';
 import { sternCastle } from './castle';
 import { prow } from './prow';
 import { forecastle } from './forecastle';
@@ -154,6 +155,7 @@ function dressGull(k: Kit): void {
   const dark: [number, number] = [0x5e3a30, 0x7a4e38];
   galleries(k);
 
+  const surface = detail(b, 'throughMid');
   // ── main deck ──
   grating(k, 0, MAIN_Y, 15.5, 4.4, 4.4);
   grating(k, 0, MAIN_Y, 0.2, 3.4, 2.6);
@@ -184,10 +186,13 @@ function dressGull(k: Kit): void {
     shot(k, s * 6.6, MAIN_Y, 15.4);
     shot(k, s * 6.6, MAIN_Y, 37.2);
   }
+  surface();
   rigging(k, 6, MAIN_Y, 38.431, MAIN_Y + 1.2, 9.2);
   rigging(k, -22.5, GUN_Y, 35.841, MAIN_Y + 1.2, 9.2);
   // the black flag
   k.banner(-1.8, MAIN_Y + 31.5, 6, 3.6, 2.6, 0x3a2a34, C.red);
+  // Beyond the approach, the hull and hatch roof conceal the aisles.
+  const stores = detail(b, 'near');
   // more cargo lashed down
   k.at(7, MAIN_Y, 30.5, 0.2).crate(1.1).crate(0.8, 0.1, 1.1, 0.1, 0.5).barrel(-1.1, 0, 0.3);
   k.at(-6.8, MAIN_Y, -1.5, 1.3).crate(1.0).sack(0.9, 0, 0.5, 1.1).sack(0.7, 0.35, 0.3, 1.0);
@@ -227,10 +232,12 @@ function dressGull(k: Kit): void {
     }
   }
   louverRing(k);
+  stores();
   hatchFrame(k);
+  const house = detail(b, 'near');
   foundry(k);
   castingRoom(k);
-
+  house();
   sternCastle(k);
 }
 
@@ -276,6 +283,7 @@ export function buildGull(z: Zone) {
 
     prow(k);
 
+    const wares = detail(b, 'near');
     // ── things on the decks ──
     for (const s of [-1, 1]) {
       for (const zz of [-26, -21.5, -17, -12.5]) cannon(k, s * 7.8, GUN_Y, zz, s);
@@ -288,6 +296,7 @@ export function buildGull(z: Zone) {
     k.at(-10.4, HOLD_Y, -34, -0.4).crate(1.2).crate(1.0, -1.3, 0, 0.5, 0.2).barrel(0.3, 0, 1.4).barrel(1.2, 0, 1.0, 0.9);
     k.at(-10.8, HOLD_Y, -56, 0.8).crate(1.1).crate(0.9, 0.2, 1.1, 0.2, 0.4);
     k.at(0, 0, 0, 0);
+    wares();
     // pennants down the stays
     k.bunting(V(0, MAIN_Y + 38.431, 6), V(0, GUN_Y + 35.841, -22.5), 14, 2.4, [C.red, 0x3a2a34, C.mustard]);
     k.bunting(V(0, GUN_Y + 35.841, -22.5), V(0, HOLD_Y + 24, -67), 12, 2.2, [C.red, 0x3a2a34, C.mustard]);
