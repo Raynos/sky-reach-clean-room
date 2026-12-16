@@ -557,7 +557,15 @@ export class Engine {
     }
     r.setRenderTarget(this.sceneRT);
     r.clear(true, true, false);
-    r.render(this.scene, this.camera);
+    // The shadow draw already updated the scene graph this frame.
+    // The second camera still performs its own visibility tests.
+    const autoUpdate = this.scene.matrixWorldAutoUpdate;
+    this.scene.matrixWorldAutoUpdate = false;
+    try {
+      r.render(this.scene, this.camera);
+    } finally {
+      this.scene.matrixWorldAutoUpdate = autoUpdate;
+    }
     scene.draws = r.info.render.calls - shadow.draws;
     scene.triangles = r.info.render.triangles - shadow.triangles;
 
