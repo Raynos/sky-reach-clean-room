@@ -1,5 +1,6 @@
 import type { BufferGeometry } from 'three';
 import type { MeshBuilder } from '../util/meshBuilder';
+import type { World } from './world';
 
 export type ViewTier = 0 | 1 | 2;
 export type TierSwitch = (tier: ViewTier) => void;
@@ -58,4 +59,20 @@ export function tierAt(last: ViewTier, meters: number, first: number, second: nu
   if (meters < first * (last === 0 ? 1.04 : 0.96)) return 0;
   if (meters < second * (last === 2 ? 0.96 : 1.04)) return 1;
   return 2;
+}
+
+/** Keep existing static island batches. Ignore unmarked kits entirely. */
+export function stageIslandArt(world: World, id: string, b: MeshBuilder, geo: BufferGeometry): void {
+  if (!slices.has(b) || !geo.boundingSphere) return;
+  const { center, radius } = geo.boundingSphere;
+  const footprint = world.byId.get(id)?.def.r ?? radius;
+  const first = 48 + Math.min(75, Math.max(footprint, radius));
+  const view = packDetails(b, geo);
+  let tier: ViewTier = 0;
+  world.onView.push((camera) => {
+    const next = tierAt(tier, camera.distanceTo(center), first, first + 80);
+    if (tier === next) return;
+    view(next);
+    tier = next;
+  });
 }
