@@ -4,6 +4,7 @@ import { V } from '../kitewick/craft';
 import { floor, ramp, PLANKS } from './deck';
 import { castingRoom } from './casting';
 import { foundry } from './foundry';
+import { liftChambers } from './lift';
 import { galleries, rails } from './frames';
 import { hatchFrame } from './louvers';
 import { louverRing } from './vent';
@@ -280,16 +281,7 @@ export function buildGull(z: Zone) {
     const b = k.b;
     // ── the hull ──
     body(k);
-    for (const zz of [-44, -8, 26]) {
-      for (const s of [-1, 1]) {
-        b.push().translate(s * (halfW(zz) + 4.2), -15, zz);
-        b.blob(2.4, 2.4, 5, 2, { color: [0x7a4a48, 0xb87858], ao: [0.7, 1] });
-        b.cyl(1.9, 1.9, 0.5, 12, EMBER, 0, -0.2, -4.6).rotateX(0);
-        b.torus(2.45, 0.2, 5, 16, EMBER, 0, 0, 0);
-        b.pop();
-        b.beam(V(s * (halfW(zz) - 0.5), -13, zz), V(s * (halfW(zz) + 3), -14.6, zz), 0.7, { color: [0x6a4434, 0xa87850] });
-      }
-    }
+    liftChambers(k);
 
     // ── decks ──
     floor(k, -13, 13, -62, -30, HOLD_Y, true);
