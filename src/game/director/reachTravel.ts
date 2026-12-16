@@ -9,6 +9,7 @@ import { REACH_CALLS, type ReachCallId } from '../data/reach';
 import type { Rpg } from '../rpg';
 import type { ReachCall } from '../rpg/reach';
 import { BRISA_CREW_POST, RESIDENT_WORKERS, installWorkPosts, workJob, workPartner, workTarget, type ResidentJob } from './reachWork';
+import { CORWIN_CLOTH_POST, ShipmentWork, type SailclothPose } from './shipmentWork';
 
 export interface ReachActorPose {
   readonly pos: Vector3;
@@ -58,6 +59,7 @@ const _landing = new Vector3();
 /** Keeps one live talk point and pose for each resident who can answer calls. */
 export class ReachTravel {
   private readonly residents = new Map<string, Resident>();
+  private readonly shipment: ShipmentWork;
   private state: Rpg['core']['state'];
 
   constructor(private readonly rpg: Rpg, private readonly sites: Sites, private readonly physics: Physics,
@@ -75,10 +77,15 @@ export class ReachTravel {
       this.residents.set(npc, resident);
       installWorkPosts(sites, it);
     }
+    this.shipment = new ShipmentWork(rpg, sites);
   }
 
   pose(npc: string): Readonly<ReachActorPose> | null {
     return this.residents.get(npc)?.pose ?? null;
+  }
+
+  get sailcloth(): SailclothPose | null {
+    return this.shipment.pose((npc) => this.residents.get(npc)?.pose);
   }
 
   /** The character view already supplies this rider, including the last stretch to the lookout. */
@@ -90,6 +97,8 @@ export class ReachTravel {
   update(dt: number, phase: KitewickPhase = 'moored'): void {
     const reset = this.state !== this.rpg.core.state;
     this.state = this.rpg.core.state;
+    if (reset) this.shipment.reset();
+    this.shipment.prepare(phase);
     const calls = this.rpg.reach.calls;
     for (const [id, resident] of this.residents) {
       if (reset) this.reset(resident);
@@ -97,6 +106,12 @@ export class ReachTravel {
       if (id !== 'brisa' || !this.followFirstRoad(resident)) this.updateResident(resident, request, dt, phase);
       resident.it.pos.copy(resident.pose.pos);
     }
+    this.shipment.finishStep(dt, ({ npc, site }) => {
+      const resident = this.residents.get(npc);
+      if (!resident || resident.target !== site || resident.route) return false;
+      const at = site ? this.sites.pos(site) : this.homeWorld(resident, _target);
+      return !!at && resident.pose.pos.distanceToSquared(at) < 2.2 * 2.2;
+    }, (npc) => this.residents.get(npc)?.pose);
   }
 
   private reset(resident: Resident): void {
@@ -149,12 +164,17 @@ export class ReachTravel {
 
   private targetFor(resident: Resident, call: ReachCall | undefined, dt: number, phase: KitewickPhase): string | null {
     const npc = resident.it.id;
+    const cargo = this.shipment.target(npc);
+    if (cargo !== undefined) return cargo;
+    if (npc === 'corwin' && phase !== 'moored' && this.onKitewick(resident.pose.pos)) return CORWIN_CLOTH_POST;
     if (npc === 'brisa') {
       if (this.rpg.flag('first_road_passenger') && this.rpg.quests.isActive('mq03')) return 'windfall_lookout';
       if (this.sites.get(BRISA_CREW_POST) && (this.rpg.quests.isActive('mq08') || (phase !== 'moored' &&
           (!this.rpg.flag('kitewick_home') || this.rpg.crewVoyage === 'mail')))) return BRISA_CREW_POST;
     }
-    const opening = (npc === 'maren' && this.rpg.quests.isActive('mq01')) || (npc === 'tam' && !this.rpg.boardPatch);
+    const tamStep = npc === 'tam' ? this.rpg.quests.progress('mq02') : undefined;
+    const introduction = tamStep ? this.rpg.quests.currentStep(tamStep)?.id : undefined;
+    const opening = ((npc === 'maren' || npc === 'tam') && this.rpg.quests.isActive('mq01')) || introduction === 'tam' || introduction === 'patch';
     const work = opening ? null : workTarget(npc, resident.workSeconds, phase);
     if (!call || this.hasQuestDuty(npc)) return work;
     if (resident.request !== call.id) {
@@ -192,7 +212,7 @@ export class ReachTravel {
       } else this.homeWorld(resident, pose.pos);
       pose.canTalk = true;
       pose.motion = 'idle';
-      pose.job = workJob(it.id, resident.target);
+      pose.job = this.job(resident);
       return;
     }
     if (!talking) route.elapsed += dt * (route.motion === 'board' ? 24 : 4.2);
@@ -213,8 +233,14 @@ export class ReachTravel {
     if (Math.hypot(_prev.x, _prev.z) > 0.01) pose.yaw = Math.atan2(_prev.x, _prev.z);
     pose.canTalk = route.motion === 'walk' || fraction === 1;
     pose.motion = talking || fraction === 1 ? 'idle' : route.motion;
-    pose.job = fraction === 1 ? workJob(it.id, resident.target) : null;
+    pose.job = fraction === 1 ? this.job(resident) : null;
     if (fraction === 1) resident.route = null;
+  }
+
+  private job(resident: Resident): ResidentJob | null {
+    const { id } = resident.it;
+    if (resident.target && this.shipment.target(id) === resident.target) return 'cargo';
+    return workJob(id, resident.target);
   }
 
   private begin(resident: Resident, id: string | null): void {
@@ -231,22 +257,47 @@ export class ReachTravel {
     const anchor = resident.it.anchor;
     const support = site?.anchor ?? it?.anchor ?? null;
     const crossSky = !anchor && resident.it.id === 'brisa' && (span > 30 || resident.pose.motion === 'board');
-    if (!crossSky && (span > 34 || (dst && anchor !== support))) {
+    const town = this.sites.get('kitewick_square')?.anchor ?? null;
+    const fromTown = resident.it.id === 'corwin' && this.onKitewick(from);
+    const mixed = !!town && resident.it.id === 'corwin' && fromTown !== (support === town);
+    const sameDeck = !!anchor && (!dst || anchor === support);
+    if (!crossSky && !mixed && (span > (sameDeck ? 42 : 34) || (dst && anchor !== support && !fromTown))) {
       this.homeWorld(resident, resident.pose.pos);
       return;
     }
     if (dst) resident.rest = { pos: support?.worldToLocal(to.clone()) ?? to.clone(), anchor: support };
     if (span < 0.5) return;
-    const points = crossSky ? this.flight(from, to) : this.walk(from, to, anchor);
+    const walkAnchor = fromTown && !mixed ? town : anchor;
+    const points = crossSky ? this.flight(from, to) : mixed ? this.wharfWalk(from, to, fromTown, town!) : this.walk(from, to, walkAnchor, id);
     const path = new CatmullRomCurve3(points);
-    resident.route = { path, length: Math.max(0.5, path.getLength()), anchor: crossSky ? null : anchor,
+    resident.route = { path, length: Math.max(0.5, path.getLength()), anchor: crossSky ? null : walkAnchor,
       motion: crossSky ? 'board' : 'walk', elapsed: 0, end: crossSky && support ? to : null };
   }
 
-  private walk(from: Vector3, to: Vector3, anchor: Object3D | null): Vector3[] {
+  private onKitewick(pos: Vector3): boolean {
+    const town = this.sites.get('kitewick_square')?.anchor;
+    if (!town) return false;
+    const local = town.worldToLocal(_landing.copy(pos));
+    return Math.abs(local.x) < 25.1 && Math.abs(local.z) < 16 && Math.abs(local.y) < 1;
+  }
+
+  private wharfWalk(from: Vector3, to: Vector3, fromTown: boolean, town: Object3D): Vector3[] {
+    const upper = town.localToWorld(new Vector3(24.65, 0.08, 0));
+    const lower = (this.sites.pos('kitewick_return') ?? upper).clone();
+    const ramp = lower.clone().lerp(upper, 0.48);
+    return fromTown ? [from, upper, ramp, lower, to] : [from, lower, ramp, upper, to];
+  }
+
+  private walk(from: Vector3, to: Vector3, anchor: Object3D | null, target: string | null): Vector3[] {
     const start = from.clone();
     const end = to.clone();
     if (anchor) { anchor.worldToLocal(start); anchor.worldToLocal(end); }
+    if (target === 'crew_ilse_cloth_delivery') {
+      return [start, new Vector3(13.2, 0.06, -4.1), new Vector3(7, 0.06, -3), new Vector3(-6, 0.06, -3), end];
+    }
+    if (target === 'crew_tam_cloth_delivery') {
+      return [start, new Vector3(-13.5, 0.06, -4.4), new Vector3(-6, 0.06, -3), new Vector3(8, 0.06, -3), end];
+    }
     return [start, start.clone().lerp(end, 0.5), end];
   }
 

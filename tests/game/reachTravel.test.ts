@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ReachTravel } from '../../src/game/director/reachTravel';
-import { RESIDENT_WORKERS } from '../../src/game/director/reachWork';
+import { BRISA_CREW_POST, RESIDENT_WORKERS } from '../../src/game/director/reachWork';
+import { MAIN_QUEST_IDS } from '../../src/game/data/quests';
+import { FERRY_SALVAGE } from '../../src/game/rpg/ferry';
 import { bindStandIn, buildRealWorld } from '../world/harness';
 
 const WORLD_TEST_TIMEOUT = 20_000;
@@ -43,6 +45,100 @@ describe('Reach rendezvous use the real residents and their live talk points', (
         expect(world.sites.interactables.filter((it) => it.id === id)).toHaveLength(1);
         expect(world.sites.interactable(id)!.pos.distanceTo(homes.get(id)!)).toBeLessThan(0.1);
       }
+    } finally {
+      director!.dispose();
+      rpg.dispose();
+    }
+  }, WORLD_TEST_TIMEOUT);
+
+  it('takes Brisa into the moving launch watch and keeps the crew’s real work stations reachable', async () => {
+    const world = await buildRealWorld();
+    const { rpg, run, director } = bindStandIn(world);
+    const town = world.zone.kitewick!;
+    const travel = new ReachTravel(rpg, world.sites, world.physics);
+    const brisa = world.sites.interactable('brisa')!;
+    const embedded: string[] = [];
+    const seen = new Set<string>();
+    try {
+      for (const id of MAIN_QUEST_IDS.slice(0, 7)) rpg.dev.completeQuest(id);
+      expect(rpg.quests.isActive('mq08')).toBe(true);
+      expect(town.launch('passenger')).toBe(true);
+      let frames = 0;
+      run(39, () => {
+        travel.update(1 / 60, town.state.phase);
+        if (++frames % 12 !== 0) return;
+        if (travel.pose('brisa')!.motion === 'board' && world.physics.embeddedSpot(brisa.pos) && embedded.length < 8) {
+          embedded.push(brisa.pos.toArray().map((n) => n.toFixed(1)).join(','));
+        }
+        for (const id of ['maren', 'tam', 'ilse', 'wick', 'corwin', 'brisa']) {
+          const pose = travel.pose(id)!;
+          const talk = world.sites.interactable(id)!;
+          if (pose.job === 'launch' && talk.canUse?.() && world.physics.isOpenGround(talk.pos)) seen.add(id);
+        }
+      });
+      expect(embedded).toEqual([]);
+      expect([...seen].sort()).toEqual(['brisa', 'corwin', 'ilse', 'maren', 'tam', 'wick']);
+      expect(town.state.phase).toBe('berth');
+      expect(brisa.pos.distanceTo(world.sites.pos(BRISA_CREW_POST)!)).toBeLessThan(1.8);
+      expect(world.sites.interactable('corwin')?.anchor).toBeNull();
+    } finally {
+      director!.dispose();
+      rpg.dispose();
+    }
+  }, WORLD_TEST_TIMEOUT);
+
+  it.each(['saved', 'repaired'])('hands one %s roll from Corwin to Ilse, Tam and the departing Brisa', async (outcome) => {
+    const world = await buildRealWorld();
+    const { rpg, run, director } = bindStandIn(world);
+    const town = world.zone.kitewick!;
+    const travel = new ReachTravel(rpg, world.sites, world.physics);
+    const stages = new Set<string>();
+    const hands = new Set<string>();
+    const blocked = new Set<string>();
+    let frames = 0;
+    let resumed = false;
+    try {
+      for (const id of MAIN_QUEST_IDS.slice(0, 3)) rpg.dev.completeQuest(id);
+      rpg.ferry.warn();
+      rpg.ferry.finish(outcome === 'saved');
+      if (outcome === 'repaired') {
+        for (const parcel of FERRY_SALVAGE) expect(rpg.ferry.salvage(parcel)).toBe(true);
+        expect(rpg.ferry.deliver()).toBe(true);
+      }
+      run(130, () => {
+        travel.update(1 / 60, town.state.phase);
+        if (++frames % 12 !== 0) return;
+        const cloth = travel.sailcloth;
+        if (!cloth) return;
+        stages.add(cloth.action);
+        const holder = travel.pose(cloth.holder)!;
+        hands.add(cloth.holder);
+        if (cloth.receiver && cloth.transfer > 0.3) expect(holder.pos.distanceTo(travel.pose(cloth.receiver)!.pos)).toBeLessThan(2.15);
+        const collision = holder.motion === 'walk' ? !world.physics.isOpenGround(holder.pos)
+          : holder.motion === 'board' && world.physics.embeddedSpot(holder.pos);
+        if (collision) {
+          const where = holder.pos.toArray().map((n) => n.toFixed(1)).join(',');
+          if (blocked.size < 8) blocked.add(`${cloth.action}/${cloth.holder} at ${where}`);
+        }
+        if (cloth.action === 'carry_to_bench' && !resumed) {
+          expect(director!.save()).toBe(true);
+          expect(director!.load()).toBe(true);
+          expect(rpg.flag('ferry_shipment_step')).toBe(3);
+          resumed = true;
+        }
+      });
+      expect([...blocked]).toEqual([]);
+      const at = ['ilse', 'tam', 'brisa'].map((id) => {
+        const pose = travel.pose(id)!;
+        return [id, pose.job, pose.motion, town.node.worldToLocal(pose.pos.clone()).toArray().map((value) => value.toFixed(2))];
+      });
+      expect([...stages], JSON.stringify(at)).toEqual(['unload', 'cut', 'carry_to_bench', 'fit', 'pass_to_brisa', 'deliver']);
+      expect([...hands]).toEqual(['corwin', 'ilse', 'tam', 'brisa']);
+      expect(resumed).toBe(true);
+      expect(rpg.flag('ferry_shipment_step')).toBe(7);
+      expect(travel.sailcloth).toBeNull();
+      run(1, () => travel.update(1 / 60, town.state.phase));
+      expect(rpg.flag('ferry_shipment_step')).toBe(7);
     } finally {
       director!.dispose();
       rpg.dispose();

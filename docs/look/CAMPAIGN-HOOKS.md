@@ -45,6 +45,8 @@ Construct `ReachTravel(rpg, sites, physics, zone.windRoads)` after creating the 
 
 The same sampler runs five-minute shifts for Maren, Tam, Ilse, Ora, Wick, Corwin, Brisa, Pim, Dell and Nan. Game passes the Kitewick phase to `ReachTravel.update`. Each resident moves between their ordinary station and `crew_<id>_inspection`. Tam stays at his bench through the patch introduction, and Maren stays by the fountain through the opening. The traveling crew use `crew_<id>_launch`. Brisa flies to `crew_brisa_launch_watch` on the live deck before departure. Corwin keeps watch from the fixed wharf. `pose.job` distinguishes bench contact, a settled inspection and a launch station. `pose.keepsWatchFor` names each resident’s counterpart. Talk, shop access and the journal marker follow the same actor.
 
+The intact ferry unloads at Kitewick. Recovered cloth enters the same working day once Ilse repairs it. Corwin carries the single roll up the east gangway. Ilse cuts it, hands it to Tam at his bench, and Tam fits it before Brisa departs with the finished parcel. `ReachTravel.sailcloth` exposes the current `action`, `holder`, `receiver`, world `pos`, `yaw` and `transfer` fraction. Settled hand-offs use `pose.job === 'cargo'`; cutting and fitting at the stations keep the normal bench pose. Conversations pause contact, and `ferry_shipment_step` preserves the last bearer through Continue. Unfinished transfers resume at the moored town. The route uses the same residents, covers both recovery outcomes and awards no second commission.
+
 The live Crown victory holds the home current for 2.4 seconds. Continue after an earned victory opens the same current at the restored berth immediately.
 
 ## Chapter economy

@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import type { KitewickPhase } from '../../world/kitewickJourney';
 import type { Interactable, Sites } from '../../world/sites';
 
-export type ResidentJob = 'bench' | 'inspection' | 'launch';
+export type ResidentJob = 'bench' | 'inspection' | 'launch' | 'cargo';
 
 interface WorkShift {
   readonly starts: number;
