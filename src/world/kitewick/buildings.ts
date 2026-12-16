@@ -1,0 +1,282 @@
+import type { Group } from 'three';
+import { type MeshBuilder } from '../../util/meshBuilder';
+import { Rng } from '../../util/rng';
+import { Kit } from '../kit';
+import { PI, P, SIDES, V, brass, beam, redwood, hemp, boards, bell, bake, ease, type Pose } from './craft';
+
+/** A recessed window with a wide wooden sill, painted shutters and a lit
+ * lintel. The wall plane is Z=0, the reveal faces +Z. */
+function windowBay(b: MeshBuilder, w: number, h: number, trim: number, lit: boolean): void {
+  b.box(w + 0.18, h + 0.2, 0.06, beam, 0, 0, 0.045);
+  b.box(w - 0.14, h - 0.14, 0.03, {
+    color: lit ? [0xda6230, 0xffd289] : [0x713a4b, 0xe0875a], emissive: lit ? 0.92 : 0.1, ao: [0.42, 1], kind: 4,
+  }, 0, 0, 0.09);
+  for (const s of SIDES) {
+    b.box(0.1, h + 0.15, 0.2, redwood, s * (w / 2 - 0.04), 0, 0.1);
+    b.box(w + 0.22, 0.115, 0.3, beam, 0, s * h / 2, 0.14);
+    b.box(0.044, h - 0.08, 0.054, { color: P.oak }, s * w / 6, 0, 0.139);
+    b.push().translate(s * (w / 2 + 0.08), 0, 0.2).rotateY(-s * 0.37);
+    b.box(w * 0.22, h, 0.08, { color: trim, ao: [0.86, 0.64] }, s * w * 0.11, 0, 0);
+    for (const d of SIDES) b.box(w * 0.24, 0.08, 0.12, redwood, s * w * 0.116, d * h * 0.34, 0.01);
+    b.pop();
+  }
+  b.box(w, 0.06, 0.06, beam, 0, h * 0.12, 0.135);
+  b.box(w + 0.38, 0.085, 0.52, redwood, 0, -h / 2 - 0.09, 0.2);
+}
+
+/** Overlapping cedar shingles with edge wear. The lip at each course
+ * catches the light and the raised ends of the rafters hold the roll. */
+function tiles(b: MeshBuilder, length: number, depth: number, color: number, seed: number): void {
+  const rng = new Rng(seed);
+  const n = Math.ceil(length / 0.445);
+  const step = length / n;
+  b.box(length + 0.18, 0.18, depth, { color, ao: 0.6 }, length / 2, -0.095, 0);
+  for (let j = 0; j < n; j++) {
+    const a = j * step;
+    let z = -depth / 2;
+    while (z < depth / 2 - 0.001) {
+      const z1 = Math.min(depth / 2, z + (z === -depth / 2 && j % 2 === 0 ? 0.235 : rng.range(0.39, 0.49)));
+      const x = a + step + rng.range(0.015, 0.082);
+      const shade = rng.range(0.86, 1);
+      b.quad(V(a, 0.026, z), V(a, 0.026, z1 - 0.006), V(x, 0.072, z1 - 0.006), V(x, 0.072, z),
+        { color, ao: [shade * 0.78, shade] });
+      b.quad(V(x, 0.009, z), V(x, 0.072, z), V(x, 0.072, z1 - 0.006), V(x, 0.009, z1 - 0.006),
+        { color, ao: [0.48, 0.8] });
+      z = z1;
+    }
+  }
+}
+
+/** A roof's two planes are collidable all the way to the eaves. */
+function roof(k: Kit, w: number, d: number, h: number, rise: number, color: number, yaw: number): void {
+  const b = k.b, grade = Math.atan2(rise, w / 2);
+  const length = Math.hypot(w / 2, rise) + 0.61;
+  for (const s of SIDES) {
+    // No negative scales, as they would reverse triangle winding in the batch.
+    b.push().translate(0, h + rise, 0).rotateY(s === 1 ? 0 : PI).rotateZ(-grade);
+    tiles(b, length, d + 1, color, Math.floor(w * 340 + d * 128 + s * 187));
+    for (const f of SIDES) {
+      b.box(length + 0.38, 0.24, 0.2, beam, length / 2, 0, f * (d / 2 + 0.51));
+      b.box(length + 0.45, 0.08, 0.22, { color: P.sail }, length / 2, 0.11, f * (d / 2 + 0.51));
+    }
+    b.box(0.18, 0.22, d + 1.42, beam, length, -0.09, 0);
+    b.pop();
+    const p = k.world(s * (Math.cos(grade) * length / 2 - 0.044 * Math.sin(grade)),
+      h + rise - length * Math.sin(grade) / 2 - 0.044 * Math.cos(grade), 0);
+    k.solids.push({ x: p.x, y: p.y, z: p.z, hx: length / 2, hy: 0.105, hz: d / 2 + 0.48,
+      yaw, roll: -s * grade, surface: 'wood' });
+  }
+  b.box(0.28, 0.29, d + 1.88, redwood, 0, h + rise + 0.08, 0);
+  for (const s of SIDES) {
+    b.push().rotateY(s === 1 ? 0 : PI).translate(0, h, d / 2);
+    b.tri(V(-w / 2, 0, 0), V(w / 2, 0, 0), V(0, rise, 0), { color: [P.chalk, P.sail], ao: [1, 0.7] });
+    b.boxOn(0.18, rise + 0.32, 0.17, redwood, 0, 0, 0.09);
+    b.torus(0.445, 0.085, 5, 12, brass, 0, 0.79, 0.21);
+    b.cyl(0.15, 0.15, 0.47, 6, brass, 0, rise, 0.82);
+    b.pop();
+  }
+}
+
+export function house(k: Kit, x: number, z: number, yaw: number, w: number, d: number, h: number, color: number, rise: number): void {
+  k.at(x, 0, z, yaw);
+  const b = k.b;
+  b.boxOn(w - 0.23, h, d - 0.23, { color: [0xd39168, P.chalk], ao: [0.72, 1] });
+  k.solid(0, h / 2, 0, w / 2, h / 2, d / 2);
+  const floors = h > 5 ? 2 : 1;
+  for (const s of SIDES) {
+    for (const t of SIDES) {
+      b.boxOn(0.27, h + 0.05, 0.27, beam, s * (w / 2 - 0.1), 0, t * (d / 2 - 0.1));
+      b.beam(V(s * (w / 2 - 0.11), h - 1.15, t * d / 2), V(s * (w / 2 + 0.34), h - 0.08, t * (d / 2 + 0.24)), 0.15, beam);
+    }
+    b.push().rotateY(s === 1 ? 0 : PI).translate(0, 0, d / 2 - 0.11);
+    b.box(w, 0.34, 0.22, redwood, 0, 0.2, 0);
+    for (let j = 0; j < floors; j++) {
+      const y = h * j / floors;
+      b.box(w + 0.12, 0.26, 0.26, beam, 0, h * (j + 1) / floors - 0.13, 0);
+      for (const t of SIDES) {
+        if (j === 0 && t === -1 && s === 1) {
+          b.push().translate(-w * 0.22, 0, 0);
+          b.boxOn(1.49, 2.44, 0.24, beam);
+          for (let q = 0; q < 7; q++) b.boxOn(0.171, 2.22, 0.075, { color, ao: [0.53, 1] }, (q - 3) * 0.18, 0, 0.15);
+          b.sphere(0.082, 6, 4, brass, 0.43, 1.1, 0.21);
+          b.pop();
+        } else {
+          b.push().translate(t * w * 0.216, y + h * 0.52 / floors, 0);
+          windowBay(b, Math.min(w * 0.247, 1.5), 1.39, color, s * t < 0 || j > 0);
+          b.pop();
+        }
+      }
+      b.boxOn(0.18, h / floors, 0.21, redwood, 0, y, 0);
+    }
+    b.pop();
+    b.push().rotateY(s * PI / 2).translate(0, 0, w / 2 - 0.11);
+    for (let j = 0; j < floors; j++) {
+      const head = h * (j + 1) / floors;
+      b.box(d, 0.22, 0.25, beam, 0, head - 0.13, 0);
+      b.push().translate(0, head - h * 0.48 / floors, 0);
+      windowBay(b, Math.min(d * 0.38, 1.6), 1.44, color, s === 1);
+      b.pop();
+      for (const t of SIDES) b.beam(V(t * (d / 2 - 0.1), head - 1.42, 0.07), V(t * 0.79, head, 0.07), 0.12, beam);
+    }
+    b.pop();
+  }
+  roof(k, w, d, h, rise, color, yaw);
+  k.lantern(-0.32, 2.24, d / 2 + 0.44, 1.23);
+}
+
+function glyph(b: MeshBuilder, letter: 'T' | 'A' | 'M'): void {
+  const stroke = (x: number, y: number, tx: number, ty: number) => {
+    const l = Math.hypot(tx - x, ty - y);
+    b.push().translate((x + tx) / 2, (y + ty) / 2, 0).rotateZ(Math.atan2(ty - y, tx - x));
+    b.box(l + 0.09, 0.16, 0.085, { color: [P.sail, P.ivory] });
+    b.pop();
+  };
+  if (letter === 'T') {
+    stroke(-0.42, 1, 0.42, 1);
+    stroke(0, 0, 0, 1);
+  } else if (letter === 'A') {
+    for (const s of SIDES) stroke(s * 0.4, 0, 0, 1);
+    stroke(-0.24, 0.41, 0.24, 0.41);
+  } else {
+    for (const s of SIDES) {
+      stroke(s * 0.39, 0, s * 0.39, 1);
+      stroke(s * 0.39, 1, 0, 0.38);
+    }
+  }
+}
+
+/** A board-shaped hanging shop sign. */
+function nameBoard(b: MeshBuilder): void {
+  b.box(2.65, 0.92, 0.15, beam);
+  for (const s of SIDES) {
+    b.pole(V(s * 1.06, 0.36, 0), V(s * 1.06, 0.85, 0), 0.037, 6, hemp);
+    b.push().translate(s * 1.3, 0, 0).rotateX(PI / 2);
+    b.cyl(0.46, 0.46, 0.15, 10, redwood, 0, -0.075, 0);
+    b.pop();
+    b.torus(0.21, 0.039, 5, 10, brass, s * 1.35, 0, 0.095);
+    b.box(2.72, 0.066, 0.18, brass, 0, s * 0.44, 0);
+  }
+  b.push().translate(-0.65, -0.32, 0.1).scale(0.63);
+  glyph(b, 'T');
+  b.translate(1, 0, 0);
+  glyph(b, 'A');
+  b.translate(1.06, 0, 0);
+  glyph(b, 'M');
+  b.pop();
+}
+
+function blank(b: MeshBuilder, color: number): void {
+  const profile = [[-1.17, 0.11, 0.15], [-0.99, 0.018, 0.28], [-0.63, 0, 0.33], [0.68, 0, 0.32],
+    [1.02, 0.085, 0.26], [1.26, 0.22, 0.055]];
+  for (let i = 1; i < profile.length; i++) {
+    const [x, y, r] = profile[i - 1], [x1, y1, r1] = profile[i];
+    b.quad(V(x, y, r), V(x1, y1, r1), V(x1, y1, -r1), V(x, y, -r), { color: i % 2 ? color : P.sail }, true);
+    for (const s of SIDES) {
+      b.beam(V(x, y - 0.03, r * s), V(x1, y1 - 0.03, r1 * s), 0.064, brass);
+      b.beam(V(x, y + 0.004, r * s * 0.66), V(x1, y1 + 0.004, r1 * s * 0.66), 0.042, redwood);
+    }
+  }
+}
+
+function workshop(k: Kit): void {
+  const b = k.b;
+  // The short and long legs pair up at the vice under the heavy end of the table.
+  const z = 0.7;
+  b.box(3.68, 0.16, 0.98, redwood, 0, 0.84, z);
+  b.box(3.74, 0.09, 1.02, { color: 0xda9560 }, 0, 0.939, z);
+  for (const s of SIDES) {
+    for (const d of SIDES) b.boxOn(0.17, 0.8, 0.17, beam, s * 1.55, 0, z + d * 0.34);
+    b.box(3.23, 0.13, 0.12, redwood, 0, 0.24, z + s * 0.34);
+    b.box(0.33, 0.26, 0.22, brass, s * 1.55, 0.85, z + 0.45);
+  }
+  k.solid(0, 0.49, z, 1.82, 0.49, 0.48);
+  b.push().translate(0, 1.05, z);
+  blank(b, 0xf1bc6d);
+  b.pop();
+  // Even at a steep angle the shavings have a rolled edge and their own shadow.
+  const rng = new Rng(1902);
+  for (let i = 0; i < 16; i++) {
+    const x = rng.range(-1.48, 1.48);
+    const onTable = i < 6;
+    b.push().translate(x, (onTable ? 0.99 : 0) + 0.04, z + (onTable ? 0.43 : rng.range(0.52, 0.93))).rotateY(rng.range(0, 5));
+    for (let j = 0; j < 8; j++) {
+      const a = PI * j / 4;
+      const f = (a: number, z: number) => V(0.045 * Math.sin(a), 0.039 * Math.cos(a), z + a * 0.012);
+      b.quad(f(a, 0), f(a + PI / 4, 0), f(a + PI / 4, 0.052), f(a, 0.052), { color: P.ivory }, true);
+    }
+    b.pop();
+  }
+  // A dipping row of board moulds on the slatted wall.
+  for (let j = 0; j < 5; j++) {
+    b.push().translate(-2.86 + j * 1.37, 1.42 + (j % 2) * 0.38, -3.53).rotateZ(1.47).rotateX(PI / 2);
+    blank(b, [P.red, P.sail, P.plum, P.green, P.cedar][j]);
+    b.pop();
+  }
+  b.box(7.1, 0.16, 0.49, beam, 0, 0.33, -3.6);
+  b.box(7.1, 0.12, 0.3, beam, 0, 3.21, -3.74);
+}
+
+export function tam(parent: Group, k: Kit): Pose {
+  const b = k.b;
+  k.at(-15, 0, -7);
+  const height = 4.8, width = 8, depth = 8, offset = -0.87;
+  // The work loft doubles as an arrival deck. The wide open east bay
+  // admits sunlight from the horizon once the side blind reefs.
+  b.push().translate(0, height, offset);
+  boards(b, width, depth, 1916, true, 0.3);
+  b.pop();
+  k.solid(0, height - 0.16, offset, 4, 0.16, 4);
+  b.box(7.96, 4.5, 0.22, { color: [0xad6241, 0xf1b778], ao: [0.65, 1] }, 0, 2.25, -4.1);
+  b.box(0.23, 4.5, 6.98, beam, -3.85, 2.25, -0.66);
+  k.solid(0, 2.25, -4.1, 4, 2.25, 0.11);
+  k.solid(-3.85, 2.25, -0.66, 0.115, 2.25, 3.49);
+  for (let j = 0; j < 21; j++) {
+    b.push().translate(-3.7, j * 0.21, -0.66).rotateZ(0.14);
+    b.boxOn(0.065, 0.202, 6.9, { color: j % 3 ? P.cedar : 0xad6040, ao: [0.99, 0.63] });
+    b.pop();
+    b.box(7.78, 0.035, 0.05, { color: P.oak }, 0, j * 0.21, -3.965);
+  }
+  for (const s of SIDES) {
+    for (const z of [-4.06, 2.73]) {
+      b.boxOn(0.33, 4.61, 0.33, beam, 3.75 * s, 0, z);
+      b.boxOn(0.38, 0.24, 0.38, brass, 3.75 * s, 0.57, z);
+      b.beam(V(3.75 * s, 3, z), V(2.53 * s, 4.44, z), 0.21, redwood);
+      if (s === 1) k.solid(3.75, 2.3, z, 0.16, 2.3, 0.16);
+    }
+    b.box(1.53, 3.99, 0.22, { color: [P.cedar, P.chalk] }, 3.06 * s, 2, 2.7);
+    k.solid(3.06 * s, 2, 2.7, 0.765, 2, 0.11);
+    b.push().translate(3.06 * s, 1.88, 2.82);
+    windowBay(b, 1.17, 1.59, P.red, true);
+    b.pop();
+    b.boxOn(0.23, 4.36, 0.36, redwood, s * 2.26, 0, 2.8);
+    b.beam(V(2.26 * s, 2.35, 2.81), V(1.23 * s, 3.52, 2.81), 0.17, brass);
+    b.box(0.24, 0.51, 8.18, beam, s * 3.87, 4.38, offset);
+    b.box(8.14, 0.47, 0.29, redwood, 0, 4.35, offset + s * 3.89);
+    b.box(8.23, 0.13, 0.3, brass, 0, 4.66, offset + s * 3.89);
+    k.lantern(2.14 * s, 2.47, 3.28, 1.54);
+    b.pole(V(2.14 * s, 2.66, 3.28), V(2.14 * s, 4.2, 3.28), 0.05, 5, hemp);
+  }
+  for (let j = -2; j <= 2; j++) b.box(0.18, 0.38, 8.1, beam, j * 1.21, 4.42, offset);
+  b.box(7.44, 0.35, 0.33, beam, 0, 3.54, 2.76);
+  b.push().translate(0, 3.77, 3.27);
+  nameBoard(b);
+  b.pop();
+  workshop(k);
+  const tool = new Kit();
+  tool.b.box(0.43, 0.085, 0.15, { color: P.soot });
+  tool.b.box(0.35, 0.075, 0.13, brass, 0, 0.065, 0);
+  tool.b.torus(0.075, 0.032, 5, 8, redwood, -0.12, 0.14, 0);
+  tool.b.sphere(0.055, 8, 4, redwood, 0.14, 0.122, 0);
+  const plane = bake(parent, tool, 'Tam • block plane', false);
+  const bellKit = new Kit();
+  bell(bellKit.b, 0, -0.4, 0, 0.46);
+  const shopBell = bake(parent, bellKit, 'Tam • door chime');
+  shopBell.position.set(-13.23, 3.41, -4);
+  return (time, f, wind) => {
+    const slip = ease(0.34, 0.57, f);
+    const work = (Math.sin(3.7 * time) - 0.25 * Math.sin(7.4 * time)) * 0.32;
+    plane.position.set(-15 + work * (1 - slip) + slip * 0.56, 1.102 - 0.07 * slip - 0.97 * ease(0.53, 0.63, f), -6.41 + 0.98 * slip);
+    plane.rotation.z = PI * 2 * ease(0.52, 0.63, f);
+    shopBell.rotation.z = wind * 0.075 * Math.sin(time * 3.42) + Math.sin(f * PI) * Math.sin(time * 8) * 0.58;
+  };
+}

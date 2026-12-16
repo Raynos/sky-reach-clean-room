@@ -1,0 +1,68 @@
+import { Group } from 'three';
+import { Kit } from './kit';
+import { KITEWICK_HOME } from './kitewickRoutes';
+import type { KitewickJourney, KitewickRig } from './kitewickJourney';
+import type { Zone } from './zone';
+import { V, PI, P, bake } from './kitewick/craft';
+import { house, tam } from './kitewick/buildings';
+import { lattice, roofRun, fountain } from './kitewick/hull';
+import { fanwright, stalls, tower } from './kitewick/market';
+import { canopy } from './kitewick/sail';
+import { oldWharf } from './kitewick/wharf';
+
+export function buildKitewick(z: Zone): KitewickRig {
+  oldWharf(z);
+  const node = new Group();
+  node.name = 'Kitewick';
+  node.position.copy(KITEWICK_HOME);
+  const k = new Kit();
+  lattice(k);
+  roofRun(k);
+  const flow = fountain(node, k);
+  const work = tam(node, k);
+  house(k, 15, -10.37, 0, 7, 3.12, 6.54, P.plum, 2.68);
+  house(k, -15, 8.42, PI, 6.45, 5.95, 6.95, P.red, 2.97);
+  house(k, 16.54, 6.14, PI, 4.1, 4.45, 4.1, 0xc25e33, 1.82);
+  house(k, -6.76, 11.92, PI, 5.71, 5.13, 3.76, P.amber, 2.27);
+  house(k, 6.48, 11.8, PI, 5.79, 5.04, 6.61, P.brick, 2.69);
+  house(k, -6.79, -11.92, 0, 5.77, 5.23, 6.03, P.brick, 2.29);
+  house(k, 6.43, -11.97, 0, 5.54, 5.16, 4.08, P.cedar, 1.93);
+  fanwright(k);
+  stalls(k);
+  k.at(11.96, 0, 9.18, PI).noticeBoard();
+  const mast = tower(node, k);
+  const sail = canopy(node);
+  bake(node, k, 'Kitewick • streets');
+  const rig = {
+    node, solids: k.solids,
+    animate(t: number, f: number, wind = 1) {
+      flow(t, f, wind);
+      work(t, f, wind);
+      mast(t, f, wind);
+      sail(t, f, wind);
+    },
+  };
+  rig.animate(0, 0, 0.3);
+  return rig;
+}
+
+/** The service counters, quest givers and their prompts stay in the same
+ * coordinates as the physics support regardless of the current berth. */
+export function crew(z: Zone, journey: KitewickJourney): void {
+  const { node: anchor, platform } = journey;
+  const { sites } = z.h;
+  const site = (id: string, x: number, z: number, radius: number) => {
+    sites.set('kitewick_' + id, V(x, 0, z), { anchor, platform, radius, halfHeight: 4.4 });
+  };
+  site('square', 0, 0, 11);
+  site('boardwright', -15, -5.3, 5);
+  site('fanmaker', 13, -5.9, 5);
+  site('bounty', 11.96, 8, 4);
+  site('launch', 20, 0, 0);
+  z.npcs.add('maren', V(2.6, 0, 3.4), -2.24, anchor);
+  z.npcs.add('tam', V(-15, 0, -7), 0, anchor);
+  z.npcs.add('ilse', V(13, 0, -8), 0, anchor);
+  z.npcs.add('wick', V(14, 0, 9), -2.42, anchor);
+  z.npcs.add('ora', V(-6, 0, 5), PI, anchor);
+  sites.addInteractable({ id: 'bounty_board', kind: 'object', pos: V(11.96, 1.32, 9.08), name: 'Bounty Board', verb: 'Read', radius: 2.6, anchor });
+}
