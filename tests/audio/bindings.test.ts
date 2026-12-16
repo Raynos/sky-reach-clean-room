@@ -118,6 +118,22 @@ describe('bindAudio: combat', () => {
     }
   });
 
+  it('repeats each acquired Chime at release and resumes a partly freed dragon quietly', () => {
+    const {bus, audio, tick} = rig();
+    for(const itemId of ['chime_depths','chime_tides','chime_gale']) {
+      bus.emit('itemAdded', {itemId,count:1,total:1});
+    }
+    const z=enemy('zephra',{rank:'boss',fx:{lock0:0,lock1:1,lock2:1,openLock:1}});
+    tick();
+    bus.emit('bossPhase',{enemy:z,phase:2});
+    bus.emit('enemyHit',hit(z,{tag:'bolt'}));
+    expect(audio.names()).toEqual(['chime_depths','chime_tides','chime_gale','captive_wind','eel_cry']);
+    tick();
+    z.fx.lock1=0;
+    bus.emit('enemyHit',hit(z,{tag:'bolt'}));
+    bus.emit('zephraLockBroken',{enemy:z,index:1});
+    expect(audio.names().slice(-2)).toEqual(['chain_break','chime_tides']);
+  });
   it('spawns, boss phases, Zephra chain-locks', () => {
     const { bus, audio, tick } = rig();
     bus.emit('enemySpawned', { enemy: enemy('kiteRaider', { fx: { kite: 1 } }) });

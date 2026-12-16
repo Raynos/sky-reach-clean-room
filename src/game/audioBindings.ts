@@ -19,6 +19,8 @@
 import { bus as defaultBus, type Emitter, type GameEvents } from '../core/events';
 import type { GameAudio, MusicMood, PlayOpts, SfxName } from '../core/audio';
 import type { Enemy } from './contracts';
+import { Vector3 } from 'three';
+import { zephraLockPos } from './combat/bosses';
 import './combat/events';
 import './rpg/events';
 import '../world/worldEvents';
@@ -93,12 +95,21 @@ const MELEE_HIT: Record<string, Cue> = {
 };
 
 const STONE = new Set<string>(['sentinel', 'keelwarden']);
+const CHIMES = ['chime_depths', 'chime_tides', 'chime_gale'] as const;
 
 export function bindAudio(audio: AudioSink, bus: Emitter<GameEvents> = defaultBus, opts: BindAudioOptions = {}): () => void {
   const now = opts.now ?? (() => performance.now() / 1000);
   const last: Partial<Record<SfxName, number>> = {};
   const knocked = new WeakSet<Enemy>();
   const locksBroken = new WeakMap<Enemy, number>();
+  const latch = new Vector3();
+  function brokenCount(e: Enemy): number {
+    return CHIMES.reduce((n, _, i) => n + Number((e.fx['lock'+i] ?? 1) <= 0), 0);
+  }
+  function whistle(e: Enemy) {
+    const i = e.fx.openLock;
+    if (i >= 0 && i < CHIMES.length) play('captive_wind', zephraLockPos(e, i, latch), {power:i*.5});
+  }
   const po: PlayOpts = {};
 
   function play(name: SfxName, pos?: { x: number; y: number; z: number }, cue?: Partial<Cue>): void {
@@ -142,8 +153,7 @@ export function bindAudio(audio: AudioSink, bus: Emitter<GameEvents> = defaultBu
     const e = p.enemy;
     const power = Math.min(1, Math.max(0.2, p.amount / Math.max(1, e.maxHp) * 3 + p.shove / 40));
     if (e.kind === 'zephra') {
-      let broken = 0;
-      for (let i = 0; i < 3; i++) if ((e.fx[`lock${i}`] ?? 1) <= 0) broken++;
+      const broken = brokenCount(e);
       if (broken > (locksBroken.get(e) ?? 0)) {
         locksBroken.set(e, broken);
         play('chain_break', p.pos, { power: 1 });
@@ -164,6 +174,7 @@ export function bindAudio(audio: AudioSink, bus: Emitter<GameEvents> = defaultBu
       play('knock_off', p.pos);
     }
     if (e.rank === 'boss') audio.sting('victory');
+    if (e.kind === 'vane') play('three_winds');
   });
 
   on('enemyLeftEdge', (p) => {
@@ -178,6 +189,7 @@ export function bindAudio(audio: AudioSink, bus: Emitter<GameEvents> = defaultBu
     if(tag==='fan_reversal'||tag==='harrow_reversal')play('wind_return',pos);
   });
   on('enemyAttack', (p) => {
+    if (p.enemy.kind==='zephra' && p.phase==='windup') whistle(p.enemy);
     const a = ATTACK_SFX[`${p.enemy.kind}:${p.attackId}`];
     if (a) cue(p.phase === 'windup' ? a.windup : a.active, p.enemy.pos);
   });
@@ -219,7 +231,13 @@ export function bindAudio(audio: AudioSink, bus: Emitter<GameEvents> = defaultBu
     const e = p.enemy;
     if (p.phase <= 0) return;
     if (e.kind === 'zephra') {
-      play('eel_cry', e.pos, { power: 1 });
+      if (p.phase===2) {
+        // Restored collars are already off. The next hit must not replay
+        // the sound of breaking a chain from an earlier visit.
+        locksBroken.set(e,brokenCount(e));
+        whistle(e);
+      }
+      play('eel_cry', e.pos, { power: 1, volume: .73 });
       return;
     }
     play('boss_roar', e.pos, { power: 1 });
@@ -227,6 +245,12 @@ export function bindAudio(audio: AudioSink, bus: Emitter<GameEvents> = defaultBu
   });
 
   // ───────────────────────── rpg ─────────────────────────
+  on('itemAdded', ({itemId}) => {
+    for(const chime of CHIMES)if(chime===itemId)play(chime);
+  });
+  on('zephraLockBroken', ({index}) => {
+    if(CHIMES[index])play(CHIMES[index]);
+  });
   on('levelUp', () => {
     audio.sting('levelUp');
     play('level_up');

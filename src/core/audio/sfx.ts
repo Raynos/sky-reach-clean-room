@@ -87,7 +87,53 @@ function formants(v: Voice, fs: [number, number][], g = 1): GainNode {
 
 // ───────────────────────── the table ─────────────────────────
 
+// The three phrases are heard first as objects, then inside the collars.
+// Stone keeps the downbeat. The shell answers just behind it. Brass lands
+// the rising figure on D with the existing victory theme.
+function chime(v: Voice, band: number, at: number, gain = 1): void {
+  const notes = [[50, 57, 62], [69, 66, 71, 69], [74, 76, 81, 86]][band];
+  for (let i = 0; i < notes.length; i++) {
+    const t = at + i * [.27, .188, .127][band];
+    const f = mf(notes[i]);
+    if (band === 0) {
+      v.bell(f, [.5,.221,1.7, 1,1,1.6, 2.03,.263,.9, 2.74,.11,.23, 4.06,.07,.13], .168 * gain, t);
+      v.noise({kind:'pink',ft:'bandpass',f:f*3.23,q:4,at:t,d:.24,g:.24*gain});
+    } else if (band === 1) {
+      v.tone({f:f*.963,f2:f,glide:.102,at:t,a:.084,hold:.053,d:.518,g:.16*gain,vib:[4.9,8]});
+      v.tone({f:f*2.01,f2:f*2,glide:.108,at:t+.063,a:.151,d:.535,g:.03*gain});
+      v.noise({kind:'pink',ft:'bandpass',f:f*2.31,f2:f,q:5,at:t,a:.046,d:.34,g:.17*gain});
+    } else {
+      v.bell(f,[1,1,1.08,1.002,.38,1.31, 2,.39,.47, 3.014,.12,.36, 4.327,.073,.087],.102*gain,t);
+      v.pluck(notes[i]-12,'tine',{at:t+.01,g:.101*gain,d:.59});
+    }
+  }
+}
+
 export const SFX: Record<SfxName, Recipe> = {
+  captive_wind: {
+    vol:.58,rev:.36,dly:.11,vary:0,cool:.51,
+    fn(v,p){
+      const f=mf([62,69,74][Math.round(2*p)]);
+      for(let j=0;j<2;j++){
+        const at=.37*j;
+        v.tone({f:f*.937,f2:f*(j===0?1:1.12246),glide:.143,at,a:.079,hold:.087,d:.446,g:.133,vib:[6,14]});
+        v.noise({kind:'pink',ft:'bandpass',f:f*1.619,f2:f*2,q:7,at,a:.092,d:.34,g:.21});
+      }
+    },
+  },
+  chime_depths:{vol:.705,rev:.602,dly:.081,vary:0,fn:v=>chime(v,0,.137)},
+  chime_tides:{vol:.721,rev:.622,dly:.164,vary:0,fn:v=>chime(v,1,.163)},
+  chime_gale:{vol:.603,rev:.554,dly:.118,vary:0,fn:v=>chime(v,2,.19)},
+  three_winds:{
+    vol:.634,rev:.48,dly:.091,vary:0,
+    fn(v){
+      chime(v,0,1.18);
+      chime(v,1,1.49,.91);
+      chime(v,2,1.971,.76);
+      v.tone({f:mf(50),at:2.343,a:.163,d:2.44,g:.167});
+      v.noise({kind:'pink',ft:'bandpass',f:610,f2:2680,at:1.46,a:.74,d:2.21,g:.18});
+    },
+  },
   // ── movement ──
   step_grass: {
     vol: 0.5, vary: 0.12, cool: 0.04,
