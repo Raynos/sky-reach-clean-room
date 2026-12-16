@@ -5,6 +5,7 @@
  */
 import { Vector3 } from 'three';
 import { KIND, MeshBuilder, type Paint } from '../util/meshBuilder';
+import { cargoCase, cask, cookFire, hayCart, lampPost, lantern, sack } from './kitewick/fittings';
 import { gatehouse } from './kitewick/gatehouse';
 import type { Rng } from '../util/rng';
 
@@ -108,47 +109,36 @@ export class Kit {
 
   /** Hanging lantern body at a local point. */
   lantern(lx: number, ly: number, lz: number, s = 1, color = C.glowWarm): void {
-    const b = this.b;
-    b.cyl(0.13 * s, 0.13 * s, 0.05 * s, 6, { color: C.iron }, lx, ly + 0.14 * s, lz);
-    b.cyl(0.1 * s, 0.12 * s, 0.26 * s, 6, { color, kind: KIND.glow, emissive: 2.6 }, lx, ly - 0.12 * s, lz);
-    b.cyl(0.14 * s, 0.14 * s, 0.04 * s, 6, { color: C.iron }, lx, ly - 0.16 * s, lz);
-    b.cone(0.15 * s, 0.14 * s, 6, { color: C.iron }, lx, ly + 0.19 * s, lz);
+    lantern(this.b, lx, ly, lz, s, color);
     this.light(lx, ly, lz, 0.9 * s, color);
   }
 
   lampPost(h = 3.2): this {
-    const b = this.b;
-    b.cyl(0.07, 0.1, h, 6, { color: [C.timberDark, C.timber], ao: [0.7, 1] });
-    b.cyl(0.16, 0.2, 0.3, 6, { color: C.stone, kind: KIND.rock });
-    b.beam(V(0, h - 0.1, 0), V(0.55, h + 0.12, 0), 0.07, { color: C.timber });
-    b.beam(V(0.55, h + 0.12, 0), V(0.55, h - 0.1, 0), 0.03, { color: C.iron });
-    this.lantern(0.55, h - 0.3, 0, 1.15);
+    lampPost(this, h);
     this.solid(0, h / 2, 0, 0.12, h / 2, 0.12);
     return this;
   }
 
   crate(s = 0.8, lx = 0, ly = 0, lz = 0, rot = 0): this {
-    const b = this.b;
-    b.push().translate(lx, ly, lz).rotateY(rot);
-    b.boxOn(s, s, s, { color: C.wood, ao: [0.7, 1] });
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.boxOn(0.08, s + 0.04, 0.08, { color: C.timber }, (sx * s) / 2, 0, (sz * s) / 2);
-    b.boxOn(s + 0.05, 0.07, s + 0.05, { color: C.timber }, 0, s - 0.03, 0);
-    b.pop();
+    this.b.push().translate(lx, ly, lz).rotateY(rot).scale(s);
+    cargoCase(this.b);
+    this.b.pop();
     this.solid(lx, ly + s / 2, lz, s / 2, s / 2, s / 2, 'wood', rot);
     return this;
   }
 
   barrel(lx = 0, ly = 0, lz = 0, s = 1): this {
-    const b = this.b;
-    b.lathe([[0.01, 0], [0.3 * s, 0], [0.37 * s, 0.4 * s], [0.3 * s, 0.85 * s], [0.01, 0.85 * s]], 9, { color: C.wood, ao: [0.7, 1] }, lx, ly, lz);
-    b.cyl(0.345 * s, 0.345 * s, 0.05 * s, 9, { color: C.iron }, lx, ly + 0.18 * s, lz);
-    b.cyl(0.345 * s, 0.345 * s, 0.05 * s, 9, { color: C.iron }, lx, ly + 0.62 * s, lz);
+    this.b.push().translate(lx, ly, lz).scale(s);
+    cask(this.b);
+    this.b.pop();
     this.solid(lx, ly + 0.42 * s, lz, 0.3 * s, 0.42 * s, 0.3 * s);
     return this;
   }
 
   sack(lx: number, ly: number, lz: number, s = 1, color = 0xd8b884): this {
-    this.b.blob(0.32 * s, 0.26 * s, 0.26 * s, 1, { color: [0xb89868, color], ao: [0.7, 1], lump: [0.05, 2] }, lx, ly + 0.22 * s, lz);
+    this.b.push().translate(lx, ly, lz);
+    sack(this.b, s, color);
+    this.b.pop();
     return this;
   }
 
@@ -667,14 +657,7 @@ export class Kit {
 
   /** A campfire with a cookpot glow. */
   campfire(): this {
-    const b = this.b;
-    for (let i = 0; i < 7; i++) {
-      const a = (i / 7) * Math.PI * 2;
-      b.blob(0.22, 0.16, 0.2, 0, { color: C.stoneCool, kind: KIND.rock }, Math.cos(a) * 0.6, 0.08, Math.sin(a) * 0.6);
-    }
-    for (let i = 0; i < 3; i++) b.beam(V(Math.cos(i * 2.1) * 0.5, 0.05, Math.sin(i * 2.1) * 0.5), V(-Math.cos(i * 2.1) * 0.3, 0.3, -Math.sin(i * 2.1) * 0.3), 0.12, { color: C.timberDark });
-    b.cone(0.3, 0.8, 6, { color: [0xff8a3a, 0xfff0a0], kind: KIND.glow, emissive: 3.4 }, 0, 0.15, 0);
-    this.light(0, 0.6, 0, 3, 0xffb060);
+    cookFire(this);
     return this;
   }
 
@@ -723,20 +706,7 @@ export class Kit {
 
   /** A hay cart. */
   cart(): this {
-    const b = this.b;
-    b.boxOn(1.5, 0.14, 2.6, { color: C.plank }, 0, 0.75, 0);
-    for (const s of [-1, 1]) {
-      b.boxOn(0.08, 0.6, 2.6, { color: C.wood }, s * 0.74, 0.85, 0);
-      for (const z of [-0.8, 0.8]) {
-        b.push().translate(s * 0.9, 0.55, z).rotateZ(Math.PI / 2);
-        b.torus(0.5, 0.07, 5, 12, { color: C.timber });
-        b.cyl(0.1, 0.1, 0.16, 6, { color: C.iron }, 0, -0.08, 0);
-        b.pop();
-      }
-      b.beam(V(s * 0.5, 0.8, 1.3), V(s * 0.35, 0.5, 3.0), 0.08, { color: C.timber });
-    }
-    b.blob(0.7, 0.55, 1.15, 1, { color: C.thatch, lump: [0.12, 2], ao: [0.7, 1] }, 0, 1.25, 0);
-    this.solid(0, 0.8, 0, 0.8, 0.8, 1.35);
+    hayCart(this);
     return this;
   }
 
