@@ -8,6 +8,7 @@ import { COL } from '../fx/fx';
 import { Rng } from '../util/rng';
 import { bush, roundTree, willowTree } from './flora';
 import { C } from './kit';
+import { shrineCrown } from './kitewick/shrine';
 import { GREAT_UPDRAFT, leviathanPath } from './layout';
 import { TAU, V, type Zone } from './zone';
 
@@ -313,6 +314,7 @@ function mossback(z: Zone): void {
   const suli = z.npcs.add('suli', V(3.2, backY(3.2, -1.5), -1.5), 0.4, node);
   void suli;
   const wake = V(0, backY(0, 8.6) + 0.05, 8.6);
+  shrineCrown(z, node, V(0, backY(0, 4), 4), 'mossback_shrine');
   const shrine = z.h.sites.set('mossback_shrine', wake, { radius: 15, halfHeight: 12, yaw: 0, anchor: node, platform: plat });
   const back = z.h.sites.set('mossback', V(0, 0, 0), { radius: 36, halfHeight: 24, anchor: node, platform: plat });
   // the ways on and off: the Great Updraft lifts you to him (zoneDeep), his blowhole throws you ashore at Heights Dock

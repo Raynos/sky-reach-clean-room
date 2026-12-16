@@ -8,6 +8,7 @@ import { KIND, MeshBuilder, type Paint } from '../util/meshBuilder';
 import { buildCottage, type CottageOptions, type WindowStyle } from './kitewick/cottage';
 import { contracts } from './kitewick/contracts';
 import { cargoCase, cask, cookFire, hayCart, lampPost, lantern, sack } from './kitewick/fittings';
+import { windShrine } from './kitewick/shrine';
 import { waymarks, type Waymark } from './kitewick/waymarks';
 import { gatehouse } from './kitewick/gatehouse';
 import type { Rng } from '../util/rng';
@@ -298,29 +299,7 @@ export class Kit {
 
   /** A wind shrine: ring of stones, a floating crystal that glows cyan. Fast-travel and respawn point. */
   windShrine(): this {
-    const b = this.b;
-    b.cyl(2.3, 2.6, 0.35, 12, { color: C.stoneCool, kind: KIND.rock, ao: [0.6, 1], jitter: 0.05 }, 0, -0.1, 0);
-    b.cyl(1.5, 1.7, 0.3, 12, { color: C.stone, kind: KIND.rock, ao: [0.7, 1] }, 0, 0.25, 0);
-    b.ring(1.25, 0.06, 6, 24, { color: C.glowCyan, kind: KIND.glow, emissive: 2.2 }, 0, 0.56, 0);
-    // three leaning pillars, tied with prayer ribbons
-    for (let i = 0; i < 3; i++) {
-      const a = (i / 3) * Math.PI * 2 + 0.5;
-      const x = Math.cos(a) * 1.95;
-      const z = Math.sin(a) * 1.95;
-      b.push().translate(x, 0.2, z).rotateY(-a).rotateZ(0.14);
-      b.cyl(0.2, 0.3, 3.4, 5, { color: C.stoneCool, kind: KIND.rock, ao: [0.6, 1] });
-      b.box(0.1, 0.5, 0.36, { color: C.glowCyan, kind: KIND.glow, emissive: 1.8 }, -0.2, 2.0, 0);
-      b.pop();
-      this.banner(Math.cos(a) * 1.75, 3.2, Math.sin(a) * 1.75, 0.34, 1.3, [C.glowCyan, 0xfff0d8, C.mustard][i], 0xfff0d8, -a + Math.PI / 2);
-    }
-    // the crystal
-    b.push().translate(0, 2.0, 0);
-    b.cone(0.38, 0.9, 5, { color: [0xbafcff, 0xffffff], kind: KIND.glow, emissive: 3.2 });
-    b.rotateX(Math.PI);
-    b.cone(0.38, 0.55, 5, { color: [0x7ae8ff, 0xbafcff], kind: KIND.glow, emissive: 3.2 });
-    b.pop();
-    this.light(0, 2.0, 0, 3.2, C.glowCyan);
-    this.solid(0, 0.2, 0, 1.5, 0.35, 1.5, 'stone');
+    windShrine(this);
     return this;
   }
 

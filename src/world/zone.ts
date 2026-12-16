@@ -19,6 +19,7 @@ import type { Flows } from './flow';
 import type { Island } from './island';
 import { C, Kit } from './kit';
 import { stageIslandArt } from './artDistance';
+import { buildWindShrine } from './kitewick/shrine';
 import { buildWestgate } from './kitewick/westgate';
 import { Lamps } from '../render/lamps';
 import { NpcActors } from './npcs';
@@ -268,7 +269,7 @@ export class Zone {
 
   shrine(isl: string, lx: number, lz: number, siteId: string, radius: number, yawOut: number, name: string): void {
     const k = this.put(isl, lx, lz, 0, 3.4);
-    k.windShrine();
+    buildWindShrine(this, k, siteId, yawOut);
     const p = this.pt(isl, lx, lz);
     // you wake a few steps in front of the crystal
     const wake = V(p.x + Math.sin(yawOut) * 4.4, p.y, p.z + Math.cos(yawOut) * 4.4);
