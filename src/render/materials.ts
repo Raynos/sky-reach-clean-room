@@ -279,8 +279,11 @@ void main(){
   }
   // a body the camera is squeezed against thins to a fine dither instead of filling the screen
   if (uGhost > 0.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < uGhost) discard;
-  float kind = floor((vMat.x * 255. + .5) / 32.);
-  float finish = floor(vMat.x*255. + .5) - 32.*kind;
+  // MSAA may shade a covered sample whose pixel centre lies outside
+  // a fine bevel. Extrapolation can send a byte field below zero.
+  vec4 material = clamp(vMat,0.,1.);
+  float kind = floor((material.x * 255. + .5) / 32.);
+  float finish = floor(material.x*255. + .5) - 32.*kind;
   // a canopy hanging between the lens and the hero opens a window on her instead of hiding her behind a wall of leaves
   if (uNearFade > 0.0 && kind == 3.0) {
     vec3 ch = uHero - cameraPosition;
@@ -296,20 +299,20 @@ void main(){
       }
     }
   }
-  vec3 albedo = pow(vColor.rgb, vec3(2.2)) * uTintMul;
+  vec3 albedo = pow(clamp(vColor.rgb, 0., 1.), vec3(2.2)) * uTintMul;
   vec3 N = normalize(vNormal);
   #ifdef DOUBLE_SIDED_N
     if (!gl_FrontFacing) N = -N;
   #endif
-  float ao = vColor.a;
-  float emissive = vMat.z * 8.0;
+  float ao = clamp(vColor.a, 0., 1.);
+  float emissive = material.z * 8.0;
   if(kind==4. && finish==21.){
     float phase=dot(vRest,vec3(2.14,4.65,-1.42));
     emissive*=.98+.18*sin(phase+uTime*12.7)+.24*sin(phase*2.11-uTime*17.35);
   }
-  float sss = vMat.w;
+  float sss = material.w;
   float metal = kind == 7.0 ? 1.0 : 0.0;
-  float grain = floor((vMat.x * 255. - kind * 32. + .5) * .25);
+  float grain = floor((material.x * 255. - kind * 32. + .5) * .25);
   float rough=.79, gloss=.17;
   bool timber = kind==0. && grain>0.5 && grain<3.5;
   float nearFade = 1. - smoothstep(16.,54.,distance(cameraPosition,vWpos));
