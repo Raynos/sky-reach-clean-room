@@ -1,4 +1,4 @@
-import type { BufferGeometry } from 'three';
+import type { BufferGeometry, Object3D } from 'three';
 import type { MeshBuilder } from '../util/meshBuilder';
 import type { World } from './world';
 
@@ -64,13 +64,26 @@ export function tierAt(last: ViewTier, meters: number, first: number, second: nu
 /** Keep existing static island batches. Ignore unmarked kits entirely. */
 export function stageIslandArt(world: World, id: string, b: MeshBuilder, geo: BufferGeometry): void {
   if (!slices.has(b) || !geo.boundingSphere) return;
-  const { center, radius } = geo.boundingSphere;
+  const { radius } = geo.boundingSphere;
   const footprint = world.byId.get(id)?.def.r ?? radius;
-  const first = 48 + Math.min(75, Math.max(footprint, radius));
+  stageArt(world, b, geo, Math.max(footprint, radius));
+}
+
+/** Keep the range test centred on a moving deck even if the hull is
+ * parented to another moving object. Collision indices never change. */
+export function stageMobileArt(world: World, anchor: Object3D, b: MeshBuilder, geo: BufferGeometry): void {
+  if (slices.has(b) && geo.boundingSphere) stageArt(world, b, geo, geo.boundingSphere.radius, anchor);
+}
+
+function stageArt(world: World, b: MeshBuilder, geo: BufferGeometry, footprint: number, anchor?: Object3D): void {
+  const center = geo.boundingSphere!.center;
+  const worldCenter = center.clone();
+  const first = 48 + Math.min(75, footprint);
   const view = packDetails(b, geo);
   let tier: ViewTier = 0;
   world.onView.push((camera) => {
-    const next = tierAt(tier, camera.distanceTo(center), first, first + 80);
+    if (anchor) anchor.localToWorld(worldCenter.copy(center));
+    const next = tierAt(tier, camera.distanceTo(worldCenter), first, first + 80);
     if (tier === next) return;
     view(next);
     tier = next;

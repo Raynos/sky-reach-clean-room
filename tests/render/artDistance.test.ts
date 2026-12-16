@@ -1,6 +1,8 @@
+import { Group, Vector3 } from 'three';
+import type { World } from '../../src/world/world';
 import { expect, it } from 'vitest';
 import { MeshBuilder } from '../../src/util/meshBuilder';
-import { detail, packDetails, tierAt } from '../../src/world/artDistance';
+import { detail, packDetails, stageMobileArt, tierAt } from '../../src/world/artDistance';
 
 it('draws one contiguous run of complete triangles at each camera distance', () => {
   const b = new MeshBuilder();
@@ -43,4 +45,27 @@ it('keeps a bobbing camera on the same side of each transition', () => {
   expect(tierAt(2, 162, 76, 163)).toBe(2);
   expect(tierAt(2, 0, 76, 163)).toBe(0);
   expect(tierAt(0, 200, 76, 163)).toBe(2);
+});
+
+it('follows a moving and turning passenger deck through both detail changes', () => {
+  const world = { onView: [] } as unknown as World;
+  const hull = new Group();
+  const anchor = new Group();
+  hull.add(anchor);
+  const eye = new Vector3(75, 0, 0);
+  const b = new MeshBuilder();
+  for (const tier of ['near', 'throughMid', 'always'] as const) {
+    const end = detail(b, tier);
+    b.box(1, 1, 1, { color: 0xffeeee }, 75, 0, 0);
+    end();
+  }
+  const g = b.build();
+  stageMobileArt(world, anchor, b, g);
+  for (const [angle, offset, count] of [[0, 0, 3], [Math.PI, 0, 1], [Math.PI, 60, 2], [Math.PI, 150, 3]]) {
+    hull.rotation.y = angle;
+    hull.position.x = offset;
+    world.onView[0](eye);
+    expect(g.drawRange.count).toBe(36 * count);
+  }
+  g.dispose();
 });

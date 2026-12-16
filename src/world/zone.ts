@@ -19,7 +19,7 @@ import { Rng } from '../util/rng';
 import type { Flows } from './flow';
 import type { Island } from './island';
 import { C, Kit } from './kit';
-import { stageIslandArt } from './artDistance';
+import { stageIslandArt, stageMobileArt } from './artDistance';
 import { buildWindShrine } from './kitewick/shrine';
 import { buildWestgate } from './kitewick/westgate';
 import { Lamps } from '../render/lamps';
@@ -375,11 +375,13 @@ export class Zone {
     growLeaves(k.b,g,this.h.world,true);
     if (!k.b.isEmpty()) {
       const m = new Mesh(padBounds(k.b.build()), propMaterial());
+      stageMobileArt(this.h.world, m, k.b, m.geometry);
       if (shadow) m.layers.enable(LAYER_SHADOW);
       g.add(m);
     }
     if (!k.cloth.isEmpty()) {
       const m = new Mesh(padBounds(k.cloth.build()), propMaterialDouble());
+      stageMobileArt(this.h.world, m, k.cloth, m.geometry);
       if (shadow) m.layers.enable(LAYER_SHADOW);
       g.add(m);
     }
