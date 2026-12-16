@@ -35,10 +35,10 @@ export function openStudio(game: Game, params: URLSearchParams) {
   let trial:MeadowTake=params.get('variant')==='puff'?'puff':params.get('variant')==='fence'?'fence':'ram';
   let swimTime = 0;
   let stage: Scene = isScene(requested) ? requested : 'launch';
-  let launch: LaunchVariant = params.get('variant') === 'pilot' ? 'pilot' : params.get('variant') === 'handoff' ? 'handoff' : 'passenger';
-  let mode: RoadMode = params.get('variant') === 'trace' ? 'trace' : 'branch';
-  let tune: BoardHandling = params.get('variant') === 'deep-carve' ? 'deep-carve' : params.get('variant') === 'classic' ? 'classic' : 'easy-catch';
-  let light: Light = params.has('look') ? lightFromQuery(params.get('look')) : stage === 'light' ? 'paper' : 'plum';
+  let launch: LaunchVariant = params.get('variant') === 'pilot' ? 'pilot' : params.get('variant') === 'passenger' ? 'passenger' : 'handoff';
+  let mode: RoadMode = params.get('variant') === 'branch' ? 'branch' : 'trace';
+  let tune: BoardHandling = params.get('variant') === 'easy-catch' ? 'easy-catch' : params.get('variant') === 'classic' ? 'classic' : 'deep-carve';
+  let light: Light = lightFromQuery(params.get('look'));
   let stop = 0, outside = false, open = false, hidden = false, locked = false, armed = false;
   let ticket = '', elapsed = 0, lastPhase = '', delivered=false;
   const pt = new Vector3();
@@ -187,13 +187,13 @@ export function openStudio(game: Game, params: URLSearchParams) {
       cue(wh==='camp'?'Explore the camp. Try the board at the edge.':'Choose B to walk to the shrine.',3);
     }else if(stage==='orchard'){
       zone.orchardRun.reset(player);
-      cue(touch?'Ride straight for gold. Swipe down on the right first for blue. Pull back to brake.':'W for the gold line · Look down first to dive for blue · S to brake · Z to reset',7);
+      cue(tune==='classic'?'Original board. Pull back to turn around.':touch?'Ride straight for gold. Swipe down on the right first for blue. Pull back to brake.':'W for the gold line · Look down first to dive for blue · S to brake · Z to reset',7);
     }else if(stage==='millstone'){
       rpg.core.unlock('threaded_line');
       const s=roads.definitions.get('millstone')!.start;
       place(s.x,s.y,s.z,-.2,true);
       armed=true;
-      cue('Ride one fork to the far pennant. Turn around to watch the delivery.',7);
+      cue(mode==='trace'?'Ride a wide turn. Look back at the far flag to see a courier follow your curve.':'Choose high for freight or low for mail. The courier will follow the marked route.',7);
     }else if(stage==='light'){
       atLight();
       cue(touch?'Switch A and B in motion. Tap the location to move on.':'[ and ] switch lighting mid-flight · V changes location · R calls the board',7);

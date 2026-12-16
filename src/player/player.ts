@@ -221,7 +221,7 @@ export class Player implements PlayerPort {
   private reloadT = 0;
 
   // board
-  boardHandling: BoardHandling = 'easy-catch';
+  boardHandling: BoardHandling = 'deep-carve';
   /** Preview starts may hold a board at the lip until the rider moves. */
   boardHold = false;
   private boardYaw = 0;

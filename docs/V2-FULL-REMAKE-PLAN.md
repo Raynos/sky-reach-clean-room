@@ -1,10 +1,10 @@
 # Sky Reach V2 · Bring the wind home
 
-**Full remake proposal for Project Wildshard · 16 December 2026**
+**Full remake plan for Project Wildshard · 16 December 2026**
 
 **Status** · In production from V1 `ad83760`. Design target **9/10**. See the [35 implementation tasks](#9-implementation-checklist) for progress and [NEXT.md](../NEXT.md) for the latest handoff.
 
-**First review** · [Try the launch three ways, compare board handling, road building and lighting](#first-playable-comparison-session). Early build targets and a fifteen-minute session are included.
+**First review, 16 December** · Jake chose **Handoff**, **Deep Carve**, **Keep My Turn** and **Gold against plum**. These are the gameplay and art defaults. Reopen the [playable comparison](https://wildshard-sky-reach-v2.raynos.chatgpt.site/?trial=launch#compare) to try the alternatives. The full rationale follows in the [first session](#first-playable-comparison-session).
 
 ## Plan contents
 
@@ -360,7 +360,16 @@ These are targets for parallel work with existing assets. The moving floor is th
 | 11–13 min · What kind of painting? | **Sun through paper.** Broad honey light, translucent awnings, soft peach distance, wind legible in drifting seed. | **Gold against plum.** Deep warm keel shadows, a bright rim on every moving sail, sharper planes and quieter air. | Switch at the shop door, under the village and against the sky. Which makes you want to go inside? Can you still pick out the rider? |
 | 13–15 min · Director's cut | **C, the handoff.** Stand beside Tam through the first metre of lift. Run up the rising roof and jump. Feel the line take the town's weight yourself. | Turn around, land, go back inside. Try it with the chosen handling and lighting. Give the last minute to going anywhere. | Keep the moment Jake remembers. Change the moment he wanted control back. |
 
-**Our starting recommendation** is C, a forgiving entry with momentum on exit, a recognisable curve and soft gold above richer plum undersides. Keep it out of the launcher until Jake has tried the alternatives. A player who launched early can see the same reveal outside. A player who stays in town can walk to the mast and take the next turn.
+#### What Jake chose on 16 December
+
+| Decision | What goes into the campaign | What to preserve in the comparison build |
+|---|---|---|
+| C · Handoff | Stand with Tam and the crew for the first lift. Leave the moving street under your own control, take the weight of the line, then look back. The crew can complete the climb if the rider stays aboard. | Passenger lets you explore the rising market. Pilot starts at the lip. |
+| B · Deep Carve | Keep the drift and speed Jake felt at Orchard. Look down to dive, bank out of a current, brake to line up the roof. Build the opening and later transfers around that handling. | Easy Catch gives extra steering help. Classic retains the old turnaround. |
+| B · Keep My Turn | Fly either the high freight or the low post fork. Fit a safe, smooth curve to the actual ride. A courier takes that curve and the road survives Continue. | Choose a Branch sends the same delivery on a fixed path. |
+| B · Gold against plum | Keep the warm sail edge, purple shade and gold against distant cloud across the cast, islands and airships. | Sun through paper remains available in the lighting comparison. |
+
+The workshop uses temporary state. A published take can be replayed without touching a campaign save. [Goatfell](https://wildshard-sky-reach-v2.raynos.chatgpt.site/?trial=meadow#compare) presents three different encounters. The first two teach when to meet a charge or return a puff. The third opens the shepherd's cache by luring Old Butterhorn through the rails. All three stay in the world.
 
 **What the first session can settle.** Choose who leads the launch, how much help to give the rider, what the road remembers and which lighting direction to develop. Keep the final scale, detailed faces, cloth quality, phone performance, full campaign pacing and ending open. A rough shop is enough to choose where to stand when it lifts. It tells us very little about whether we love the people in it.
 
