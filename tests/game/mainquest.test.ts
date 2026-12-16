@@ -44,6 +44,7 @@ import {
   AMBIENT_SPAWNS, BOSSES, DEFAULT_RESPAWN, ENCOUNTERS, GALLERIES, HELD_BY, SITE_AMBIENT,
 } from '../../src/game/data/spawns';
 import { createDirector, RESPAWN_SECONDS, type Director } from '../../src/game/director';
+import { createJourneySaveAdapter } from '../../src/game/director/journeySave';
 import { createRpg, type Rpg } from '../../src/game/rpg';
 import { killMatches } from '../../src/game/rpg/quests';
 import { xpForLevel } from '../../src/game/rpg/progression';
@@ -151,15 +152,7 @@ function makeWalk(B: BuiltWorld, o: WalkOpts = {}): Walk {
     { rpg, combat, sites: B.sites, player, input, islands: B.world.byId, world: B.physics, ground: B.physics },
     {
       storage: o.dirStore ?? memoryStorage(), rng: seeded(28), happenings: false,
-      journey: {
-        snapshot: () => ({ roads: B.zone.windRoads.export(), voyage: B.zone.kitewick?.export() }),
-        restore: ({ roads, voyage }) => {
-          B.zone.windRoads.restore(roads);
-          const phase = rpg.flag('kitewick_home') ? 'moored' : rpg.flag('kitewick_broadside') ? 'broadside'
-            : rpg.flag('kitewick_launched') ? 'berth' : 'moored';
-          B.zone.kitewick?.restore(voyage ?? { phase });
-        },
-      },
+      journey: createJourneySaveAdapter(B.zone, rpg),
     },
   );
   if (o.load) director.load();

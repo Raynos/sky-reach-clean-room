@@ -25,6 +25,7 @@ import { GameFx } from '../fx/gameFx';
 import { EnemyViews } from '../entities/enemyViews';
 import { bindAudio, MoodDirector } from './audioBindings';
 import { createDirector, type Director } from './director';
+import { createJourneySaveAdapter } from './director/journeySave';
 import { Hud } from '../hud/hud';
 import { createMenus } from '../hud/menus';
 import { HappeningView } from '../fx/happeningView';
@@ -132,15 +133,7 @@ export class Game {
       { rpg: this.rpg, combat: this.combat, sites: this.sites, player: this.player, input: this.input, islands: this.world.byId, world: physics, ways: this.zone.ways, ground: physics },
       {
         worldStamp: this.worldStamp,
-        journey: {
-          snapshot: () => ({ roads: this.zone.windRoads.export(), voyage: this.zone.kitewick?.export() }),
-          restore: ({ roads, voyage }) => {
-            this.zone.windRoads.restore(roads);
-            const phase = this.rpg.flag('kitewick_home') ? 'moored' : this.rpg.flag('kitewick_broadside') ? 'broadside'
-              : this.rpg.flag('kitewick_launched') ? 'berth' : 'moored';
-            this.zone.kitewick?.restore(voyage ?? { phase });
-          },
-        },
+        journey: createJourneySaveAdapter(this.zone, this.rpg),
       },
     );
     this.player.respawnPoint = (out) => this.director.shrinePoint(out);
