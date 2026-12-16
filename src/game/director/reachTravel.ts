@@ -187,11 +187,13 @@ export class ReachTravel {
   }
 
   private flight(from: Vector3, to: Vector3): Vector3[] {
-    const y = Math.max(from.y, to.y) + 31;
+    const y = Math.max(from.y, to.y) + 48;
     const rise = from.clone().lerp(to, 0.06).setY(from.y + 15);
     const first = from.clone().lerp(to, 0.23).setY(y);
     const second = from.clone().lerp(to, 0.8).setY(y - 5);
-    const landing = from.clone().lerp(to, 0.96).setY(to.y + 9);
+    first.z += 44;
+    second.z += 36;
+    const landing = from.clone().lerp(to, 0.97).setY(to.y + 12);
     return [from, rise, first, second, landing, to];
   }
 }

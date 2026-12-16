@@ -10,7 +10,14 @@ describe('Reach rendezvous use the real residents and their live talk points', (
     const brisa = world.sites.interactable('brisa')!;
     const home = brisa.pos.clone();
     const pennant = world.sites.pos('kite_run_pennant')!;
-    const tick = () => travel.update(1 / 60);
+    const obstructions: string[] = [];
+    const tick = () => {
+      travel.update(1 / 60);
+      const pose = travel.pose('brisa')!;
+      if (pose.motion === 'board' && world.physics.embeddedSpot(pose.pos) && obstructions.length < 5) {
+        obstructions.push(pose.pos.toArray().map((coordinate) => coordinate.toFixed(1)).join(', '));
+      }
+    };
     try {
       expect(rpg.reach.post('first_road')).toBe(true);
       expect(rpg.reach.reply('first_road', 'meet')).toBe(true);
@@ -43,6 +50,7 @@ describe('Reach rendezvous use the real residents and their live talk points', (
       rpg.reach.update(100);
       run(22, tick);
       expect(brisa.pos.distanceTo(home)).toBeLessThan(0.1);
+      expect(obstructions).toEqual([]);
 
       rpg.dev.completeQuest('mq01');
       rpg.dev.completeQuest('mq02');
