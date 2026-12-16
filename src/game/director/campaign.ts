@@ -22,6 +22,8 @@ const SHRINE_CONTROL: Readonly<Record<string, string>> = {
 /** Campaign interactions whose effects touch both a quest and the simulation. */
 export class Campaign {
   private odaRide = false;
+  private odaPassedOrchard = false;
+  private homewardRide = false;
   private ringing = new Map<string, number>();
   private readonly openGround = new Vector3();
   private ferryWarning = 75;
@@ -36,6 +38,8 @@ export class Campaign {
 
   resetAttempt(): void {
     this.odaRide = false;
+    this.odaPassedOrchard = false;
+    this.homewardRide = false;
     this.ringing.clear();
     this.ferryWarning = 75;
     this.ferryDefense = 0;
@@ -67,7 +71,7 @@ export class Campaign {
   }
 
   flagTarget(flag: string): string | null {
-    if (flag === 'oda_last_ride' && this.odaRide) return 'oda_ride_finish';
+    if (flag === 'oda_last_ride' && this.odaRide) return this.odaPassedOrchard ? 'oda_ride_finish' : 'oda_ride_watch';
     return this.galleryControl(flag);
   }
 
@@ -143,6 +147,7 @@ export class Campaign {
         break;
       case 'oda_ride_start':
         this.odaRide = true;
+        this.odaPassedOrchard = false;
         this.bus.emit('odaRideStarted', {});
         break;
       case 'departure_bell': rpg.dialog.openDepartureBell(); break;
@@ -258,9 +263,19 @@ export class Campaign {
       if (!rpg.flag('shrine_gale_check') && this.at('shrine_gale_check')) rpg.flagEvent('shrine_gale_check');
       if (rpg.flag('shrine_gale_check') && this.at('shrine_gale_finish')) rpg.flagEvent('shrine_gale_ready');
     }
-    if (this.odaRide && this.at('oda_ride_finish')) {
-      this.odaRide = false;
-      rpg.flagEvent('oda_last_ride');
+    if (this.odaRide) {
+      if (this.at('oda_ride_watch')) this.odaPassedOrchard = true;
+      if (this.odaPassedOrchard && this.at('oda_ride_finish')) {
+        this.odaRide = false;
+        rpg.flagEvent('oda_last_ride');
+      }
+    }
+    if (this.step('mq10', 'epilogue') && !rpg.flag('brisa_home_road_taken')) {
+      if (this.at('brisa_home_road_start') && player.vel.x < -2) this.homewardRide = true;
+      if (this.homewardRide && this.at('brisa_home_road_finish')) {
+        this.homewardRide = false;
+        rpg.flagEvent('brisa_home_road_taken');
+      }
     }
   }
 }

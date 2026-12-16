@@ -452,6 +452,7 @@ function doFlag(questId: string, i: number, flag: string, hint: string | undefin
   if (flag === 'oda_last_ride') {
     use('oda_ride_start');
     W.player.mode = 'board';
+    goto('oda_ride_watch');
     goto('oda_ride_finish');
     W.player.mode = 'foot';
     return;

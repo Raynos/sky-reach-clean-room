@@ -265,6 +265,7 @@ export function deserialize(json: string | null): RpgState | null {
     migrateVoyage(s, raw.quests?.active);
   }
   for (const id of s.quests.completed) if (SIDE_ENDINGS[id]) s.flags[SIDE_ENDINGS[id]] = 1;
+  if (s.quests.completed.includes('mq01')) s.flags.opening_maren_met = 1;
   reconcileCrown(s, raw.v === 2 ? raw.quests?.active : undefined);
   return s;
 }

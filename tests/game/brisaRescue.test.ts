@@ -25,6 +25,7 @@ async function rescueWorld() {
     look() {}, shake() {}, dip() {}, recoil() {}, snapBehind(yaw: number) { this.yaw = yaw; } };
   const player = new Player(physics, input as unknown as Input, rig as unknown as CameraRig, rpg);
   player.flow = world.flows;
+  player.resetRide(zone.start, zone.startYaw);
   const combat = createCombat({ world: physics, player, stats: () => rpg.combatStats() });
   player.combat = combat;
   const director = createDirector({ rpg, player, combat, input, sites, world: physics, ground: physics, islands: world.world.byId },
@@ -127,6 +128,107 @@ describe('Brisa and Corwin', () => {
       expect(rpg.marks).toBe(marks);
     } finally {
       off();
+      director.dispose();
+      rpg.dispose();
+    }
+  });
+
+  it('carries a real board under the Orchard bridge to Oda after Kitewick returns', async () => {
+    const { flows, sites, player, rpg, director, input, run } = await rescueWorld();
+    try {
+      for (const id of MAIN_QUEST_IDS.slice(0, 9)) rpg.dev.completeQuest(id);
+      for (let i = 0; i < 3; i++) rpg.dev.completeStep('mq10');
+      rpg.flagEvent('kitewick_home');
+      expect(rpg.trackedQuest?.stepTitle).toBe('Home on the wind');
+      const road = flows.river('orchard_brisa_home')!;
+      expect(road.active).toBe(false);
+      run(0.1);
+      expect(road.active).toBe(true);
+      const mouth = sites.pos('brisa_home_road_start')!;
+      const bearing = road.curve.getTangentAt(0);
+      player.resetRide(mouth, Math.atan2(bearing.x, bearing.z));
+      player.toggleBoard();
+      input.move.y = 0.65;
+      run(0.45);
+      input.move.y = 0;
+      let underBridge = false;
+      run(12, () => {
+        if (player.pos.x < -174 && player.pos.x > -182 && player.pos.y < 249.3) underBridge = true;
+        return !!rpg.flag('brisa_home_road_taken');
+      });
+      expect(underBridge).toBe(true);
+      expect(rpg.flag('brisa_home_road_taken'), `at ${player.pos.toArray()}`).toBe(1);
+      player.toggleBoard();
+      run(1.2);
+      expect(player.grounded).toBe(true);
+      expect(player.pos.distanceTo(sites.pos('brisa_home_road_finish')!)).toBeLessThan(12);
+    } finally {
+      director.dispose();
+      rpg.dispose();
+    }
+  });
+});
+
+describe('Route rewards', () => {
+  it.each([
+    ['fenn_lantern_shortcut', 'fenn_lantern_run', 'sunnock'],
+    ['quill_passage_open', 'quill_smugglers_passage', 'sunken_belfry'],
+    ['hesk_home_light', 'hesk_high_home', 'kitewick'],
+  ])('lands with the real board on the route opened by %s', async (flag, id, island) => {
+    const { flows, world, player, rpg, director, input, run } = await rescueWorld();
+    const wind = flows.river(id)!;
+    const touched: string[] = [];
+    const off = bus.on('playerFlow', (event) => {
+      if (event.enter) touched.push(event.id);
+    });
+    try {
+      expect(wind.active).toBe(false);
+      rpg.flagEvent(flag);
+      if (flag === 'hesk_home_light') {
+        run(0.1);
+        expect(wind.active).toBe(false);
+        for (const quest of MAIN_QUEST_IDS.slice(0, 9)) rpg.dev.completeQuest(quest);
+      }
+      run(0.1);
+      expect(wind.active).toBe(true);
+      const mouth = wind.curve.getPointAt(0);
+      const bearing = wind.curve.getTangentAt(0);
+      player.resetRide(mouth, Math.atan2(bearing.x, bearing.z));
+      player.toggleBoard();
+      input.move.y = 0.6;
+      run(0.42);
+      input.move.y = 0;
+      const arrival = wind.curve.getPointAt(1);
+      run(wind.length / wind.speed * 2 + 2, () => player.pos.distanceToSquared(arrival) < 6 ** 2);
+      expect(touched).toContain(id);
+      if (player.mode === 'board') player.toggleBoard();
+      run(1.6);
+      expect(player.grounded, `at ${player.pos.toArray()}`).toBe(true);
+      expect(world.byId.get(island)?.r01(player.pos.x - world.byId.get(island)!.def.x, player.pos.z - world.byId.get(island)!.def.z)).toBeLessThan(1);
+    } finally {
+      off();
+      director.dispose();
+      rpg.dispose();
+    }
+  });
+
+  it('catches a real fall on Nan’s restored net and hoists the player onto Fisher’s Cove', async () => {
+    const { sites, player, rpg, director, input, run } = await rescueWorld();
+    try {
+      const net = sites.pos('nan_landing_net')!;
+      rpg.flagEvent('nan_nets_rehung');
+      run(0.1);
+      player.resetRide(net.clone().add(new Vector3(0, 7, 0)), 0);
+      run(1.2);
+      expect(player.platform?.id).toBe('nan_net_platform');
+      expect(director.prompt?.id).toBe('nan_net_hoist');
+      input.interact = true;
+      run(DT);
+      input.interact = false;
+      run(2.4);
+      expect(player.grounded).toBe(true);
+      expect(player.pos.distanceTo(sites.pos('fisher_cove')!)).toBeLessThan(24);
+    } finally {
       director.dispose();
       rpg.dispose();
     }

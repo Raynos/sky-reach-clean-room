@@ -33,6 +33,7 @@ export function installBrisaRescue(zone: Zone): void {
   node.visible = false;
   plat.sync(1 / 60, false);
   const deck = sites.set('corwin_rescue_deck', v(0, 0.32, 0), { anchor: node, platform: plat });
+  zone.ways.addMover(deck.id, 'Corwin’s skiff', deck);
   sites.set('corwin_rescue_wharf', shore);
   sites.set('brisa_rescue_line', line);
   sites.addInteractable({
@@ -48,10 +49,10 @@ export function installBrisaRescue(zone: Zone): void {
 
   zone.river('orchard_brisa_rescue', [line, v(-175.15, 243.4, 13), v(-176.05, 248.15, 17.7),
     netBerth.clone().add(v(0.1, 0.7, -0.45))], 2.8, 10, false,
-  { from: 'orchard_recovery', to: null, noun: 'Rescue line' });
+  { from: 'orchard_recovery', to: deck.id, noun: 'Rescue line' });
   const put = new Vector3();
   const approach = new Vector3();
-  const wideTurn = v(-110, 444, -53);
+  const wideTurn = new Vector3();
   const from = new Vector3();
   const passes = new Vector3();
   let openingRide = false;
@@ -176,7 +177,10 @@ export function installBrisaRescue(zone: Zone): void {
     nearGull = Math.max(0, nearGull - dt);
     cooldown = Math.max(0, cooldown - dt);
     const p = player.pos;
-    const gap = p.x > -100 && p.x < -59 && p.z > -43 && p.z < -13;
+    const port = zone.kitewick.state.side === 'port';
+    const x = port ? -215 - p.x : p.x;
+    const z = port ? p.z + 22 : p.z;
+    const gap = x > -100 && x < -59 && z > -43 && z < -13;
     if (gap && p.y > 448 && p.y < 470) nearGull = 5;
     if (!gap || !nearGull || cooldown > 0 || p.y > 442 || p.y < 407 || player.vel.y > -4 || player.platform || player.launched) return false;
     from.copy(p);
@@ -186,14 +190,16 @@ export function installBrisaRescue(zone: Zone): void {
       const edge = zone.kitewick.broadsideWake.at(-1)!;
       passes.copy(p).lerp(edge, 0.42);
       passes.y = Math.min(edge.y - 11, passes.y + 2.4);
-      passes.z = Math.min(-36, passes.z);
-      gullWind = flows.addRiver(GULL_RECOVERY, [p.clone().add(v(0, -2.7, 0)), passes.clone(), v(-64, 453, -40), edge.clone()], 6.4, 17, true,
+      passes.z = Math.min(edge.z + 1, passes.z);
+      const swing = v(port ? -151 : -64, 453, edge.z - 3);
+      gullWind = flows.addRiver(GULL_RECOVERY, [p.clone().add(v(0, -2.7, 0)), passes.clone(), swing, edge.clone()], 6.4, 17, true,
         { draft: true, exitSpeed: 6.8 });
       gullWindAge = 0;
       announce('gull_line', p, edge);
     } else {
       gullRide = 1;
       announce('gull_skiff', p, yard);
+      wideTurn.set(port ? -105 : -110, 444, port ? -75 : -53);
       player.rideGust(wideTurn, 3, 2.8, true);
       audio.play('ferry_horn', { power: 0.45 });
     }

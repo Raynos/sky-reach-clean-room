@@ -1035,7 +1035,8 @@ function useIt(id: string, step: string, keepDialog = false): void {
     frame();
   }
   if (director.prompt !== it) {
-    blockers.push(`${step}: no prompt for '${id}' standing ${hdist(player.pos, it.pos).toFixed(1)} m from it at ${fmt(player.pos)} (prompt: ${director.prompt?.id ?? 'none'})`);
+    const engaged = combat.enemies.filter((e) => e.alive && e.engaged && e.pos.distanceToSquared(player.pos) < 25 ** 2).map((e) => e.spawnId);
+    blockers.push(`${step}: no prompt for '${id}' standing ${hdist(player.pos, it.pos).toFixed(1)} m from it at ${fmt(player.pos)} (prompt: ${director.prompt?.id ?? 'none'}, mode: ${player.mode}, engaged: ${engaged.join(', ') || 'none'})`);
     return;
   }
   pad.stick(0, 0);

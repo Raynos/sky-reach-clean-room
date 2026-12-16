@@ -18,6 +18,7 @@ export interface GroupRec {
   /** Anchor site id (centre = site.pos + off), or null for island / fixed groups. */
   readonly site: string | null;
   readonly off: Vector3;
+  readonly untilFlag?: string;
   added: boolean;
   /** Director time at which to remove it (lets death animations finish); -1 = not scheduled. */
   removeAt: number;
@@ -99,13 +100,15 @@ export class Spawner {
   readonly all: GroupRec[] = [];
   /** Recs anchored to a site (refreshed per frame while added). */
   private anchored: GroupRec[] = [];
+  private readonly seasonal: GroupRec[] = [];
   private time = 0;
 
   constructor(private host: DirectorHost, private bus: Emitter<GameEvents>, ambient: readonly AmbientSpawn[]) {
     for (const a of ambient) this.addAmbient(a);
     for (const s of SITE_AMBIENT) {
-      const rec = this.makeRec(s.id, s.site, s, s.respawn, false);
+      const rec = this.makeRec(s.id, s.site, s, s.respawn, false, s.untilFlag);
       this.siteAmbient.push(rec);
+      if (s.untilFlag) this.seasonal.push(rec);
     }
     for (const gdef of GALLERIES) {
       const recs = gdef.groups.map((s, i) => this.makeRec(`${gdef.id}_${i}`, gdef.site, s, 0, true));
@@ -151,13 +154,14 @@ export class Spawner {
       respawn: a.respawn ?? (elite ? ELITE_RESPAWN : DEFAULT_RESPAWN),
       rareChance: elite ? 0 : a.rareChance ?? DEFAULT_RARE_CHANCE,
     };
-    const rec: GroupRec = { g, site: null, off: new Vector3(), added: true, removeAt: -1 };
-    this.host.combat.addSpawnGroup(g);
+    const rec: GroupRec = { g, site: null, off: new Vector3(), untilFlag: a.untilFlag, added: false, removeAt: -1 };
+    this.add(rec);
+    if (a.untilFlag) this.seasonal.push(rec);
     this.ambient.push(rec);
     this.all.push(rec);
   }
 
-  private makeRec(id: string, site: string, s: SiteGroupSpec, respawn: number, dormant: boolean): GroupRec {
+  private makeRec(id: string, site: string, s: SiteGroupSpec, respawn: number, dormant: boolean, untilFlag?: string): GroupRec {
     const g: SpawnGroup = {
       id,
       defId: s.defId,
@@ -172,25 +176,27 @@ export class Spawner {
       arriveFrom: s.arriveFrom ? new Vector3(s.arriveFrom[0], s.arriveFrom[1], s.arriveFrom[2]) : undefined,
     };
     const off = new Vector3(s.off?.[0] ?? 0, s.off?.[1] ?? 0, s.off?.[2] ?? 0);
-    const rec: GroupRec = { g, site, off, added: false, removeAt: -1 };
+    const rec: GroupRec = { g, site, off, untilFlag, added: false, removeAt: -1 };
     this.all.push(rec);
     return rec;
   }
 
   // ───────────────────────── add / remove ─────────────────────────
 
-  /** Add a site-anchored group to combat if its site exists. Returns whether it is in. */
+  /** Add a group to combat once its site exists and its chapter is active. */
   add(rec: GroupRec): boolean {
     rec.removeAt = -1;
     if (rec.added) return true;
-    if (!rec.site) return false;
-    const site = this.host.sites.get(rec.site);
-    if (!site) return false; // site not built yet: retry later
-    rec.g.center.copy(site.pos).add(rec.off);
-    rec.g.platform = site.platform;
+    if (rec.untilFlag && this.host.rpg.flag(rec.untilFlag)) return false;
+    if (rec.site) {
+      const site = this.host.sites.get(rec.site);
+      if (!site) return false;
+      rec.g.center.copy(site.pos).add(rec.off);
+      rec.g.platform = site.platform;
+      this.anchored.push(rec);
+    }
     this.host.combat.addSpawnGroup(rec.g);
     rec.added = true;
-    this.anchored.push(rec);
     return true;
   }
 
@@ -217,7 +223,11 @@ export class Spawner {
   /** Per frame: follow moving sites, run scheduled removals. */
   update(dt: number): void {
     this.time += dt;
-    for (const rec of this.siteAmbient) if (!rec.added) this.add(rec);
+    for (const rec of this.siteAmbient) if (!rec.added && !rec.untilFlag) this.add(rec);
+    for (const rec of this.seasonal) {
+      if (this.host.rpg.flag(rec.untilFlag!)) this.remove(rec);
+      else if (!rec.added) this.add(rec);
+    }
     const sites = this.host.sites;
     for (let i = this.anchored.length - 1; i >= 0; i--) {
       const rec = this.anchored[i];

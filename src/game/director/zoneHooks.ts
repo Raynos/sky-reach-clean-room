@@ -3,6 +3,7 @@ import type { Physics } from '../../core/physics';
 import type { Site, Sites } from '../../world/sites';
 import type { Zone } from '../../world/zone';
 import { installBrisaRescue } from './brisaRescue';
+import { installSideRoutes } from './sideRoutes';
 
 interface Hook {
   id: string;
@@ -16,6 +17,7 @@ export function installCampaignHooks(zone: Zone): Site[] {
   const { sites, world } = zone.h;
   const fixed: Site[] = [];
   installBrisaRescue(zone);
+  installSideRoutes(zone);
 
   function add(hook: Hook, pos: Vector3, anchor?: Site): void {
     const options = anchor?.anchor ? { anchor: anchor.anchor, platform: anchor.platform ?? undefined } : {};
@@ -78,7 +80,9 @@ export function installCampaignHooks(zone: Zone): Site[] {
   beside('storm_crown_arena', -13, 9, { id: 'crown_gale_vane', name: 'Crown Vane', verb: 'Turn' });
   onIsland('storm_crown', 4.5, -27, { id: 'crown_practice', name: 'Corwin’s Practice Kit', verb: 'Take' });
   onIsland('westgate', 5.5, 3.5, { id: 'oda_ride_start', name: 'Oda’s Kite', verb: 'Fly with' });
+  fixed.push(sites.set('oda_ride_watch', zone.orchardRun.start.clone().add(new Vector3(2, 0, 1.8)), { radius: 10, halfHeight: 7 }));
   fixed.push(sites.set('oda_ride_finish', shoulder.clone().add(new Vector3(8, 0, 2)), { radius: 9, halfHeight: 7 }));
+  installBrisaHomeRoad(zone);
   beside('ferry_deck', -1.4, -3.4, { id: 'ferry_cargo', name: 'Ferry Sailcloth', verb: 'Secure' });
   onIsland('orchard1', 2, 3.4, { id: 'ferry_salvage_1', name: 'Sailcloth Parcel', verb: 'Salvage' });
   onIsland('orchard2', -1, -2.2, { id: 'ferry_salvage_2', name: 'Sailcloth Parcel', verb: 'Salvage' });
@@ -91,6 +95,27 @@ export function installCampaignHooks(zone: Zone): Site[] {
   onIsland('highmeadow', 10, -5, { id: 'crew_salvage_drop_2', name: 'Upper Meadow Windglass', verb: 'Gather' });
   onIsland('shrine_echo', -9, 10, { id: 'crew_song_pipe', name: 'Leeward Listening Pipe', verb: 'Listen at', radius: 4 });
   return fixed;
+}
+
+function installBrisaHomeRoad(zone: Zone): void {
+  const start = zone.pt('kitewick', -47, -14, 1.7);
+  const finish = zone.pt('westgate', 9, -4.1, 0.55);
+  const pts = [start, new Vector3(-164, 256.4, 5.8), new Vector3(-171, 253.2, 6.1), new Vector3(-179, 247.2, 2.7),
+    new Vector3(-187, 246.8, -5.3), new Vector3(-197, 249.2, -6.8), new Vector3(-205, 252.8, -5.1), finish];
+  zone.h.world.addClearing('kitewick', start.x, start.z, 5);
+  zone.h.world.addClearing('westgate', finish.x, finish.z, 7);
+  const id = 'orchard_brisa_home';
+  zone.river(id, pts, 3.6, 17, false, { from: 'kitewick', to: 'westgate', noun: 'Brisa’s homeward line' });
+  const wind = zone.h.flows.river(id)!;
+  wind.draft = true;
+  wind.exitSpeed = 7;
+  zone.h.world.clearFlyingRocks(wind.pts, 5);
+  zone.h.sites.set('brisa_home_road_start', start, { radius: 4.5, halfHeight: 6 });
+  zone.h.sites.set('brisa_home_road_finish', finish, { radius: 8, halfHeight: 6 });
+  zone.ticks.push((_dt, { rpg }) => {
+    const open = rpg.flag('kitewick_home') > 0 && !rpg.flag('oda_ride_ready');
+    if (open !== wind.active) zone.setWind(id, open);
+  });
 }
 
 function installTidesWake(zone: Zone): void {

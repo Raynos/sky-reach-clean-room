@@ -49,6 +49,7 @@ function layout(rig: Rig): void {
   S('gull_hold', 40, 0, 12);
   S('storm_crown', 0, 95, 15);
   S('storm_crown_arena', 0, 95, 28);
+  S('oda_ride_watch', -168, 12, 7);
   S('oda_ride_finish', -155, 15, 6);
   S('shrine_gale_check', 63, -161, 6);
   S('shrine_gale_finish', 75, -160, 6);
@@ -270,6 +271,7 @@ it('mq01 → mq10 is reachable through the director', () => {
   rig.talk('oda');
   rig.use('oda_ride_start');
   rig.player.mode = 'board';
+  rig.goto('oda_ride_watch');
   rig.goto('oda_ride_finish');
   rig.player.mode = 'foot';
 

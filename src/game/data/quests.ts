@@ -130,6 +130,7 @@ const MAIN: QuestDef[] = [
             'Hear the plane? That’s Tam. He’ll want to know how his missing plank got here.',
           ],
         }],
+        onComplete: [{ do: 'setFlag', flag: 'opening_maren_met' }],
       },
     ],
     rewards: { xp: 100, marks: 20, items: [{ item: 'tonic_minor', count: 3 }] },
@@ -655,6 +656,7 @@ const SIDE: QuestDef[] = [
           lines: [
             'Oh, look at that. Look at that! Lanternwood, glowing like it remembers itself.',
             'Hello, Marigold. Hello, Pip. That one\'s Pip. Don\'t tell the others he\'s my favourite.',
+            'The lamps on the west edge will show you a low run under the trees to Sunnock. Let the board find the turn.',
             'This is for you. A coal from my oldest lamp. It hasn\'t gone out in sixty years, and it won\'t start now.',
           ],
         }],
@@ -767,6 +769,7 @@ const SIDE: QuestDef[] = [
             'Not a scratch on it. You\'ve done this before. Don\'t tell me; I\'d have to charge you.',
             'What\'s inside? Oh, nothing. Lamp oil. Wind maps. A very small, very angry cat. You didn\'t hear that last one.',
             'Take this pepperbox. It fell off a sky ship. Several sky ships, in fact. And remember: my shop is always open to friends.',
+            'See the lower unloading post? Take that passage back to the Belfry. You may find a use for a quiet road.',
           ],
         }],
         onComplete: [
@@ -797,6 +800,7 @@ const SIDE: QuestDef[] = [
           type: 'talk', npc: 'nan', text: 'Bring the nets to Nan',
           lines: [
             'Four nets, four holes, one very grateful old woman. Don\'t tell anyone I said grateful.',
+            'I’ll hang a landing net below the north cliff. It catches anyone dropping in from Kitewick. The hoist brings you up.',
             'Here. A cloudshell. Fishers wear them so the long fall forgets about us. Mostly works.',
           ],
         }],
@@ -856,6 +860,7 @@ const SIDE: QuestDef[] = [
           type: 'talk', npc: 'hesk', text: 'Return to Brother Hesk',
           lines: [
             'Listen. ... Quieter. Not silent; the sky is never silent. But quieter.',
+            'When the Stormwall opens, the brazier will show the low hills where the high road turns for Kitewick.',
             'This feather fell from the oldest of them, long before the theft. It remembers the wind as it was. Carry it.',
           ],
         }],
