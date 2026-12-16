@@ -387,6 +387,29 @@ it('takes the Orchard underpass when the rider leans into the dive at the lip', 
   expect(player.platform?.id).toBe('kitewick_deck');
 });
 
+it('reaches both Goatfell slivers directly after the arrival vent without being sent back', async () => {
+  const { zone, sites, player, pad, rig, world, run } = await flightWorld();
+  const way = zone.ways.ways.find((entry) => entry.id === 'vent:kitewick-goatfell')!;
+  player.resetRide(way.from.pos.clone().add(new Vector3(0, 0.06, 0)), 0);
+  run(0.18);
+  expect(player.launched).toBe(true);
+  run(5, () => player.grounded && !player.launched);
+  expect(world.islandAt(player.pos.x, player.pos.z, player.pos.y)?.def.id).toBe('goatfell');
+
+  for (const id of ['windglass_line_1', 'windglass_line_2']) {
+    const target = sites.pos(id)!;
+    pad.move.y = 0.67;
+    let reached = false;
+    run(5, () => {
+      rig.yaw = Math.atan2(target.x - player.pos.x, target.z - player.pos.z);
+      reached = Math.hypot(target.x - player.pos.x, target.z - player.pos.z) < 1.2;
+      return reached || player.launched;
+    });
+    expect(player.launched, id).toBe(false);
+    expect(reached, id).toBe(true);
+  }
+});
+
 it.each([
   { id: 'low_road', island: 'sunken_belfry', time: 7 },
   { id: 'gale_road', island: 'storm_crown', time: 10 },

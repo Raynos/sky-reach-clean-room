@@ -82,13 +82,12 @@ export function buildRoadTier(z: Zone): void {
 
   // gust vents: Kitewick ⇄ Goatfell (the way up before you own a board)
   {
-    const gf = z.isl('goatfell').def;
     const land = z.rim('goatfell', kw.x - 10, kw.z, 0.62);
     land.y += 0.3;
     z.vent('kitewick', -14, -41, land, 9, 2.3, { to: 'goatfell', id: 'vent:kitewick-goatfell' });
     const back = z.pt('kitewick', -9, -36, 0.3);
-    const gl = [land.x - gf.x - 5, land.z - gf.z - 3];
-    z.vent('goatfell', gl[0], gl[1], back, 5, 2.1, { to: 'kitewick', id: 'vent:goatfell-kitewick' });
+    // Leave the southern arrival street open all the way to the broken lines and the wisp meadow.
+    z.vent('goatfell', 12.5, 21.2, back, 5, 2.1, { to: 'kitewick', id: 'vent:goatfell-kitewick' });
   }
 
   // ───────── Goatfell: high meadows, standing stones, a shepherd's steading ─────────

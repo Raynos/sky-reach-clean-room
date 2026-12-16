@@ -1039,8 +1039,17 @@ export class Director {
   private resolve(o: Objective, prog: number, hint: string | null, out: Vector3): boolean {
     this.holder = '';
     switch (o.type) {
-      case 'talk':
+      case 'talk': {
+        if (o.npc === 'tam' && hint === 'kitewick_boardwright') {
+          const service = this.host.sites.pos('kitewick_boardwright_service');
+          const tam = this.host.sites.interactable('tam');
+          if (service && tam && service.distanceToSquared(tam.pos) < 1.8 ** 2) {
+            out.copy(service);
+            return true;
+          }
+        }
         return this.npcPos(o.npc, out) || this.placePos(hint, out);
+      }
       case 'reach':
         return this.placePos(o.location, out) || this.placePos(hint, out);
       case 'collect': {

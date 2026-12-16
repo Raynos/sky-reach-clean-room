@@ -44,11 +44,15 @@ export function installCampaignHooks(zone: Zone): Site[] {
   const shoulder = zone.pt('kitewick', -46, -12, 0.05);
   world.addClearing('kitewick', shoulder.x, shoulder.z, 5);
   fixed.push(sites.set('westgate_duel', shoulder, { radius: 6, halfHeight: 5 }));
-  onIsland('goatfell', 3, 18, { id: 'windglass_line_1', name: 'Singing Broken Line', verb: 'Take windglass from' });
+  onIsland('goatfell', 7, 17, { id: 'windglass_line_1', name: 'Singing Broken Line', verb: 'Take windglass from' });
   onIsland('goatfell', -7, 13, { id: 'windglass_line_2', name: 'Split Windglass Thread', verb: 'Take windglass from' });
   onIsland('goatfell', -23, -5.8, { id: 'butterhorn_cache', name: 'Shepherd’s Cache', verb: 'Open' });
   installButterhornFence(zone);
   beside('windfall_lookout', 9, 1, { id: 'windfall_raider_sail', name: 'Raider Sail', verb: 'Turn' });
+  const boardwright = sites.get('kitewick_boardwright');
+  if (boardwright?.anchor && boardwright.platform) {
+    sites.set('kitewick_boardwright_service', new Vector3(-15, 0, -4.9), { anchor: boardwright.anchor, platform: boardwright.platform });
+  }
   const fanmaker = sites.get('kitewick_fanmaker');
   if (fanmaker?.local && fanmaker.anchor && fanmaker.platform) {
     const support = { anchor: fanmaker.anchor, platform: fanmaker.platform };
