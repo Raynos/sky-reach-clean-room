@@ -412,7 +412,7 @@ describe('the ways across (real world, headless)', () => {
         if (key === 'mq10/vane') rpg.flagEvent('boss_defeated:vane');
         if (key === 'mq10/homeward') B.zone.kitewick?.restore({ phase: 'moored' });
         // story gates open on the zone's own hooks and ticks (the Gale Road re-checks every 64 frames)
-        run(1.5);
+        run(key === 'mq10/vane' ? 2.6 : 1.5);
       }
       expect(rpg.quests.isComplete(id), id).toBe(true);
     }

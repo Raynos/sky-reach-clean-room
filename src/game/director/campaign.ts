@@ -190,7 +190,7 @@ export class Campaign {
     if (this.listening.seconds < 2) return;
     this.listening = null;
     if (id === 'crew_song_pipe') rpg.crew.doTask(id);
-    else if (rpg.happenings.isActive('mossback_song')) rpg.flagEvent('mossback_song_heard');
+    if (rpg.happenings.isActive('mossback_song')) rpg.flagEvent('mossback_song_heard');
   }
 
   private ferryAtLanding(): boolean {

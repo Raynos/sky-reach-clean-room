@@ -19,6 +19,11 @@ export type XpSource = 'kill' | 'quest' | 'bounty' | 'happening' | 'collect' | '
 
 export type CollectKind = 'chime' | 'vista' | 'cache';
 
+export interface HappeningAnnouncement {
+  site: string;
+  text: string;
+}
+
 export interface DialogChoice {
   id: string;
   label: string;
@@ -61,7 +66,7 @@ declare module '../../core/events' {
     toast: { text: string; kind: ToastKind };
     /** A quest step wants the world to run a scripted encounter. */
     encounterRequested: { id: string };
-    happeningStarted: { id: string; title: string; description: string; duration: number };
+    happeningStarted: { id: string; title: string; description: string; duration: number; announcement?: HappeningAnnouncement };
     happeningUpdated: { id: string; have: number; need: number; timeLeft: number };
     happeningEnded: { id: string; success: boolean; tier: number };
     ferryCargoChanged: { status: FerryCargoStatus };

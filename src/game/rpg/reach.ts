@@ -1,5 +1,6 @@
 import { REACH_CALLS, type ReachCallId } from '../data/reach';
 import type { RpgCore } from './core';
+import type { HappeningAnnouncement } from './events';
 
 export type ReachReply = 'meet' | 'go_ahead';
 
@@ -43,12 +44,12 @@ export class ReachChannel {
     return [...this.entries.values()].reverse().map(({ call }) => ({ ...call }));
   }
 
-  post(id: ReachCallId): boolean {
+  post(id: ReachCallId, announcement?: HappeningAnnouncement): boolean {
     const entry = this.entries.get(id);
     if (entry?.call.active) return false;
     if (entry) this.entries.delete(id);
     const { expires, ...def } = REACH_CALLS[id];
-    this.entries.set(id, { call: { id, ...def, active: true, heard: this.muted, reply: null }, deadline: this.clock + expires });
+    this.entries.set(id, { call: { id, ...def, ...announcement, active: true, heard: this.muted, reply: null }, deadline: this.clock + expires });
     this.changed();
     return true;
   }

@@ -4,6 +4,9 @@ import type { Emitter, GameEvents } from '../../core/events';
 import type { Rarity } from '../contracts';
 import type { LootEntry } from '../rpg';
 import { RARITY_ORDER } from '../data/items';
+import type { HappeningAnnouncement } from '../rpg/events';
+import type { Way } from '../../world/ways';
+import { ZONE } from '../../world/layout';
 import type { DirectorHost, LootOrb, StarShard } from './types';
 
 export const ORB_MAGNET_R = 4.5;
@@ -157,34 +160,65 @@ const SHARD_COUNT = 12;
 const SHARD_FALL = 7;
 const SHARD_LIFE = 25;
 const SHARD_CATCH_R = 1.8;
+const STARFALL_ROADS = new Set(['orchard_overpass', 'kite_run', 'kite_return', 'gale_ring_1', 'gale_ring_2', 'gale_ring_3', 'gale_ring_4', 'kitewick_voyage_salvage:return']);
+const STARFALL_MOUTH = 'starfall_road_mouth';
 
 interface ShardRt extends StarShard {
   pos: Vector3;
   groundY: number;
+  heldY: number;
 }
 
-/** Starfall: shards fall around the player; catching one emits questFlag 'starfall_glass'. */
+/** Starfall falls onto an open wind road and scatters onto its shores. */
 export class Starfall {
   readonly shards: StarShard[] = [];
   running = false;
   private t = 0;
   private spawned = 0;
+  private course: Way | null = null;
 
   constructor(private host: DirectorHost, private bus: Emitter<GameEvents>, private rng: () => number) {
     for (let i = 0; i < SHARD_COUNT; i++) {
-      const s: ShardRt = { active: false, pos: new Vector3(), landed: false, age: 0, groundY: 0 };
+      const s: ShardRt = { active: false, pos: new Vector3(), landed: false, age: 0, groundY: 0, heldY: 0 };
       this.shards.push(s);
     }
   }
+
+  prepare(): HappeningAnnouncement | undefined {
+    const { ways, player, sites } = this.host;
+    this.course = null;
+    if (!ways) return;
+    let nearest = 130 ** 2;
+    for (const way of ways.ways) {
+      if (!STARFALL_ROADS.has(way.id) || !way.open() || way.path.length < 2) continue;
+      if (Math.abs(player.pos.y - way.from.pos.y) > 66) continue;
+      const distance = player.pos.distanceToSquared(way.from.pos);
+      if (distance >= nearest) continue;
+      nearest = distance;
+      this.course = way;
+    }
+    if (!this.course) return;
+    const { from, to } = this.course;
+    sites.set(STARFALL_MOUTH, from.pos);
+    const target = to.place ? ways.place(to.place)?.name : undefined;
+    const text = target ? `Glass is falling across the road to ${target}. Catch it where the current slows it.`
+      : 'Glass is falling across the wind road. Catch it where the current slows it.';
+    return { site: STARFALL_MOUTH, text };
+  }
+
+  get mouth(): string | null { return this.course ? STARFALL_MOUTH : null; }
 
   start(): void {
     this.running = true;
     this.t = 0;
     this.spawned = 0;
+    if (!this.course) this.prepare();
+    if (this.course) this.spawnCourse(this.course);
   }
 
   stop(): void {
     this.running = false;
+    this.course = null;
     for (const s of this.shards) s.active = false;
   }
 
@@ -203,18 +237,42 @@ export class Starfall {
       slot.landed = false;
       slot.age = 0;
       slot.groundY = g + 0.6;
+      slot.heldY = g;
       slot.pos.set(x, g + 34, z);
       this.spawned++;
       return;
     }
   }
 
+  private spawnCourse(way: Way): void {
+    const path = way.path;
+    for (let i = 0; i < this.shards.length; i++) {
+      const slot = this.shards[i] as ShardRt;
+      if (slot.active) continue;
+      const index = (path.length - 1) * (0.09 + 0.82 * i / (this.shards.length - 1));
+      const segment = Math.floor(index);
+      slot.pos.lerpVectors(path[segment], path[segment + 1], index - segment);
+      const offset = Math.sin(i * 2.1) * 0.85;
+      slot.pos.x += offset;
+      slot.pos.z -= offset;
+      const ground = this.host.world.groundY(slot.pos.x, slot.pos.z, slot.pos.y + 4, 24);
+      slot.groundY = ground === null ? -Infinity : ground + 0.6;
+      slot.heldY = Math.max(slot.pos.y + 0.68, slot.groundY);
+      slot.pos.y = slot.heldY + 9.5 + i * 0.38;
+      slot.active = true;
+      slot.landed = false;
+      slot.age = 0;
+    }
+  }
+
   update(dt: number, playerAlive: boolean): void {
     if (this.running) {
       this.t += dt;
-      if (this.t >= 5 && this.spawned < 30) {
+      const period = this.course ? 28 : 5;
+      if (this.t >= period && this.spawned < 30) {
         this.t = 0;
-        this.spawnOne();
+        if (this.course) this.spawnCourse(this.course);
+        else this.spawnOne();
       }
     }
     const p = this.host.player.pos;
@@ -222,7 +280,12 @@ export class Starfall {
       if (!s.active) continue;
       s.age += dt;
       if (!s.landed) {
-        s.pos.y -= SHARD_FALL * dt;
+        if (this.course && s.age < 23) s.pos.y = Math.max(s.heldY - Math.sin(s.age * 0.5) * 0.25, s.pos.y - SHARD_FALL * dt);
+        else s.pos.y -= SHARD_FALL * dt;
+        if (s.pos.y < ZONE.cloudY + 1) {
+          s.active = false;
+          continue;
+        }
         if (s.pos.y <= s.groundY) {
           s.pos.y = s.groundY;
           s.landed = true;

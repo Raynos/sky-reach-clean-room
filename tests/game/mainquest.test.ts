@@ -98,6 +98,7 @@ interface WalkOpts {
   dirStore?: ReturnType<typeof memoryStorage>;
   /** Continue from the saves, the way main.ts does (rpg autoloads, then director.load()). */
   load?: boolean;
+  lootRng?: () => number;
 }
 
 const LOGGED: (keyof GameEvents)[] = [
@@ -106,7 +107,7 @@ const LOGGED: (keyof GameEvents)[] = [
 ];
 
 function makeWalk(B: BuiltWorld, o: WalkOpts = {}): Walk {
-  const rpg = createRpg({ storage: o.rpgStore ?? memoryStorage(), rng: seeded(5), now: () => 0, autoload: !!o.load });
+  const rpg = createRpg({ storage: o.rpgStore ?? memoryStorage(), rng: o.lootRng ?? seeded(5), now: () => 0, autoload: !!o.load });
   const pos = B.zone.start.clone();
   const player: StandIn = {
     pos,
@@ -1057,18 +1058,30 @@ const sideBlockers: string[] = [];
 const reloadSteps: StepRecord[] = [];
 const reloadBlockers: string[] = [];
 const waypointIssues: string[] = [];
+const budget: string[] = [];
+const retryBudget: string[] = [];
+const explorationBudget: string[] = [];
+let ordinaryDrops = false;
 let vaneLevel = 0;
 let vaneXp = 0;
 /** The main walk's progression numbers (printed with MAINQUEST_PRINT=1). */
 let mainSummary: string[] = [];
 let walkSeconds = 0;
 
+function readBudget(chapter: string, losses = 0): string {
+  const { rpg } = W;
+  const { melee, ranged, board } = rpg.equipped;
+  const tonics = ['tonic_minor', 'tonic', 'tonic_major'].map((id) => rpg.inventory.count(id));
+  return `  ${chapter} L${rpg.level} / ${rpg.xp} XP / ${rpg.marks} marks / tonics ${tonics.join(',')} / ${melee?.itemId ?? 'none'}, ${ranged?.itemId ?? 'none'}, ${board?.itemId ?? 'none'} / ${losses} defeats`;
+}
+
 describe('main quest on the real world (headless)', () => {
   beforeAll(async () => {
     const t0 = performance.now();
     const B = await buildRealWorld();
     buildMs = performance.now() - t0;
-    W = makeWalk(B);
+    const ordinaryLoot = seeded(5);
+    W = makeWalk(B, { lootRng: () => ordinaryDrops ? ordinaryLoot() : 0.9999 });
   }, 120_000);
 
   afterAll(() => {
@@ -1077,6 +1090,12 @@ describe('main quest on the real world (headless)', () => {
       `main quest walkthrough (world build ${Math.round(buildMs)} ms, ${Math.round(walkSeconds)} s game time)`,
       ...steps.map((s) => `  ${s.key.padEnd(22)} L${String(s.level).padStart(2)}  xp ${String(s.xp).padStart(6)}  t ${Math.round(s.seconds)}`),
       ...mainSummary,
+      '  chapter budget with optional drops disabled and no purchases:',
+      ...budget,
+      '  chapter budget with reloads and defeats:',
+      ...retryBudget,
+      '  budget through the ten optional side stories:',
+      ...explorationBudget,
       `  blockers: ${blockers.length ? '' : 'none'}`,
       ...blockers.map((b) => `    ${b}`),
       'side quests:',
@@ -1105,7 +1124,15 @@ describe('main quest on the real world (headless)', () => {
         continue;
       }
       walkQuest(id, blockers, steps);
+      if (id === 'mq03') {
+        goto('kitewick_dock');
+        expect(W.director.startHappening('kite_raid')).toBe(true);
+        run(76);
+        expect(rpg.ferry.status).toBe('lost');
+      }
+      budget.push(readBudget(id));
     }
+    ordinaryDrops = true;
     walkSeconds = gameTime;
     const xpBy: Record<string, number> = {};
     for (const x of W.of('xpGained')) xpBy[x.source] = (xpBy[x.source] ?? 0) + x.amount;
@@ -1129,6 +1156,8 @@ describe('main quest on the real world (headless)', () => {
 
   it('walks every side quest (accepted from its giver after the main quest)', () => {
     const { rpg } = W;
+    const marksBefore = rpg.marks;
+    explorationBudget.push(readBudget('before'));
     for (const id of SIDE_QUEST_IDS) {
       const q = QUESTS[id];
       try {
@@ -1147,8 +1176,10 @@ describe('main quest on the real world (headless)', () => {
         continue;
       }
       walkQuest(id, sideBlockers, sideSteps);
+      explorationBudget.push(readBudget(id));
       if (!rpg.quests.isComplete(id)) sideBlockers.push(`${id}: not complete after the walk`);
     }
+    expect(rpg.marks).toBeGreaterThan(marksBefore);
     expect(sideBlockers, 'side quest blockers').toEqual([]);
   }, 600_000);
 
@@ -1170,6 +1201,7 @@ describe('main quest on the real world (headless)', () => {
         continue;
       }
       walkQuest(id, reloadBlockers, reloadSteps, true);
+      retryBudget.push(readBudget(id, knockOuts));
     }
     for (const id of MAIN_QUEST_IDS) expect(W.rpg.quests.isComplete(id), id).toBe(true);
     expect(reloadBlockers, 'blockers when reloading before every step').toEqual([]);

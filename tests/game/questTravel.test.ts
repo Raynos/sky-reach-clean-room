@@ -1300,6 +1300,10 @@ function walkStep(id: string, at: number, key: string): void {
       blockers.push(`${key}: no open way from ${here()} to ${W.targetPlaces(wp.target ?? wp.pos).join('/')} ('${wp.label}' at ${fmt(wp.pos)})`);
     }
     if (wp?.kind) {
+      // The live marker stays at the exit during the last drop onto a moving deck.
+      // A brief roof contact can end the leg before she drops to the road below.
+      const previous = legs.at(-1);
+      if (wp.onWay && previous?.step === key && previous.way === wp.wayId && previous.ok) continue;
       takeWay(wp, key);
       continue;
     }

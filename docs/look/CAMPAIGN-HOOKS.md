@@ -27,6 +27,8 @@
 | `crew_mail_post`, `crew_salvage_drop_1`, `crew_salvage_drop_2`, `crew_song_pipe` | Brisa’s mail goes to Fisher’s Cove, Corwin’s two pieces of glass are in Highmeadow, and Suli’s quiet listening spot is at the Shrine of Echoes. | Exact point IDs are the flags until the trip returns. `kitewickVoyageArrived` supplies the live berth ID. `kitewickVoyageReturned` confirms a completed docking. |
 | `ferry_cargo`, `ferry_salvage_1`–`3` | Secure the scheduled ferry’s cargo at a safe berth or bring the parcels back to Ilse from the Orchard. Corwin’s side quest shares the public raid. | `rpg.ferry.status`, `ferryCargoChanged`, `ferry_sail_torn`, `ferry_sail_repaired`, `ferry_cargo_saved` and `service:cloth_commission`. |
 | `mossback_listen` | Step off the board and listen still for two seconds at the shrine while Mossback Sings. | `mossback_song_heard` credits the real listening encounter. The spot rides the same moving body as the shrine. |
+| `starfall_road_mouth` | Twelve shafts fall onto a nearby open crossing. Catch them in the air or pick up the ones that settle on land. | `happeningStarted.announcement` supplies the actual starting site to Reach. `starfallShard` marks catches and landings, and `starfall_glass` credits the event. |
+| `merchant_balloon`, `merchant_berth_kitewick`, `merchant_berth_windfall` | A walkable basket carries Bartleby, his shop and passengers between two fixed moorings. | `merchantVoyage` gives `phase` and `berth`. Bartleby, the shop visit and the entry lip all use the balloon’s live anchor. The `merchant_current_berth` site points to the ship’s destination. |
 | `fenn_lantern_run`, `quill_smugglers_passage`, `nan_landing_net`, `hesk_high_home` | Side stories open the low forest route to Sunnock, Quill’s return to the Belfry, a lower net with a working hoist, and the high Windwall route home. | `fenn_lantern_shortcut`, `quill_passage_open`, `nan_nets_rehung` and `hesk_home_light`. Hesk’s route also waits for Gales. `lit:lantern_1`–`5` restore individual lamps. |
 
 The board and reed fan are equipped on a fresh save. Ilse grants the stronger Gust later. Both gull and town transfers use the moving sites provided by the world. The Director is authoritative for prompt availability and the RPG for committed quest rewards.
@@ -34,3 +36,28 @@ The board and reed fan are equipped on a fresh save. Ilse grants the stronger Gu
 The ten side outcomes are in `SIDE_ENDINGS`. `rpg.collectibles.chime.found` and `.vista.found` give the actual collection and missing sketches. Dell’s completed bells play spatially from living Goatfell goats. `rpg.keepsakes.trophy` gives the displayed hunt’s enemy definition and `rpg.keepsakes.kite` gives the square kite’s chosen patch. Wick and Ilse’s ordinary dialog selects both.
 
 `rpg.reach.calls` gives the local channel, `rpg.reach.unread` holds the single unread badge and `reachReplied` carries the chosen response and named meeting place. `rpg.reach.waitingAt(npcId)` can drive a waiting actor while their quest or service remains available. Courier rematches expose `rpg.courier.records`, `.active` and `courierChanged`. `rpg.boardFitting` and `rpg.outfit` give the selected fittings. Shops return `view.buybacks` and accept `buy(shopId, 'buyback:<id>', count)` and `sellJunk(shopId)`.
+
+`ReachTravel.update(dt)` runs after `Sites.update()` and writes the actor’s live talk point before the Director reads it. `ReachTravel.pose(npcId)` supplies the world position, facing and walk or board motion for the same character model. Actors pause during conversations and protect active quest duties. A talking resident remains on the same moving support throughout the pause.
+
+The live Crown victory holds the home current for 2.4 seconds. Continue after an earned victory opens the same current at the restored berth immediately.
+
+## Chapter economy
+
+`MAINQUEST_PRINT=1 pnpm test tests/game/mainquest.test.ts` records the chapter budget from the built world. The first run makes zero purchases, forces optional loot rolls to miss and lets the first ferry warning expire. The retry run records ordinary drops and a lost first attempt at each scripted fight. Tonics are counted as minor, regular and major. The log records usable equipped gear at each chapter. The Reed Fan carries the opening. Ilse’s free Galewing and Corwin’s bellows crossbow carry the buyer-free route through Harrow with Tam’s original plank.
+
+| Chapter | Level | XP | Marks | Tonics | Marks after reloads and defeats | Defeats |
+|---|---:|---:|---:|---:|---:|---:|
+| 01 | 2 | 150 | 50 | 5 / 0 / 0 | 48 | 0 |
+| 02 | 2 | 312 | 98 | 5 / 0 / 0 | 93 | 0 |
+| 03 | 3 | 462 | 128 | 5 / 0 / 0 | 123 | 0 |
+| 04 | 4 | 906 | 188 | 7 / 0 / 0 | 251 | 1 |
+| 05 | 6 | 2,324 | 931 | 7 / 3 / 0 | 687 | 5 |
+| 06 | 7 | 3,110 | 1,186 | 7 / 3 / 0 | 897 | 5 |
+| 07 | 8 | 4,030 | 1,384 | 7 / 3 / 0 | 1,123 | 6 |
+| 08 | 9 | 5,991 | 2,152 | 7 / 6 / 0 | 1,719 | 6 |
+| 09 | 11 | 8,312 | 3,498 | 7 / 6 / 3 | 2,040 | 10 |
+| 10 | 12 | 10,040 | 4,888 | 7 / 6 / 4 | 3,079 | 11 |
+
+The explorer run finishes all ten optional side stories after Oda, raising 4,888 marks to 7,363 and holding 10 minor, 10 regular and four major tonics. The race simulation improves its stock record from 66 to 50 seconds over four finishes. The record yields 45 marks at the first sub-61 finish, and the 48-second exhibition yields one 25-mark medal. Subsequent qualifying finishes update the personal best and leave the balance steady.
+
+At levels 2, 6, 10 and 12, simulated budgets of 25, 48, 85 and 110 marks buy a basic fitting or tonic. The corresponding ordinary campaign budgets buy a long-glide fitting, Swiftwing Board, Galeheart Board or Bartleby’s Galebreaker. The Death and Continue run reaches Harrow at level 11 as well.

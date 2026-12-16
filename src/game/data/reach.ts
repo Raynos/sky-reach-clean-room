@@ -24,8 +24,8 @@ export const REACH_CALLS = {
     text: 'Old Mossback has found a low note. Land by the shrine and hear where he goes with it.',
   },
   merchant_balloon: {
-    npc: 'bartleby', name: 'Bartleby', site: 'merchant_balloon', expires: 180,
-    text: 'My basket’s down at Kitewick. I’m trading until the ropes start singing again.',
+    npc: 'bartleby', name: 'Bartleby', site: 'merchant_bartleby_post', expires: 180,
+    text: 'Look for my striped sail between Kitewick and the Windfall. I’ll trade while the mooring ropes hold.',
   },
 } as const;
 

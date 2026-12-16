@@ -28,6 +28,8 @@ export interface AmbientSpawn {
   level: number;
   /** Wander radius in metres. */
   radius: number;
+  /** Maximum distance from the group centre for a location-specific fight. */
+  leash?: number;
   /** Centre offset in fractions of the island radius (x, z). */
   off?: readonly [number, number];
   /** Metres above the ground (or above the rim height when out in a gap). */
@@ -45,6 +47,7 @@ export interface SiteGroupSpec {
   count: number;
   level: number;
   radius?: number;
+  leash?: number;
   rareChance?: number;
   off?: readonly [number, number, number];
   /** Kite raiders glide in from this offset (metres, relative to their spawn point). */
@@ -103,9 +106,9 @@ const A = (
 
 export const AMBIENT_SPAWNS: readonly AmbientSpawn[] = [
   // ── road tier, L1–4 ──
-  A('westgate_road', 'westgate', 'goat', 1, 1, 2.5, [0.57, -0.55], { respawn: 30, rareChance: 0, untilFlag: 'kitewick_home' }),
-  A('orchard_steps_a', 'orchard1', 'wisp', 3, 2, 6, [0, 0], { untilFlag: 'kitewick_home' }),
-  A('orchard_steps_b', 'orchard2', 'wisp', 2, 2, 5, [0, 0], { untilFlag: 'kitewick_home' }),
+  A('westgate_road', 'westgate', 'goat', 1, 1, 2.5, [0.57, -0.55], { respawn: 30, rareChance: 0, leash: 12, untilFlag: 'kitewick_home' }),
+  A('orchard_steps_a', 'orchard1', 'wisp', 3, 2, 6, [0, 0], { leash: 14, untilFlag: 'kitewick_home' }),
+  A('orchard_steps_b', 'orchard2', 'wisp', 2, 2, 5, [0, 0], { leash: 14, untilFlag: 'kitewick_home' }),
   A('goatfell_goats', 'goatfell', 'goat', 5, 2, 9, [-0.48, 0.05]),
   A('goatfell_wisps', 'goatfell', 'wisp', 3, 2, 7, [-0.05, 0.23], { rareChance: 0 }),
   A('goatfell_butterhorn', 'goatfell', 'elite_butterhorn', 1, 4, 6, [-0.65, -0.5]),
@@ -220,7 +223,7 @@ export const BOSSES: readonly BossSpawn[] = [
 ];
 
 export const SITE_AMBIENT: readonly SiteAmbientSpawn[] = [
-  { id: 'westgate_duel', site: 'westgate_duel', defId: 'goat', count: 1, level: 1, radius: 2.5, respawn: 40, rareChance: 0, untilFlag: 'opening_maren_met' },
+  { id: 'westgate_duel', site: 'westgate_duel', defId: 'goat', count: 1, level: 1, radius: 2.5, leash: 8.5, respawn: 40, rareChance: 0, untilFlag: 'opening_maren_met' },
   { id: 'mossback_rays', site: 'mossback_ray_wake', defId: 'skyray', count: 2, level: 7, radius: 8, respawn: 60 },
 ];
 

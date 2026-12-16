@@ -122,6 +122,27 @@ describe('workshop and buyback', () => {
     expect(resumed.rpg.marks).toBe(cash + 15);
     resumed.rpg.dispose();
   });
+
+  it.each([
+    { level: 2, through: 2, constrained: 25, ordinary: 98, shop: 'tam', upkeep: 'service:fit_quick_turn', upgrade: 'service:fit_long_glide' },
+    { level: 6, through: 5, constrained: 48, ordinary: 931, shop: 'tam', upkeep: 'service:fit_long_glide', upgrade: 'board_swift' },
+    { level: 10, through: 8, constrained: 85, ordinary: 2403, shop: 'tam', upkeep: 'service:fit_quick_turn', upgrade: 'board_gale' },
+    { level: 12, through: 10, constrained: 110, ordinary: 4918, shop: 'balloon', upkeep: 'tonic_major', upgrade: 'xbow_galebreaker' },
+  ])('offers actual upkeep and upgrades to different mark budgets at level $level', ({ level, through, constrained, ordinary, shop, upkeep, upgrade }) => {
+    for (const [funds, canUpgrade] of [[constrained, false], [ordinary, true]] as const) {
+      const { rpg } = makeHarness();
+      try {
+        for (let i = 1; i <= through; i++) rpg.dev.completeQuest(`mq${String(i).padStart(2, '0')}`);
+        rpg.dev.setLevel(level);
+        rpg.dev.addMarks(funds - rpg.marks);
+        if (shop === 'balloon') rpg.happenings.start('merchant_balloon');
+        const goods = rpg.shop.view(shop)!.items;
+        expect(goods.find(({ id }) => id === upkeep)).toMatchObject({ canAfford: true, locked: null });
+        expect(goods.find(({ id }) => id === upgrade)).toMatchObject({ canAfford: canUpgrade, locked: null });
+        expect(rpg.shop.buy(shop, canUpgrade ? upgrade : upkeep).ok).toBe(true);
+      } finally { rpg.dispose(); }
+    }
+  });
 });
 
 describe('vitals & consumables', () => {

@@ -227,7 +227,7 @@ describe('Reach calls', () => {
     expect(rpg.reach.reply('starfall', 'go_ahead')).toBe(false);
     expect(rpg.reach.reply('merchant_balloon', 'go_ahead')).toBe(true);
     expect(rpg.reach.waitingAt('bartleby')).toBeNull();
-    expect(replies).toEqual(['brisa:kitewick_dock:meet', 'bartleby:merchant_balloon:go_ahead']);
+    expect(replies).toEqual(['brisa:kitewick_dock:meet', 'bartleby:merchant_bartleby_post:go_ahead']);
     rpg.reach.update(91);
     expect(rpg.reach.waitingAt('brisa')).toBeNull();
     expect(rpg.reach.calls.find((p) => p.id === 'starfall')?.active).toBe(false);
@@ -290,6 +290,28 @@ describe('happenings', () => {
     h.rpg.happenings.stop('merchant_balloon');
     expect(h.rpg.shop.view('balloon')!.open).toBe(false);
     h.rpg.dispose();
+  });
+
+  it('turns a saved ferry shipment into one shop bolt and one persistent commission', () => {
+    const { rpg, storage } = makeHarness();
+    expect(rpg.ferry.warn()).toBe(true);
+    expect(rpg.ferry.finish(true)).toBe(true);
+    rpg.dev.addMarks(100);
+    rpg.happenings.start('merchant_balloon');
+    expect(rpg.shop.view('balloon')?.items.find(({ id }) => id === 'gale_weave')).toMatchObject({ locked: null, price: 20 });
+    expect(rpg.shop.buy('balloon', 'gale_weave', 5).ok).toBe(true);
+    expect(rpg.inventory.count('gale_weave')).toBe(1);
+    expect(rpg.shop.buy('balloon', 'gale_weave').ok).toBe(false);
+    expect(rpg.shop.buy('ilse', 'service:cloth_commission').ok).toBe(true);
+    expect(rpg.inventory.count('gale_weave')).toBe(0);
+    expect(rpg.flag('service:cloth_commission')).toBe(1);
+    rpg.save();
+    const continued = makeHarness({ storage });
+    expect(continued.rpg.ferry.status).toBe('saved');
+    expect(continued.rpg.flag('stock:balloon:gale_weave')).toBe(1);
+    expect(continued.rpg.shop.buy('ilse', 'service:cloth_commission').ok).toBe(false);
+    continued.rpg.dispose();
+    rpg.dispose();
   });
 
   it('mossback song credits listening at the shrine during the rendezvous', () => {

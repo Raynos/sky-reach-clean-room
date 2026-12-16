@@ -50,6 +50,7 @@ const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
 const SIDES: BoardingSide[] = ['starboard', 'port'];
 const STARBOARD_WAKE = [v(-85.8, 454, -23), v(-82, 456.4, -23.5), v(-77, 461.4, -26.5), v(-72, 464.2, -32), v(-66, 464.7, -37), v(-60, 462.8, -37)];
 const WAKES = { starboard: STARBOARD_WAKE, port: STARBOARD_WAKE.map((p) => v(-215 - p.x, p.y, p.z - 22)) };
+const VICTORY_PAUSE = 2.4;
 
 export class KitewickJourney {
   readonly node: Group;
@@ -60,6 +61,7 @@ export class KitewickJourney {
   private from: KitewickPhase = 'moored';
   private reverse = false;
   private age = 0;
+  private crownCurrentAt: number | null = null;
   private settledAt = 0;
   private elapsed = 0;
   private wait = 0;
@@ -202,6 +204,7 @@ export class KitewickJourney {
     this.curve = null;
     this.pauseHandoff = this.handoff = this.held = false;
     this.wait = this.elapsed = this.age = 0;
+    this.crownCurrentAt = this.zone.ctx?.rpg.flag('boss_defeated:vane') ? 0 : null;
     this.settledAt = 0;
     this.lastArt = 0;
     this.pace = 1;
@@ -442,7 +445,7 @@ export class KitewickJourney {
   private linkWinds(): void {
     const { phase, side, voyage } = this.journey;
     if (this.echoReturn) this.echoReturn.active = phase === 'berth' && !this.journey.voyage;
-    const cleared = !!this.zone.ctx?.rpg.flag('boss_defeated:vane');
+    const cleared = this.crownCurrentAt !== null && this.age >= this.crownCurrentAt;
     const chimes = this.zone.ctx?.rpg.quests.isComplete('mq09');
     for (const [berth, river] of this.gullRide) river.active = phase === 'broadside' && side === berth;
     for (const [berth, river] of this.gullDeparture) river.active = phase === 'broadside' && side === berth && !!chimes;
@@ -481,9 +484,11 @@ export class KitewickJourney {
     const state = this.journey;
     const phaseAtStart = state.phase;
     const player = this.zone.ctx?.player;
+    const rpg = this.zone.ctx?.rpg;
+    if (!rpg?.flag('boss_defeated:vane')) this.crownCurrentAt = null;
+    else if (this.crownCurrentAt === null) this.crownCurrentAt = this.age + VICTORY_PAUSE;
     if (state.phase === 'broadside') {
       this.linkWinds();
-      const rpg = this.zone.ctx?.rpg;
       if (player?.platform === this.platform && rpg && rpg.flag('kitewick_maren_home') > rpg.flag('kitewick_home')) this.sailHome();
     }
     const nearby = !!player && player.pos.distanceToSquared(this.node.position) < 108 * 108;

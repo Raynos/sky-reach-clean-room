@@ -241,6 +241,17 @@ describe('Kitewick in flight', () => {
     expect(player.platform?.id, player.pos.toArray().join(', ')).toBe(town.platform.id);
   });
 
+  it('gives a live victory a breath before opening the home current', async () => {
+    const { town, flows, run } = await flightWorld();
+    town.restore({ phase: 'broadside', side: 'port' });
+    const wind = flows.river('kitewick_crown_return_port')!;
+    rpg!.flagEvent('boss_defeated:vane');
+    run(2);
+    expect(wind.active).toBe(false);
+    run(0.6);
+    expect(wind.active).toBe(true);
+  });
+
   it('rides the recovery skiff from the fixed wharf onto the town at the Heights berth', async () => {
     const { player, run, town, sites, scene } = await flightWorld();
     town.restore({ phase: 'berth' });

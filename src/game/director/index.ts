@@ -284,6 +284,7 @@ export class Director {
       this.updateZones();
       this.updateShrineArrival(dt);
       this.campaign.update(dt, this.canStartHappening());
+      this.startCrewHappening();
     }
     if (this.stepDirty) {
       this.stepDirty = false;
@@ -837,7 +838,9 @@ export class Director {
     if (!tq || !step) {
       const task = rpg.courier.active ? { id: 'kitewick_dock', label: 'Race to the Kitewick dock' }
         : rpg.crewVoyage ? rpg.crew.nextTask ?? { id: 'kitewick_helm', label: rpg.crewVoyageReady ? 'Return to the bridle and sail home' : 'Take the bridle to depart' }
+        : this.starfall.mouth ? { id: this.starfall.mouth, label: 'Catch the falling windglass in the current' }
         : rpg.happenings.isActive('mossback_song') ? { id: 'mossback_listen', label: 'Listen by Mossback’s shrine' }
+        : rpg.happenings.isActive('merchant_balloon') ? { id: 'merchant_current_berth', label: 'Meet the merchant balloon at its mooring' }
         : null;
       const wp = this.wp;
       if (!task || !this.placePos(task.id, wp.pos)) {
@@ -854,6 +857,10 @@ export class Director {
     const wp = this.wp;
     const p = this.host.player.pos;
     const hint = step.hint ?? null;
+    if (tq.id === 'mq10' && step.id === 'homeward' && this.holdCrownWaypoint(wp, p)) {
+      this.waypoint = wp;
+      return;
+    }
     // nearest open objective (required ones first; optional only when nothing else is open)
     let any = false;
     let found = false;
@@ -885,6 +892,23 @@ export class Director {
       this.stairsUp(wp);
     }
     this.waypoint = found ? wp : null;
+  }
+
+  private holdCrownWaypoint(wp: Required<Waypoint>, player: Vector3): boolean {
+    const { rpg, ways } = this.host;
+    if (!ways || !rpg.flag('boss_defeated:vane') || ways.placeOf(player, this.host.player.platform?.id) !== 'storm_crown') return false;
+    const look = ways.ways.filter((way) => way.id.startsWith('kitewick_crown_return'));
+    if (!look.length || look.some((way) => way.open()) || !this.placePos('kitewick_helm', wp.target)) return false;
+    wp.pos.copy(player);
+    wp.exit.copy(player);
+    wp.label = 'Wait for the homeward current';
+    wp.finalLabel = 'Return to Kitewick';
+    wp.kind = null;
+    wp.wayId = null;
+    wp.legs = 0;
+    wp.onWay = false;
+    wp.hold = '';
+    return true;
   }
 
   /**
@@ -1225,7 +1249,8 @@ export class Director {
   startHappening(id: string): boolean {
     const rpg = this.host.rpg;
     if (!this.canStartHappening() || rpg.happenings.isActive(id)) return false;
-    return id === 'kite_raid' ? this.campaign.startFerryWarning() : rpg.happenings.start(id);
+    if (id === 'kite_raid') return this.campaign.startFerryWarning();
+    return rpg.happenings.start(id, id === 'starfall' ? this.starfall.prepare() : undefined);
   }
 
   private canStartHappening(): boolean {
@@ -1233,6 +1258,17 @@ export class Director {
     if (this.resp.active || !player.alive || rpg.dead) return false;
     return !combat.enemies.some((e) => e.alive && e.engaged && (e.rank === 'boss' || e.rank === 'elite') &&
       e.pos.distanceToSquared(player.pos) < 80 * 80);
+  }
+
+  private startCrewHappening(): void {
+    const { rpg, sites, player } = this.host;
+    const { crew } = rpg;
+    if (!crew.ashore || crew.hasHappening || !crew.nextTask || (crew.selected !== 'salvage' && crew.selected !== 'song')) return;
+    const target = sites.pos(crew.nextTask.id);
+    if (!target || target.distanceToSquared(player.pos) > 48 ** 2) return;
+    const id = crew.selected === 'salvage' ? 'starfall' : 'mossback_song';
+    if (rpg.happenings.isActive(id)) crew.noteHappening(false);
+    else if (!rpg.happenings.active.length && this.startHappening(id)) crew.noteHappening(true);
   }
 
   /** The merchant balloon (and Bartleby) can be used only while its happening runs. */
@@ -1261,7 +1297,8 @@ export class Director {
     c.length = 0;
     if (tier === 'road' && rpg.level >= 3) c.push('kite_raid');
     if (tier !== 'low') c.push('starfall');
-    if (rpg.quests.isComplete('mq07') && this.host.sites.get('mossback')) c.push('mossback_song');
+    const whale = this.host.sites.pos('mossback');
+    if (rpg.quests.isComplete('mq07') && whale && whale.distanceToSquared(this.host.player.pos) < 140 ** 2) c.push('mossback_song');
     if (tier === 'road' && (this.host.sites.interactable('merchant_balloon') || this.host.sites.interactable('bartleby'))) c.push('merchant_balloon');
     while (c.length) {
       const i = Math.floor(this.rng() * c.length);

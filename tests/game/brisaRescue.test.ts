@@ -28,7 +28,7 @@ async function rescueWorld() {
   player.resetRide(zone.start, zone.startYaw);
   const combat = createCombat({ world: physics, player, stats: () => rpg.combatStats() });
   player.combat = combat;
-  const director = createDirector({ rpg, player, combat, input, sites, world: physics, ground: physics, islands: world.world.byId },
+  const director = createDirector({ rpg, player, combat, input, sites, ways: zone.ways, world: physics, ground: physics, islands: world.world.byId },
     { storage: memoryStorage(), ambient: [], happenings: false });
   zone.bind({ player, combat, rpg, fx: new Proxy({}, { get: () => () => {} }) as ZoneCtx['fx'] });
   const run = (seconds: number, stop?: () => boolean) => {
@@ -170,6 +170,121 @@ describe('Brisa and Corwin', () => {
 });
 
 describe('Route rewards', () => {
+  it('listens quietly at the real Mossback shrine while his deck carries the player', async () => {
+    const { sites, player, rpg, director, input, run } = await rescueWorld();
+    const spot = sites.pos('mossback_listen')!;
+    try {
+      expect(director.startHappening('mossback_song')).toBe(true);
+      player.resetRide(spot, 0);
+      run(0.55);
+      expect(player.platform?.id).toBe(sites.get('mossback_listen')?.platform?.id);
+      expect(director.prompt?.id).toBe('mossback_listen');
+      expect(rpg.flag('mossback_song_heard')).toBe(0);
+      input.interact = true;
+      run(DT);
+      input.interact = false;
+      run(2.2);
+      expect(rpg.flag('mossback_song_heard')).toBe(1);
+      expect(rpg.happenings.isActive('mossback_song')).toBe(false);
+    } finally {
+      director.dispose();
+      rpg.dispose();
+    }
+  });
+
+  it('boards Bartleby’s shop on foot and travels with the same trader to the other island', async () => {
+    const { sites, physics, world, player, rpg, director, input, rig, run } = await rescueWorld();
+    const home = sites.pos('merchant_berth_kitewick')!;
+    const windy = sites.pos('merchant_berth_windfall')!;
+    const berth = sites.pos('merchant_current_berth')!;
+    const lip = sites.pos('merchant_basket_lip')!;
+    const bart = sites.interactable('bartleby')!;
+    const beats: string[] = [];
+    const off = bus.on('merchantVoyage', (state) => beats.push(`${state.phase}:${state.berth}`));
+    try {
+      player.resetRide(home, 0);
+      rpg.dev.addMarks(120);
+      expect(director.startHappening('merchant_balloon')).toBe(true);
+      run(10);
+      expect(berth.distanceTo(home)).toBeLessThan(0.01);
+      rig.yaw = Math.atan2(lip.x - player.pos.x, lip.z - player.pos.z);
+      input.move.y = 1;
+      run(2, () => player.platform?.id === 'merchant_balloon');
+      expect(player.platform?.id, `at ${player.pos.toArray()}, lip ${lip.toArray()}`).toBe('merchant_balloon');
+      input.move.y = 0;
+      expect(sites.get('merchant_balloon')?.anchor).toBe(bart.anchor);
+      const customer = bart.anchor!.localToWorld(new Vector3(0, 0.1, 1.25));
+      player.resetRide(customer, Math.PI);
+      run(0.35);
+      expect(director.prompt?.id).toBe('bartleby');
+      input.interact = true;
+      run(DT);
+      input.interact = false;
+      expect(rpg.dialog.current?.npcId).toBe('bartleby');
+      expect(rpg.happenings.active.find((event) => event.id === 'merchant_balloon')?.have).toBe(1);
+      rpg.dialog.close();
+      expect(rpg.shop.buy('balloon', 'tonic_major').ok).toBe(true);
+      let releasedAt: string | null = null;
+      run(69, () => {
+        if (!player.platform && !releasedAt) {
+          const p = player.pos;
+          const islands = world.islands.filter((isl) => isl.r01(p.x - isl.def.x, p.z - isl.def.z) < 1.3)
+            .map((isl) => `${isl.def.id}@${isl.topY(p.x, p.z)}`);
+          releasedAt = `${p.toArray().map((n) => n.toFixed(1)).join(', ')} ${islands.join(', ')} ${physics.spotProblem(p)}`;
+        }
+        return false;
+      });
+      expect(berth.distanceTo(windy)).toBeLessThan(0.01);
+      expect(player.platform?.id, `${beats.join(', ')} · first release ${releasedAt} · player ${player.pos.toArray()} · lip ${lip.toArray()}`).toBe('merchant_balloon');
+      expect(player.pos.distanceTo(windy)).toBeLessThan(8);
+      expect(bart.pos.distanceTo(windy)).toBeLessThan(9);
+      expect(sites.interactables.filter((site) => site.id === 'bartleby')).toEqual([bart]);
+      run(66);
+      expect(berth.distanceTo(home)).toBeLessThan(0.01);
+      expect(player.platform?.id).toBe('merchant_balloon');
+      expect(player.pos.distanceTo(home)).toBeLessThan(8);
+      rpg.happenings.stop('merchant_balloon');
+      run(3);
+      expect(player.platform?.id).toBe('merchant_balloon');
+      expect(rpg.shop.view('balloon')?.open).toBe(false);
+    } finally {
+      off();
+      director.dispose();
+      rpg.dispose();
+    }
+  });
+
+  it('shows a Starfall rendezvous at the actual road and catches shards during a real board crossing', async () => {
+    const { zone, sites, flows, player, rpg, director, input, run } = await rescueWorld();
+    const road = flows.river('kite_run')!;
+    const mouth = road.pts[0];
+    const forward = road.curve.getTangentAt(0);
+    try {
+      player.resetRide(mouth, Math.atan2(forward.x, forward.z));
+      expect(director.startHappening('starfall')).toBe(true);
+      expect(rpg.reach.calls.find((call) => call.id === 'starfall')?.site).toBe('starfall_road_mouth');
+      expect(sites.pos('starfall_road_mouth')?.distanceTo(mouth)).toBeLessThan(0.05);
+      expect(director.shards.filter((shard) => shard.active && !shard.landed)).toHaveLength(12);
+      const marks = rpg.marks;
+      run(2.5);
+      player.toggleBoard();
+      input.move.y = 0.7;
+      run(0.45);
+      input.move.y = 0;
+      run(10);
+      expect(rpg.flag('starfall_glass'), `flight ended at ${player.pos.toArray()}`).toBeGreaterThanOrEqual(3);
+      expect(rpg.inventory.count('windglass')).toBe(rpg.flag('starfall_glass'));
+      if (rpg.happenings.isActive('starfall')) rpg.happenings.stop('starfall');
+      expect(rpg.marks).toBeGreaterThan(marks);
+      expect(director.shards.every((shard) => !shard.active)).toBe(true);
+      expect(rpg.reach.calls.find((call) => call.id === 'starfall')?.active).toBe(false);
+      expect(zone.ways.ways.find(({ id }) => id === 'kite_run')?.open()).toBe(true);
+    } finally {
+      director.dispose();
+      rpg.dispose();
+    }
+  });
+
   it.each([
     ['fenn_lantern_shortcut', 'fenn_lantern_run', 'sunnock'],
     ['quill_passage_open', 'quill_smugglers_passage', 'sunken_belfry'],

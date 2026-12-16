@@ -137,4 +137,32 @@ describe('Continue from production V2 save pairs', () => {
       expect([...run.storage.data.entries()]).toEqual(before);
     } finally { run.dispose(); }
   });
+
+  it('returns a native V3 crew outing to its saved berth and later docks it once', () => {
+    const run = resume('home_complete');
+    const { rpg, director } = run;
+    const town = world.zone.kitewick!;
+    try {
+      expect(rpg.crew.select('salvage')).toBe(true);
+      town.restore({ phase: 'berth', voyage: 'salvage' });
+      expect(rpg.crew.doTask('crew_salvage_drop_1')).toBe(true);
+      expect(director.save()).toBe(true);
+      expect(director.load()).toBe(true);
+      expect(town.state).toMatchObject({ phase: 'berth', voyage: 'salvage' });
+      expect(rpg.crew.nextTask?.id).toBe('crew_salvage_drop_2');
+      expect(rpg.crewVoyageReady).toBe(false);
+      expect(rpg.crew.doTask('crew_salvage_drop_2')).toBe(true);
+      expect(town.sailHome()).toBe(true);
+      for (let i = 0; i < 2_400 && town.state.progress < 0.7; i++) world.physics.step(1 / 60);
+      expect(town.state.phase).toBe('returning');
+      expect(director.save()).toBe(true);
+      expect(director.load()).toBe(true);
+      expect(town.state.phase).toBe('moored');
+      expect(rpg.crewVoyage).toBeNull();
+      expect(rpg.flag('crew_home:salvage')).toBe(1);
+      expect(director.save()).toBe(true);
+      expect(director.load()).toBe(true);
+      expect(rpg.flag('crew_home:salvage')).toBe(1);
+    } finally { run.dispose(); }
+  });
 });

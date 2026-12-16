@@ -167,7 +167,10 @@ export class Rpg {
     });
     on('questFlag', (p) => this.flagEvent(p.flag, p.count ?? 1));
     on('kitewickVoyageArrived', ({ voyage, berth }) => this.crew.arrive(voyage, berth));
-    on('kitewickVoyageReturned', ({ voyage }) => this.crew.returnHome(voyage));
+    on('kitewickVoyageReturned', ({ voyage }) => {
+      const ownsHappening = this.crew.ownsHappening;
+      if (this.crew.returnHome(voyage) && ownsHappening) this.happenings.stop(voyage === 'salvage' ? 'starfall' : 'mossback_song');
+    });
     on('encounterCleared', (p) => {
       this.core.setFlag(`encounter:${p.id}`);
       if (p.id === 'ember_tow_defense') this.milestone('shrine_ember_ready');
@@ -178,7 +181,7 @@ export class Rpg {
       if (p.id === 'starfall' || p.id === 'mossback_song' || p.id === 'merchant_balloon') this.reach.close(p.id);
     });
     on('happeningStarted', (p) => {
-      if (p.id === 'starfall' || p.id === 'mossback_song' || p.id === 'merchant_balloon') this.reach.post(p.id);
+      if (p.id === 'starfall' || p.id === 'mossback_song' || p.id === 'merchant_balloon') this.reach.post(p.id, p.announcement);
     });
     on('ferryCargoChanged', (p) => {
       if (p.status === 'at_risk') this.reach.post('ferry_warning');

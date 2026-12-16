@@ -5,6 +5,7 @@ import type { RpgCore } from './core';
 import { rollGear } from './loot';
 import { mobXp } from './progression';
 import { killMatches, type KillLike } from './quests';
+import type { HappeningAnnouncement } from './events';
 
 export interface HappeningView {
   id: string;
@@ -49,13 +50,13 @@ export class Happenings {
   }
 
   /** Start a happening (world layer decides when/where). Returns false if unknown or already running. */
-  start(id: string): boolean {
+  start(id: string, announcement?: HappeningAnnouncement): boolean {
     const def = HAPPENINGS[id];
     if (!def || this.running.has(id)) return false;
     this.running.set(id, { def, have: 0, timeLeft: def.duration, tier: -1 });
     this.version++;
     // no toast: the HUD shows a banner with the description from this event
-    this.core.emit('happeningStarted', { id, title: def.title, description: def.description, duration: def.duration });
+    this.core.emit('happeningStarted', { id, title: def.title, description: def.description, duration: def.duration, announcement });
     return true;
   }
 

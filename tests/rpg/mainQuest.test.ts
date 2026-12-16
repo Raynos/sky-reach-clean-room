@@ -206,6 +206,37 @@ describe('main quest "The Stolen Wind", driven purely by bus events', () => {
     h.rpg.dispose();
   });
 
+  it.each([
+    ['ember', 'echo', 'gale'],
+    ['ember', 'gale', 'echo'],
+    ['echo', 'ember', 'gale'],
+    ['echo', 'gale', 'ember'],
+    ['gale', 'ember', 'echo'],
+    ['gale', 'echo', 'ember'],
+  ])('lets the player light %s, %s, then %s and remembers the choice on Continue', (first, second, third) => {
+    const a = makeHarness();
+    for (const id of MAIN_QUEST_IDS.slice(0, 7)) a.rpg.dev.completeQuest(id);
+    a.bus.emit('locationReached', { id: 'heights_dock' });
+    a.bus.emit('npcTalked', { npcId: 'maren' });
+    a.bus.emit('questFlag', { flag: 'kitewick_launched' });
+    a.bus.emit('npcTalked', { npcId: 'hesk' });
+    const light = (shrine: string) => a.bus.emit('interacted', { id: `shrine_${shrine}` });
+    light(first);
+    light(first);
+    light(second);
+    expect(a.rpg.shrineOrder).toEqual([first, second]);
+    expect(a.rpg.flag('stormwall_thinned')).toBe(0);
+    light(third);
+    expect(a.rpg.flag('stormwall_thinned')).toBe(1);
+    a.rpg.save();
+    a.rpg.dispose();
+
+    const b = makeHarness({ storage: a.storage });
+    expect(b.rpg.shrineOrder).toEqual([first, second, third]);
+    expect(b.rpg.trackedQuest?.stepTitle).toBe('Bring Kitewick alongside');
+    b.rpg.dispose();
+  });
+
   it('reserves finds and guaranteed slivers through a full pack, cloud kills and Continue', () => {
     const a = makeHarness({ rng: () => 0.999 });
     a.autoCollect = false;

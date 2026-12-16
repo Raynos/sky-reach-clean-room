@@ -3,6 +3,7 @@ import type { RpgCore } from './core';
 
 const SELECTION = 'crew_voyage';
 const ASHORE = 'crew_voyage_ashore';
+const BONUS = 'crew_voyage_happening';
 
 /** Short outings can be repeated. The town owns travel and reports actual arrivals. */
 export class CrewOutings {
@@ -11,6 +12,10 @@ export class CrewOutings {
   get selected(): CrewVoyage | null { return CREW_VOYAGES[this.core.flag(SELECTION) - 1] ?? null; }
   get ashore(): boolean { return !!this.selected && this.core.flag(ASHORE) > 0; }
   get ready(): boolean { return this.ashore && this.nextTask === null; }
+  get hasHappening(): boolean { return this.core.flag(BONUS) > 0; }
+  get ownsHappening(): boolean { return this.core.flag(BONUS) === 1; }
+
+  noteHappening(startedForVoyage: boolean): void { this.core.setFlag(BONUS, startedForVoyage ? 1 : 2); }
   get nextTask(): { id: string; label: string } | null {
     const voyage = this.selected;
     if (!voyage || !this.ashore) return null;
@@ -22,6 +27,7 @@ export class CrewOutings {
     for (const job of Object.values(CREW_JOBS)) {
       for (const { id } of job.sites) if (this.core.flag(id)) this.core.setFlag(id, 0);
     }
+    if (this.hasHappening) this.core.setFlag(BONUS, 0);
     this.core.setFlag(SELECTION, voyage ? CREW_VOYAGES.indexOf(voyage) + 1 : 0);
     this.changed();
     return true;
@@ -48,12 +54,13 @@ export class CrewOutings {
     return true;
   }
 
-  returnHome(voyage: CrewVoyage): void {
-    if (voyage !== this.selected || !this.ready) return;
+  returnHome(voyage: CrewVoyage): boolean {
+    if (voyage !== this.selected || !this.ready) return false;
     this.core.setFlag(ASHORE, 0);
     this.core.addFlag(`crew_home:${voyage}`);
     this.select(null);
     this.core.toast(CREW_JOBS[voyage].home, 'info');
+    return true;
   }
 
   private changed(): void {

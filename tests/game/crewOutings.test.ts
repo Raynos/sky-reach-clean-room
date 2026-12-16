@@ -39,6 +39,10 @@ describe('Kitewick’s working voyages', () => {
       expect(world.sites.interactable('kitewick_helm')?.canUse?.()).toBe(false);
       for (const { id } of job.sites) {
         expect(world.physics.isOpenGround(world.sites.pos(id)!), id).toBe(true);
+        player.teleport(world.sites.pos(id)!);
+        run(0.25);
+        if (voyage === 'salvage') expect(rpg.happenings.isActive('starfall')).toBe(true);
+        if (voyage === 'song') expect(rpg.happenings.isActive('mossback_song')).toBe(true);
         use(id);
         if (id === 'crew_song_pipe') {
           expect(rpg.crewVoyageReady).toBe(false);
@@ -48,6 +52,7 @@ describe('Kitewick’s working voyages', () => {
           expect(rpg.crewVoyageReady).toBe(false);
           use(id);
           run(2.2);
+          expect(rpg.flag('mossback_song_heard')).toBe(1);
         }
         expect(rpg.flag(id)).toBe(1);
       }
