@@ -16,6 +16,8 @@ export interface CameraTarget {
   /** Eye height above the feet. */
   eye: number;
   riverBend?: Vector3;
+  /** The load behind a board in the lift. Leave steering in travel space. */
+  tow?: Vector3;
 }
 
 export type CamMode = 'follow' | 'board' | 'dive' | 'vehicle' | 'boss';
@@ -71,6 +73,7 @@ export class CameraRig {
   private inited = false;
   private roll = 0;
   private river = 0;
+  private hauling = 0;
   private leadYaw = 0;
   private leadPitch = 0;
   rollTarget = 0;
@@ -108,7 +111,7 @@ export class CameraRig {
     this.yaw = yaw;
     this.pitch = pitch;
     this.inited = false;
-    this.river = this.leadPitch = this.leadYaw = 0;
+    this.hauling = this.river = this.leadPitch = this.leadYaw = 0;
   }
 
   update(dt: number, t: CameraTarget, moving: number): void {
@@ -157,9 +160,21 @@ export class CameraRig {
     const riding = this.mode === 'board' && this.fpTarget === 0 && bend && bend.lengthSq() > 1;
     const guide = riding ? smoothstep(0.14, 0.42, this.idleLook) : 0;
     this.river = damp(this.river, riding ? 1 : 0, 5.8, dt);
-    const turn = riding ? clamp(angleDelta(this.yaw, Math.atan2(bend.x, bend.z)), -1.3, 1.3) : 0;
-    const nose = riding ? clamp(Math.atan2(bend.y, Math.hypot(bend.x, bend.z)) * 0.64 - 0.11, -0.52, 0.32) : 0;
-    this.leadYaw = damp(this.leadYaw, turn * guide, guide > 0 ? 6 : 4.5, dt);
+    let turn = riding ? clamp(angleDelta(this.yaw, Math.atan2(bend.x, bend.z)), -1.3, 1.3) : 0;
+    let nose = riding ? clamp(Math.atan2(bend.y, Math.hypot(bend.x, bend.z)) * 0.64 - 0.11, -0.52, 0.32) : 0;
+    // On the long vertical pull, let the eye follow the tensioned thread
+    // to the wing. Manual look and the final run back to the street win.
+    const haul = t.tow && riding && this.motionScale > 0 ? smoothstep(1.1, 2.1, this.idleLook) *
+      smoothstep(272, 295, t.pos.y) * (1 - smoothstep(413, 431, t.pos.y)) : 0;
+    this.hauling = damp(this.hauling, haul, haul > 0 ? 3.7 : 5.8, dt);
+    if (t.tow && this.hauling > 0.001) {
+      _tmp.subVectors(t.tow, t.pos);
+      const toTown = Math.atan2(_tmp.x, _tmp.z) + (portrait ? .34 : .84);
+      turn += angleDelta(this.yaw + turn, toTown) * this.hauling;
+      const elevation = Math.atan2(_tmp.y + 5.7, Math.hypot(_tmp.x, _tmp.z));
+      nose = lerp(nose, clamp(elevation, -.43, .07), this.hauling);
+    }
+    this.leadYaw = angleDelta(0, dampAngle(this.leadYaw, turn * guide, guide > 0 ? 5 : 4.5, dt));
     this.leadPitch = damp(this.leadPitch, (nose - this.pitch) * guide, guide > 0 ? 7 : 4.5, dt);
     const yaw = this.yaw + this.recoilYaw + this.leadYaw * (1 - fpE);
     const pitch = clamp(this.pitch + this.recoilPitch + this.leadPitch * (1 - fpE), -1.5, 1.5);
@@ -170,7 +185,8 @@ export class CameraRig {
     // ── third-person boom ──
     const baseDist =
       this.mode === 'board' ? (portrait ? 7.4 : 6.6) : this.mode === 'dive' ? (portrait ? 8.5 : 7.5) : this.mode === 'vehicle' ? 11 : this.mode === 'boss' ? (portrait ? 7.4 : 7.0) : portrait ? 4.9 : 5.0;
-    const wantDist = lerp(baseDist + this.extraDist + Math.min(2.2, speed * 0.07), portrait ? 5.3 : 5.0, this.river) * (1 - fpE);
+    const wantDist = (lerp(baseDist + this.extraDist + Math.min(2.2, speed * 0.07), portrait ? 5.3 : 5.0, this.river)
+      + this.hauling * (portrait ? 4 : 2.9)) * (1 - fpE);
     const pivotUp = this.mode === 'vehicle' ? 2.6 : lerp(portrait ? 1.85 : 1.6, t.eye, fpE);
     _pivot.set(t.pos.x, t.pos.y + pivotUp, t.pos.z);
     if (!this.inited) {
@@ -187,7 +203,7 @@ export class CameraRig {
     if (this.pivot.distanceToSquared(_pivot) > 400) this.pivot.copy(_pivot);
 
     // shoulder offset: none in portrait (narrow frame), a little in landscape
-    const shoulder = (portrait ? 0.0 : 0.55) * (1 - fpE);
+    const shoulder = (portrait ? 0.66 * this.hauling : 0.55 + 1.86 * this.hauling) * (1 - fpE);
     const rx = Math.cos(yaw);
     const rz = -Math.sin(yaw);
     _eye.copy(this.pivot);
@@ -264,7 +280,7 @@ export class CameraRig {
     }
 
     // field of view: wider in first person at the hip, tight when aiming, kicked by speed
-    const tpFov = 56;
+    const tpFov = 56 + 9 * this.hauling;
     const fpFov = lerp(74, 46, this.ads);
     const fov = lerp(tpFov, fpFov, fpE) + this.fovKick * (1 - this.ads);
     if (Math.abs(this.engine.baseFov - fov) > 0.01) {

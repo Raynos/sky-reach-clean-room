@@ -3,7 +3,7 @@ import { bus } from '../core/events';
 import type { Game } from '../game/game';
 import { BOARD_HANDLING, type BoardHandling } from '../player/boardHandling';
 import { LIGHT_NAMES, lightFromQuery, setLight, type Light } from '../render/look';
-import type { LaunchVariant } from '../world/kitewickJourney';
+import { RUN_TO_PIER, TAM_LAUNCH, type LaunchVariant } from '../world/kitewickJourney';
 import type { RoadMode } from '../world/windRoads';
 import { Meadow, meadowTakes, type MeadowTake } from './meadow';
 import './studio.css';
@@ -83,6 +83,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
   function setHidden(){
     hidden = !hidden;
     bar.classList.toggle('st-hidden',hidden);
+    hud.root.classList.toggle('st-launch-hidden',hidden);
     menu(false);
   }
   function options():[string,string][]{
@@ -173,9 +174,12 @@ export function openStudio(game: Game, params: URLSearchParams) {
     if(stage==='launch'){
       rpg.core.unlock('threaded_line');
       if(launch==='pilot')place(-89.5,258.09,20,east,true);
-      else place(-124.9,258.1,16.1,1.22);
+      else {
+        const start=town.node.localToWorld(cursor.copy(TAM_LAUNCH));
+        place(start.x,start.y,start.z,launch==='handoff'?RUN_TO_PIER:1.22);
+      }
       cue(launch==='pilot'?'Launch and ride straight off the pier into the rising current.':
-        launch==='handoff'?'Launch on foot. When the village rises, jump and call the board.':
+        launch==='handoff'?(touch?'Tap Launch, then push the stick forward.':'G to launch · Hold W to run from Tam’s to the pier'):
         touch?'Tap Launch. Walk across the square as the wing opens.':'Launch with G. Walk with WASD. V takes you outside.',9);
     }else if(stage==='meadow'){
       meadow.start(trial);
@@ -187,7 +191,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
       cue(wh==='camp'?'Explore the camp. Try the board at the edge.':'Choose B to walk to the shrine.',3);
     }else if(stage==='orchard'){
       zone.orchardRun.reset(player);
-      cue(tune==='classic'?'Original board. Pull back to turn around.':touch?'Ride straight for gold. Swipe down on the right first for blue. Pull back to brake.':'W for the gold line · Look down first to dive for blue · S to brake · Z to reset',7);
+      cue(tune==='classic'?'Original board. Pull back to turn around.':touch?'Ride straight for gold. Swipe down on the right first for blue. Pull back after touchdown to stop.':'W for the gold line · Look down first to dive for blue · S after touchdown · Z to reset',7);
     }else if(stage==='millstone'){
       rpg.core.unlock('threaded_line');
       const s=roads.definitions.get('millstone')!.start;
@@ -243,7 +247,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
         if(stage!=='launch')return;
         if(town.state.phase==='moored'){
           town.launch(launch);
-          cue(launch==='pilot'?'Ride east. Follow the rising light.':launch==='handoff'?'Jump, then ride the lift at the far pier.':'Look up. The village is lifting.',3);
+          cue(launch==='pilot'?'Ride east. Follow the rising light.':launch==='handoff'?'':'Look up. The village is lifting.',3);
         }else if(town.state.phase==='berth'){town.dock();cue('Stay aboard until the ships draw level.');}
         else if(town.state.phase==='broadside')town.sailHome();
         break;

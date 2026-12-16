@@ -1,0 +1,17 @@
+#hud .lift-call {
+  position:absolute; bottom:clamp(114px,19%,214px); left:50%;
+  transform:translateX(-50%); z-index:5; padding:9px 21px;
+  background:linear-gradient(90deg,transparent,#231529eb 8%,#261830eb 92%,transparent);
+  color:#fff8e6; font:600 clamp(14px,1.26vw,20px)/1.4 var(--serif);
+  text-shadow:0 1px 4px #100e1a; white-space:nowrap;
+}
+#hud .lift-call em {color:var(--gold); margin-right:.6em}
+#hud .lift-call svg {display:inline-block;width:23px; height:23px; vertical-align:-6px; color:var(--gold)}
+#hud .lift-call kbd {border:1px solid var(--line); padding:1px 5px; border-radius:4px; color:var(--gold); font:600 .84em system-ui}
+#hud[data-lift=jump] .b-jump,#hud[data-lift=board] .b-board {
+  color:#fff3c9; outline:2px solid #fff09a; box-shadow:0 0 22px #ffa938;
+}
+#hud.st-outside .lift-call,#hud.st-launch-hidden .lift-call,#hud.st-play[data-lift]:not([data-lift=""]) .prompt {display:none}
+#hud.portrait .lift-call {bottom:34%;font-size:clamp(12px,3.5vw,16px)}
+#hud.landscape .lift-call {bottom:9%;font-size:14px}
+@media(max-width:690px) and (max-height:450px){#hud.landscape .lift-call{font-size:12px}}

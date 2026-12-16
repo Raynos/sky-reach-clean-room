@@ -30,7 +30,7 @@ try {
      g.frame(1/30);
      return new Promise(ok=>__media.raf(()=>__media.raf(()=>ok(1))));
    };
-   window.readTake=()=>({ ...__dbg.stats(),enemy:g.combat.enemies.filter(e=>e.spawnId==='studio_goatfell'&&e.state!=='dead').map(e=>({state:e.state,atk:e.attackId,k:e.stateTime,dur:e.stateDur,xyz:e.pos.toArray(),alive:e.alive,hp:e.hp})),health:g.rpg.hp,held:g.holdCombat,takeTime:g.time,actions:document.querySelector('.st-help').textContent,broken:g.rpg.flag('butterhorn_fence_broken'), url:location.search, scheme:g.input.scheme, layout:g.hud.layout, deck:g.player.platform?.id, j:g.zone.kitewick.state, road:g.zone.windRoads.active?.progress, done:!!g.zone.windRoads.get('millstone'), flow:g.player.inFlow, hud:document.querySelector('.st-head')?.innerText, saves:Object.keys(localStorage), overflow:document.documentElement.scrollWidth-innerWidth });
+   window.readTake=()=>({ ...__dbg.stats(),town:g.zone.kitewick.node.position.toArray().map(v=>+v.toFixed(1)),enemy:g.combat.enemies.filter(e=>e.spawnId==='studio_goatfell'&&e.state!=='dead').map(e=>({state:e.state,atk:e.attackId,k:e.stateTime,dur:e.stateDur,xyz:e.pos.toArray(),alive:e.alive,hp:e.hp})),health:g.rpg.hp,held:g.holdCombat,takeTime:g.time,actions:document.querySelector('.st-help').textContent,broken:g.rpg.flag('butterhorn_fence_broken'), url:location.search, scheme:g.input.scheme, layout:g.hud.layout, deck:g.player.platform?.id, j:g.zone.kitewick.state, road:g.zone.windRoads.active?.progress, done:!!g.zone.windRoads.get('millstone'), flow:g.player.inFlow, hud:document.querySelector('.st-head')?.innerText, saves:Object.keys(localStorage), overflow:document.documentElement.scrollWidth-innerWidth });
   })()`);
   let i=0,capture=false,frame=0;
   const feed=join(out,view+'-film');
@@ -39,6 +39,14 @@ try {
     await p.eval('stepGame(1)');
     fs.writeFileSync(join(feed,String(frame++).padStart(4,'0')+'.jpg'),await p.shot(w,h,1,94));
    }
+  };
+  // CDP releases the whole touch sequence together. Keep the stick
+  // down when a second finger jumps and a third calls the board.
+  const fingers=new Map();
+  const contact=async(type,id,x,y)=>{
+    if(type==='touchEnd')fingers.clear();
+    else fingers.set(id,{x,y,id});
+    await p.send('Input.dispatchTouchEvent',{type,touchPoints:[...fingers.values()]});
   };
   for(const act of actions.split(',')){
    const code=act.slice(1);
@@ -70,9 +78,15 @@ try {
    }
    if(act.startsWith('+')||act.startsWith('-')){
     const key=code.length===1?'Key'+code:code;
-    if(view==='d'||!['KeyW','KeyS','KeyA','KeyD'].includes(key)) await p.send('Input.dispatchKeyEvent',{type:act[0]==='+'?'keyDown':'keyUp',key:code.toLowerCase(),code:key});
-    else {
-      const touch=(type,x,y)=>p.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y,id:1}]});
+    if(view==='d'||!['KeyW','KeyS','KeyA','KeyD','KeyR','Space'].includes(key)) await p.send('Input.dispatchKeyEvent',{type:act[0]==='+'?'keyDown':'keyUp',key:code.toLowerCase(),code:key});
+    else if(key==='KeyR'||key==='Space'){
+      const action=key==='Space'?'jump':'board';
+      const xy=await p.eval(`(()=>{const n=document.querySelector('.actions .b-${action}');if(!n||!n.offsetWidth)return null;const r=n.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()`);
+      if(!xy)throw Error('No '+action+' button');
+      if(act[0]==='+')await contact('touchStart',key==='Space'?2:3,xy.x,xy.y);
+      else if(!fingers.has(1))await contact('touchEnd');
+    }else {
+      const touch=(type,x,y)=>contact(type,1,x,y);
       if(act[0]==='+'){await touch('touchStart',92,h-123);await touch('touchMove',key==='KeyA'?18:key==='KeyD'?166:92,h-(key==='KeyW'?201:key==='KeyS'?49:123))}else await touch('touchEnd');
     }
     continue;

@@ -15,6 +15,7 @@ import { propMaterialDouble } from '../render/materials';
 import { GLSL_UNIFORMS, withShared } from '../render/shared';
 import { MeshBuilder, KIND, type Paint } from '../util/meshBuilder';
 import { clamp } from '../util/noise';
+import { KitewickSwallow } from './kitewickSwallow';
 import { NPC_LOOKS } from '../world/npcs';
 import type { RoadCargo, RoadRide, WindRoad } from '../world/windRoads';
 import type { Zone } from '../world/zone';
@@ -271,6 +272,8 @@ export class AirwayView {
   private freight=new Mesh(cargoBasket(),propMaterialDouble());
   private line:Brush;
   private drawn:Brush;
+  private warp:Brush;
+  private bird?:KitewickSwallow;
   private tether=Array.from({length:41},()=>new Vector3());
   private marks=Array.from({length:81},()=>new Vector3());
   private start=new Vector3();
@@ -286,6 +289,8 @@ export class AirwayView {
       this.pilot.push(Brush.path(scene,new CatmullRomCurve3([...pts]),key==='high'?silk:cyan,3.32));
     }
     this.line=new Brush(scene,40,silk,.16,2,2);
+    this.warp=new Brush(scene,52,silk,.189,2,3);
+    if(zone.kitewick)this.bird=new KitewickSwallow(zone.kitewick);
     this.drawn=new Brush(scene,80,silk,.36,1,3);
     const b=new MeshBuilder();
     for(const def of zone.windRoads.definitions.values()){
@@ -329,10 +334,12 @@ export class AirwayView {
       const other = !selected && p.currentRiver.startsWith('orchard_');
       path.opacity(atOrchard && !other ? (selected ? .76 : .96) : 0);
     });
-    const pilot=town && (town.state.phase==='unfurling'||town.state.phase==='sailing');
-    this.pilot.forEach((stroke,i)=>stroke.opacity(pilot&&p.mode==='board'?(town!.state.route===(i===0?'high':'low')?.96:.36):0));
+    if(this.bird?.update(dt,p.pos))this.warp.write(this.bird.thread);
+    else this.warp.mesh.visible=false;
+    const pilot=town?.lifting;
+    this.pilot.forEach((stroke,i)=>stroke.opacity(pilot&&(p.mode==='board'||town!.state.variant==='handoff')?(town!.state.route===(i===0?'high':'low')?.96:.36):0));
     this.line.mesh.visible=false;
-    if(town && pilot && p.mode==='board' && (town.state.leading||p.pos.distanceToSquared(town.node.position)<72*72)){
+    if(town && pilot && p.mode==='board' && town.state.leading){
       town.lineAnchor(this.start);
       this.finish.copy(p.pos).y+=.18;
       const slack=Math.min(8,this.start.distanceTo(this.finish)*.13)*(1.18-town.state.tension);

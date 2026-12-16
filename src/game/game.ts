@@ -27,6 +27,7 @@ import { bindAudio, MoodDirector } from './audioBindings';
 import { createDirector, type Director } from './director';
 import { createJourneySaveAdapter } from './director/journeySave';
 import { ReachTravel } from './director/reachTravel';
+import { guideLift } from '../hud/handoff';
 import { Hud } from '../hud/hud';
 import { createMenus } from '../hud/menus';
 import { HappeningView } from '../fx/happeningView';
@@ -144,6 +145,7 @@ export class Game {
     this.player.respawnPoint = (out) => this.director.shrinePoint(out);
     this.hud = new Hud({ root: root.querySelector('#hud') as HTMLElement, input: this.input, rpg: this.rpg, player: this.player, rig: this.rig, combat: this.combat, world: this.world, sites: this.sites });
     this.hud.director = this.director;
+    guideLift(this);
     this.menus = createMenus({
       root: this.hud.root, rpg: this.rpg, director: this.director, world: this.world, sites: this.sites, player: this.player, input: this.input, audio,
       quality: () => this.engine.quality.name,
@@ -341,7 +343,8 @@ export class Game {
     const hs = Math.hypot(p.vel.x, p.vel.z);
     const kick = p.mode === 'board' ? clamp((hs - 8) * 1.0, 0, 20) + (p.boostT > 0 ? 6 : 0) : p.mode === 'dive' ? clamp(-p.vel.y * 0.5, 0, 22) : clamp((hs - 6.5) * 2.2, 0, 6);
     this.rig.fovKick = damp(this.rig.fovKick, kick, 4, real);
-    this.rig.update(real, { pos: p.pos, vel: p.vel, yaw: p.yaw, eye: EYE, riverBend: p.riverBend }, Math.hypot(this.input.move.x, this.input.move.y));
+    const tow = this.zone.kitewick?.state.leading ? this.zone.kitewick.node.position : undefined;
+    this.rig.update(real, { pos: p.pos, vel: p.vel, yaw: p.yaw, eye: EYE, riverBend: p.riverBend, tow }, Math.hypot(this.input.move.x, this.input.move.y));
     this.zone.npcs.update(dt, this.player.pos, this.engine.camera.position, this.talkingTo);
     this.enemyViews.update(dt, this.engine.camera.position, real);
     this.orbView.update(dt);
