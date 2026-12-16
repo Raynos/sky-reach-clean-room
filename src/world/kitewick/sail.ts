@@ -5,6 +5,7 @@ import { hexRgb, KIND, MeshBuilder } from '../../util/meshBuilder';
 import { PI, V, ease, type Pose } from './craft';
 import type { BoardPatch } from '../../game/data/journey';
 import { workshopLinen } from './shade';
+import { mending, type Seam } from './mending';
 import { rigging } from './rigging';
 import { detail, packDetails, type TierSwitch } from '../artDistance';
 
@@ -30,7 +31,8 @@ function textile(i: number, j: number, aft: boolean): number {
 
 /** Fixed topology. Only the shared knots move. Split render vertices at
  * dye boundaries and gather the same cloth normal on either side. */
-export function canopy(parent: Group, chosen: () => BoardPatch | null = () => null, levels?: TierSwitch[]): Pose {
+export function canopy(parent: Group, chosen: () => BoardPatch | null = () => null, levels?: TierSwitch[], repair: () => Seam = () => 'whole'): Pose {
+  const needle = mending(repair);
   const b = new MeshBuilder();
   const refs: number[] = [];
   const sewn: number[] = [];
@@ -48,6 +50,12 @@ export function canopy(parent: Group, chosen: () => BoardPatch | null = () => nu
     b.rawTri(v0 + 2, v0 + 3, v0);
   };
   const stride = M + 1;
+  const knot = (cell: number, u: number, v: number) => {
+    const index = grid + samples.length / 5;
+    samples.push(cell * 3, (1 - u) * (1 - v), u * (1 - v), (1 - u) * v, u * v);
+    return index;
+  };
+  const vertex = () => b.vertexCount;
   // Each quarter has a pieced sun. Follow the same knots on the
   // rectangular outer border and put intermediate pins on radial seams.
   const cols = 14, rows = 11;
@@ -60,15 +68,17 @@ export function canopy(parent: Group, chosen: () => BoardPatch | null = () => nu
       const patch = panel === 0 && (i === 17 || i === 18) && j > 1 && j < 8;
       if (patch) sewn.push(b.vertexCount);
       const color = patch ? 0xf2bd73 : textile(i, j, panel >= 2);
+      if ((panel === 1 || panel === 3) && (i === 14 || i === 15)) {
+        needle.seam(a, panel === 3, i, j, M, color, knot, vertex, face);
+        continue;
+      }
       face(a, a + stride, a + stride + 1, a + 1, color, color === wine || color === seam ? 0.28 : 0.82);
     }
     const pin = (x: number, y: number) => {
       const a = N * x, c = M * y / (0.78 * (1 - x));
       const i = Math.floor(a), j = Math.floor(c);
       const u = a - i, v = c - j;
-      const index = grid + samples.length / 5;
-      samples.push((start + i * stride + j) * 3, (1 - u) * (1 - v), u * (1 - v), (1 - u) * v, u * v);
-      return index;
+      return knot(start + i * stride + j, u, v);
     };
     let last: number[] = [];
     for (let i = 0; i <= cols + rows; i++) {
@@ -102,7 +112,8 @@ export function canopy(parent: Group, chosen: () => BoardPatch | null = () => nu
   pos.setUsage(DynamicDrawUsage);
   nm.setUsage(DynamicDrawUsage);
   const dress = lines(points, pos.array as Float32Array, nm.array as Float32Array);
-  const workshop = shade(pos.array as Float32Array, nm.array as Float32Array, geo.getAttribute('color') as BufferAttribute);
+  const colors = geo.getAttribute('color') as BufferAttribute;
+  const workshop = shade(pos.array as Float32Array, nm.array as Float32Array, colors);
   geo.boundingSphere = new Sphere(V(0, 15, 0), 39);
   geo.boundingBox = null;
   const mesh = new Mesh(geo, propMaterialDouble());
@@ -185,6 +196,7 @@ export function canopy(parent: Group, chosen: () => BoardPatch | null = () => nu
         normal[p++] = w * normal[a + k] + x * normal[c + k] + y * normal[a + k + 3] + z * normal[c + k + 3];
       }
     }
+    needle.dress(points, colors, t, f, wind);
     const dst = pos.array;
     const out = nm.array;
     for (let i = 0, j = 0; i < refs.length; i++, j += 3) {

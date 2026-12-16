@@ -8,6 +8,7 @@ import { V, PI, P, bake } from './kitewick/craft';
 import { house, tam } from './kitewick/buildings';
 import { lattice, roofRun, fountain, fairleads } from './kitewick/hull';
 import { fanwright, hands, stalls, tower } from './kitewick/market';
+import { awningState } from './kitewick/mending';
 import { canopy } from './kitewick/sail';
 import { oldWharf } from './kitewick/wharf';
 import { inn, postOffice, loadingWall, galleries } from './kitewick/wards';
@@ -48,7 +49,7 @@ export function buildKitewick(z: Zone): KitewickRig {
   const tools = detail(k.b, 'near');
   const craft = hands(close, k, (name,t)=>z.npcs.workTime(name,t));
   tools();
-  const sail = canopy(node, () => z.ctx?.rpg.boardPatch ?? null, levels);
+  const sail = canopy(node, () => z.ctx?.rpg.boardPatch ?? null, levels, () => awningState(z.ctx?.rpg));
   bake(node, k, 'Kitewick • streets', true, levels);
   z.lamps.add(k.lights, node);
   z.lamps.add([

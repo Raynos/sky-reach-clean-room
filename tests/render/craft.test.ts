@@ -103,3 +103,30 @@ describe('Kitewick canvas', () => {
     mesh.geometry.dispose();
   });
 });
+
+it('opens and recloses the market tear both beneath the awning and in flight', () => {
+  const town = new Group();
+  let state: import('../../src/world/kitewick/mending').Seam = 'whole';
+  const pose = canopy(town, () => 'orchard', undefined, () => state);
+  const mesh = town.children[0] as Mesh;
+  const color = mesh.geometry.getAttribute('color');
+  const position = mesh.geometry.getAttribute('position');
+  for (const flight of [0, 0.5, 1]) {
+    state = 'whole';
+    pose(4, flight, 0.81);
+    const neutral = position.array.slice(), undyed = color.array.slice();
+    for (state of ['torn', 'darned', 'woven', 'saved', 'whole'] as const) {
+      pose(4, flight, 0.81);
+      let moved = 0, dyed = 0;
+      for (let i = 0; i < neutral.length; i++) if (Math.abs(position.array[i] - neutral[i]) > 0.01) moved++;
+      for (let i = 0; i < undyed.length; i++) if (color.array[i] !== undyed[i]) dyed++;
+      if (state === 'torn') expect(moved).toBeGreaterThan(1000);
+      else expect(moved).toBe(0);
+      if (state === 'whole') expect(dyed).toBe(0);
+      else expect(dyed).toBeGreaterThan(1000);
+      expect(position.array.every(Number.isFinite)).toBe(true);
+    }
+  }
+  expect(town.children).toHaveLength(1);
+  mesh.geometry.dispose();
+});
