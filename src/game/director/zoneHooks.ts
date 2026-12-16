@@ -89,6 +89,7 @@ export function installCampaignHooks(zone: Zone): Site[] {
   onIsland('orchard1', 2, 3.4, { id: 'ferry_salvage_1', name: 'Sailcloth Parcel', verb: 'Salvage' });
   onIsland('orchard2', -1, -2.2, { id: 'ferry_salvage_2', name: 'Sailcloth Parcel', verb: 'Salvage' });
   onIsland('kitewick', -42, -17, { id: 'ferry_salvage_3', name: 'Sailcloth Parcel', verb: 'Salvage' });
+  beside('kitewick_ferry', -2.5, 1.5, { id: 'ferry_salvage_notice', name: 'Wharf Dispatch Board', verb: 'Read' });
   beside('kitewick_square', 7.6, -3, { id: 'departure_bell', name: 'Kitewick Departure Bell', verb: 'Ring', radius: 4 });
   const departure = sites.interactable('departure_bell');
   if (departure) departure.canUse = () => zone.kitewick?.state.phase === 'moored';

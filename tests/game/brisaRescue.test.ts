@@ -169,6 +169,46 @@ describe('Brisa and Corwin', () => {
       rpg.dispose();
     }
   }, WORLD_TEST_TIMEOUT);
+
+  it('repeats Oda’s physical Orchard ride with a side ending earned after the story', async () => {
+    const { flows, sites, player, rpg, director, input, run } = await rescueWorld();
+    const rides: { repeat: boolean; sideEndings: string[] }[] = [];
+    const off = bus.on('odaRideFinished', (event) => rides.push(event));
+    try {
+      for (const id of MAIN_QUEST_IDS) rpg.dev.completeQuest(id);
+      expect(rpg.quests.accept('sq_chimes')).toBe(true);
+      rpg.dev.completeQuest('sq_chimes');
+      expect(rpg.flag('ora_chimes_arranged')).toBe(1);
+      const marks = rpg.marks;
+      const kite = sites.interactable('oda_ride_start')!;
+      player.resetRide(kite.pos, 0);
+      run(0.2);
+      expect(director.prompt?.id).toBe(kite.id);
+      input.interact = true;
+      run(DT);
+      input.interact = false;
+      expect(rpg.flag('oda_repeat_ride')).toBe(0);
+
+      const first = flows.river('orchard_overpass')!;
+      const aim = first.curve.getTangentAt(0);
+      player.resetRide(first.pts[0], Math.atan2(aim.x, aim.z));
+      player.toggleBoard();
+      input.move.y = 0.65;
+      run(0.45);
+      input.move.y = 0;
+      run(15, () => rides.length > 0);
+      expect(rides).toEqual([{ repeat: true, sideEndings: ['ora_chimes_arranged'] }]);
+      expect(rpg.flag('oda_repeat_ride')).toBe(1);
+      expect(rpg.inventory.count('hawk_gilded')).toBe(1);
+      expect(rpg.marks).toBe(marks);
+      run(1.5);
+      expect(rides).toHaveLength(1);
+    } finally {
+      off();
+      director.dispose();
+      rpg.dispose();
+    }
+  }, WORLD_TEST_TIMEOUT);
 });
 
 describe('Route rewards', () => {

@@ -22,7 +22,8 @@ declare module '../../core/events' {
     respawnBegin: { reason: RespawnReason; seconds: number };
     crownFallCaught: { from: Vector3; to: Vector3 };
     campaignTransit: { id: string; from: Vector3; to: Vector3 };
-    odaRideStarted: {};
+    odaRideStarted: { repeat: boolean };
+    odaRideFinished: { repeat: boolean; sideEndings: string[] };
     /** A boss fight started: show the boss bar for `enemy`. */
     bossEngaged: { enemy: Enemy };
     /** The boss died. */

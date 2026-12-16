@@ -18,6 +18,17 @@ export class FerryShipment {
     return FERRY_SALVAGE.filter((id) => this.core.flag(id) > 0).length;
   }
 
+  get followingRecovery(): boolean {
+    return this.status === 'lost' && this.core.flag('ferry_recovery_tracked') > 0;
+  }
+
+  followRecovery(): boolean {
+    if (this.status !== 'lost') return false;
+    if (!this.followingRecovery) this.core.setFlag('ferry_repair_seconds', 0);
+    this.core.setFlag('ferry_recovery_tracked');
+    return true;
+  }
+
   get engaged(): boolean {
     return this.status === 'at_risk' && this.core.flag('ferry_raid_joined') > 0;
   }
@@ -47,6 +58,7 @@ export class FerryShipment {
   salvage(id: string): boolean {
     if (this.status !== 'lost' || !FERRY_SALVAGE.some((entry) => entry === id) || this.core.flag(id)) return false;
     this.core.setFlag(id);
+    this.core.setFlag('ferry_repair_seconds', 0);
     this.core.toast(`Recovered sailcloth parcel ${this.salvageCount}/${FERRY_SALVAGE.length}.`, 'discovery');
     return true;
   }
@@ -59,6 +71,7 @@ export class FerryShipment {
   }
 
   private repair(): void {
+    this.core.setFlag('ferry_recovery_tracked', 0);
     this.core.setFlag('ferry_sail_torn', 0);
     this.core.setFlag('ferry_sail_repaired');
     this.core.setFlag('ferry_weave_stock');

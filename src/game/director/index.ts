@@ -836,12 +836,13 @@ export class Director {
     const tq = rpg.trackedQuest;
     const step = tq ? QUESTS[tq.id]?.steps[tq.stepIndex] : undefined;
     if (!tq || !step) {
-      const task = rpg.courier.active ? { id: 'kitewick_dock', label: 'Race to the Kitewick dock' }
-        : rpg.crewVoyage ? rpg.crew.nextTask ?? { id: 'kitewick_helm', label: rpg.crewVoyageReady ? 'Return to the bridle and sail home' : 'Take the bridle to depart' }
-        : this.starfall.mouth ? { id: this.starfall.mouth, label: 'Catch the falling windglass in the current' }
+      const courier = rpg.courier.active ? { id: 'kitewick_dock', label: 'Race to the Kitewick dock' } : null;
+      const crew = rpg.crewVoyage ? rpg.crew.nextTask ?? { id: 'kitewick_helm', label: rpg.crewVoyageReady ? 'Return to the bridle and sail home' : 'Take the bridle to depart' } : null;
+      const happening = this.starfall.mouth ? { id: this.starfall.mouth, label: 'Catch the falling windglass in the current' }
         : rpg.happenings.isActive('mossback_song') ? { id: 'mossback_listen', label: 'Listen by Mossback’s shrine' }
         : rpg.happenings.isActive('merchant_balloon') ? { id: 'merchant_current_berth', label: 'Meet the merchant balloon at its mooring' }
         : null;
+      const task = courier ?? crew ?? this.campaign.repeatRideTarget ?? this.campaign.ferryRecoveryTarget ?? happening;
       const wp = this.wp;
       if (!task || !this.placePos(task.id, wp.pos)) {
         this.waypoint = null;

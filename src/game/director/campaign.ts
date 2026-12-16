@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import type { Emitter, GameEvents } from '../../core/events';
-import { WINDGLASS_LINES } from '../data/journey';
+import { SIDE_ENDINGS, WINDGLASS_LINES } from '../data/journey';
 import { FERRY_SALVAGE } from '../rpg/ferry';
 import type { Interactable } from '../../world/sites';
 import type { Spawner } from './spawner';
@@ -21,7 +21,7 @@ const SHRINE_CONTROL: Readonly<Record<string, string>> = {
 
 /** Campaign interactions whose effects touch both a quest and the simulation. */
 export class Campaign {
-  private odaRide = false;
+  private odaRide: 'story' | 'repeat' | null = null;
   private odaPassedOrchard = false;
   private homewardRide = false;
   private ringing = new Map<string, number>();
@@ -37,7 +37,7 @@ export class Campaign {
   ) {}
 
   resetAttempt(): void {
-    this.odaRide = false;
+    this.odaRide = null;
     this.odaPassedOrchard = false;
     this.homewardRide = false;
     this.ringing.clear();
@@ -75,6 +75,29 @@ export class Campaign {
     return this.galleryControl(flag);
   }
 
+  get repeatRideTarget(): { id: string; label: string } | null {
+    if (this.odaRide !== 'repeat') return null;
+    return this.odaPassedOrchard ? { id: 'oda_ride_finish', label: 'Bring Oda down at Kitewick' }
+      : { id: 'oda_ride_watch', label: 'Fly past the Orchard with Oda' };
+  }
+
+  get ferryRecoveryTarget(): { id: string; label: string } | null {
+    const { rpg, sites, player } = this.host;
+    if (!rpg.ferry.followingRecovery) return null;
+    if (rpg.ferry.salvageCount === FERRY_SALVAGE.length) return { id: 'ilse', label: 'Return the sailcloth to Ilse' };
+    let closest: string | null = null;
+    let distance = Infinity;
+    for (const id of FERRY_SALVAGE) {
+      const pos = sites.pos(id) ?? sites.interactable(id)?.pos;
+      if (!pos || rpg.flag(id)) continue;
+      const d = player.pos.distanceToSquared(pos);
+      if (d >= distance) continue;
+      closest = id;
+      distance = d;
+    }
+    return closest ? { id: closest, label: 'Recover a sailcloth parcel below the Orchard' } : null;
+  }
+
   canUse(it: Interactable): boolean {
     const { rpg, combat, sites } = this.host;
     const id = it.id;
@@ -101,7 +124,7 @@ export class Campaign {
       case 'chime_gale': return !sites.interactable('gull_louvers') || rpg.flag('gull_louvers') > 0;
       case 'crown_gale_vane': return !rpg.flag('crown_gale_turned') && combat.canUseArenaAction(id, it.pos);
       case 'crown_practice': return this.step('mq10', 'vane') && !rpg.equipped.ranged;
-      case 'oda_ride_start': return this.step('mq10', 'last_ride') && !rpg.flag('oda_last_ride');
+      case 'oda_ride_start': return this.onFoot() && (this.step('mq10', 'last_ride') || rpg.quests.isComplete('mq10'));
       case 'ferry_cargo': return rpg.ferry.engaged && this.ferryDefense > 14 && this.ferryAtLanding();
       case 'departure_bell': return rpg.quests.isComplete('mq10') && !rpg.crew.ashore && (it.canUse?.() ?? true);
       case 'crew_mail_post':
@@ -151,10 +174,11 @@ export class Campaign {
         rpg.happenings.secureFerryCargo();
         this.spawner.divertEncounter('ferry_escort');
         break;
+      case 'ferry_salvage_notice': this.readDispatch(); break;
       case 'oda_ride_start':
-        this.odaRide = true;
+        this.odaRide = rpg.quests.isComplete('mq10') ? 'repeat' : 'story';
         this.odaPassedOrchard = false;
-        this.bus.emit('odaRideStarted', {});
+        this.bus.emit('odaRideStarted', { repeat: this.odaRide === 'repeat' });
         break;
       case 'departure_bell': rpg.dialog.openDepartureBell(); break;
       case 'crew_mail_post':
@@ -200,6 +224,25 @@ export class Campaign {
       const berth = this.host.sites.pos(id);
       return !!berth && berth.distanceToSquared(deck) < 21 * 21;
     });
+  }
+
+  private readDispatch(): void {
+    const { rpg } = this.host;
+    if (rpg.ferry.followRecovery()) {
+      rpg.quests.track(null);
+      rpg.core.toast(rpg.ferry.salvageCount === FERRY_SALVAGE.length
+        ? 'All three parcels are accounted for. Take them to Ilse in the square.'
+        : 'Three parcels washed into the Orchard. Follow the next marker and bring the cloth to Ilse.', 'quest');
+      return;
+    }
+    const text = {
+      waiting: 'The ferry calls at Kitewick, Anchorhold and Eastgate. Wait for the bronze bell before boarding.',
+      at_risk: 'Red kites approach the ferry. Watch for the lowered white pennant, then make for her deck.',
+      saved: 'The cloth is signed ashore. Bartleby is carrying a bolt of good weave for Ilse.',
+      repaired: 'Ilse has sewn the replacement seam. The ferry calls at every berth again.',
+      lost: 'Sailcloth parcels lie below the Orchard bridges.',
+    }[rpg.ferry.status];
+    rpg.core.toast(text, 'info');
   }
 
   startFerryWarning(): boolean {
@@ -273,8 +316,10 @@ export class Campaign {
     if (this.odaRide) {
       if (this.at('oda_ride_watch')) this.odaPassedOrchard = true;
       if (this.odaPassedOrchard && this.at('oda_ride_finish')) {
-        this.odaRide = false;
-        rpg.flagEvent('oda_last_ride');
+        const repeat = this.odaRide === 'repeat';
+        this.odaRide = null;
+        rpg.flagEvent(repeat ? 'oda_repeat_ride' : 'oda_last_ride');
+        this.bus.emit('odaRideFinished', { repeat, sideEndings: Object.values(SIDE_ENDINGS).filter((id) => rpg.flag(id) > 0) });
       }
     }
     if (this.step('mq10', 'epilogue') && !rpg.flag('brisa_home_road_taken')) {
