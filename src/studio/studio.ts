@@ -101,7 +101,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
     const action=(id:string,name:string)=>'<button data-do="'+id+'">'+name+'</button>';
     const next=phase==='moored'?'Launch':phase==='berth'?'Meet the Gull':phase==='broadside'?'Sail home':'';
     const take=stage==='launch' ? (next ? action('sail',next) : '')+
-      action('outside',outside?'Back on deck':'See outside') : stage==='light' ? action('next',stops[stop]+' &nbsp;›') :
+      action('outside',outside?'With rider':'See outside') : stage==='light' ? action('next',stops[stop]+' &nbsp;›') :
       stage==='millstone' && roads.get('millstone') ? action('send','Send again') : '';
     const sun = stage!=='light' && stage!=='world' ? action('sun',light==='paper'?'☀ Paper':'☀ Plum') : '';
     const name=options().find(([key])=>key===active())?.[1]??'';
@@ -127,6 +127,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
     game.menus.close();
     rpg.dialog.close();
     outside=locked=armed=false;
+    hud.root.classList.remove('st-outside');
     rig.cine=rig.cineTarget=0;
     game.newGame();
     game.time=game.engine.time=0;
@@ -198,9 +199,10 @@ export function openStudio(game: Game, params: URLSearchParams) {
       case 'outside':
         if(stage!=='launch')return;
         outside=!outside;
+        hud.root.classList.toggle('st-outside',outside);
         rig.cineRate=outside?4:5;
         rig.cineTarget=outside?1:0;
-        cue(outside?'The Warden stays on the moving deck.':'',2);
+        cue(outside&&!mobile()?'V returns to the rider.':'',2);
         break;
       case 'send':roads.send('millstone');break;
     }
@@ -240,7 +242,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
     if(armed&&moving){armed=false;roads.begin('millstone',mode);}
     if(outside){
       const a=town.time*.036+.34;
-      const distance=innerWidth<innerHeight?121:58;
+      const distance=innerWidth<innerHeight?101:59;
       rig.cinePos.copy(town.node.position).add(cursor.set(-Math.sin(a)*distance,18+town.state.unfurl*10,Math.cos(a)*distance));
       rig.cineLook.copy(town.node.position).y+=6+town.state.unfurl*5;
     }

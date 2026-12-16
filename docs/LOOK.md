@@ -14,7 +14,7 @@
 | Guide | System | Starting values |
 |---|---|---|
 | §1.2, §1.8b–d | WebGLRenderer, selective shared shader chunks, meter per pass | Query tier before construction, mid on touch phones, full quality desktop. Keep 4 samples at mid and high. Compare draw counts and triangles separately for scene, shadow and post. 184 draws and 671k triangles on phone, 600 and 2.65M on desktop are provisional budgets. |
-| §2.5, §2.9, §2.10 | shadeToon, sky/ground bounce, thin fabric | Sun direction (1, 0.25, −0.2) normalized. Keep a pale key. Mix toward neutral 70% for leaf fill, wrap 0.38, lift 0.22. Keep the scarf visible in shade. |
+| §2.5, §2.9, §2.10 | shadeToon, sky/ground bounce, thin fabric | Sun direction (1, 0.25, −0.185) normalized. A 0.015 shift lets the beam clear Highmeadow and cross Tam’s cheek as the window opens. Keep a pale key. Mix toward neutral 70% for leaf fill, wrap 0.38, lift 0.22. Keep the scarf visible in shade. |
 | §3.1–4 | skyHaze and applyFog, high cloud, rolling banks | Clear nearest 12 m. Limit optical coverage to 86%. Mipmapped billows with two thickness samples at 0.03 and 0.085. Lobe bases at 0.05, 0.105 and 0.2. |
 | §3.5, §10.2–6 | bright pass, shafts, final composite | Use partial peak-channel mapping at strength 0.55. Try exposure 0.91 and 0.88 on this game's sun, threshold 1.15, bloom 0.22, shafts 0.19. Retain warm coloured toe. |
 | §1.5, §10.8–9, §10.14 | boot, comparison and play | Match ignition to the first rendered world frame. Switch whole looks at the same instant. Reserve the central 30–70% by 22–75% of the phone for play. |
@@ -25,6 +25,12 @@
 | §9.1–3 | Amber rim, parcel wake, streamers | Rim power 2.6, edge gain 0.9, centre 0.015. Fade a streamer that comes within 1.6 m of the lens. Give a route one set of wind strokes. |
 | §9.4–5c | Approach, arrival and view of a moving platform | Preserve a landing sightline at 5.7–6.6 m. Show the workshop from the door. Use the ordinary rig during play. |
 | §9.7 | Retained flight path and bridle | Build the road from the chosen Catmull–Rom curve, place the passenger on the same curve and tint the line with tension. |
+| §7.1–3 | One fitted skinned cast and one set of expression controls | V1 has 23 joints with one influence per vertex. Fit one common skeleton, add weighted elbows, collar, cuffs and lip corners, use 16–28 sides at close range. |
+| §7.4–6 | Fitted brows, lids and eyes, skin masks under the visor | Dark limbal ring, a separate corneal highlight, shadow under the upper lashes. Fit each surface to the cheek. Socket and lips use baked regions. |
+| §7.7–9 | Brim, expression, warm reflector | Use a neutralised sky bounce. Aim for a 0.3 s response, lip lift under 8 mm, partial upper lid occlusion. |
+| §7.10–12 | Bounding volumes, distant rig and hair | Expand bind spheres, share outfits by key. Taper and overlap hair clumps. Use curved shoulder pieces instead of round joint covers. |
+| §8.1 | Head and eye targeting | Max 0.8 rad on the head, 0.4 on the eyes, lift for short speakers. Blink with a lower-lid follow. |
+| §8.2–4 | Contact and gait | Heel contacts at quarter and three-quarter phase, match duration to travel. Lock work poses to the three real grips on the moving ship. |
 
 The first full flight and the launch comparison use the same collision deck. See the [private journal](https://wildshard-sky-reach-v2.raynos.chatgpt.site) and the [whole-cast brief](V2-FULL-REMAKE-PLAN.md#7-one-art-direction-from-loading-to-landing). Preserve the sparse V1 look in its own revision. The remake targets materially rich original models across the entire zone.
 

@@ -46,3 +46,4 @@
   #studio .st-actions{flex-wrap:wrap;gap:4px}
 }
 @media(max-width:390px){#studio .st-actions button{font-size:11px;padding:0 7px}}
+#hud.st-outside > :is(.prompt,.actions,.joy){visibility:hidden!important}

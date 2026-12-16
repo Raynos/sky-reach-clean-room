@@ -6,7 +6,7 @@
 import { Color, Matrix4, Vector2, Vector3, Vector4, type IUniform, type Texture } from 'three';
 
 /** Direction *to* the sun: low in the east, a little north. Never moves. */
-export const SUN_DIR = new Vector3(1, 0.25, -0.2).normalize();
+export const SUN_DIR = new Vector3(1, 0.25, -0.185).normalize();
 
 const lin = (hex: number, mul = 1) => {
   const c = new Color(hex); // Color() converts sRGB hex -> linear working space
