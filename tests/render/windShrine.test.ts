@@ -1,0 +1,46 @@
+import { Group, Scene, Vector3 } from 'three';
+import { expect, it } from 'vitest';
+import type { Zone } from '../../src/world/zone';
+import { shrineCrown, shrineOrbit } from '../../src/world/kitewick/shrine';
+
+it('lifts from the socket on attunement, follows the moving parent, and resumes directly after a restore', () => {
+  const callbacks: ((point: Vector3) => void)[] = [];
+  const rpg = { shrines: [] as string[] };
+  const scene = new Scene();
+  const deck = new Group();
+  scene.add(deck);
+  const fixture = { time: 7.3, h: { scene, world: { onView: callbacks } }, ctx: { rpg } };
+  shrineCrown(fixture as unknown as Zone, deck, new Vector3(0, 4, 4), 'test');
+  const ring = deck.children[0];
+  const eye = new Vector3(0, 22, 0);
+  const draw = (time: number) => {
+    fixture.time = time;
+    deck.updateMatrixWorld(true);
+    callbacks[0](eye);
+  };
+  draw(7.3);
+  expect(ring.position.y).toBeCloseTo(4.808);
+  rpg.shrines.push('test');
+  draw(7.4);
+  expect(ring.position.y).toBeCloseTo(4.808);
+  draw(7.54);
+  expect(ring.position.y).toBeGreaterThan(5.13);
+  expect(ring.position.y).toBeLessThan(6.05);
+  deck.position.set(170, 233, -17);
+  deck.rotation.set(0.07, 0.816, -0.052, 'YXZ');
+  draw(7.6);
+  expect(ring.visible).toBe(false);
+  eye.copy(deck.position);
+  draw(7.82);
+  expect(ring.visible).toBe(true);
+  expect(ring.parent).toBe(deck);
+  expect(ring.position.y).toBeGreaterThan(5.84);
+  rpg.shrines = [];
+  draw(8.1);
+  expect(ring.position.y).toBeCloseTo(4.808);
+  rpg.shrines = ['test'];
+  draw(8.12);
+  const [y, tilt] = shrineOrbit(100, 8.12, true);
+  expect(ring.position.y).toBeCloseTo(4 + y);
+  expect(ring.rotation.x).toBeCloseTo(tilt);
+});
