@@ -513,6 +513,15 @@ export class Ways {
     return this.search(new Map([[from, 0]]), to, o, from)?.legs ?? null;
   }
 
+  /** An authored lift to a higher landmark on the same island. */
+  localLift(place: string, origin: Vector3, target: Vector3): Leg | null {
+    if (target.y - origin.y < 5) return null;
+    const way = this.ways.find((w) => w.kind === 'updraft' && w.from.place === place && w.to.place === place && w.open()
+      && target.y > w.from.pos.y + 4 && target.y < w.to.pos.y - 3
+      && Math.hypot(target.x - w.to.pos.x, target.z - w.to.pos.z) < 16);
+    return way ? { way, kind: 'updraft', from: way.from, to: way.to, reversed: false, cost: pathLength(way.path) / way.speed } : null;
+  }
+
   /**
    * On a board in the air at `p`: the place to come down on (any the board can still reach, by the
    * glide rule taken from a point) and the legs on from it to any of `to` ([] when it is one of

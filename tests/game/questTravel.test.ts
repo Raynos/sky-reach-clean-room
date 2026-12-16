@@ -492,10 +492,11 @@ const _flow: FlowSample = { vel: new Vector3(), center: new Vector3(), strength:
 const flowAt = (p: Vector3): FlowSample => B.flows.sample(p, _flow);
 
 /** In the air on the board: get over `dest` and step off onto it. */
-function landOn(dest: string, budget: number, avoid?: string): WalkResult {
+function landOn(dest: string, budget: number, avoid?: string, goal?: Vector3): WalkResult {
   const t0 = gameTime;
   let foreign = 0;
-  const destPos = () => W.place(dest)!.pos;
+  const destPos = () => goal ?? W.place(dest)!.pos;
+  const nearGoal = () => !goal || (hdist(player.pos, goal) < 6.5 && player.pos.y >= goal.y - 3);
   // held up on the board (caught on a hull, a ledge): hop, and if that does not free her, step off
   let checkT = gameTime;
   const checkP = player.pos.clone();
@@ -504,12 +505,12 @@ function landOn(dest: string, budget: number, avoid?: string): WalkResult {
   for (;;) {
     if (fellAt) return { ok: false, why: 'fell' };
     if (gameTime - t0 > budget) return { ok: false, why: `never got onto ${dest}: at ${fmt(player.pos)} (${hdist(player.pos, destPos()).toFixed(0)} m off, ${(player.pos.y - destPos().y).toFixed(0)} m above)` };
-    const on = here() === dest;
+    const on = here() === dest && nearGoal();
     if (player.mode === 'foot' || player.mode === 'dive') {
       if (player.grounded && on) return { ok: true, why: '' };
       if (player.grounded && !on) {
         // set down short of it: walk on (a pier, a ledge) if it is near, else fail
-        const w = walkTo(destPos, 6, 60, () => here() === dest);
+        const w = walkTo(destPos, 6, 60, () => here() === dest && nearGoal());
         return w.ok ? w : { ok: false, why: `landed off ${dest} at ${fmt(player.pos)} (${w.why})` };
       }
       // falling: steer at it
@@ -528,7 +529,7 @@ function landOn(dest: string, budget: number, avoid?: string): WalkResult {
     foreign = f.strength > 0.02 && f.id !== avoid ? foreign + DT : 0;
     const g = B.physics.groundY(player.pos.x, player.pos.z, player.pos.y, 90);
     const below = g === null ? null : W.placeOf(_a.set(player.pos.x, g, player.pos.z));
-    if (below === dest && (foreign > 1.5 || player.pos.y - g! > 3)) {
+    if (below === dest && nearGoal() && (foreign > 1.5 || player.pos.y - g! > 3)) {
       if (foreign > 1.5 || hdist(player.pos, destPos()) < 25) {
         dismount();
         continue;
@@ -633,9 +634,10 @@ function dropOnGull(budget: number): WalkResult {
 }
 
 /** Into the column (on the board, hands off it spirals up), then off at the top onto `dest`. */
-function rideUpdraft(way: Way, dest: string, budget: number): WalkResult {
+function rideUpdraft(way: Way, dest: string, budget: number, goal?: Vector3): WalkResult {
   const t0 = gameTime;
   const top = way.to.pos.y;
+  const departure = goal ? Math.min(top - 2.8, goal.y + 5.5) : top - 6;
   mount();
   let peak = player.pos.y;
   let still = 0;
@@ -647,12 +649,12 @@ function rideUpdraft(way: Way, dest: string, budget: number): WalkResult {
       peak = player.pos.y;
       still = 0;
     } else still += DT;
-    if (player.pos.y > top - 6 || still > 4) break;
+    if (player.pos.y > departure || still > 4) break;
     pad.stick(0, 0);
     frame();
   }
   trace(`top of ${way.id} at ${fmt(player.pos)} (peak ${peak.toFixed(1)}, top ${top.toFixed(0)})`);
-  return landOn(dest, Math.max(40, budget - (gameTime - t0)), way.id);
+  return landOn(dest, Math.max(40, budget - (gameTime - t0)), way.id, goal);
 }
 
 /** Along a glow bridge's path on the board, then off onto `dest`. */
@@ -841,7 +843,10 @@ function takeWay(wp: Waypoint, step: string): void {
     else if (kind === 'vent') r = takeVent(() => entry, dest, budget + (way!.from.place === 'mossback' ? 240 : 0));
     else if (kind === 'glow') r = rideGlow(way!, reversed, dest, budget);
     else if (kind === 'river') r = rideRiver(way!, dest, budget);
-    else if (kind === 'updraft') r = rideUpdraft(way!, dest, budget);
+    else if (kind === 'updraft') {
+      const localGoal = way!.from.place === way!.to.place ? wp.target?.clone() : undefined;
+      r = rideUpdraft(way!, dest, budget, localGoal);
+    }
     else if (kind === 'glide') r = glide(exit, dest, budget);
     else if (kind === 'skiff' && from === 'kitewick') {
       useIt('kitewick_skiff', step);

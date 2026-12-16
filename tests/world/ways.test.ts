@@ -381,6 +381,19 @@ describe('the ways across (real world, headless)', () => {
         rpg.quests.track(id);
         standOn(at);
         run(0.3);
+        if (key === 'mq03/pim') {
+          const pim = B.sites.interactable('pim')!.pos;
+          const updraft = W.ways.find((way) => way.id === 'windfall_updraft')!;
+          player.teleport(updraft.from.pos.clone().add(new Vector3(-2, 0.1, 0)));
+          run(0.3);
+          expect(director.waypoint!.wayId).toBe(updraft.id);
+          expect(director.waypoint!.target!.distanceTo(pim)).toBeLessThan(0.1);
+          player.teleport(pim.clone().add(new Vector3(0, 0.1, 0)));
+          run(0.3);
+          expect(director.waypoint!.wayId).toBeNull();
+          standOn(at);
+          run(0.3);
+        }
         gates.push({ key, open: GATED.filter((g) => W.ways.find((w) => w.id === g)!.open()) });
         const wp = director.waypoint;
         if (!wp) {
@@ -388,7 +401,10 @@ describe('the ways across (real world, headless)', () => {
           if (key !== 'mq02/mount') fails.push(`${key}: no waypoint`);
         } else {
           const to = W.targetPlaces(wp.target ?? wp.pos);
-          const route = to.length ? W.route(at, to, { board: rpg.unlocked('board'), origin: player.pos }) : null;
+          const board = rpg.unlocked('board');
+          const direct = to.length ? W.route(at, to, { board, origin: player.pos }) : null;
+          const lift = board && to.includes(at) ? W.localLift(at, player.pos, wp.target ?? wp.pos) : null;
+          const route = lift ? [lift] : direct;
           story.push({ key, from: at, to, route });
           if (!to.length) fails.push(`${key}: objective at ${fmt(wp.target ?? wp.pos)} is on no place`);
           else if (!route) fails.push(`${key}: no open route from ${at} to ${to.join('/')}`);

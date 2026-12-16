@@ -944,14 +944,15 @@ export class Director {
     let legs = 1;
     if (here) {
       const dest = ways.targetPlaces(wp.target);
+      const board = this.host.rpg.unlocked('board');
       const route = dest.length ? ways.route(here, dest, {
-        board: this.host.rpg.unlocked('board'),
+        board,
         shrines: this.host.rpg.shrines,
         inCombat: this.host.rpg.inCombat,
         origin: p,
       }) : null;
-      leg = route?.[0] ?? null;
-      legs = route?.length ?? 0;
+      leg = route?.[0] ?? (board && dest.includes(here) ? ways.localLift(here, p, wp.target) : null);
+      legs = route?.length || (leg ? 1 : 0);
       if (!leg || leg.way !== this.leg?.way || leg.reversed !== this.leg.reversed) this.legRode = false;
       this.leg = leg;
     } else if (this.leg && this.leg.way.open()) {
