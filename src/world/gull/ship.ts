@@ -4,6 +4,7 @@ import { V } from '../kitewick/craft';
 import { floor, ramp, PLANKS } from './deck';
 import { castingRoom } from './casting';
 import { foundry } from './foundry';
+import { galleries, rails } from './frames';
 import { hatchFrame } from './louvers';
 import { louverRing } from './vent';
 import { yardCatch } from './yard';
@@ -71,24 +72,6 @@ function hullLoft(rings: number, seg: number): BufferGeometry {
   g.setIndex(idx);
   g.computeVertexNormals();
   return g;
-}
-
-/** A bulwark along one straight run of the side, both sides of the ship. */
-function rails(k: Kit, z0: number, z1: number, y: number, h = 1.15): void {
-  for (const s of [-1, 1]) {
-    const x0 = s * (halfW(z0) - 0.35);
-    const x1 = s * (halfW(z1) - 0.35);
-    const len = Math.hypot(x1 - x0, z1 - z0);
-    const yaw = Math.atan2(x1 - x0, z1 - z0);
-    k.b.push().translate((x0 + x1) / 2, y, (z0 + z1) / 2).rotateY(yaw);
-    k.b.box(0.5, h, len, { color: HULL, ao: [0.7, 1] }, 0, h / 2, 0);
-    k.b.box(0.7, 0.16, len, { color: [0xb07850, 0xd8a070] }, 0, h + 0.04, 0);
-    k.b.box(0.12, 0.14, len * 0.98, EMBER, -s * 0.26, h * 0.55, 0);
-    k.b.pop();
-    k.walk.push().translate((x0 + x1) / 2, y, (z0 + z1) / 2).rotateY(yaw);
-    k.walk.box(0.5, h, len, { color: 0 }, 0, h / 2, 0);
-    k.walk.pop();
-  }
 }
 
 /**
@@ -241,64 +224,7 @@ function dressGull(k: Kit): void {
   const b = k.b;
   const wood: [number, number] = [0x6a4434, 0xa87850];
   const dark: [number, number] = [0x5e3a30, 0x7a4e38];
-  const wall: [number, number] = [0x4c3246, 0x8a5650];
-
-  // ── the gangways: the main deck carries on aft down both sides, over the guns ──
-  for (const s of [-1, 1]) {
-    const x0 = s > 0 ? 6.4 : -9.5;
-    floor(k, x0, x0 + 3.1, -24, -8, MAIN_Y, false, 0.4);
-    const x1 = s > 0 ? 6.4 : -13;
-    floor(k, x1, x1 + 6.6, -32.5, -24, MAIN_Y, false, 0.4);
-    // the gallery round the hold
-    const x2 = s > 0 ? 10 : -13;
-    floor(k, x2, x2 + 3, -62, -32.5, MAIN_Y, false, 0.4);
-    // knees under them, off the wall
-    for (let zz = -10; zz >= -60; zz -= 4) {
-      const wx = s * (halfW(zz) - 0.7);
-      const ix = s * (zz > -24 ? 6.6 : zz > -32.5 ? 6.6 : 10.2);
-      b.beam(V(wx, MAIN_Y - 3.2, zz), V(ix, MAIN_Y - 0.5, zz), 0.3, { color: wood });
-      b.box(Math.abs(wx - ix), 0.34, 0.34, { color: dark }, (wx + ix) / 2, MAIN_Y - 0.42, zz);
-      // a lantern slung under every other knee
-      if (((zz / 4) | 0) % 2 === 0) k.lantern(ix + s * 0.5, MAIN_Y - 1.0, zz, 1.5);
-    }
-    // gallery rail round the hold, with gaps to drop through
-    for (const [za, zb] of [[-62, -50], [-46, -36]]) {
-      b.box(0.14, 0.12, zb - za, { color: wood }, s * 10.1, MAIN_Y + 1.0, (za + zb) / 2);
-      for (let zz = za; zz <= zb; zz += 2) b.box(0.16, 1.0, 0.16, { color: dark }, s * 10.1, MAIN_Y + 0.5, zz);
-      k.walk.box(0.2, 1.0, zb - za, { color: 0 }, s * 10.1, MAIN_Y + 0.5, (za + zb) / 2);
-    }
-    // ribs up the inside of the hull, in the wells
-    for (let zz = -60; zz <= -10; zz += 3.2) {
-      const y0 = zz < -30 ? HOLD_Y : GUN_Y;
-      b.box(0.36, MAIN_Y - y0, 0.5, { color: wall }, s * (halfW(zz) - 0.72), (MAIN_Y + y0) / 2, zz);
-    }
-    // a second row of ember-lit ports low on the hull, for the hold
-    for (let zz = -58; zz <= -34; zz += 6) {
-      b.box(0.3, 1.0, 1.3, { color: [0xff9a3a, 0xffe0a0], kind: 4, emissive: 2.2 }, s * (halfW(zz) * 0.975), HOLD_Y + 3, zz);
-      b.box(0.3, 1.3, 1.6, { color: [0xff8a30, 0xffd890], kind: 4, emissive: 1.4 }, s * (halfW(zz) - 0.64), HOLD_Y + 3, zz);
-      b.box(0.34, 1.6, 0.14, { color: 0x4a3030 }, s * (halfW(zz) - 0.66), HOLD_Y + 3, zz);
-    }
-  }
-  // the bridge across the head of the hold
-  floor(k, -6.4, 6.4, -32.5, -30, MAIN_Y, false, 0.4);
-  for (const zz of [-30, -32.5]) {
-    if (zz === -32.5) {
-      b.box(12.8, 0.12, 0.14, { color: wood }, 0, MAIN_Y + 1.0, zz);
-      for (let x = -6; x <= 6; x += 2) b.box(0.16, 1.0, 0.16, { color: dark }, x, MAIN_Y + 0.5, zz);
-      k.walk.box(12.8, 1.0, 0.2, { color: 0 }, 0, MAIN_Y + 0.5, zz);
-    }
-  }
-  // deck beams over the gun deck: the waist is open to the sky between them
-  for (const zz of [-13.5, -18, -27]) {
-    b.box(12.8, 0.5, 0.55, { color: dark }, 0, MAIN_Y - 0.25, zz);
-    k.walk.box(12.8, 0.5, 0.55, { color: 0 }, 0, MAIN_Y - 0.25, zz);
-  }
-  for (const s of [-1, 1]) b.box(0.4, 0.4, 8, { color: dark }, s * 3, MAIN_Y - 0.25, -22.5);
-  // chains and hooks hanging off the bridge into the hold
-  for (const x of [-4.5, 4.5]) {
-    for (let i = 0; i < 9; i++) b.box(0.12, 0.3, 0.12, { color: [0x4a3c48, 0x8a7480], kind: 7 }, x, MAIN_Y - 0.6 - i * 0.36, -32);
-    b.torus(0.3, 0.06, 5, 10, { color: [0x4a3c48, 0x8a7480], kind: 7 }, x, MAIN_Y - 4.1, -32, Math.PI * 1.3);
-  }
+  galleries(k);
 
   // ── main deck ──
   grating(k, 0, MAIN_Y, 15.5, 4.4, 4.4);
@@ -472,12 +398,12 @@ export function buildGull(z: Zone) {
     ramp(k, 0, 4.6, -8, MAIN_Y, -15.5, GUN_Y);
     ramp(k, 0, 4.6, -30, GUN_Y, -37.5, HOLD_Y);
     // bulwarks
-    rails(k, -62, -30, HOLD_Y, MAIN_Y - HOLD_Y + 1.15);
-    rails(k, -30, -24, GUN_Y, MAIN_Y - GUN_Y + 1.15);
-    rails(k, -24, -8, GUN_Y, MAIN_Y - GUN_Y + 1.15);
-    rails(k, -8, 30, MAIN_Y);
-    rails(k, 30, 42, MAIN_Y);
-    rails(k, 42, 53, MAIN_Y);
+    rails(k, halfW, -62, -30, HOLD_Y);
+    rails(k, halfW, -30, -24, GUN_Y);
+    rails(k, halfW, -24, -8, GUN_Y);
+    rails(k, halfW, -8, 30, MAIN_Y);
+    rails(k, halfW, 30, 42, MAIN_Y);
+    rails(k, halfW, 42, 53, MAIN_Y);
     // ── the stern castle: Grask's forge and the captain's lanterns ──
     b.box(22, 15, 10, { color: HULL, ao: [0.7, 1], jitter: 0.04 }, 0, HOLD_Y + 7.5, -67);
     k.walk.box(22, 15, 10, { color: 0 }, 0, HOLD_Y + 7.5, -67);
