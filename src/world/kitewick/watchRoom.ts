@@ -10,7 +10,7 @@ const binding: Paint = { color: [P.brick, P.red], finish: 20 };
 const brassDark: Paint = { color: [0x713341, 0xcb6c35], kind: KIND.metal };
 const maple: Paint = { color: [0x995837, 0xdea164], grain: true, ao: [0.72, 1] };
 
-/** A relief chart of the western part of the road. Scale is 1:172.
+/** A relief chart of the western part of the road. Scale is 1:192.
  * The red thread runs over both branches of the Orchard crossing. */
 export function westernChart(b: MeshBuilder): void {
   const rng = new Rng(5173);
@@ -38,24 +38,32 @@ export function westernChart(b: MeshBuilder): void {
     b.pop();
   }
   b.pop();
-  const point = (x: number, z: number, depth: number) => V((x + 85) / 172, (1 - z) / 172, depth);
+  const point = (x: number, z: number, depth: number) => V((x + 85) / 192, (1 - z) / 192, depth);
   const islands = [
     [-227, 0, 21, 0x697735], [-188, 3, 7, 0x8e9034], [-187, 27, 7, 0x9d9b37],
     [-110, 20, 52, 0x567052], [-152, -74, 35, 0x657439],
     [22, -72, 47, 0x67793e], [30, 46, 56, 0x86624a],
   ];
   for (const [x, z, radius, color] of islands) {
-    const p = point(x, z, 0.082), r = radius / 172;
+    const p = point(x, z, 0.082), r = radius / 192;
     b.push().translate(p.x, p.y, p.z).rotateX(PI / 2);
-    b.cyl(r * 0.91, r, 0.026, 13, { color: 0x80483c });
-    b.cyl(r * 0.82, r * 0.89, 0.013, 13, { color }, 0, 0.025, 0);
-    if (x > 0) b.cyl(r * 0.429, r * 0.442, 0.008, 10, { color: z < 0 ? 0x589ba0 : P.sail }, 0, 0.038, 0);
+    for (let j = 0; j < (r > 0.09 ? 5 : 1); j++) {
+      const a = 2 * PI * j / 5;
+      const f = j === 0 ? 0 : 0.557;
+      const rx = Math.cos(a) * r * f, rz = Math.sin(a) * r * f;
+      const width = j ? rng.range(0.31, 0.442) : 0.795;
+      const y0 = 0.027 + j * 0.002;
+      b.cyl(r * (width - 0.02), r * (width + 0.051), y0, 9, { color: 0x855047 }, rx, 0, rz);
+      b.cyl(r * (width - 0.05), r * width, 0.012, 9, { color }, rx, y0, rz);
+    }
+    if (x > 0) b.cyl(r * 0.429, r * 0.442, 0.008, 10, { color: z < 0 ? 0x589ba0 : P.sail }, 0, 0.046, 0);
     const trees = radius < 10 ? 0 : 7;
     for (let j = 0; j < trees; j++) {
       const a = 2 * PI * j / trees;
       b.cone(r * 0.13, rng.range(0.033, 0.089), 5, { color: [color, 0xbba85e] },
         Math.cos(a) * r * 0.644, 0.038, Math.sin(a) * r * 0.644);
     }
+    emblem(b, x, r, color);
     b.pop();
   }
   const route = [[0, 1], [1, 3], [0, 2], [2, 3], [3, 4], [3, 6], [3, 5]];
@@ -139,6 +147,8 @@ function writingSet(b: MeshBuilder): void {
 export function watchRoom(k: Kit): void {
   const b = k.b;
   const close = detail(b, 'near');
+  rug(b);
+  fileCabinet(b, 1.73);
   b.push().translate(-0.33, 2.096, -1.907);
   westernChart(b);
   b.pop();
@@ -161,5 +171,92 @@ export function watchRoom(k: Kit): void {
   writingSet(b);
   b.pop();
   close();
+  k.solid(1.73, 1.57, -1.579, 0.491, 1.298, 0.352);
   k.solid(-0.339, 0.696, -1.437, 1.49, 0.471, 0.406);
+}
+
+/** Raised woven motifs. Two joined kites and a stitched brass selvedge. */
+function rug(b: MeshBuilder): void {
+  b.push().translate(-0.498, 0.268, 0.386).rotateY(-0.046);
+  const weft: Paint = { color: [P.brick, 0xc44232], finish: 16 };
+  const gold: Paint = { color: 0xffbc64, finish: 16 };
+  b.box(1.915, 0.014, 2.378, weft);
+  for (const s of SIDES) {
+    b.box(0.037, 0.007, 2.344, gold, s * 0.909, 0.008, 0);
+    b.box(0.015, 0.007, 2.283, gold, s * 0.84, 0.008, 0);
+    b.box(1.873, 0.008, 0.032, gold, 0, 0.008, s * 1.112);
+    for (let j = 0; j < 32; j++) {
+      b.box(0.024, 0.011, j % 3 ? 0.127 : 0.152, gold, (j - 15.5) * 0.059, -0.004, s * 1.211);
+    }
+    b.push().rotateY(s < 0 ? PI : 0);
+    const nose = V(0, 0.016, 1.053), tail = V(0, 0.016, -0.071), centre = V(0, 0.016, 0.566);
+    for (const t of SIDES) {
+      const tip = V(t * 0.651, 0.016, 0.566);
+      const high = t > 0 ? nose : tail, low = t > 0 ? tail : nose;
+      b.tri(high, tip, centre, gold);
+      b.tri(low, centre, tip, { color: P.plum, finish: 16 });
+      b.beam(tip, V(t * 0.794, 0.016, 0.568), 0.026, gold);
+    }
+    b.pop();
+  }
+  b.pop();
+}
+
+function fileCabinet(b: MeshBuilder, x: number): void {
+  const rng = new Rng(7211);
+  b.push().translate(x, 0.271, -1.579);
+  b.box(0.965, 2.543, 0.493, beam, 0, 1.271, -0.101);
+  for (const s of SIDES) b.box(0.088, 2.547, 0.718, redwood, s * 0.447, 1.27, 0);
+  b.box(1.034, 0.076, 0.733, maple, 0, 2.576, 0);
+  for (let i = 0; i < 6; i++) {
+    const y = i * 0.422;
+    b.box(0.897, 0.067, 0.55, maple, 0, y + 0.041, 0.082);
+    if (i < 2) {
+      const dz = i ? 0.31 : 0.432;
+      b.box(0.769, 0.327, 0.315, redwood, 0, y + 0.236, dz - 0.106);
+      b.box(0.217, 0.124, 0.031, brass, 0, y + 0.236, dz + 0.056);
+      b.box(0.167, 0.078, 0.021, paper, 0, y + 0.236, dz + 0.07);
+      b.box(0.114, 0.017, 0.012, ink, 0, y + 0.236, dz + 0.081);
+      continue;
+    }
+    const colors = [0x587077, P.amber, P.oil, P.green, P.plum, P.red];
+    const count = i === 2 ? 5 : 7;
+    for (let j = 0; j < count; j++) {
+      const w = rng.range(0.058, 0.084), h = rng.range(0.214, 0.333);
+      b.push().translate(j * 0.101 - 0.339, y + 0.069, rng.range(0.182, 0.221));
+      if (i === 2 && j === 4) b.rotateZ(-0.346);
+      b.boxOn(w, h, 0.235, { color: colors[(i + 3 * j + (j % 4)) % 6], finish: 20 });
+      b.box(w + 0.001, 0.019, 0.01, brass, 0, 0.067, 0.121);
+      b.box(w * 0.72, 0.048, 0.011, paper, 0, h - 0.074, 0.122);
+      b.pop();
+    }
+  }
+  b.pop();
+}
+
+function emblem(b: MeshBuilder, x: number, r: number, color: number): void {
+  b.push().rotateX(-PI / 2).translate(0, 0, 0.123);
+  // Seen from the threshold, these sit above the thread like silhouettes
+  // of the places a pilot would seek over the rim.
+  if (x === -110) {
+    b.push().translate(-0.012, 0.041, 0).rotateZ(0.135);
+    b.tri(V(0, 0.159, 0), V(-0.147, 0.029, 0), V(0, -0.113, 0), binding);
+    b.tri(V(0, 0.159, 0), V(0, -0.113, 0), V(0.146, 0.029, 0), { color: P.ivory });
+    for (const s of SIDES) b.beam(V(0, 0.158, 0), V(s * 0.149, 0.028, 0), 0.008, brass);
+    b.pop();
+    b.box(0.211, 0.03, 0.039, brass, 0, -0.099, 0);
+  } else if (x === -227) {
+    b.box(0.143, 0.017, 0.017, paper, 0, 0.056, 0);
+    for (const s of SIDES) b.box(0.031, 0.107, 0.039, brass, s * 0.06, 0, 0);
+  } else if (x === 22) {
+    b.tri(V(-0.068, -0.116, 0), V(-0.068, -0.053, 0), V(-0.123, -0.109, 0), paper);
+    b.tri(V(-0.053, -0.116, 0), V(0.004, -0.113, 0), V(-0.053, -0.028, 0), binding);
+    b.box(0.159, 0.023, 0.026, brass, -0.046, -0.132, 0);
+  } else if (x === -152) {
+    for (const s of SIDES) {
+      b.tri(V(s * 0.076, 0.126, 0), V(s * 0.076 - 0.073, -0.051, 0), V(s * 0.076 + 0.072, -0.051, 0),
+        { color: [color, P.sail] });
+    }
+  } else if (x === 30) b.torus(r * 0.4, 0.019, 4, 14, brass);
+  b.pop();
 }
