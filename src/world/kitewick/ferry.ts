@@ -1,6 +1,7 @@
 import { C } from '../kit';
 import type { Zone } from '../zone';
 import { V } from './craft';
+import { ferryHull } from './ferryHull';
 import { envelope } from './envelope';
 import { bellShelter, hangClapper } from './ferryBell';
 export { ringFerryBell } from './ferryBell';
@@ -13,13 +14,7 @@ export function makeEastFerry(z: Zone) {
   const { node, plat } = z.mover('ferry', (k) => {
     const b = k.b;
     bellShelter(k);
-    // a broad double-ended barge
-    b.box(W * 2, 1.6, L * 2, { color: [0x2f8a86, 0x6ac0b0], ao: [0.7, 1], jitter: 0.04 }, 0, -0.85, 0);
-    b.box(W * 2 - 1.2, 1.2, L * 2 - 1.6, { color: [0x2a6a70, 0x3f9a94] }, 0, -2.2, 0);
-    b.box(W * 2 + 0.3, 0.3, L * 2 + 0.2, { color: [0xf0d8a8, 0xfff0d0] }, 0, -0.2, 0);
-    b.box(W * 2 - 0.3, 0.12, L * 2 - 0.3, { color: [0x9a6c50, 0xc49870], jitter: 0.05 }, 0, -0.06, 0);
-    k.walk.box(W * 2, 1.6, L * 2, { color: 0 }, 0, -0.8, 0);
-    for (let x = -W + 0.9; x < W; x += 0.9) b.box(0.04, 0.02, L * 2 - 0.4, { color: 0x6a4838 }, x, 0.005, 0);
+    ferryHull(k);
     // rails down both sides, open at the ends for boarding
     for (const s of [-1, 1]) {
       b.box(0.16, 0.12, L * 2 - 1, { color: C.timber }, s * (W - 0.15), 1.05, 0);
