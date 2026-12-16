@@ -1,0 +1,41 @@
+# Performance in the production build
+
+The original `ad83760`, an early V2 build `2d2ffa6`, and the V2 comparison build `2c51538` were sampled in Chromium on an Apple M5 Pro. Portrait used 402×874 at DPR 2, landscape used 874×402 at DPR 2, and desktop used 1440×900 at DPR 1. Each viewport selected its quality tier before construction. The governor was disabled for these fixed comparisons. Each shot advanced 42 frames at a fixed simulation step from the same starting pose. Draw counts and submitted triangles include the shadow and post passes.
+
+| Build | Cold usable frame | Warm usable frame | Local production build |
+| --- | ---: | ---: | ---: |
+| V1 `ad83760` | 1.55–1.82 s | 1.41–1.65 s | 0.68 s |
+| V2 `2d2ffa6` | 2.32–2.43 s | 2.07–2.41 s | 0.74 s |
+| V2 `2c51538` | 2.27–2.82 s | 2.01–2.48 s | 0.79 s |
+
+Peak submitted triangles in millions, followed by median shadow and color CPU submission time in milliseconds. GPU execution is measured separately.
+
+| Layout | View | V1 triangles / shadow / color | V2 `2c51538` triangles / shadow / color |
+| --- | --- | ---: | ---: |
+| Portrait | Westgate | 1.826 / 0.8 / 0.9 | 2.482 / 0.6 / 0.6 |
+| Portrait | Goatfell | 1.843 / 0.8 / 0.8 | 2.620 / 0.6 / 0.7 |
+| Portrait | Kitewick | 1.714 / 0.8 / 0.9 | 2.676 / 0.7 / 0.6 |
+| Portrait | In flight | 1.821 / 0.8 / 0.8 | 2.796 / 0.6 / 0.7 |
+| Landscape | Westgate | 2.174 / 0.6 / 0.8 | 2.903 / 1.0 / 1.7 |
+| Landscape | Goatfell | 2.212 / 0.8 / 0.9 | 2.961 / 1.0 / 1.3 |
+| Landscape | Kitewick | 1.989 / 0.8 / 0.8 | 3.094 / 1.1 / 1.3 |
+| Landscape | In flight | 2.126 / 0.7 / 0.7 | 3.236 / 1.0 / 1.4 |
+| Desktop | Westgate | 2.196 / 0.7 / 0.9 | 2.962 / 1.0 / 1.4 |
+| Desktop | Goatfell | 2.170 / 0.8 / 0.8 | 3.013 / 1.1 / 1.4 |
+| Desktop | Kitewick | 2.088 / 0.8 / 0.8 | 3.212 / 1.1 / 1.3 |
+| Desktop | In flight | 2.250 / 0.7 / 0.9 | 3.420 / 1.1 / 1.5 |
+
+The CPU submission median for each color post pass was below 0.1 ms. Whole-frame WebGL GPU queries in the V2 desktop preset gave about 9.8 ms at Westgate and 22.7 ms in flight. Per-draw GPU timer instrumentation changed the timing substantially on the Metal backend. The whole-frame numbers describe these staged views on this machine. Test both orientations with the governor on and measure sustained frames on the iPhone 17 Pro before scoring handset performance.
+
+## Engine changes
+
+- `5fb1aa2` releases the static kit builders after baking. The paired build lost 97.05 MiB of live JavaScript heap after GC. The fixed 30-frame scene had the same 1,821 geometries, 180.6 MB of geometry attributes and indices, 639 draws and 2,960,634 submitted triangles. A repeated capture of the baseline differed by more pixels than the kit change.
+- `7396c3e` reuses the existing terrain calculations and evaluates grass height after placement filters. The fixed scene buffers matched. In six alternating cold pairs on the same build, median time to a usable frame fell from 2,558 to 2,463 ms.
+- `c170eb3` reuses world transforms from the shadow pass. The browser comparison matched all 152 recorded pass results, including the turning ferry, independent camera frusta, live skin matrices, the Galewing Fan attached to a moving hand, and the first-person crossbow. In the initial CPU experiment, median frame work fell from 3.1 to 2.9 ms at Westgate and from 3.3 to 3.0 ms in flight. GPU execution was measured separately.
+- `71efef8` shares terrain position storage and releases the smaller rocks' source buffers after their geometry and collision are built. The same staged scene retained 7.18 MiB less backing storage and 1.27 MiB less live JavaScript heap. The scene attributes and draw counts matched.
+
+## Draw submissions on the later V2 build
+
+At `d53410b`, individual draw traces found 141–253 adjacent phone-tier submissions sharing a material, attributes and identity transform. A static shadow prototype saved 93–100 phone-tier calls and 105–123 desktop calls. At a fixed Westgate pose its shadow pass submitted 618 fewer triangles and added 84.47 MiB of backing storage. The measured CPU frame delta ranged from 0.2 ms faster to 0.3 ms slower. The shipped renderer keeps the existing passes. A shared-buffer implementation would need the existing per-source culling and live index ranges in both passes. Runtime extension detection matters even where broad compatibility is reported. [MDN WebGL multi-draw reference](https://developer.mozilla.org/en-US/docs/Web/API/WEBGL_multi_draw)
+
+Raw frame and pass timings, boot profiles, and paired screenshots are under `/tmp/skyreach-v2/engine-perf`. `samples-v1-current.json` holds all 36 baseline shots, with per-pass counts and frame timings. `boot-pairs-kit-terrain.json`, `equivalence-transforms-storage.json`, and `passes-{terrain,transforms}.json` hold the controlled comparisons. The draw trace and scratch comparison are `draw-groups-head.json` and `samples-unbatched-batched.json`.
