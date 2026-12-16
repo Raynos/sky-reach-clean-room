@@ -4,6 +4,7 @@ import { V } from './craft';
 import { ferryRails } from './ferryRails';
 import { ferryHull } from './ferryHull';
 import { airFrame } from './ferryRig';
+import { ferryShipment, signalMast } from './shipment';
 import { bellShelter, hangClapper } from './ferryBell';
 export { ringFerryBell } from './ferryBell';
 
@@ -28,7 +29,9 @@ export function makeEastFerry(z: Zone) {
     k.at(-2.28, 0, -4.8, 0.3).crate(0.9).crate(0.7, 1.0, 0, 0.2, 0.3).barrel(0.2, 0, 1.2);
     k.at(0, 0, 0, 0);
     airFrame(k);
+    signalMast(k);
   }, 'wood');
   hangClapper(z, node);
+  ferryShipment(z, node);
   return { node, plat };
 }
