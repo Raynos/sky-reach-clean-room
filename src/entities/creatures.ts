@@ -2,12 +2,14 @@
  * The beasts of the Reach: one rigid-skinned rig each, posed procedurally
  * from the combat simulation's state.
  */
-import { Object3D, Vector3 } from 'three';
+import { Object3D, Vector3, type BufferGeometry } from 'three';
 import type { Enemy } from '../game/contracts';
 import { KIND, type Paint } from '../util/meshBuilder';
 import { clamp, damp, smoothstep } from '../util/noise';
 import { zephyrling } from './bestiary/zephyrling';
 import { cragram } from './bestiary/cragram';
+import { wingSkin } from './bestiary/wing';
+import { driftray } from './bestiary/driftray';
 import type { Builder } from './bestiary/form';
 import { Pose, Rig, kf, type BoneSpec } from './rig';
 
@@ -39,8 +41,8 @@ export abstract class Creature {
   protected turn = 0;
 
   private close = true;
-  constructor(specs: BoneSpec[], private buildRig: Builder, private key: string,private scalable=false) {
-    this.rig = new Rig(specs, (b,bone)=>buildRig(b,bone,true), { cacheKey: key });
+  constructor(specs: BoneSpec[], private buildRig: Builder, private key: string,private scalable=false,private finish?:(g:BufferGeometry)=>void) {
+    this.rig = new Rig(specs, (b,bone)=>buildRig(b,bone,true), { cacheKey: key, finish });
     this.root.add(this.rig.root);
     this.pose = new Pose(specs.length);
   }
@@ -50,7 +52,7 @@ export abstract class Creature {
     const close=distance<(this.close?26:22);
     if(close===this.close)return;
     this.close=close;
-    this.rig.reskin(close?this.key:this.key+':far',(b,bone)=>this.buildRig(b,bone,close));
+    this.rig.reskin(close?this.key:this.key+':far',(b,bone)=>this.buildRig(b,bone,close),this.finish);
   }
 
   update(e: Enemy, dt: number): void {
@@ -259,52 +261,38 @@ const RAY: BoneSpec[] = [
 
 export class Skyray extends Creature {
   readonly modelHeight = 0.6;
-  constructor(sun = false) {
-    super(RAY, (b, bone) => {
-      const back: Paint = { color: sun ? [0xffb24a, 0xffe07a] : [0x5f7fd0, 0x86b4ee], sss: 0.3 };
-      const belly: Paint = { color: 0xfff0d8 };
-      const spot: Paint = { color: sun ? 0xfff6c0 : 0xbdf6ff, kind: KIND.glow, emissive: 0.9 };
-      bone('body');
-      b.blob(0.46, 0.15, 0.85, 2, back, 0, 0.33, 0);
-      b.blob(0.4, 0.09, 0.78, 1, belly, 0, 0.24, 0);
-      for (const s of [1, -1]) {
-        b.push().translate(0.2 * s, 0.3, 0.86).rotateX(Math.PI / 2 - 0.2).rotateZ(-0.3 * s).cone(0.08, 0.3, 5, back).pop();
-        b.sphere(0.045, 7, 5, { color: PLUM }, 0.3 * s, 0.38, 0.55);
-        b.sphere(0.05, 6, 4, spot, 0.16 * s, 0.47, -0.1);
-        b.sphere(0.035, 6, 4, spot, 0.12 * s, 0.45, -0.42);
-      }
-      const wing = (n1: string, n2: string, s: number) => {
-        bone(n1);
-        b.quad(V(0.3 * s, 0.34, 0.72), V(1.05 * s, 0.32, 0.25), V(1.05 * s, 0.3, -0.5), V(0.3 * s, 0.32, -0.72), back, true);
-        b.sphere(0.05, 6, 4, spot, 0.72 * s, 0.35, 0);
-        bone(n2);
-        b.tri(V(1.05 * s, 0.32, 0.25), V(1.75 * s, 0.3, -0.35), V(1.05 * s, 0.3, -0.5), back, true);
-      };
-      wing('l1', 'l2', 1);
-      wing('r1', 'r2', -1);
-      bone('t1');
-      b.pole(V(0, 0.3, -0.75), V(0, 0.3, -1.6), 0.06, 5, back, 0.035);
-      bone('t2');
-      b.pole(V(0, 0.3, -1.6), V(0, 0.3, -2.5), 0.035, 5, back, 0.01);
-      b.push().translate(0, 0.3, -2.3).rotateX(Math.PI / 2).cone(0.09, 0.3, 4, spot).pop();
-    }, sun ? 'ray_sun' : 'ray');
+  constructor(sun = false, elder=false) {
+    super(RAY, driftray(sun,elder), elder?'sunscale':sun?'ray_sun':'ray',true,wingSkin(2,.4,1.05,.19,.33));
   }
+  private tuck = 0;
+  private bank = 0;
+  private shore = 0;
   protected animate(e: Enemy, dt: number): void {
-    const p = this.pose;
-    const diving = e.state === 'attack' || e.state === 'windup';
-    this.phase += dt * (diving ? 1.2 : 3.1);
-    const f = Math.sin(this.phase);
-    const f2 = Math.sin(this.phase - 0.9);
-    const tuck = diving ? 0.5 : 0;
-    p.set(2, 0, -tuck, f * 0.45 + 0.1 - tuck * 0.2).set(3, 0, 0, f2 * 0.6);
-    p.set(4, 0, tuck, -f * 0.45 - 0.1 + tuck * 0.2).set(5, 0, 0, -f2 * 0.6);
-    p.set(6, Math.sin(this.phase * 0.5) * 0.15, -this.turn * 0.2, 0).set(7, Math.sin(this.phase * 0.5 - 1) * 0.25, -this.turn * 0.3, 0);
-    const sp = Math.hypot(e.vel.x, e.vel.z) + 0.01;
-    this.pitch = damp(this.pitch, clamp(-Math.atan2(e.vel.y, sp), -0.9, 0.9), 6, dt);
-    p.set(1, this.pitch, 0, clamp(-this.turn * 0.35, -0.8, 0.8));
-    p.off.y = -f * 0.08;
-    if (e.state === 'stagger' || e.state === 'airborne') p.add(1, 0, 0, Math.sin(this.t * 14) * 0.6);
-    if (e.state === 'dying') p.add(1, 0.9, 0, this.t * 6);
+    const p=this.pose, diving=e.state==='attack', wind=e.state==='windup';
+    const charge=wind?smoothstep(0,.83,e.stateTime/Math.max(.001,e.stateDur)):0;
+    this.bank=damp(this.bank,charge*((e.id&1)?1:-1),diving?9:12,dt);
+    this.tuck=damp(this.tuck,diving?1:0,diving?17:7,dt);
+    this.shore=damp(this.shore,e.fx.groundedOpening||e.state==='stagger'?1:0,13,dt);
+    this.phase+=dt*(3.08-1.31*this.tuck-1.43*charge);
+    const wave=.91*(1-this.shore)*(1-.84*this.tuck)*(1-.54*charge);
+    const f=Math.sin(this.phase),end=Math.sin(this.phase-.94);
+    const sweep=.51*this.tuck-.087*charge-.079*f*wave;
+    const lift=f*.47*wave+.123+.379*charge-.209*this.tuck-.21*this.shore;
+    const fold=end*.61*wave-.23*charge+.178*this.shore;
+    for(const s of [-1,1]){
+      const j=s>0?2:4;
+      p.set(j,f*.074*wave,s*sweep,s*lift).set(j+1,.088*wave*end,.34*s*this.tuck,s*fold);
+    }
+    const tail=this.phase*.69;
+    p.set(6,Math.sin(tail)*.143+.164*this.shore,-this.turn*.094+.085*Math.sin(tail+.87))
+      .set(7,Math.sin(tail-.96)*.249+.162*this.shore,-this.turn*.138+.154*Math.sin(tail));
+    const sp=Math.hypot(e.vel.x,e.vel.z)+1;
+    this.pitch=damp(this.pitch,clamp(-Math.atan2(e.vel.y,sp),-.87,.96),7,dt);
+    p.set(1,(this.pitch-.209*charge+.047*wave*end)*(1-this.shore),0,
+      clamp((-.19*this.turn+.757*this.bank)*(1-this.shore),-.95,.95));
+    p.off.y=-f*.107*wave-.068*this.shore;
+    if (e.state==='stagger'||e.state==='airborne') p.add(1,0,0,Math.sin(this.t*14)*.33);
+    if (e.state==='dying') p.add(1,.9,0,this.t*6);
   }
 }
 

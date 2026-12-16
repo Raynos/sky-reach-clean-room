@@ -40,7 +40,7 @@ const prepare=()=>{
     const factor=({gloomwing:3.9,stormcrow:3.77,skyray:6.85,goat:1.68,wisp:1.52,rootling:1.46,keelwarden:1.44,sentinel:1.36,brute:1.25,grask:1.23})[kind]??1.14;
     const head=({gloomwing:.64,stormcrow:.63,skyray:.61,goat:.917,wisp:.59,rootling:.56,keelwarden:.77,sentinel:.79})[kind]??.896;
     const snout=({goat:.556,stormcrow:.59,skyray:1.12,gloomwing:.37})[kind]??0;
-    const lift=enemy.flying?Math.max(.57,m*.81):0;
+    const lift=enemy.flying?Math.max(.57,m*(angle==="below"?factor+1:.81)):0;
     enemy.pos.copy(pos).y+=lift;
     enemy.yaw=yaw;enemy.state=angle==='windup'?'windup':'idle';
     enemy.stateDur=1;enemy.stateTime=angle==='windup'?.75:.31;
@@ -56,9 +56,10 @@ const prepare=()=>{
     }else v.update(1/30);
     const face=angle==='face';
     const [theta,height,range,raise,fov]={
-      full:[.58,.54,factor*1.62,.32,37],flat:[0,.53,factor*1.64,.18,37],
+      above:[2.774,.466,factor*1.09,factor*1.21,38],below:[.28,.52,factor*1.32,-factor*.91,37],
+      full:[.58,.54,factor*1.62,kind==='skyray'?3.53:.32,37],flat:[0,.53,factor*1.64,.18,37],
       back:[2.75,.56,factor*1.74,.8,38],side:[1.32,.6,factor*1.94,.21,38],
-      face:[.32,head,wing?1.85:kind==='goat'?1.27:v.h?.73:1.06,.121,33],
+      face:[.32,head,kind==='skyray'?3.14:wing?1.85:kind==='goat'?1.27:v.h?.73:1.06,kind==='skyray'?1.031:.121,33],
       windup:[.82,.51,factor*1.82,.395,38],
       reel:[-.94+1.88*t,.62,factor*(1.16+.23*Math.cos(t*6.283)),.24+.27*Math.sin(t*3.15),38],
     }[angle];
