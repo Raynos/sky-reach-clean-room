@@ -70,7 +70,15 @@ export function memoryStorage(): StorageLike & { data: Map<string, string> } {
   };
 }
 
+let memorySaveStorage: StorageLike | undefined;
+
+/** Isolate the current session's saves before constructing or reading the game. */
+export function useMemorySaveStorage(): StorageLike {
+  return memorySaveStorage ??= memoryStorage();
+}
+
 export function defaultStorage(): StorageLike {
+  if (memorySaveStorage) return memorySaveStorage;
   try {
     const ls = (globalThis as { localStorage?: StorageLike }).localStorage;
     if (ls) {
