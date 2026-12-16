@@ -118,6 +118,9 @@ export function openStudio(game: Game, params: URLSearchParams) {
   }
   function paintActions(){
     const phase=town.state.phase;
+    const fight=stage==='crown' && !crown.ready && !crown.finished;
+    hud.root.classList.toggle('st-fighting',fight);
+    bar.classList.toggle('st-fighting',fight);
     const action=(id:string,name:string)=>'<button data-do="'+id+'">'+name+'</button>';
     const next=phase==='moored'?'Launch':phase==='berth'?'Meet the Gull':phase==='broadside'?'Sail home':'';
     const take=stage==='meadow'?(meadow.ready?action('begin','Start'):meadow.finished?action('round','Next encounter'):''):stage==='launch' ? (next ? action('sail',next) : '')+

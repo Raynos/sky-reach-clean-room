@@ -51,16 +51,40 @@
 #studio.st-riding .st-actions{opacity:0;visibility:hidden}
 @media(max-height:510px){#studio.st-riding .st-head{background:#1d1928b3}}
 @media(hover:hover) and (pointer:fine){#studio.st-hidden .st-show{opacity:0}#studio.st-hidden .st-show:is(:hover,:focus-visible){opacity:.85}}
-#hud.st-meadow > :is(.side,.menus,.map,.wp,.banner,.hint,.feed,.note,.boss){display:none!important}
+#hud:is(.st-meadow,.st-crown) > :is(.side,.menus,.map,.wp,.banner,.hint,.feed,.note){display:none!important}
+#hud.st-meadow>.boss{display:none!important}
 #studio [data-do=begin],#studio [data-do=round]{background:#833d30f5;border-color:#ffda91}
 @media(max-width:740px),(max-height:485px){
- #hud.st-meadow>.vitals{top:auto;bottom:calc(7px + env(safe-area-inset-bottom));left:12px}
- #studio.st-meadow{width:min(430px,100vw - 16px)}
- #studio.st-meadow .st-head{width:max-content;margin:auto}
+ #hud:is(.st-meadow,.st-crown)>.vitals{top:auto;bottom:calc(7px + env(safe-area-inset-bottom));left:12px}
+ #studio:is(.st-meadow,.st-crown){width:min(430px,100vw - 16px)}
+ #studio:is(.st-meadow,.st-crown) .st-head{width:max-content;margin:auto}
 }
-#hud.landscape.st-meadow>.vitals{left:50%;transform:translateX(-50%)}
-#hud.desk.st-meadow>.vitals{left:30px;top:26px;bottom:auto;transform:none}
-@media(max-width:1199px){#hud.desk.st-meadow>.vitals{left:1.2rem;top:auto;bottom:17px}#hud.desk.st-meadow .bar{width:195px}}
-@media(max-width:899px){#hud.desk.st-meadow>.vitals{left:50%;bottom:109px;transform:translateX(-50%)}}
-@media(max-height:485px){#studio.st-meadow .st-help{margin-top:2px;font-size:11px;padding:5px 9px}#studio.st-meadow .st-actions{margin-top:2px}}
-@media(min-width:1200px){#hud.desk.st-meadow .bar{width:clamp(178px,calc(50vw - 455px),305px)}}
+#hud.landscape:is(.st-meadow,.st-crown)>.vitals{left:50%;transform:translateX(-50%)}
+#hud.desk:is(.st-meadow,.st-crown)>.vitals{left:30px;top:26px;bottom:auto;transform:none}
+@media(max-width:1199px){#hud.desk:is(.st-meadow,.st-crown)>.vitals{left:1.2rem;top:auto;bottom:17px}#hud.desk:is(.st-meadow,.st-crown) .bar{width:195px}}
+@media(max-width:899px){#hud.desk:is(.st-meadow,.st-crown)>.vitals{left:50%;bottom:109px;transform:translateX(-50%)}}
+@media(max-height:485px){#studio:is(.st-meadow,.st-crown) .st-help{margin-top:2px;font-size:11px;padding:5px 9px}#studio:is(.st-meadow,.st-crown) .st-actions{margin-top:2px}}
+@media(min-width:1200px){#hud.desk:is(.st-meadow,.st-crown) .bar{width:clamp(178px,calc(50vw - 455px),305px)}}
+
+/* Keep the real boss and player gauges clear of the controls. */
+#studio.st-fighting .st-actions{display:none}
+#hud.st-crown>.boss{top:calc(max(10px,var(--sat)) + 99px);left:50%;transform:translateX(-50%);right:auto;width:min(72vw,430px)}
+#hud.st-fighting>.boss{top:calc(max(10px,var(--sat)) + 53px)}
+#studio.st-crown .st-help{margin-top:55px}
+#studio.st-crown.st-hidden .st-show{margin-right:0}
+@media(min-width:1200px),(max-height:485px) and (min-width:710px){
+ #hud.st-crown>.boss{top:calc(15px + var(--sat));left:auto;right:max(15px,var(--sar));width:clamp(134px,calc(50vw - 405px),349px);transform:none}
+ #studio.st-crown .st-help{margin-top:6px}
+}
+@media(max-height:485px) and (min-width:710px){
+ #hud.st-crown>.boss{width:calc(50vw - 216px - var(--sar));right:calc(10px + var(--sar));top:calc(7px + var(--sat))}
+ #hud.st-crown>.boss b{font-size:13px}
+ #studio.st-crown .st-help{width:380px}
+}
+@media(max-height:485px) and (max-width:709px){
+ #studio.st-crown .st-help{margin-top:42px;max-width:67vw}
+ #hud.st-crown>.boss{width:51vw;top:calc(max(4px,var(--sat)) + 92px)}
+ #hud.st-fighting>.boss{top:calc(max(4px,var(--sat)) + 50px)}
+ #hud.st-crown>.boss b{font-size:13px}
+ #hud.st-crown>.boss .bar{height:9px;margin-top:2px}
+}
