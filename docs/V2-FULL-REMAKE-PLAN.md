@@ -2,7 +2,7 @@
 
 **Full remake proposal for Project Wildshard · 16 December 2026**
 
-**Status** · Planning baseline `ad83760`. Design target **9/10**. The 35 implementation tasks are open.
+**Status** · In production from V1 `ad83760`. Design target **9/10**. See the [35 implementation tasks](#9-implementation-checklist) for progress and [NEXT.md](../NEXT.md) for the latest handoff.
 
 **First review** · [Try the launch three ways, compare board handling, road building and lighting](#first-playable-comparison-session). Early build targets and a fifteen-minute session are included.
 
@@ -316,6 +316,16 @@ Recover **Gilded Air**, the earlier Sky Reach name for this painted evening. Kee
 | Desktop | Full hotbar, key hints, target, effects, chat tabs, log, map and resizable readable panels. Offer a quiet exploration view. Support a trackpad. |
 
 ## 8. Build order
+
+### Team and weekly budget
+
+Jake's execution instructions for the full remake, 16 December 2026, supersede the older staffing and timing examples in the graphics bible.
+
+1. **Astra owns all graphics.** The main agent leads art direction, rendering, lighting, characters, effects, UI and integration. Use at most one additional Astra teammate for Kitewick's architecture, the moving market and the rest of the art pass. Keep visual decisions and implementation with Astra.
+2. **Use up to three GPT‑6.2 Sol teammates** for backend logic, gameplay rules, engine, physics, saves, glue code and verification. Start flight and campaign alongside the art. Rotate combat, tools and input-driven playthroughs into available slots. Keep each shared file with one owner at a time.
+3. **Show playable alternatives early.** The first local build should expose whatever can already be compared. Keep the launcher out of the release UI. Carry Jake's selections forward into the next integrated build. Continue independent work during review.
+4. **Leave 10% of the weekly allowance.** Check the current Codex weekly meter (10,080-minute window) during work and before substantial new assignments. Coordinate a rolling handoff as the reserve approaches. Checkpoint parallel work at 15% remaining so the lead can finish integration and record remaining gaps. At 10% remaining, stop all work. If the meter becomes unavailable, do not assume a fresh allowance.
+5. **Keep the handoff usable.** Commit work in playable pieces. Record the revision, how to start the game, chosen variants, save compatibility, real playthrough status, platform measurements and any unresolved issues. Keep human sign-off and actual hardware results distinct from browser evidence.
 
 ### First playable comparison session
 
