@@ -15,17 +15,8 @@ const fold = [0xfed08b, 0xffd897, 0xffdf9c, 0xffda9a];
  * outer spar) and v (spar to apex). The two hems close over the square
  * when the fore and aft yards swing up and join. */
 function textile(i: number, j: number, aft: boolean): number {
-  const u = (i + 0.5) / N, v = (j + 0.5) / M;
-  const x = u, y = (1 - u) * v;
-  const r = Math.hypot(x, 0.78 * y);
   if (j === M - 1 || i === N - 1 || i === 0) return wine;
   if (j === M - 2 || i === N - 2 || j === 0) return ochre;
-  if (r < 0.125) return linen;
-  if (r < 0.185) return ochre;
-  if (r < 0.25) return wine;
-  // A sun turned into an eight-pointed compass by the menders.
-  const ray = 0.28 + 0.22 * Math.max(0, cos(Math.atan2(y, x) * 8));
-  if (r < ray) return rufous;
   if (i > 20) return rufous;
   if (j >= 11 && i % 4 === 1) return rufous;
   if (j >= 12 && i % 4 !== 3) return ochre;
@@ -39,28 +30,60 @@ function textile(i: number, j: number, aft: boolean): number {
 export function canopy(parent: Group): Pose {
   const b = new MeshBuilder();
   const refs: number[] = [];
-  const points = new Float32Array(4 * (M + 1) * (N + 1) * 3);
-  const normal = new Float32Array(points.length);
+  const grid = 4 * (M + 1) * (N + 1);
+  const samples: number[] = [];
   const face = (a: number, c: number, d: number, e: number, color: number, sss: number) => {
     const [r, g, bl] = hexRgb(color);
     const v0 = b.vertexCount;
     for (const j of [a, c, d, e]) {
       const shade = j === a || j === e ? 0.91 : 1;
       refs.push(j * 3);
-      b.rawVertex(0, 0, 0, 0, 1, 0, r, g, bl, shade, KIND.foliage, 0, 0, sss);
+      b.rawVertex(0, 0, 0, 0, 1, 0, r, g, bl, shade, KIND.plain, 0, 0, sss, undefined, 16);
     }
     b.rawTri(v0, v0 + 1, v0 + 2);
     b.rawTri(v0 + 2, v0 + 3, v0);
   };
   const stride = M + 1;
+  // Each quarter has a pieced sun. Follow the same knots on the
+  // rectangular outer border and put intermediate pins on radial seams.
+  const cols = 14, rows = 11;
+  const rims = [linen, ochre, rufous, wine, ochre, wine, rufous, wine, ochre, linen, fold[1]];
   for (let panel = 0; panel < 4; panel++) {
     const start = panel * (N + 1) * stride;
     for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) {
+      if (i < cols && j < rows) continue;
       const a = start + i * stride + j;
       const color = textile(i, j, panel >= 2);
       face(a, a + stride, a + stride + 1, a + 1, color, color === wine || color === seam ? 0.28 : 0.82);
     }
+    const pin = (x: number, y: number) => {
+      const a = N * x, c = M * y / (0.78 * (1 - x));
+      const i = Math.floor(a), j = Math.floor(c);
+      const u = a - i, v = c - j;
+      const index = grid + samples.length / 5;
+      samples.push((start + i * stride + j) * 3, (1 - u) * (1 - v), u * (1 - v), (1 - u) * v, u * v);
+      return index;
+    };
+    let last: number[] = [];
+    for (let i = 0; i <= cols + rows; i++) {
+      const a = Math.min(cols, cols + rows - i), c = Math.min(rows, i);
+      const x = a / N;
+      const y = 0.78 * (1 - x) * c / M;
+      const r = Math.hypot(x, y);
+      const ray = Math.pow(0.5 + 0.5 * cos(Math.atan2(y, x) * 8), 2.3);
+      const dirs = [0.086, 0.129 + 0.022 * ray, 0.173, 0.192, 0.203, 0.235, 0.264 + 0.162 * ray,
+        0.277 + 0.164 * ray, 0.288 + 0.164 * ray, 0.302 + 0.164 * ray];
+      const next = [start, ...dirs.map((d) => pin(x * d / r, y * d / r)), start + a * stride + c];
+      if (i) for (let j = 0; j < rims.length; j++) {
+        const trim = i === 1 ? ochre : i === cols + rows ? wine : rims[j];
+        face(last[j], last[j + 1], next[j + 1], next[j], trim, trim === wine ? 0.29 : 0.78);
+      }
+      last = next;
+    }
   }
+  const points = new Float32Array((grid + samples.length / 5) * 3);
+  const normal = new Float32Array(points.length);
+  const pins = new Float32Array(samples);
   const lines = rigging(b, (panel, u, v) => 3 * ((panel * (N + 1) + u * N) * stride + v * M));
   const geo = b.build();
   const pos = geo.getAttribute('position') as BufferAttribute;
@@ -121,7 +144,7 @@ export function canopy(parent: Group): Pose {
     // Central differences respect the folds. The earing is one point at
     // full extension, so take the chord a stitch inside the corner there.
     const di = stride * 3;
-    for (let i = 0, j = 0; j < normal.length; i++, j += 3) {
+    for (let i = 0, j = 0; j < grid * 3; i++, j += 3) {
       const col = Math.floor(i / stride) % (N + 1);
       const row = i % stride;
       const a = col === 0 ? j : j - di;
@@ -136,6 +159,16 @@ export function canopy(parent: Group): Pose {
       normal[j] = nx * len;
       normal[j + 1] = ny * len;
       normal[j + 2] = nz * len;
+    }
+    // Bilinear weights on the knot grid transfer both the curl and
+    // the hem normals into the appliqué, even with the yard reefed.
+    for (let j = 0; j < pins.length; j += 5) {
+      const a = pins[j], c = a + di;
+      const w = pins[j + 1], x = pins[j + 2], y = pins[j + 3], z = pins[j + 4];
+      for (let k = 0; k < 3; k++) {
+        points[p] = w * points[a + k] + x * points[c + k] + y * points[a + k + 3] + z * points[c + k + 3];
+        normal[p++] = w * normal[a + k] + x * normal[c + k] + y * normal[a + k + 3] + z * normal[c + k + 3];
+      }
     }
     const dst = pos.array;
     const out = nm.array;

@@ -16,9 +16,9 @@ export function rigging(b: MeshBuilder, index: (panel: number, u: number, v: num
   const lines: Run[] = [];
   const pennants: Pennant[] = [];
 
-  function vertex(color: number, kind: Kind, shade: number): void {
+  function vertex(color: number, kind: Kind, shade: number, cloth = false): void {
     const [r, g, bl] = hexRgb(color);
-    b.rawVertex(0, 0, 0, 0, 1, 0, r, g, bl, shade, kind, 0, 0, kind === KIND.foliage ? 0.57 : 0);
+    b.rawVertex(0, 0, 0, 0, 1, 0, r, g, bl, shade, kind, 0, 0, cloth ? 0.57 : 0, undefined, cloth ? 16 : 0);
   }
 
   function rope(a: Vector3, c: Vector3, radius: number, drop: number): void {
@@ -45,7 +45,7 @@ export function rigging(b: MeshBuilder, index: (panel: number, u: number, v: num
       const base = b.vertexCount;
       const color = [2, 4, 21, 25].includes(i) ? P.ivory : i === 24 || i === 5 ? P.gold : P.red;
       for (let j = 0; j < 3; j++) {
-        vertex(j === 0 && i < n ? P.brick : color, KIND.foliage, j === 1 ? 1 : 0.91);
+        vertex(j === 0 && i < n ? P.brick : color, KIND.plain, j === 1 ? 1 : 0.91, true);
       }
       if (i === 0) continue;
       for (let j = 0; j < 2; j++) {

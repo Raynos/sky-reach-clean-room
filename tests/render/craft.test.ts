@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Vector3 } from 'three';
+import { Group, Mesh, Vector3 } from 'three';
+import { canopy } from '../../src/world/kitewick/sail';
 import { KIND, MeshBuilder } from '../../src/util/meshBuilder';
 import { boards } from '../../src/world/kitewick/craft';
 
@@ -49,5 +50,32 @@ describe('surface finishes', () => {
     }
     expect(top / 72).toBeGreaterThan(0.9);
     expect(top / 72).toBeLessThan(1);
+  });
+});
+
+describe('Kitewick canvas', () => {
+  it('keeps the rig in one reusable mesh inside the swept volume', () => {
+    const town = new Group();
+    const pose = canopy(town);
+    expect(town.children).toHaveLength(1);
+    const mesh = town.children[0] as Mesh;
+    const pos = mesh.geometry.getAttribute('position');
+    const normals = mesh.geometry.getAttribute('normal');
+    for (let i = 0; i <= 24; i++) {
+      pose(i * 0.47, i / 24, 1);
+      expect(mesh.geometry.getAttribute('position')).toBe(pos);
+      expect(pos.array.every(Number.isFinite)).toBe(true);
+      expect(normals.array.every(Number.isFinite)).toBe(true);
+      mesh.geometry.computeBoundingBox();
+      const { min, max } = mesh.geometry.boundingBox!;
+      expect(min.y).toBeGreaterThan(1);
+      expect(max.y).toBeLessThan(33);
+      expect(max.z).toBeLessThan(36);
+      expect(Math.max(-min.x, max.x)).toBeLessThan(i === 0 ? 25 : 36);
+    }
+    expect(mesh.geometry.boundingBox!.max.x).toBeGreaterThan(32.9);
+    expect(mesh.geometry.boundingBox!.max.y).toBeGreaterThan(29);
+    expect(mesh.geometry.boundingBox!.max.z).toBeGreaterThan(33);
+    mesh.geometry.dispose();
   });
 });
