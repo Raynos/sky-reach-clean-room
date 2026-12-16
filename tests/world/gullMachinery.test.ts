@@ -2,6 +2,9 @@ import { beforeAll, expect, it } from 'vitest';
 import { Vector3 } from 'three';
 import type { Input } from '../../src/core/input';
 import type { MovingPlatform } from '../../src/core/physics';
+import { createCombat } from '../../src/game/combat';
+import type { ZoneCtx } from '../../src/world/zone';
+import { seeded } from '../combat/helpers';
 import { createRpg } from '../../src/game/rpg';
 import { memoryStorage } from '../../src/game/rpg/save';
 import type { CameraRig } from '../../src/player/camera';
@@ -13,11 +16,8 @@ const dt = 1 / 60;
 let world: BuiltWorld;
 beforeAll(async () => { world = await buildRealWorld(); }, 30_000);
 
-it('rides from the hold to the upper gallery in the moving frame, including both rendezvous', () => {
-  const { physics, sites } = world;
-  const ship = sites.get('cinder_gull')!.platform as MovingPlatform;
-  const hull = ship.object;
-  const origin = hull.position.clone(), turn = hull.quaternion.clone();
+function rider() {
+  const { physics } = world;
   const rpg = createRpg({ storage: memoryStorage(), autoload: false });
   const pad = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, scheme: 'kbm', pressed: () => false, held: () => false };
   const rig = {
@@ -26,6 +26,15 @@ it('rides from the hold to the upper gallery in the moving frame, including both
     look() {}, shake() {}, dip() {}, recoil() {}, snapBehind(yaw: number) { this.yaw = yaw; },
   };
   const player = new Player(physics, pad as unknown as Input, rig as unknown as CameraRig, rpg);
+  return { player, rpg };
+}
+
+it('rides from the hold to the upper gallery in the moving frame, including both rendezvous', () => {
+  const { physics, sites } = world;
+  const ship = sites.get('cinder_gull')!.platform as MovingPlatform;
+  const hull = ship.object;
+  const origin = hull.position.clone(), turn = hull.quaternion.clone();
+  const { player, rpg } = rider();
   const local = new Vector3(), ahead = new Vector3();
   try {
     for (const [turns, travel, offset] of [[0.28, 1 / 300, 0], [0.411, 0.045, 0], [0.5, 0, 0], [0.5, 0, -94]]) {
@@ -60,5 +69,42 @@ it('rides from the hold to the upper gallery in the moving frame, including both
     hull.quaternion.copy(turn);
     ship.sync(dt, false);
     physics.step(dt);
+  }
+});
+
+it('lands on the moving compass after stepping off above the Gull', () => {
+  const { physics, sites, zone } = world;
+  const { player, rpg } = rider();
+  const combat = createCombat({ world: physics, player, stats: () => rpg.combatStats(), rng: seeded(86) });
+  const ship = sites.get('cinder_gull')!.platform as MovingPlatform;
+  player.combat = combat;
+  player.flow = world.flows;
+  zone.bind({ player, rpg, combat, fx: new Proxy({}, { get: () => () => {} }) as ZoneCtx['fx'] });
+  zone.onUnlock('cinder_gull');
+  sites.update();
+  const rig = sites.pos('gull_rigging')!;
+  const before = rig.clone();
+  player.resetRide(before.clone().add(new Vector3(9, 28, -3)), 0);
+  player.toggleBoard();
+  player.toggleBoard();
+  try {
+    let distance = -1;
+    for (let i = 0; i < 126; i++) {
+      physics.step(dt);
+      player.update(dt);
+      sites.update();
+      zone.update(dt);
+      if (i === 11) expect(player.launched).toBe(true);
+      if (!player.launched && distance < 0 && i > 11) {
+        expect(rig.distanceTo(before)).toBeGreaterThan(1);
+        distance = player.pos.distanceTo(rig);
+      }
+    }
+    expect(distance).toBeGreaterThanOrEqual(0);
+    expect(distance).toBeLessThan(0.62);
+    expect(physics.embeddedSpot(player.pos)).toBe(false);
+    expect(player.platform?.id).toBe(ship.id);
+  } finally {
+    rpg.dispose();
   }
 });

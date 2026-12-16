@@ -171,7 +171,10 @@ function cinderGull(z: Zone): void {
       drop = false;
       if (over && d < 52 && pl.mode !== 'board') {
         ctx.fx.ring(pl.pos, 0.5, 4, 0.5, [0.6, 2.2, 2.6], 0.4);
-        pl.rideGust(_p.set(rig.x, rig.y + 0.4, rig.z), 3, 1.1 + d * 0.02);
+        // This tick has already advanced the hull. Capture the live
+        // centre of the compass and carry it through the turn.
+        const target = node.localToWorld(_p.set(0, RIG_Y + 0.4, 27));
+        pl.rideGust(target, 3, 1.1 + d * 0.02, false, plat);
       }
     }
     cue = Math.max(0, cue - dt);
