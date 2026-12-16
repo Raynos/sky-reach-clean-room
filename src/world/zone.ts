@@ -354,6 +354,8 @@ export class Zone {
       for (const s of k.solids) this.h.physics.addBox(s.x, s.y, s.z, s.hx, s.hy, s.hz, s.yaw, { surface: s.surface });
       for (const l of k.lights) lights.push(l);
     }
+    // Meshes and colliders own their buffers once the static kits have been built.
+    this.kits.clear();
     this.lamps.add(lights);
     this.h.world.onView.push(eye=>this.lamps.update(eye,this.time));
     haloMesh(this.h.scene, lights);
