@@ -1,18 +1,29 @@
 // Play the workshop through its own controls. Only the clock and lens
 // dimensions are provided by this tool. Supply a disposable local origin.
+// Set SKY_AUDIO=1 to render and include the game's stereo audio in each film.
 import {connect,browserUrlAsync,closeSession} from '../media/cdp.mjs';
 import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 import {join} from 'node:path';
+import {takeAudioInit,writeTakeAudio} from './takeAudio.mjs';
 const [url,out,views='dp',actions='launch,sail,@120,outside,@270,outside,pilot,sail,+W,@90,-W,@155,orchard,@55,+W,@90,-W,@30,deep-carve,+W,@90,-W,light,plum,next,next,millstone,+W,@80,-W,@60,world'] = process.argv.slice(2);
 if (!out || !['localhost','127.0.0.1','[::1]'].includes(new URL(url).hostname))throw Error('Use local origin');
 fs.mkdirSync(out,{recursive:true});
 const id='sky-take-'+process.pid, p=await connect(await browserUrlAsync(id));
 const errors=[], rows=[];
+const withAudio=process.env.SKY_AUDIO==='1';
+const framesFor=act=>{
+ if(act.startsWith('@'))return Number(act.slice(1));
+ if(act.startsWith('+')||act.startsWith('-')||act==='rec'||act==='cut')return 0;
+ if(act.startsWith('^')||['hit','evade','use'].includes(act))return 1;
+ return act==='outside'?33:3;
+};
+const commands=actions.split(',');
 p.on(m=>{if(m.method==='Runtime.exceptionThrown') errors.push(m.params.exceptionDetails?.exception?.description||'exception');if(m.method==='Runtime.consoleAPICalled'&&m.params.type==='error')errors.push(m.params.args.map(a=>a.value).join(' '))});
 const src=fs.readFileSync(new URL('../media/init.js',import.meta.url),'utf8');
 try {
- await p.initScript('window.__MEDIA_OPTS={touch:false,virtualNow:true,fresh:false};\n'+src);
+ const audioInit=withAudio?takeAudioInit(commands.reduce((n,act)=>n+framesFor(act),0)):'';
+ await p.initScript('window.__MEDIA_OPTS={touch:false,virtualNow:true,fresh:false};\n'+src+'\n'+audioInit);
  for(const view of views) {
   const [w,h,dpr]={p:[402,874,2],l:[874,402,2],d:[1440,900,1]}[view];
   await p.viewport(w,h,dpr);
@@ -22,19 +33,22 @@ try {
   await p.eval(`(()=>{
    __media.freeze();
    const g=__dbg.game;
-   window.stepGame=n=>{
+   window.stepGame=async n=>{
      const eng=g.engine, rend=eng.render;
+     const tick=()=>{__media.frame+=2;g.frame(1/30)};
      eng.render=dt=>{eng.time+=dt};
-     try{for(let i=1;i<n;i++){__media.frame+=2;g.frame(1/30)}} finally{eng.render=rend}
-     __media.frame+=2;
-     g.frame(1/30);
+     try{for(let i=1;i<n;i++){tick();if(window.__takeAudio)await __takeAudio.advance()}} finally{eng.render=rend}
+     tick();
+     if(window.__takeAudio)await __takeAudio.advance();
      return new Promise(ok=>__media.raf(()=>__media.raf(()=>ok(1))));
    };
    window.readTake=()=>({ ...__dbg.stats(),town:g.zone.kitewick.node.position.toArray().map(v=>+v.toFixed(1)),enemy:g.combat.enemies.filter(e=>e.spawnId==='studio_goatfell'&&e.state!=='dead').map(e=>({state:e.state,atk:e.attackId,k:e.stateTime,dur:e.stateDur,xyz:e.pos.toArray(),alive:e.alive,hp:e.hp})),health:g.rpg.hp,held:g.holdCombat,takeTime:g.time,actions:document.querySelector('.st-help').textContent,broken:g.rpg.flag('butterhorn_fence_broken'), url:location.search, scheme:g.input.scheme, layout:g.hud.layout, deck:g.player.platform?.id, j:g.zone.kitewick.state, road:g.zone.windRoads.active?.progress, done:!!g.zone.windRoads.get('millstone'), flow:g.player.inFlow, hud:document.querySelector('.st-head')?.innerText, saves:Object.keys(localStorage), overflow:document.documentElement.scrollWidth-innerWidth });
   })()`);
   let i=0,capture=false,frame=0;
   const feed=join(out,view+'-film');
+  const audioClips=[];
   const record=async n=>{
+   if(withAudio&&n>0)audioClips.push({start:await p.eval('__takeAudio.frame'),frames:n});
    for(let f=0;f<n;f++) {
     await p.eval('stepGame(1)');
     fs.writeFileSync(join(feed,String(frame++).padStart(4,'0')+'.jpg'),await p.shot(w,h,1,94));
@@ -48,7 +62,7 @@ try {
     else fingers.set(id,{x,y,id});
     await p.send('Input.dispatchTouchEvent',{type,touchPoints:[...fingers.values()]});
   };
-  for(const act of actions.split(',')){
+  for(const act of commands){
    const code=act.slice(1);
    if(act==='rec'){fs.mkdirSync(feed,{recursive:true});capture=true;continue}
    if(act==='cut'){capture=false;continue}
@@ -91,7 +105,7 @@ try {
     }
     continue;
    }
-   let frames=act[0]==='@'?Number(code):3;
+   const frames=framesFor(act);
    if(act[0]!=='@'){
     const mouse=async(sel)=>{
      const xy=await p.eval(`(()=>{const n=document.querySelector('${sel}');if(!n||!n.offsetWidth)return null;const r=n.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()`);
@@ -105,7 +119,6 @@ try {
     if(await p.eval('!!document.querySelector(\'[data-scene="'+act+'"]\')')){
       await mouse('[data-do=nav]');await mouse('[data-scene='+act+']');
     }else await mouse('[data-do="'+act+'"],[data-take="'+act+'"]');
-    if(act==='outside')frames=33;
    }
    if(capture)await record(frames);else await p.eval('stepGame('+frames+')');
    const row=await p.eval('readTake()');
@@ -116,6 +129,11 @@ try {
    fs.writeFileSync(join(out,stem+'.jpg'),await p.shot(w,h,1/dpr,92));
    fs.writeFileSync(join(out,'takes.json'),JSON.stringify(rows,null,2)+'\n');
   }
-  if(frame)execFileSync('ffmpeg',['-loglevel','error','-y','-framerate','30','-i',feed+'/%04d.jpg','-frames:v',String(frame),'-an','-pix_fmt','yuv420p','-vcodec','libx264','-preset','fast','-crf','21','-movflags','+faststart',feed+'.mp4']);
+  if(frame){
+   const wav=feed+'.wav';
+   if(withAudio)await writeTakeAudio(p,wav,audioClips);
+   const sound=withAudio?['-i',wav,'-c:a','aac','-b:a','192k']:['-an'];
+   execFileSync('ffmpeg',['-loglevel','error','-y','-framerate','30','-i',feed+'/%04d.jpg',...sound,'-frames:v',String(frame),'-pix_fmt','yuv420p','-vcodec','libx264','-preset','fast','-crf','21','-movflags','+faststart',feed+'.mp4']);
+  }
  }
 } catch(err){ console.log(errors.join('\n').slice(-750));throw err } finally {p.close();await closeSession(id)}
