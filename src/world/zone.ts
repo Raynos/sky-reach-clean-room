@@ -352,7 +352,8 @@ export class Zone {
       }
       if (!k.walk.isEmpty()) {
         const c = k.walk.collider();
-        this.h.physics.addTrimesh(c.vertices, c.indices, { surface: 'wood' });
+        // The Crown's flat slab can report a zero-time support contact while moving across it.
+        this.h.physics.addTrimesh(c.vertices, c.indices, { surface: 'wood', recoverFloorContact: id === 'storm_crown' });
       }
       for (const s of k.solids) this.h.physics.addBox(s.x, s.y, s.z, s.hx, s.hy, s.hz, s.yaw, { surface: s.surface });
       for (const l of k.lights) lights.push(l);

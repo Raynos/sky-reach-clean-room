@@ -117,6 +117,7 @@ export class Physics implements WorldQuery {
   readonly cloudY: number;
   private platforms = new Map<number, MovingPlatform>();
   private surfaces = new Map<number, string>();
+  private floorRecovery = new Set<number>();
   private locations = new Map<string, Vector3>();
   private kcc: RAPIER.KinematicCharacterController;
   private playerCollider: RAPIER.Collider;
@@ -155,10 +156,15 @@ export class Physics implements WorldQuery {
 
   // ── building the static world ──
 
-  addTrimesh(vertices: Float32Array, indices: Uint32Array, opts: { group?: number; surface?: string } = {}): RAPIER.Collider {
+  addTrimesh(
+    vertices: Float32Array,
+    indices: Uint32Array,
+    opts: { group?: number; surface?: string; recoverFloorContact?: boolean } = {},
+  ): RAPIER.Collider {
     const desc = RAPIER.ColliderDesc.trimesh(vertices, indices).setCollisionGroups(groups(opts.group ?? G.WORLD, 0xffff));
     const c = this.world.createCollider(desc, this.fixedBody);
     if (opts.surface) this.surfaces.set(c.handle, opts.surface);
+    if (opts.recoverFloorContact) this.floorRecovery.add(c.handle);
     return c;
   }
 
@@ -200,6 +206,7 @@ export class Physics implements WorldQuery {
 
   removeCollider(c: RAPIER.Collider): void {
     this.surfaces.delete(c.handle);
+    this.floorRecovery.delete(c.handle);
     this.slim.delete(c.handle);
     this.platforms.delete(c.handle);
     this.world.removeCollider(c, false);
@@ -275,15 +282,17 @@ export class Physics implements WorldQuery {
     if (opts.snap === false) this.kcc.disableSnapToGround();
     else this.kcc.enableSnapToGround(0.35);
     let mv = this.playerMovement(feet.x, feet.y + half, feet.z, delta, filter);
-    // A deck's floor contact can consume the entire move when the capsule is brushing a rail.
+    // A support contact can consume the entire move without reporting a wall.
     // A skin-width lift gives the slide another starting point. Apply it only if it frees
     // meaningful movement in the requested direction, so leaning into a wall cannot climb it.
     const want = Math.hypot(delta.x, delta.z);
     if (want > 1e-3 && delta.y <= 0 && Math.hypot(mv.x, mv.z) < want * 0.1) {
       const count = this.kcc.numComputedCollisions();
       const c = count > 0 ? this.kcc.computedCollision(0) : null;
-      const deckJam = c?.collider && c.toi < 0.001 && this.platforms.has(c.collider.handle);
-      if (c && c.normal1.y >= OPEN_SLOPE && (count >= JAM_HITS || deckJam)) {
+      const floorJam = c?.collider && c.toi < 0.001 && (
+        this.platforms.has(c.collider.handle) || (c.normal1.y > 0.999 && this.floorRecovery.has(c.collider.handle))
+      );
+      if (c && c.normal1.y >= OPEN_SLOPE && (count >= JAM_HITS || floorJam)) {
         const x = feet.x + c.normal1.x * SKIN;
         const y = feet.y + c.normal1.y * SKIN;
         const z = feet.z + c.normal1.z * SKIN;
