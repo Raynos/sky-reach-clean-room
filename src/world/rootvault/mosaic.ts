@@ -42,7 +42,7 @@ const gilt = { color: 0xe9b36d, kind: KIND.metal };
 function pavement(b: MeshBuilder, r: number, stage: number): void {
   const rng = new Rng(1883 + stage);
   const tiles = slate[stage].map(color => ({ color, kind: KIND.rock, jitter: 0.053, ao: 0.946 }));
-  const seam = { color: slate[stage][0], kind: KIND.rock, ao: 0.716 } satisfies Paint;
+  const seam = { color: [0x352643, slate[stage][0]], kind: KIND.rock, ao: [0.61, 0.95] } satisfies Paint;
   const dark = { color: patina[stage], kind: KIND.metal };
   const rings = stage === 3 ? 9 : 7;
   const start = 1.343, spacing = (r - start - 0.136) / rings;

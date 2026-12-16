@@ -3,6 +3,7 @@
  * Underglow (Fisher's Cove, the Sunken Belfry and the Great Updraft,
  * Smugglers' Hollow) with the low winds that tie them together.
  */
+import { galleryControls } from './rootvault/controls';
 import { mosaic } from './rootvault/mosaic';
 import { chimeNode } from './rootvault/chimes';
 import { Vector3 } from 'three';
@@ -86,6 +87,7 @@ function rootvault(z: Zone): void {
     k.at(cx, y, cz, i * 1.1);
     vaultFloor(k, R, minR, rng, i, z.pools);
     wallRing(z, k, cx, y, cz, (a) => isl.rimR(a) * (d.hole! / d.r), i);
+    galleryControls(z, k, cx, y, cz, i);
     z.h.physics.addCylinder(cx, y - 1.6, cz, R, 1.6);
     z.site(names[i], V(cx, y, cz), R, 0, 7);
     // the floor and its diving board, which reaches 2.7 m past the edge
@@ -166,6 +168,8 @@ function rootvault(z: Zone): void {
   chime.position.set(cx, heartY + 2.0, cz);
   z.spin.push(chime);
   z.questObject('chime_depths', V(cx, heartY + 1.0, cz + 1.6), 'Chime of Depths', 'Take', { node: chime, radius: 3.4 });
+
+  galleryControls(z, k, cx, heartY, cz, 3);
 
   // the way out: a current of wind from under the keel to Fisher's Cove
   const fc = z.isl('fisher_cove').def;
