@@ -347,6 +347,17 @@ void main(){
       albedo*=1.+flax*nearFade;
       N=bumped(N,vWpos,flax,.001*nearFade);
       rough=.89;gloss=.21;
+    } else if(kind==0. && finish==28.) {
+      // Storm dragon nacre. The thin growth ridges travel with the scales,
+      // including when a wing or the lower jaw rolls away from the light.
+      vec2 q=vec2(p.z,ln.x>ln.y?p.y:p.x);
+      vec4 shell=texture2D(uDetailPlate,q*.71);
+      float vein=21.6*q.x+9.4*q.y+5.4*shell.g+2.7*detail.a;
+      float lines=sin(vein)*(1.-smoothstep(.42,2.,fwidth(vein)));
+      float height=(shell.a-.5)*.32+.19*lines;
+      N=bumped(N,vWpos,height,.0092*nearFade);
+      albedo*=1.+height*.388*nearFade;
+      rough=.31+.18*shell.r;gloss=.81;
     } else if(kind==0. && finish==27.) {
       // Cut faces stay in the quarry block's coordinates under the joint.
       // Local seams run slightly downhill. Flecks of quartz catch the sun.
@@ -518,6 +529,12 @@ void main(){
         image+=vec3(.46,.64,.66)*cloud+uFogSun*horizon;
         col=col*.31+image*fres+uSunColor*sun*1.8;
       }
+    }
+    if(kind==0. && finish==28.){
+      float edge=1.-clamp(dot(N,V),0.,1.);
+      float flash=pow(max(dot(N,normalize(V+vec3(.4,.87,-.26))),0.),11.);
+      vec3 coat=mix(vec3(.39,.16,.66),vec3(.054,.76,.76),.5+.5*cos(7.12*edge+vRest.z*.871));
+      col+=coat*nearFade*(edge*edge*.28+.18*flash)*(.38+.62*ao);
     }
     if(kind==0. && finish>=24. && finish<=26.){
       float angle=max(0.,dot(N,V));
