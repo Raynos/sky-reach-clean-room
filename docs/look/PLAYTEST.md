@@ -1,0 +1,58 @@
+# Frozen baseline and input evidence
+
+The frozen comparison is `ad83760426dbecd8e15abc7e2ac0d91102e0fb86`. The route and opening comparison uses `2d2ffa6`. Each was extracted with `git archive`, built with the installed lockfile dependencies and served from its own loopback origin. The 18 fixed views in desktop, portrait and landscape are in [the baseline gallery](../media/golden).
+
+## Build, first frame and render passes
+
+The warm shell command `pnpm build`, including typechecking, took 0.68 seconds on the frozen build and 0.74 seconds on the remake snapshot. The corresponding Vite builds took 180 and 202 ms. Both completed successfully.
+
+Separate first-game-frame instrumentation measured the following elapsed times after navigation. The browser ran Chromium through ANGLE Metal on an Apple M5 Pro. Phone layouts were browser emulations at device pixel ratio 2. Desktop used device pixel ratio 1.
+
+| Layout | Frozen cold / warm | Remake cold / warm |
+|---|---:|---:|
+| 402 × 874 | 1,823 / 1,407 ms | 2,417 / 2,074 ms |
+| 874 × 402 | 1,557 / 1,426 ms | 2,427 / 2,123 ms |
+| 1440 × 900 | 1,554 / 1,648 ms | 2,324 / 2,408 ms |
+
+Each cell below gives the maximum triangles submitted in a sampled frame, maximum draws, and median CPU submission time for shadow and scene. Times are in milliseconds. The other pass medians rounded to 0.0 ms at the timer’s precision. The raw samples also record GPU queries. Per-draw bloom queries changed the workload, so their GPU times still need a grouped confirmation.
+
+| Layout and site | Frozen triangles / draws / shadow, scene | Remake triangles / draws / shadow, scene |
+|---|---:|---:|
+| Portrait Westgate | 1,826,034 / 433 / 0.8, 0.9 | 2,443,815 / 498 / 0.8, 1.1 |
+| Portrait Goatfell | 1,842,692 / 398 / 0.8, 0.8 | 2,555,291 / 467 / 1.0, 1.2 |
+| Portrait Kitewick | 1,714,477 / 370 / 0.8, 0.9 | 2,645,489 / 417 / 1.0, 1.1 |
+| Landscape Westgate | 2,173,759 / 560 / 0.6, 0.8 | 2,851,694 / 646 / 0.6, 0.8 |
+| Landscape Goatfell | 2,211,928 / 480 / 0.8, 0.9 | 2,893,263 / 555 / 0.7, 0.8 |
+| Landscape Kitewick | 1,989,392 / 441 / 0.8, 0.8 | 3,060,893 / 503 / 0.7, 0.7 |
+| Desktop Westgate | 2,195,844 / 538 / 0.7, 0.9 | 2,909,219 / 628 / 0.9, 1.2 |
+| Desktop Goatfell | 2,169,590 / 471 / 0.8, 0.8 | 2,944,640 / 564 / 1.0, 1.1 |
+| Desktop Kitewick | 2,087,962 / 430 / 0.8, 0.8 | 3,179,495 / 500 / 0.9, 0.8 |
+
+Raw performance samples are in `/tmp/skyreach-v2/engine-perf/samples-v1-current.json`. The comparable build logs are `build-v1.log` and `build-v2.log` inside `/tmp/skyreach-v2/playtest-audit`.
+
+## New journey through browser inputs
+
+`node tools/playtest/touch.mjs http://127.0.0.1:5394/ /tmp/touch-proof` opens two disposable browser sessions. It presses the title button, swipes the actual camera surface, drags the stick to Oda, taps her prompt, finishes the dialogue and mounts and dismounts using the HUD button. Its page readers inspect the camera, prompt, position, support and objective. It runs on the real game clock and starts from empty browser storage. Pass `--legacy` for the frozen game, where Oda gives the fan and the board comes later.
+
+The frozen and remake recordings in `/tmp/skyreach-v2/playtest-audit/touch-v1` and `touch-v2` each cover portrait and landscape. Both layouts reached Oda, and the remake mounted and dismounted at Westgate in roughly ten seconds after navigation. The JSON includes the title, first interactive sample, camera, arrival, dialogue and step advancement. Both layouts completed without browser exceptions. The ordinary-input smoke ends after the opening conversation and controls. A human five-minute playthrough and handset measurements remain open.
+
+The frozen five-minute recording in `/tmp/skyreach-v2/oldwalk` is an assisted run using the original bot, with HUD images and a raw progress trace. It reaches Tam and first enters Goatfell around 51 seconds with `0/5` windglass. It dies around 232 seconds. At the closing sample the quest still asks for all five, at `(-159.2, 267.7, -66.4)` on foot with 1 HP. This establishes the archived bot’s stopping point.
+
+For assisted diagnosis, run `URL=http://127.0.0.1:5394/ tools/playtest/play.sh opening "" 1000`. Every invocation starts a private browser and writes to its own printed run directory. `PLAYTEST_FIXTURE` accepts an explicit file for assisted Continue. The runner transfers just Sky Reach’s save and journal keys and leaves all other origin storage alone.
+
+## Belfry and Gale Road
+
+`tools/playtest/approaches.mjs` stages each chapter on a disposable build and records the authored entry and exit, live marker, support, rider height, current, controls and result. The guided leg sends browser touches. The bot leg starts back from the entry and follows the live waypoint through the debug input layer. The staged chapters are excluded from fresh-game evidence.
+
+Elapsed times below start at the first position sample after staging. Each landing is the first grounded sample on the named island.
+
+| Approach | Frozen guided | Original bot | Remake guided | Revised bot |
+|---|---:|---:|---:|---:|
+| Fisher’s Cove to the Sunken Belfry | 6.2 s | 10.6 s | 6.5 s | 7.2 s |
+| Shrine of Gales to the Storm Crown | 8.2 s | Still at the mouth after 19 s | 8.4 s | 14.1 s |
+
+The archived bot reached Gale’s marked entrance at approximately `(-52.3, 395.1, -66.1)` on foot. The entry is `(-53.4, 396.7, -64.5)`. It failed to mount. With the board enabled, holding forward after the current took it carried the revised bot outside the bend. Releasing the stick on entry then completed the same crossing. One guided trial toggled the board off after the current had already mounted the rider. The successful trial checks that existing board state before pressing and lets the wind carry her. Both control cases reproduce on known reachable geometry. The archived Belfry log labelled an ordinary descent as a fall, and its grounded trace shows the actual arrival. The current bot distinguishes descents from deaths.
+
+The raw guided and assisted traces and screenshots are in `routes-v1-final` and `routes-v2-final` inside `/tmp/skyreach-v2/playtest-audit`.
+
+The real Player and Rapier also finish the two approaches in `pnpm test tests/world/v2Flight.test.ts`. The full campaign route check in `tests/game/questTravel.test.ts` goes from Westgate to Oda’s last ride. The latest combined route run passed 39 tests and took the Crown current once. The campaign driver uses shortcuts for some fight and progression objectives.

@@ -1,8 +1,8 @@
-// A player-like bot: taps what a thumb would tap. No teleports, no dev skips.
+// Assisted route diagnostics. Reads the live marker and injects game controls.
 window.BOT = function (opts) {
   opts = opts || {};
   if (window.__bot) clearInterval(window.__bot);
-  var tick = 0, stuckT = 0, lastP = null, V = null;
+  var tick = 0, stuckT = 0, lastP = null, V = null, crossing = null;
   window.BLOG = window.BLOG || [];
   var say = function (m) { var s = __dbg.stats(); window.BLOG.push([Math.round(performance.now() / 1000), m, s.pos.map(Math.round).join(','), 'L' + s.level, s.hp]); };
   var lastLevel = 0, lastMode = '', lastStep = '', lastMode2 = 'foot';
@@ -12,9 +12,10 @@ window.BOT = function (opts) {
     if (t && t.offsetParent && !window.__began) { window.__began = 1; t.click(); return; }
     if (!window.__dbg || !__dbg.game) return;
     var g = __dbg.game, p = g.player, d = g.director, pos = p.pos;
+    var canBoard = window.BOARD ?? g.rpg.unlocked('board');
     V = V || pos.constructor;
     if (p.grounded && p.mode === 'foot') { window.__lg = [pos.x, pos.y, pos.z, tick]; window.__fellLogged = 0; }
-    else if (window.__lg && !p.launched && pos.y < window.__lg[1] - 6 && !window.__fellLogged) { window.__fellLogged = 1; say('FELL from ' + window.__lg.slice(0, 3).map(Math.round).join(',') + ' hurt ' + (tick - (window.__hurtT || -999)) + ' ticks before; doing ' + (window.__doing || '?')); }
+    else if (window.__lg && !p.launched && !p.inFlow && pos.y < window.__lg[1] - 6 && !window.__fellLogged) { window.__fellLogged = 1; say('DROPPED from ' + window.__lg.slice(0, 3).map(Math.round).join(',') + ' hurt ' + (tick - (window.__hurtT || -999)) + ' ticks before; doing ' + (window.__doing || '?')); }
     if (window.__hp !== undefined && g.rpg.hp < window.__hp - 0.5) window.__hurtT = tick;
     window.__hp = g.rpg.hp;
     if (g.rpg.level !== lastLevel) { if (lastLevel) say('level ' + g.rpg.level); lastLevel = g.rpg.level; }
@@ -88,9 +89,9 @@ window.BOT = function (opts) {
       if (oa && ob) { var mx = (oa.pos.x + ob.pos.x) / 2, mz = (oa.pos.z + ob.pos.z) / 2; __dbg.cam(Math.atan2(w.pos.x - mx, w.pos.z - mz) * 180 / Math.PI, -8); __dbg.move(0, 1);
         if (tick % 14 === 0) { __dbg.press('jump', 220); say('over the rail'); } window.__doing = 'leave the ship'; return; }
     }
-    if (w && p.mode === 'dive' && window.BOARD && tick - (window.__lastBoard || -99) > 30 && Math.hypot(w.target.x - pos.x, w.target.z - pos.z) > 25) { window.__lastBoard = tick; __dbg.press('board'); say('board in the air'); }
+    if (w && p.mode === 'dive' && canBoard && tick - (window.__lastBoard || -99) > 30 && Math.hypot(w.target.x - pos.x, w.target.z - pos.z) > 25) { window.__lastBoard = tick; __dbg.press('board'); say('board in the air'); }
     if (d.prompt && tick % 8 === 0 && tick - (window.__lastUse || -99) > 40 && (wd < 5 || d.prompt.kind === 'shrine')) { window.__lastUse = tick; __dbg.move(0, 0); __dbg.press('interact'); return; }
-    if (p.mode === 'foot' && tick - (window.__lastBoard || -99) > 40 && (st.indexOf('Mount your board') >= 0 || (window.BOARD && !best && !zeph && !g.rpg.inCombat && !p.platform && (wd > 20 || (w && /^(Ride|Catch|Fly)/.test(w.label)) || (w && (w.kind === 'glow' || w.kind === 'river' || w.kind === 'updraft') && wd < 12))))) { window.__lastBoard = tick; __dbg.press('board'); say('mount'); }
+    if (p.mode === 'foot' && tick - (window.__lastBoard || -99) > 40 && (st.indexOf('Mount your board') >= 0 || (canBoard && !best && !zeph && !g.rpg.inCombat && !p.platform && w && ((w.kind === 'glow' || w.kind === 'river' || w.kind === 'updraft') && wd < 12 || /^(Ride|Catch|Fly)/.test(w.label))))) { window.__lastBoard = tick; __dbg.press('board'); say('mount'); }
     if (p.mode !== lastMode2) { say('mode ' + p.mode); lastMode2 = p.mode; }
     if (p.mode === 'board' && !via && w && tick - (window.__lastBoard || -99) > 40 && (wd < 6 && Math.abs((w.pos.y || pos.y) - pos.y) < 4 && !w.kind && !/^(Ride|Catch|Fly)/.test(w.label))) { window.__lastBoard = tick; __dbg.press('board'); say('dismount'); }
     if (p.mode === 'board' && !via && w && (!w.kind || /^Land on/.test(w.label)) && wd < 5 && pos.y > w.pos.y + 4 && tick - (window.__lastBoard || -99) > 40) { window.__lastBoard = tick; __dbg.press('board'); say('drop onto the marker'); }
@@ -110,12 +111,32 @@ window.BOT = function (opts) {
     var tw = w.target || w.pos, twd = Math.hypot(tw.x - pos.x, tw.z - pos.z);
     if (p.inFlow && p.mode === 'board' && w.kind && w.onWay && twd < 14 && pos.y > tw.y + 6 && tick - (window.__lastBoard || -99) > 40) { window.__lastBoard = tick; __dbg.press('board'); say('drop from the wind onto the marker ' + Math.round(pos.y - tw.y) + 'm below'); return; }
     if (p.mode === 'dive' && w) { __dbg.cam(Math.atan2(tw.x - pos.x, tw.z - pos.z) * 180 / Math.PI, -30); __dbg.move(0, twd > 1.5 ? 1 : 0); window.__doing = 'dive at the marker'; return; }
+    if (p.mode === 'board' && w.kind === 'river' && p.inFlow && p.inFlow === w.wayId) {
+      __dbg.move(0, 0); window.__doing = 'coast in ' + p.inFlow; return;
+    }
     if (p.inFlow && p.mode === 'board' && Math.hypot(p.vel.x, p.vel.z) > 6) { __dbg.cam(Math.atan2(p.vel.x, p.vel.z) * 180 / Math.PI, -8); __dbg.move(0, 1); window.__doing = 'ride the wind'; return; }
     // walk at the marker, but never off an edge
-    var tgt = w.pos; if ((w.kind === 'rope' || w.kind === 'glow' || w.kind === 'glide') && !w.onWay && w.exit && wd < 3) { tgt = w.exit; wd = 99; }
+    var atWayEntry = !!w.kind && !w.onWay && wd < 3;
+    var tgt = w.pos; if ((w.kind === 'rope' || w.kind === 'glow' || w.kind === 'glide') && atWayEntry && w.exit) { tgt = w.exit; wd = 99; }
+    if (crossing !== w.wayId) crossing = null;
+    if (w.kind === 'rope' && (atWayEntry || w.onWay)) crossing = w.wayId;
+    if (crossing) {
+      var bridge = g.zone.ways.ways.find(function (way) { return way.id === w.wayId; });
+      if (bridge && w.exit) {
+        var exit = w.exit, a = bridge.from.pos, b = bridge.to.pos;
+        var entry = a.distanceToSquared(exit) < b.distanceToSquared(exit) ? b : a;
+        var bx = exit.x - entry.x, bz = exit.z - entry.z, span = Math.hypot(bx, bz);
+        if (span > 0.1) {
+          var along = ((pos.x - entry.x) * bx + (pos.z - entry.z) * bz) / span;
+          var ahead = Math.min(span + 2.5, Math.max(0, along) + 2.5) / span;
+          tgt = { x: entry.x + bx * ahead, y: exit.y, z: entry.z + bz * ahead };
+          wd = 99;
+        }
+      }
+    }
     var yaw = Math.atan2(tgt.x - pos.x, tgt.z - pos.z);
     var ph = g.zone.h.physics, ok = true;
-    if (p.mode === 'foot' && p.grounded && !via && !(w.kind && wd < 3)) {
+    if (p.mode === 'foot' && p.grounded && !via && !atWayEntry && !crossing) {
       var a = new V(pos.x + Math.sin(yaw) * 1.6, pos.y + 1.2, pos.z + Math.cos(yaw) * 1.6);
       ok = SAFE(yaw);
       // the marker is on a deck below: a ledge with something to land on under it is a way down, not a brink
