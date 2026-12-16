@@ -107,8 +107,8 @@ export const AMBIENT_SPAWNS: readonly AmbientSpawn[] = [
   A('goatfell_wisps', 'goatfell', 'wisp', 3, 2, 7, [-0.05, 0.23], { rareChance: 0 }),
   A('goatfell_butterhorn', 'goatfell', 'elite_butterhorn', 1, 4, 6, [-0.65, -0.5]),
   A('millstone_goats', 'millstone', 'goat', 3, 2, 10, [0.4, 0.3]),
-  A('lanternwood_wisps', 'lanternwood', 'wisp', 4, 3, 14, [0.2, 0.2]),
-  A('lanternwood_glade', 'lanternwood', 'wisp', 3, 4, 10, [-0.4, -0.3]),
+  A('lanternwood_wisps', 'lanternwood', 'wisp', 4, 3, 8, [0.45, -0.4]),
+  A('lanternwood_glade', 'lanternwood', 'wisp', 3, 4, 8, [-0.44, -0.42]),
   A('lanternwood_meg', 'lanternwood', 'elite_meg', 1, 5, 10, [-0.5, 0.35]),
   A('windfall_kites', 'windfall', 'kite_raider', 3, 4, 14, [0.45, 0.3]),
   A('windfall_jory', 'windfall', 'elite_jory', 1, 6, 10, [-0.5, 0.45]),
@@ -218,7 +218,7 @@ export const BOSSES: readonly BossSpawn[] = [
 
 export const SITE_AMBIENT: readonly SiteAmbientSpawn[] = [
   { id: 'westgate_duel', site: 'westgate_duel', defId: 'goat', count: 1, level: 1, radius: 2.5, respawn: 40, rareChance: 0 },
-  { id: 'mossback_rays', site: 'mossback_shrine', defId: 'skyray', count: 2, level: 7, radius: 20, off: [0, 4, 0], respawn: 60 },
+  { id: 'mossback_rays', site: 'mossback_ray_wake', defId: 'skyray', count: 2, level: 7, radius: 8, respawn: 60 },
 ];
 
 export const ENCOUNTERS: readonly EncounterSpawn[] = [

@@ -305,6 +305,7 @@ export class Zone {
     buildMovers(this);
     buildCrown(this);
     buildExtras(this);
+    this.kitewick?.finishBuild();
     this.finish();
     this.ways.resolve();
   }
@@ -506,7 +507,11 @@ export class Zone {
     ctx.player.glowGuide = this.glowGuide;
     for (const f of this.onBind) f(ctx);
     bus.on('unlocked', (e) => this.onUnlock(e.id));
-    for (const id of ['great_updraft', 'cinder_gull']) if (ctx.rpg.unlocked(id)) this.onUnlock(id);
+    const restoreUnlocks = () => {
+      for (const id of this.unlockHooks.keys()) this.onUnlock(id, ctx.rpg.unlocked(id));
+    };
+    bus.on('rpgRestored', restoreUnlocks);
+    restoreUnlocks();
   }
 
   private glowGuide = (p: Vector3, center: Vector3): boolean => {
@@ -527,11 +532,11 @@ export class Zone {
   };
 
   /** Story switches: winds that wake, ships that appear. */
-  readonly unlockHooks = new Map<string, (() => void)[]>();
-  onUnlock(id: string): void {
-    for (const f of this.unlockHooks.get(id) ?? []) f();
+  readonly unlockHooks = new Map<string, ((open: boolean) => void)[]>();
+  onUnlock(id: string, open = true): void {
+    for (const f of this.unlockHooks.get(id) ?? []) f(open);
   }
-  whenUnlocked(id: string, f: () => void): void {
+  whenUnlocked(id: string, f: (open: boolean) => void): void {
     let l = this.unlockHooks.get(id);
     if (!l) this.unlockHooks.set(id, (l = []));
     l.push(f);

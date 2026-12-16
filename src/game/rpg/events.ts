@@ -52,6 +52,7 @@ declare module '../../core/events' {
     questCompleted: { questId: string; title: string };
     questFailedStep: { questId: string; stepId: string; reason: string };
     unlocked: { id: string };
+    rpgRestored: {};
     flagChanged: { flag: string; value: number };
     toast: { text: string; kind: ToastKind };
     /** A quest step wants the world to run a scripted encounter. */

@@ -732,11 +732,13 @@ function cinderGull(z: Zone): void {
   place(0);
   node.visible = false;
   plat.sync(1 / 60, false);
-  const reveal = () => {
-    shown = true;
-    node.visible = true;
-    z.setWind('ember_wake', true);
-    z.setWind('wake_rise', true);
+  const reveal = (open: boolean) => {
+    shown = open;
+    place(z.time);
+    plat.sync(1 / 60, false);
+    node.visible = open || wasMeeting;
+    z.setWind('ember_wake', open);
+    z.setWind('wake_rise', open);
   };
   z.whenUnlocked('cinder_gull', reveal);
   let smoke = 0;
@@ -1004,10 +1006,8 @@ function stormwall(z: Zone): void {
   let thin = 0;
   let want = 0;
   let gone = 0;
-  let wonAt = 0;
   bus.on('enemyKilled', (e) => {
     if (e.enemy.defId !== 'boss_vane') return;
-    wonAt = 1;
     const fx = z.ctx?.fx;
     const wh = z.h.sites.get('storm_crown_arena');
     if (!fx || !wh) return;
@@ -1017,17 +1017,15 @@ function stormwall(z: Zone): void {
     for (let i = 0; i < 6; i++) fx.ring(p, 2 + i * 3, 40 + i * 30, 1.6 + i * 0.5, [0.7, 2.4, 2.8], 0.9);
     for (let i = 0; i < 4; i++) fx.ring(V(wh.pos.x, wh.pos.y + 0.4, wh.pos.z), 1 + i * 2, 30 + i * 6, 1.2 + i * 0.3, [3, 2.4, 1.2], 0.6);
   });
-  z.whenUnlocked('cinder_gull', () => {
-    want = 1;
+  z.whenUnlocked('cinder_gull', (open) => {
+    want = open ? 1 : 0;
   });
   z.ticks.push((dt) => {
     thin += (want - thin) * Math.min(1, dt * 0.35);
     for (const m of mats) m.uniforms.uThin.value = thin;
     // Harrow is beaten: the storm lets go of the Crown
-    if (gone > 0 || z.ctx?.rpg.quests.isComplete('mq10') || wonAt > 0) {
-      gone = Math.min(1, gone + dt * 0.25);
-      for (const m of mats) m.uniforms.uGone.value = gone;
-    }
+    gone = z.ctx?.rpg.flag('boss_defeated:vane') ? Math.min(1, gone + dt * 0.25) : 0;
+    for (const m of mats) m.uniforms.uGone.value = gone;
     lid.visible = thin < 0.6;
     // inside the wall: rain and torn cloud whip past, and now and then the whole sky cracks white
     const ctx = z.ctx;

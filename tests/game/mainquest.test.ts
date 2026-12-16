@@ -148,8 +148,19 @@ function makeWalk(B: BuiltWorld, o: WalkOpts = {}): Walk {
   const input = { pressed: (a: 'interact') => a === 'interact' && pressed };
   let pressed = false;
   const director = createDirector(
-    { rpg, combat, sites: B.sites, player, input, islands: B.world.byId, world: B.physics },
-    { storage: o.dirStore ?? memoryStorage(), rng: seeded(28), happenings: false },
+    { rpg, combat, sites: B.sites, player, input, islands: B.world.byId, world: B.physics, ground: B.physics },
+    {
+      storage: o.dirStore ?? memoryStorage(), rng: seeded(28), happenings: false,
+      journey: {
+        snapshot: () => ({ roads: B.zone.windRoads.export(), voyage: B.zone.kitewick?.export() }),
+        restore: ({ roads, voyage }) => {
+          B.zone.windRoads.restore(roads);
+          const phase = rpg.flag('kitewick_home') ? 'moored' : rpg.flag('kitewick_broadside') ? 'broadside'
+            : rpg.flag('kitewick_launched') ? 'berth' : 'moored';
+          B.zone.kitewick?.restore(voyage ?? { phase });
+        },
+      },
+    },
   );
   if (o.load) director.load();
   const log: Walk['log'] = [];
@@ -258,6 +269,13 @@ function use(id: string): void {
 }
 
 function talk(npc: string, keepOpen = false): void {
+  const target = W.B.sites.interactable(npc);
+  if (target) {
+    const threatening = (foe: Enemy) => foe.engaged && foe.pos.distanceToSquared(target.pos) < 26 * 26;
+    if (W.combat.enemies.some((foe) => foe.alive && threatening(foe))) {
+      killWhile(threatening, () => !W.combat.enemies.some((foe) => foe.alive && threatening(foe)), 10);
+    }
+  }
   use(npc);
   if (!W.rpg.dialog.current) throw new Error(`no dialog with '${npc}'`);
   if (keepOpen) return;
@@ -397,7 +415,52 @@ function objectiveDone(questId: string, i: number, at?: number): boolean {
 function doFlag(questId: string, i: number, flag: string, hint: string | undefined): void {
   const at = W.rpg.quests.progress(questId)?.step;
   const done = () => objectiveDone(questId, i, at);
-  if (GALLERIES.some((g) => g.id === flag)) return clearGallery(flag);
+  if (flag === 'starter_ram') {
+    goto('westgate_duel');
+    killWhile((foe) => foe.spawnId === 'westgate_duel', done, 5);
+    return;
+  }
+  if (flag === 'opening_kitewick') return goto('kitewick');
+  if (flag === 'board_patch') {
+    talk('tam', true);
+    W.rpg.dialog.choose('patch:orchard');
+    W.rpg.dialog.close();
+    return;
+  }
+  if (flag === 'first_road_drawn') {
+    use('kite_run_pennant');
+    const lane = W.B.zone.windRoads.definitions.get('practice')!.lanes[0];
+    W.player.platform = null;
+    W.player.mode = 'board';
+    for (const point of lane.curve.getSpacedPoints(Math.ceil(lane.curve.getLength()))) {
+      W.player.teleport(point);
+      run(DT);
+      if (done()) break;
+    }
+    W.player.mode = 'foot';
+    return;
+  }
+  if (flag === 'first_road_passenger') {
+    for (let t = 0; !done() && t < 20; t++) run(1);
+    return;
+  }
+  if (['kitewick_launched', 'kitewick_broadside', 'kitewick_home'].includes(flag)) {
+    use('kitewick_helm');
+    for (let t = 0; !done() && t < 105; t++) run(1);
+    return;
+  }
+  if (flag === 'oda_last_ride') {
+    use('oda_ride_start');
+    W.player.mode = 'board';
+    goto('oda_ride_finish');
+    W.player.mode = 'foot';
+    return;
+  }
+  if (GALLERIES.some((g) => g.id === flag)) {
+    const control = flag.startsWith('rootvault_g') ? `rootvault_air_${flag.at(-1)}` : flag === 'gull_rigging' ? 'gull_yard' : null;
+    if (control && !W.rpg.flag(control)) use(control);
+    return clearGallery(flag);
+  }
   // what the player controller needs before it can do these (src/player/player.ts)
   const boardFlags = ['board_mounted', 'glowbridge_ridden', 'mossback_landed'];
   if (boardFlags.includes(flag) && !W.rpg.unlocked('board')) throw new Error(`'${flag}' needs the board, which is not unlocked`);
@@ -478,6 +541,19 @@ function doObjective(def: QuestDef, stepHint: string | undefined, o: Objective, 
             throw new Error(`'${id}' is held by '${g}' and the stand-in could not kill it (${W.combat.groupAlive(g)} alive; bodies: ${live.join(', ') || 'none spawned'})`);
           }
         }
+        if (id === 'shrine_ember' && !W.rpg.flag('shrine_ember_ready')) {
+          use('shrine_ember_tow');
+          clearEncounter('ember_tow_defense');
+        }
+        if (id === 'shrine_gale' && !W.rpg.flag('shrine_gale_ready')) {
+          use('shrine_gale_vane');
+          W.player.mode = 'board';
+          goto('shrine_gale_check');
+          goto('shrine_gale_finish');
+          W.player.mode = 'foot';
+        }
+        if (id === 'shrine_echo' && !W.rpg.flag('shrine_echo_ready')) use('shrine_echo_answer');
+        if (id === 'chime_gale' && !W.rpg.flag('gull_louvers')) use('gull_louvers');
         use(id);
       }
       return;
@@ -492,6 +568,10 @@ function doObjective(def: QuestDef, stepHint: string | undefined, o: Objective, 
       return farm(home, pred, done);
     }
     case 'collect': {
+      if (o.item === 'windglass' && stepHint === 'goatfell') {
+        for (const id of ['windglass_line_1', 'windglass_line_2']) if (!W.rpg.flag(`found:${id}`)) use(id);
+        if (done()) return;
+      }
       const kinds = Object.entries(KIND_DROPS).filter(([, l]) => l!.some((d) => d.item === o.item)).map(([k]) => k);
       const home = stepHint ?? def.zone;
       return farm(home, (e) => kinds.includes(e.kind), () => W.rpg.has(o.item, o.count), 12);
@@ -531,6 +611,8 @@ interface StepRecord {
 function flagEmitters(): { literal: Set<string>; patterns: RegExp[] } {
   const literal = new Set<string>();
   const patterns: RegExp[] = [];
+  // The opening credit and patch use persistent milestones. Lock credit has a payload identity.
+  for (const flag of ['starter_ram', 'opening_kitewick', 'board_patch', 'zephra_lock']) literal.add(flag);
   for (const [file, text] of Object.entries(SRC)) {
     if (file.includes('/data/')) continue;
     // { flag: 'x' } and { flag: cond ? 'a' : 'b' }: every literal in the expression

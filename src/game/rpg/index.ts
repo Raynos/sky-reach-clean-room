@@ -571,6 +571,7 @@ export class Rpg {
     this.quests.settle();
     this.bounties.refresh();
     this.core.dirty = false;
+    this.core.emit('rpgRestored', {});
     return true;
   }
 
@@ -585,6 +586,7 @@ export class Rpg {
     this.quests.bump();
     this.quests.checkAutoStart();
     this.core.markDirty();
+    this.core.emit('rpgRestored', {});
   }
 
   /** Wipe the save and start a new game (mq01 auto-starts). */

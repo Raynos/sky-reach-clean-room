@@ -224,6 +224,7 @@ export class Spawner {
   /** Per frame: follow moving sites, run scheduled removals. */
   update(dt: number): void {
     this.time += dt;
+    for (const rec of this.siteAmbient) if (!rec.added) this.add(rec);
     const sites = this.host.sites;
     for (let i = this.anchored.length - 1; i >= 0; i--) {
       const rec = this.anchored[i];

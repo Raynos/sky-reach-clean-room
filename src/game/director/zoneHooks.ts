@@ -57,6 +57,10 @@ export function installCampaignHooks(zone: Zone): Site[] {
   onIsland('sunken_belfry', -11, -10, { id: 'belfry_lure_bell_1', name: 'Lower Bell', verb: 'Swing' });
   onIsland('sunken_belfry', 11, 10, { id: 'belfry_lure_bell_2', name: 'Hanging Bell', verb: 'Swing' });
   beside('mossback_shrine', 4.7, -3, { id: 'mossback_approach_line', name: 'Boarding Line', verb: 'Cut' });
+  const mossback = sites.get('mossback');
+  if (mossback?.anchor) {
+    sites.set('mossback_ray_wake', new Vector3(20, 4, -43), { anchor: mossback.anchor, platform: mossback.platform ?? undefined });
+  }
   installTidesWake(zone);
 
   onIsland('shrine_ember', 0, 14, { id: 'shrine_ember_tow', name: 'Ember Towline', verb: 'Secure' });

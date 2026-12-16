@@ -361,7 +361,7 @@ function belfry(z: Zone): void {
   // the Great Updraft wakes when the bell rings
   // it lifts you to where Old Mossback comes to the bell (he waits over it until caught)
   z.updraft('great_updraft', g.x, g.z, g.y0, g.y1, g.r, 30, false, { from: id, to: 'mossback', gate: 'great_updraft' });
-  z.whenUnlocked('great_updraft', () => z.setWind('great_updraft', true));
+  z.whenUnlocked('great_updraft', (open) => z.setWind('great_updraft', open));
   // awake, it roars: rings of wind climb the column and the ruin's dust goes up with them
   let roar = 0;
   const _u = V(0, 0, 0);
