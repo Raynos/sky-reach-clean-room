@@ -52,6 +52,8 @@ describe('dialog & side quests', () => {
     expect(accept.id).toBe('accept:sq_goats');
     rpg.dialog.choose(accept.id);
     expect(rpg.quests.isActive('sq_goats')).toBe(true);
+    expect(rpg.trackedQuest?.id).toBe('mq02');
+    rpg.quests.track('sq_goats');
     expect(rpg.trackedQuest?.id).toBe('sq_goats');
     expect(rpg.npcMarker('dell')).toBe('progress');
     for (let i = 0; i < 80 && !rpg.has('goat_bell', 3); i++) h.kill('goat', 'goat', 2);
@@ -84,6 +86,7 @@ describe('dialog & side quests', () => {
     rpg.dev.setLevel(5);
     expect(rpg.quests.accept('sq_courier')).toBe(true);
     expect(rpg.has('courier_satchel')).toBe(true);
+    rpg.quests.track('sq_courier');
     expect(rpg.trackedQuest?.timeLeft).toBe(90);
     for (let i = 0; i < 91 * 4; i++) rpg.update(0.25);
     expect(rpg.quests.isActive('sq_courier')).toBe(false);
@@ -106,6 +109,7 @@ describe('dialog & side quests', () => {
     rpg.dev.completeQuest('mq02');
     rpg.dev.setLevel(4);
     rpg.quests.accept('sq_lanterns');
+    rpg.quests.track('sq_lanterns');
     rpg.dev.give('lamp_oil', 5);
     expect(rpg.trackedQuest?.stepTitle).toBe('Light the lamps');
     bus.emit('interacted', { id: 'lantern_1' });

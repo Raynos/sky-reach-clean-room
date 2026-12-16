@@ -1,6 +1,7 @@
 /** Bag (40 slots, stacking) + equipment (melee, ranged, board, charm). */
 import type { Rarity } from '../contracts';
 import { ITEMS, itemDef, isGear, type EquipSlot, type IconKey, type ItemDef, type ItemKind } from '../data/items';
+import { WINDGLASS_NEED } from '../data/journey';
 import type { RpgCore } from './core';
 
 export const BAG_CAPACITY = 40;
@@ -98,22 +99,32 @@ export class Inventory {
     return n;
   }
 
+  /** Keep Tam's five slivers through hand-in, including any picked up before meeting him. */
+  private reserve(itemId: string): number {
+    return itemId === 'windglass' && !this.core.isUnlocked('threaded_line') ? WINDGLASS_NEED : 0;
+  }
+
+  sellable(itemId: string): number {
+    return Math.max(0, this.count(itemId) - this.reserve(itemId));
+  }
+
   /** How many of `itemId` fit right now. */
   spaceFor(itemId: string): number {
     const d = itemDef(itemId);
     let room = 0;
     for (const s of this.core.state.slots) if (s.itemId === itemId) room += d.stack - s.count;
-    room += (BAG_CAPACITY - this.used) * d.stack;
-    return d.kind === 'quest' ? Number.MAX_SAFE_INTEGER : Math.max(0, room);
+    room += Math.max(0, BAG_CAPACITY - this.used) * d.stack;
+    return d.kind === 'quest' ? Number.MAX_SAFE_INTEGER : Math.max(0, room, this.reserve(itemId) - this.count(itemId));
   }
 
   /**
-   * Add items. Quest items always fit. Anything that does not fit is sold on
+   * Add items. Quest items and reserved materials always fit. Anything else that does not fit is sold on
    * the spot (so nothing is ever silently lost). Returns how many went into the bag.
    */
-  add(itemId: string, count = 1, opts: { equip?: boolean; silent?: boolean } = {}): number {
+  add(itemId: string, count = 1, opts: { equip?: boolean; silent?: boolean; required?: boolean } = {}): number {
     const d = itemDef(itemId);
     const slots = this.core.state.slots;
+    const reserved = Math.max(0, this.reserve(itemId) - this.count(itemId));
     let left = count;
     for (const s of slots) {
       if (left <= 0) break;
@@ -122,8 +133,10 @@ export class Inventory {
       s.count += n;
       left -= n;
     }
-    while (left > 0 && (slots.length < BAG_CAPACITY || d.kind === 'quest')) {
-      const n = Math.min(left, d.stack);
+    while (left > 0) {
+      const room = slots.length < BAG_CAPACITY || d.kind === 'quest' || opts.required ? left : reserved - (count - left);
+      if (room <= 0) break;
+      const n = Math.min(left, d.stack, room);
       slots.push({ itemId, count: n });
       left -= n;
     }

@@ -149,6 +149,7 @@ export class LootManager {
   spawn(pos: Vector3, roll: LootRoll): number {
     const dropId = this.nextId++;
     this.pending.set(dropId, { drops: roll.drops, marks: roll.marks, age: 0 });
+    this.core.markDirty();
     this.core.emit('lootDropped', { dropId, pos: pos.clone(), drops: roll.drops, marks: roll.marks });
     return dropId;
   }
@@ -165,7 +166,11 @@ export class LootManager {
 
   grant(drops: { itemId: string; count: number }[], marks: number): void {
     if (marks > 0) this.core.addMarks(marks);
-    for (const d of drops) this.core.inventory.add(d.itemId, d.count);
+    for (const d of drops) {
+      const item = ITEMS[d.itemId];
+      const signature = !!item.slot && item.noDrop && !this.core.inventory.owned(d.itemId);
+      this.core.inventory.add(d.itemId, d.count, { required: signature });
+    }
   }
 
   collectAll(): void {

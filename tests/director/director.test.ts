@@ -64,19 +64,15 @@ describe('zones', () => {
 
   it('re-emits locationReached for zones the player is already in when a quest step changes', () => {
     r = makeRig();
-    r.site('kitewick', 0, 0, 40);
-    r.site('westgate', -150, 0, 20);
-    r.npc('oda', -150, 0);
+    r.site('windfall_lookout', 0, 0, 40);
+    advanceTo(r, 'mq02', 'mount');
     r.at(0, 0);
     r.run(0.1);
-    // mq01: talk to Oda, then goats (4), then reach kitewick — the player is already standing in it
-    expect(r.rpg.trackedQuest?.stepIndex).toBe(0);
-    r.rpg.dev.completeStep(); // oda
-    r.rpg.dev.completeStep(); // goats → bridges: wants 'kitewick'
+    bus.emit('questFlag', { flag: 'first_road_drawn' });
+    bus.emit('questFlag', { flag: 'first_road_passenger' });
     r.run(0.1);
-    expect(r.rpg.quests.isActive('mq01')).toBe(true);
-    expect(r.rpg.quests.currentStep(r.rpg.quests.progress('mq01')!)!.id).toBe('maren');
-    expect(r.of('locationReached').filter((p) => p.id === 'kitewick').length).toBeGreaterThanOrEqual(2);
+    expect(r.rpg.quests.currentStep(r.rpg.quests.progress('mq03')!)!.id).toBe('pim');
+    expect(r.of('locationReached').filter((p) => p.id === 'windfall_lookout')).toHaveLength(2);
   });
 });
 
@@ -456,7 +452,7 @@ describe('waypoint', () => {
     r.at(-100, 60);
     r.run(0.3);
     expect(r.director.waypoint?.pos.toArray()).toEqual([-140, ISLAND_Y, 5]);
-    expect(r.director.waypoint?.label).toBe('Speak with Marshal Oda at Westgate Rest');
+    expect(r.director.waypoint?.label).toBe('Help Oda with her kite or set out for the Orchard');
     r.rpg.dev.completeStep();
     r.run(0.3);
     const g = r.director.spawner.ambient.find((x) => x.g.id === 'westgate_road')!;
@@ -464,12 +460,15 @@ describe('waypoint', () => {
     r.rpg.dev.completeStep();
     r.run(0.3);
     expect(r.director.waypoint?.pos.toArray()).toEqual([0, ISLAND_Y, 0]);
+    r.rpg.dev.completeStep(); // bridges
     r.rpg.dev.completeStep(); // maren
     r.rpg.dev.completeStep(); // mq02 tam
+    r.rpg.dev.completeStep(); // patch
     r.rpg.dev.completeStep(); // glass
-    r.rpg.dev.completeStep(); // return → mount: board_mounted has no waypoint
+    r.rpg.dev.completeStep(); // return → mount, the practice pennant
+    r.site('kite_run_pennant', 25, 0, 0);
     r.run(0.3);
-    expect(r.director.waypoint).toBe(null);
+    expect(r.director.waypoint?.pos.toArray()).toEqual([25, ISLAND_Y, 0]);
   });
 
   it('picks the nearest of several open objectives', () => {
@@ -595,10 +594,10 @@ describe('waypoint', () => {
 
   it('flags the player controller raises use hint_<flag> sites', () => {
     r = makeRig();
-    advanceTo(r, 'mq03', 'roads');
+    advanceTo(r, 'mq07', 'land');
     r.run(0.3);
     expect(r.director.waypoint).toBe(null);
-    r.site('hint_glowbridge_ridden', 70, 10, 0);
+    r.site('hint_mossback_landed', 70, 10, 0);
     r.run(0.3);
     expect(r.director.waypoint?.pos.toArray()).toEqual([70, ISLAND_Y, 10]);
   });

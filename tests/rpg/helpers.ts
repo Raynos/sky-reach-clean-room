@@ -34,7 +34,7 @@ const LOGGED = [
   'itemUsed', 'questFailedStep',
 ] as const;
 
-export function makeHarness(o: { seed?: number; storage?: StorageLike & { data: Map<string, string> }; bus?: Emitter<GameEvents> } = {}): Harness {
+export function makeHarness(o: { seed?: number; rng?: () => number; storage?: StorageLike & { data: Map<string, string> }; bus?: Emitter<GameEvents> } = {}): Harness {
   const bus = o.bus ?? new Emitter<GameEvents>();
   const storage = o.storage ?? memoryStorage();
   const log: { type: string; payload: unknown }[] = [];
@@ -61,6 +61,6 @@ export function makeHarness(o: { seed?: number; storage?: StorageLike & { data: 
   bus.on('lootDropped', (p) => {
     if (h.autoCollect) h.rpg?.collectLoot(p.dropId);
   });
-  h.rpg = createRpg({ storage, bus, rng: mulberry32(o.seed ?? 7), now: () => 0 });
+  h.rpg = createRpg({ storage, bus, rng: o.rng ?? mulberry32(o.seed ?? 7), now: () => 0 });
   return h;
 }

@@ -173,7 +173,7 @@ export class Spawner {
       count: s.count,
       level: s.level,
       respawn,
-      rareChance: isElite(s.defId) ? 0 : DEFAULT_RARE_CHANCE,
+      rareChance: isElite(s.defId) ? 0 : s.rareChance ?? DEFAULT_RARE_CHANCE,
       dormant,
       platform: null,
       arriveFrom: s.arriveFrom ? new Vector3(s.arriveFrom[0], s.arriveFrom[1], s.arriveFrom[2]) : undefined,

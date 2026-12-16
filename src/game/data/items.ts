@@ -139,6 +139,7 @@ interface GearOpts {
   stats?: ItemStats;
   noDrop?: boolean;
   buy?: number;
+  sell?: number;
 }
 
 function weapon(
@@ -152,7 +153,7 @@ function weapon(
   const buy = o.buy ?? price(level, rarity, 1.5);
   return {
     id, name, rarity, kind: 'weapon', weaponClass: cls, slot: CLASS_SLOT[cls], level,
-    stats: { ...defaults, ...o.stats }, sell: Math.max(1, Math.round(buy / 4)), buy,
+    stats: { ...defaults, ...o.stats }, sell: o.sell ?? Math.max(1, Math.round(buy / 4)), buy,
     icon: CLASS_ICON[cls], desc, stack: 1, noDrop: o.noDrop,
   };
 }
@@ -160,7 +161,7 @@ function weapon(
 function board(id: string, name: string, rarity: Rarity, level: number, stats: ItemStats, desc: string, o: GearOpts = {}): ItemDef {
   const buy = o.buy ?? price(level, rarity, 2);
   return {
-    id, name, rarity, kind: 'board', slot: 'board', level, stats, sell: Math.round(buy / 4), buy,
+    id, name, rarity, kind: 'board', slot: 'board', level, stats, sell: o.sell ?? Math.round(buy / 4), buy,
     icon: 'board', desc, stack: 1, noDrop: o.noDrop ?? true,
   };
 }
@@ -186,7 +187,7 @@ function questItem(id: string, name: string, icon: IconKey, desc: string, stack 
 const LIST: ItemDef[] = [
   // ── war fans ──
   weapon('fan_reed', 'Reed Fan', 'common', 'fan', 1,
-    'Marsh-reed ribs and sailcloth. Every warden learns on one, and every warden remembers the blisters.', { noDrop: true, stats: { knock: 0.05 } }),
+    'Marsh-reed ribs and sailcloth. Every warden learns on one, and every warden remembers the blisters.', { noDrop: true, sell: 0, stats: { knock: 0.05 } }),
   weapon('fan_paper', 'Paperbark Fan', 'common', 'fan', 2,
     'Folded from orchard bark. It smells of apples when it swings.'),
   weapon('fan_gale', 'Galewing Fan', 'uncommon', 'fan', 3,
@@ -267,8 +268,8 @@ const LIST: ItemDef[] = [
     'Gunnery Sergeant Pell\'s pride. It does not miss; it is disappointed.', { stats: { crit: 0.1, critMult: 0.2, magazine: 7 } }),
 
   // ── boards ──
-  board('board_plank', "Tam's Plank", 'common', 2, { boardSpeed: 1, boosts: 2 },
-    'Tam\'s first board for you: sanded smooth, glowglass keel, two boosts of courage.', { noDrop: true, buy: 0 }),
+  board('board_plank', "Tam's Plank", 'common', 1, { boardSpeed: 1, boosts: 2 },
+    'The spare Brisa kicked uphill for you. Sanded smooth, with a glowglass keel and two boosts of courage.', { noDrop: true, buy: 0, sell: 0 }),
   board('board_swift', 'Swiftwing Board', 'uncommon', 5, { boardSpeed: 1.15, boosts: 3 },
     'Lighter, quicker, and only a little bit unstable. Tam calls that "character".'),
   board('board_kite', 'Kitewing Board', 'rare', 7, { boardSpeed: 1.22, boosts: 3, stamina: 0.1 },

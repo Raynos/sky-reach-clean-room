@@ -12,6 +12,7 @@ import type { Vector3 } from 'three';
 import type { Emitter, GameEvents } from '../../core/events';
 import type { Enemy, WeaponClass } from '../contracts';
 import { ITEMS, type EquipSlot } from '../data/items';
+import { BOARD_PATCHES, STARTER_RAM_FLAG, STARTER_RAM_XP, WINDGLASS_LINES, WINDGLASS_NEED, type BoardPatch } from '../data/journey';
 import { COLLECTIBLES, type CollectibleDef } from '../data/quests';
 import { BountyBoard } from './bounties';
 import { RpgCore, type Rng } from './core';
@@ -110,7 +111,7 @@ export class Rpg {
     this.bounties = new BountyBoard(this.core);
     this.happenings = new Happenings(this.core);
     this.shop = new Shops(this.core, this.quests, this.happenings);
-    this.dialog = new DialogEngine(this.core, this.quests, this.bounties, this.shop);
+    this.dialog = new DialogEngine(this.core, this.quests, this.bounties, this.shop, (patch) => this.chooseBoardPatch(patch));
     this.subscribe();
     if (opts.autoload === false || !this.load()) this.newGame();
   }
@@ -121,10 +122,17 @@ export class Rpg {
     const on = <K extends keyof GameEvents>(k: K, fn: (p: GameEvents[K]) => void) => this.offs.push(bus.on(k, fn));
     on('npcTalked', (p) => this.dialog.onTalk(p.npcId));
     on('locationReached', (p) => {
+      if (['westgate_duel', 'orchard1', 'orchard2', 'kitewick', 'kitewick_square'].includes(p.id)) {
+        this.milestone('westgate_departed');
+      }
+      if (p.id === 'kitewick' || p.id === 'kitewick_square') this.milestone('opening_kitewick');
       this.quests.onReach(p.id);
       this.happenings.onReach(p.id);
     });
     on('interacted', (p) => {
+      if (WINDGLASS_LINES.some((id) => id === p.id) && this.milestone(`found:${p.id}`)) {
+        this.core.inventory.add('windglass');
+      }
       this.quests.onInteract(p.id);
       this.happenings.onInteract(p.id);
     });
@@ -150,16 +158,33 @@ export class Rpg {
     this.flagEvent('zephra_lock', Math.max(1, 3 - this.core.flag('zephra_lock')));
   }
 
-  private flagEvent(flag: string, n: number): void {
+  flagEvent(flag: string, n = 1): void {
+    if (!Number.isFinite(n) || n <= 0) return;
+    if (flag === 'starter_ram_reversal') {
+      this.starterRam();
+      return;
+    }
     this.core.addFlag(flag, n);
     this.quests.onFlag(flag, n);
     this.happenings.onFlag(flag, n);
+  }
+
+  private milestone(flag: string): boolean {
+    if (this.core.flag(flag) > 0) return false;
+    this.flagEvent(flag);
+    return true;
+  }
+
+  private starterRam(): void {
+    this.milestone('westgate_departed');
+    if (this.milestone(STARTER_RAM_FLAG)) this.core.addXp(STARTER_RAM_XP, 'kill');
   }
 
   onEnemyKilled(p: EnemyKilledPayload): void {
     const e = p.enemy;
     // Zephra is freed (bossPhase 3), never killed; ignore any stray kill report.
     if (e.defId === 'boss_zephra') return;
+    if (p.byPlayer && e.kind === 'goat' && e.spawnId?.startsWith('westgate_')) this.starterRam();
     // boss_defeated:<kind> (keelwarden, grask, vane) comes only from that boss's kill.
     if (e.rank === 'boss') this.core.setFlag(`boss_defeated:${e.kind}`);
     if (p.byPlayer || e.rank === 'boss') this.quests.onKill(e);
@@ -167,11 +192,22 @@ export class Rpg {
     this.bounties.onKill(e);
     this.happenings.onKill(e);
     this.core.addXp(xpForKill(e, this.core.state.level, p.knockedOff), 'kill');
+    const needSliver = e.kind === 'wisp' && !this.unlocked('threaded_line') && !this.has('windglass', WINDGLASS_NEED);
+    if (needSliver) this.core.inventory.add('windglass');
     const roll = rollLoot(e, {
       rng: this.core.rng,
       markFind: this.core.combatStats().markFind,
       questWants: (id) => this.quests.questWants(id),
     });
+    if (needSliver) {
+      // The guaranteed sliver is credited immediately, including knocks into cloud.
+      // Give any surplus from the ordinary loot roll through the usual orb.
+      const glass = roll.drops.find((d) => d.itemId === 'windglass');
+      if (glass) {
+        glass.count--;
+        roll.drops = roll.drops.filter((d) => d.count > 0);
+      }
+    }
     this.loot.spawn(p.pos, roll);
   }
 
@@ -324,6 +360,31 @@ export class Rpg {
     return this.core.isUnlocked(id);
   }
 
+  get boardPatch(): BoardPatch | null {
+    return BOARD_PATCHES[this.flag('board_patch') - 1]?.id ?? null;
+  }
+
+  chooseBoardPatch(patch: BoardPatch): boolean {
+    const progress = this.quests.progress('mq02');
+    const index = BOARD_PATCHES.findIndex((p) => p.id === patch);
+    if (index < 0 || !progress || this.quests.currentStep(progress)?.id === 'tam' || this.boardPatch) return false;
+    this.flagEvent('board_patch', index + 1);
+    return true;
+  }
+
+  private grantStarterKit(): void {
+    if (this.core.flag('starter_kit')) return;
+    this.core.setFlag('starter_kit');
+    const inventory = this.core.inventory;
+    if (!this.core.state.equipped.melee && !inventory.owned('fan_reed')) {
+      inventory.add('fan_reed', 1, { required: true, silent: true });
+    }
+    if (!inventory.owned('board_plank') && (!this.core.state.equipped.board || !this.unlocked('threaded_line'))) {
+      inventory.add('board_plank', 1, { required: true, silent: true });
+    }
+    this.core.unlock('board');
+  }
+
   // ───────────────────────── collectibles & shrines ─────────────────────────
   hasCollected(kind: CollectKind, id: string): boolean {
     return this.core.state.collectibles[kind].includes(id);
@@ -445,6 +506,7 @@ export class Rpg {
     this.happenings.clear();
     this.vitals.respawn();
     this.core.state.hp = Math.min(this.core.state.hp, this.vitals.maxHp);
+    this.grantStarterKit();
     this.loot.grant(uncollected.items, uncollected.marks);
     this.quests.bump();
     this.quests.checkAutoStart();
@@ -459,6 +521,7 @@ export class Rpg {
     this.loot.clear();
     this.happenings.clear();
     this.vitals.respawn();
+    this.grantStarterKit();
     this.core.inventory.add('tonic_minor', 2, { silent: true });
     this.bounties.refresh();
     this.quests.bump();

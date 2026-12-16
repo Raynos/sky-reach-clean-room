@@ -24,6 +24,7 @@ import { QUESTS, type Objective } from '../data/quests';
 import { NPCS } from '../data/npcs';
 import { ENEMY_DEFS } from '../data/enemies';
 import { AMBIENT_SPAWNS, HELD_BY } from '../data/spawns';
+import { STARTER_RAM_FLAG, WINDGLASS_LINES } from '../data/journey';
 import type { NpcMarker, StorageLike } from '../rpg';
 import {
   defaultStorage, deserialize, DIRECTOR_KEY, DIRECTOR_VERSION, newerSave,
@@ -403,13 +404,18 @@ export class Director {
     this.bus.emit('zoneLeft', { id: z.site.id });
   }
 
-  /** Re-announce every zone the player stands in (outermost first, so the innermost is rpg's last location). */
+  /** Let a newly acquired reach objective count when the player is already there. */
   private reemitZones(): void {
     const list = this.scratchZones;
     list.length = 0;
     for (const z of this.zones) if (z.inside) list.push(z);
     list.sort(byRadiusDesc);
-    for (const z of list) this.bus.emit('locationReached', { id: z.site.id });
+    const { quests, happenings } = this.host.rpg;
+    for (const z of list) {
+      const id = z.site.id;
+      if (quests.wantsReach(id) || happenings.wantsReach(id)) this.bus.emit('locationReached', { id });
+    }
+    if (this.zone !== null) quests.lastLocation = this.zone;
     list.length = 0;
   }
 
@@ -925,6 +931,22 @@ export class Director {
         return this.npcPos(o.npc, out) || this.placePos(hint, out);
       case 'reach':
         return this.placePos(o.location, out) || this.placePos(hint, out);
+      case 'collect': {
+        if (o.item === 'windglass' && hint === 'goatfell') {
+          let nearest: Vector3 | null = null;
+          const p = this.host.player.pos;
+          for (const id of WINDGLASS_LINES) {
+            if (this.host.rpg.flag(`found:${id}`)) continue;
+            const pos = this.host.sites.interactable(id)?.pos ?? this.host.sites.pos(id);
+            if (pos && (!nearest || pos.distanceToSquared(p) < nearest.distanceToSquared(p))) nearest = pos;
+          }
+          if (nearest) {
+            out.copy(nearest);
+            return true;
+          }
+        }
+        return this.placePos(hint, out);
+      }
       case 'interact': {
         const p = this.host.player.pos;
         let bd = Infinity;
@@ -956,6 +978,14 @@ export class Director {
         if (h) {
           out.copy(h.pos);
           return true;
+        }
+        if (o.flag === STARTER_RAM_FLAG) {
+          if (this.placePos(hint, out)) return true;
+          const fallback = this.spawner.ambient.find((g) => g.g.id === 'westgate_road');
+          if (fallback) {
+            out.copy(fallback.g.center);
+            return true;
+          }
         }
         const gal = this.spawner.galleries.find((g) => g.def.id === o.flag);
         if (gal) {

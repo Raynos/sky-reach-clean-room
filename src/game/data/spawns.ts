@@ -43,6 +43,7 @@ export interface SiteGroupSpec {
   count: number;
   level: number;
   radius?: number;
+  rareChance?: number;
   off?: readonly [number, number, number];
   /** Kite raiders glide in from this offset (metres, relative to their spawn point). */
   arriveFrom?: readonly [number, number, number];
@@ -99,12 +100,12 @@ const A = (
 
 export const AMBIENT_SPAWNS: readonly AmbientSpawn[] = [
   // ── road tier, L1–4 ──
-  A('westgate_road', 'westgate', 'goat', 4, 1, 5, [0.62, 0.3], { respawn: 30 }),
+  A('westgate_road', 'westgate', 'goat', 1, 1, 2.5, [0.57, -0.55], { respawn: 30, rareChance: 0 }),
   A('orchard_steps_a', 'orchard1', 'wisp', 3, 2, 6, [0, 0]),
   A('orchard_steps_b', 'orchard2', 'wisp', 2, 2, 5, [0, 0]),
-  A('goatfell_goats', 'goatfell', 'goat', 5, 2, 14, [-0.3, 0.2]),
-  A('goatfell_wisps', 'goatfell', 'wisp', 3, 3, 10, [0.35, -0.25]),
-  A('goatfell_butterhorn', 'goatfell', 'elite_butterhorn', 1, 4, 10, [0.1, -0.5]),
+  A('goatfell_goats', 'goatfell', 'goat', 5, 2, 9, [-0.48, 0.05]),
+  A('goatfell_wisps', 'goatfell', 'wisp', 3, 2, 7, [-0.05, 0.23], { rareChance: 0 }),
+  A('goatfell_butterhorn', 'goatfell', 'elite_butterhorn', 1, 4, 6, [-0.65, -0.5]),
   A('millstone_goats', 'millstone', 'goat', 3, 2, 10, [0.4, 0.3]),
   A('lanternwood_wisps', 'lanternwood', 'wisp', 4, 3, 14, [0.2, 0.2]),
   A('lanternwood_glade', 'lanternwood', 'wisp', 3, 4, 10, [-0.4, -0.3]),
@@ -216,6 +217,7 @@ export const BOSSES: readonly BossSpawn[] = [
 ];
 
 export const SITE_AMBIENT: readonly SiteAmbientSpawn[] = [
+  { id: 'westgate_duel', site: 'westgate_duel', defId: 'goat', count: 1, level: 1, radius: 2.5, respawn: 40, rareChance: 0 },
   { id: 'mossback_rays', site: 'mossback_shrine', defId: 'skyray', count: 2, level: 7, radius: 20, off: [0, 4, 0], respawn: 60 },
 ];
 

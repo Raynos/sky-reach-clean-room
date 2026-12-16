@@ -1,5 +1,6 @@
 /** Conversation resolver: quest talk / offers / progress / bounties / shops / chatter. */
 import { DIALOG, FALLBACK_DIALOG, type ChatterCond, type NpcDialog } from '../data/dialog';
+import { BOARD_PATCHES, type BoardPatch } from '../data/journey';
 import { NPCS } from '../data/npcs';
 import { QUESTS } from '../data/quests';
 import { SHOPS } from '../data/shops';
@@ -19,6 +20,7 @@ export class DialogEngine {
     private quests: QuestEngine,
     private bounties: BountyBoard,
     private shops: Shops,
+    private choosePatch: (patch: BoardPatch) => boolean,
   ) {}
 
   private data(npcId: string): NpcDialog {
@@ -64,6 +66,10 @@ export class DialogEngine {
 
   private menuChoices(npcId: string, exclude?: string): DialogChoice[] {
     const out: DialogChoice[] = [];
+    const board = this.quests.progress('mq02');
+    if (npcId === 'tam' && board && this.quests.currentStep(board)?.id !== 'tam' && !this.core.flag('board_patch')) {
+      for (const patch of BOARD_PATCHES) out.push({ id: `patch:${patch.id}`, label: patch.label, kind: 'more' });
+    }
     for (const q of this.quests.offersFor(npcId)) {
       if (q.id === exclude) continue;
       out.push({ id: `offer:${q.id}`, label: q.title, kind: 'more' });
@@ -159,12 +165,19 @@ export class DialogEngine {
   choose(choiceId: string): DialogView | null {
     const cur = this.current;
     if (!cur) return null;
+    if (!cur.choices.some((choice) => choice.id === choiceId)) return cur;
     const npcId = cur.npcId;
     const [verb, arg] = choiceId.split(':') as [string, string | undefined];
     switch (verb) {
       case 'bye':
       case 'shop':
         return this.set(null);
+      case 'patch': {
+        const patch = BOARD_PATCHES.find((p) => p.id === arg);
+        if (!patch || !this.choosePatch(patch.id)) return cur;
+        const spoken = this.quests.talk(npcId).flatMap((s) => s.lines);
+        return this.set(this.make(npcId, [patch.line, ...spoken], this.menuChoices(npcId)));
+      }
       case 'offer':
         return this.set(this.offerView(npcId, arg!));
       case 'accept': {

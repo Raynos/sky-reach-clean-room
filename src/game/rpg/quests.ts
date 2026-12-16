@@ -146,6 +146,10 @@ export class QuestEngine {
 
   objectiveHave(o: Objective, p: number): number {
     switch (o.type) {
+      case 'talk':
+        return o.orFlag && this.core.flag(o.orFlag) > 0 ? 1 : Math.min(p, 1);
+      case 'flag':
+        return Math.min(o.remember ? Math.max(this.core.flag(o.flag), p) : p, objectiveNeed(o));
       case 'collect':
         return Math.min(o.count, this.core.inventory.owned(o.item));
       case 'interact':
@@ -196,7 +200,7 @@ export class QuestEngine {
       const step = this.currentStep(qp);
       if (!step) continue;
       step.objectives.forEach((o, i) => {
-        if (o.type !== 'talk' || o.npc !== npcId || (qp.progress[i] ?? 0) > 0) return;
+        if (o.type !== 'talk' || o.npc !== npcId || this.objectiveDone(o, qp.progress[i] ?? 0)) return;
         const ready = step.objectives.every(
           (o2, j) => j === i || o2.optional || this.objectiveDone(o2, qp.progress[j] ?? 0),
         );
@@ -296,8 +300,7 @@ export class QuestEngine {
     const def = QUESTS[id];
     const qp: QuestProgress = { id, step: 0, progress: [] };
     this.st.active.push(qp);
-    const tracked = this.st.tracked ? QUESTS[this.st.tracked] : null;
-    if (!tracked || def.kind === 'side' || tracked.kind === 'main') this.st.tracked = id;
+    if (!this.st.tracked) this.st.tracked = this.pickTracked();
     this.core.emit('questStarted', { questId: id, title: def.title });
     this.core.toast(`${def.kind === 'main' ? 'Main quest' : 'Quest'} started: ${def.title}`, 'quest');
     this.bump();
@@ -369,7 +372,7 @@ export class QuestEngine {
     const r = def.rewards;
     this.core.toast(`Quest complete: ${def.title}`, 'quest');
     if (r.marks) this.core.addMarks(r.marks);
-    for (const it of r.items ?? []) this.core.inventory.add(it.item, it.count ?? 1);
+    for (const it of r.items ?? []) this.core.inventory.add(it.item, it.count ?? 1, { required: true });
     if (r.xp) this.core.addXp(r.xp, 'quest');
     this.core.emit('questCompleted', { questId: def.id, title: def.title });
     this.checkAutoStart();
@@ -389,7 +392,7 @@ export class QuestEngine {
     for (const a of actions) {
       switch (a.do) {
         case 'giveItem':
-          this.core.inventory.add(a.item, a.count ?? 1, { equip: a.equip });
+          this.core.inventory.add(a.item, a.count ?? 1, { equip: a.equip, required: true });
           break;
         case 'takeItem': {
           const want = a.count ?? 1;
@@ -511,6 +514,11 @@ export class QuestEngine {
     this.bumpObjectives((o) => o.type === 'reach' && o.location === location, () => 1);
   }
 
+  wantsReach(location: string): boolean {
+    return this.st.active.some((q) => this.currentStep(q)?.objectives.some((o, i) =>
+      o.type === 'reach' && o.location === location && !this.objectiveDone(o, q.progress[i] ?? 0)));
+  }
+
   onInteract(id: string): void {
     this.bumpObjectives(
       (o) => o.type === 'interact' && o.ids.includes(id),
@@ -519,7 +527,12 @@ export class QuestEngine {
   }
 
   onFlag(flag: string, n = 1): void {
-    this.bumpObjectives((o) => o.type === 'flag' && o.flag === flag, (_o, p) => p + n);
+    this.bumpObjectives((o) => o.type === 'flag' && o.flag === flag && !o.remember, (_o, p) => p + n);
+    if (this.st.active.some((q) => this.currentStep(q)?.objectives.some((o) =>
+      (o.type === 'flag' && o.remember && o.flag === flag) || (o.type === 'talk' && o.orFlag === flag)))) {
+      this.bump();
+      this.settle();
+    }
   }
 
   onEncounterCleared(id: string): void {

@@ -6,6 +6,7 @@
  */
 import type { EnemyKind } from '../contracts';
 import type { ToastKind } from '../rpg/events';
+import { STARTER_RAM_FLAG, WINDGLASS_NEED } from './journey';
 
 // ───────────────────────── types ─────────────────────────
 
@@ -17,7 +18,7 @@ interface ObjBase {
 }
 
 export type Objective =
-  | (ObjBase & { type: 'talk'; npc: string; lines?: string[] })
+  | (ObjBase & { type: 'talk'; npc: string; lines?: string[]; orFlag?: string })
   | (ObjBase & {
       type: 'kill';
       /** Matches enemy.defId; a base id also matches its `<id>_rare` variant. */
@@ -30,7 +31,7 @@ export type Objective =
   | (ObjBase & { type: 'collect'; item: string; count: number })
   | (ObjBase & { type: 'reach'; location: string })
   | (ObjBase & { type: 'interact'; ids: string[]; count?: number })
-  | (ObjBase & { type: 'flag'; flag: string; count?: number })
+  | (ObjBase & { type: 'flag'; flag: string; count?: number; remember?: boolean })
   /**
    * Done on encounterCleared(id), or once `kills` player kills of enemies whose
    * spawnId starts with `id` land while the step is active.
@@ -97,116 +98,116 @@ export interface QuestDef {
 const MAIN: QuestDef[] = [
   {
     id: 'mq01', title: 'A Step Into Sky', kind: 'main', level: 1, zone: 'westgate', autoStart: true,
-    summary: 'A newly sworn Reachwarden walks in on the west road. Report to Marshal Oda, then make for Kitewick.',
+    summary: 'Steady Oda’s kite, take Brisa’s spare board and cross to Kitewick by air or over the rope bridges.',
     steps: [
       {
-        id: 'oda', title: 'Report to the Marshal', hint: 'westgate',
+        id: 'oda', title: 'Oda’s kite', hint: 'westgate',
         objectives: [{
-          type: 'talk', npc: 'oda', text: 'Speak with Marshal Oda at Westgate Rest',
+          type: 'talk', npc: 'oda', orFlag: 'westgate_departed', text: 'Help Oda with her kite or set out for the Orchard',
           lines: [
-            'So you\'re the new Reachwarden. Taller than the last one. Less singed.',
-            'The wind\'s been wrong for a fortnight. Thin. Sulky. Kites won\'t stay up and the bridges sway like drunks.',
-            'Take this. Reed fan. Swing it like you mean it, and when something big comes at you, push it off the edge. Gravity\'s on our side. Mostly.',
-            'Cragrams have wandered onto the bridge road. Shoo them off, then cross to Kitewick and give the Reeve my regards. She\'ll give you hers back, with interest.',
+            'Hold this. Lean into it. You’re the new Reachwarden, are you? Good. Keep your feet under you, Warden.',
+            'That’s Brisa under the bridge. She’ll come up here and tell you she meant to fly that low.',
+            'Take the reed fan and her spare plank. Use the fan if a ram charges. Then follow her or take the bridges to Maren.',
           ],
         }],
-        onComplete: [{ do: 'giveItem', item: 'fan_reed', equip: true }],
       },
       {
-        id: 'goats', title: 'Clear the bridge road', hint: 'westgate',
-        objectives: [{ type: 'kill', defIds: ['goat'], count: 4, text: 'Drive off the spooked Cragrams' }],
-        onStart: [{ do: 'toast', text: 'Tip: a shove near an edge beats ten swings.', kind: 'info' }],
+        id: 'goats', title: 'A ram on the shoulder', hint: 'westgate_duel',
+        objectives: [{ type: 'flag', flag: STARTER_RAM_FLAG, remember: true, text: 'Turn a road ram with your fan or defeat it' }],
       },
       {
-        id: 'bridges', title: 'Cross the rope bridges', hint: 'kitewick',
-        objectives: [{ type: 'reach', location: 'kitewick', text: 'Cross the rope bridges to Kitewick' }],
+        id: 'bridges', title: 'Cross to Kitewick', hint: 'kitewick',
+        objectives: [{ type: 'flag', flag: 'opening_kitewick', remember: true, text: 'Fly to Kitewick or take the rope bridges' }],
       },
       {
         id: 'maren', title: 'Meet the Reeve', hint: 'kitewick_square',
         objectives: [{
           type: 'talk', npc: 'maren', text: 'Speak with Reeve Maren in Kitewick',
           lines: [
-            'A Reachwarden! Oda wrote that you\'d come, and Oda\'s letters are never wrong. Only short.',
-            'Welcome to Kitewick. We fly kites, we mend kites, and lately we watch them fall.',
-            'If the wind is a river, someone has dammed it. Rest, look around. Tam the board-wright has been asking for a pair of quick hands.',
+            'Welcome to Kitewick. I’d shake your hand, but I’m holding down this roof. The children use those brass rings for hopscotch.',
+            'Hear the plane? That’s Tam. He’ll want to know how his missing plank got here.',
           ],
         }],
       },
     ],
-    rewards: { xp: 90, marks: 20, items: [{ item: 'tonic_minor', count: 3 }] },
-    pacing: { kills: 6 },
+    rewards: { xp: 100, marks: 20, items: [{ item: 'tonic_minor', count: 3 }] },
+    pacing: { kills: 1 },
   },
   {
     id: 'mq02', title: 'A Board of Your Own', kind: 'main', level: 2, zone: 'kitewick_boardwright', autoStart: true,
     requires: { quests: ['mq01'] },
-    summary: 'Board-wright Tam will build you a hoverboard, if you bring the windglass for its heart.',
+    summary: 'Choose a patch and fit your plank with a windglass heart. Then draw a road another rider can follow.',
     steps: [
       {
         id: 'tam', title: 'Visit the board-wright', hint: 'kitewick_boardwright',
         objectives: [{
-          type: 'talk', npc: 'tam', text: 'Talk to Tam Barrow, the board-wright',
+          type: 'talk', npc: 'tam', text: 'Show Tam the spare board',
           lines: [
-            'You\'re the warden? Good, great, hold this. No, put that down. Right.',
-            'A board. You need a board. Everyone on these islands needs a board: the rope bridges don\'t go everywhere and the glow-bridges won\'t hold a single foot.',
-            'Keel\'s carved. Deck\'s sanded. Missing the heart: windglass. Five slivers. Zephyrlings shed it out at Goatfell and the Orchard Steps. Little puffs of cheek. They\'ll lob wind at you.',
+            'Brisa gave it away again? Go on, keep it. Pick a patch. I’ll save the offcut.',
+            'A heart needs five slivers of windglass. Two are still singing on the broken lines at Goatfell. Zephyrlings shed the rest. The ones in the Orchard count too.',
           ],
         }],
+      },
+      {
+        id: 'patch', title: 'Pick a patch', hint: 'kitewick_boardwright',
+        objectives: [{ type: 'flag', flag: 'board_patch', remember: true, text: 'Choose a patch at Tam’s bench' }],
       },
       {
         id: 'glass', title: 'Gather windglass', hint: 'goatfell',
-        objectives: [{ type: 'collect', item: 'windglass', count: 5, text: 'Gather windglass from Zephyrlings' }],
+        objectives: [{ type: 'collect', item: 'windglass', count: WINDGLASS_NEED, text: 'Find slivers on broken lines or hunt Zephyrlings' }],
       },
       {
-        id: 'return', title: 'Bring Tam the windglass', hint: 'kitewick_boardwright',
-        objectives: [{
-          type: 'talk', npc: 'tam', text: 'Bring the windglass to Tam',
-          lines: [
-            'Five! Look at that, clear as a sneeze. In it goes. Hold your ears.',
-            'There. Tam\'s Plank. Not pretty, but she\'s honest. Stand on her and lean. Don\'t lean too far.',
-          ],
-        }],
+        id: 'return', title: 'Fit the heart', hint: 'kitewick_boardwright',
+        objectives: [
+          { type: 'collect', item: 'windglass', count: WINDGLASS_NEED, text: 'Bring five windglass to Tam' },
+          { type: 'flag', flag: 'board_patch', remember: true, text: 'Choose your patch' },
+          {
+            type: 'talk', npc: 'tam', text: 'Ask Tam to seat the heart',
+            lines: [
+              'Five. Hold your ears. See the light run right through the grain?',
+              'Catch the line at the Kite Run pennant, then ride to the other end. It’ll remember your turn. There’s a rider waiting to try it.',
+            ],
+          },
+        ],
         onComplete: [
-          { do: 'takeItem', item: 'windglass', count: 5 },
-          { do: 'giveItem', item: 'board_plank', equip: true },
-          { do: 'unlock', id: 'board' },
-          { do: 'toast', text: 'Hoverboard unlocked!', kind: 'reward' },
+          { do: 'takeItem', item: 'windglass', count: WINDGLASS_NEED },
+          { do: 'unlock', id: 'threaded_line' },
+          { do: 'toast', text: 'Windglass heart fitted. Catch a pennant to fly a road.', kind: 'reward' },
         ],
       },
       {
-        id: 'mount', title: 'Take her for a spin',
-        objectives: [{ type: 'flag', flag: 'board_mounted', text: 'Mount your board' }],
+        id: 'mount', title: 'Leave a road behind', hint: 'kite_run_pennant',
+        objectives: [
+          { type: 'flag', flag: 'first_road_drawn', remember: true, text: 'Draw a road at the Kite Run pennant' },
+          { type: 'flag', flag: 'first_road_passenger', remember: true, text: 'See the first rider use your road' },
+        ],
       },
     ],
     rewards: { xp: 120, marks: 30 },
-    pacing: { kills: 9 },
+    pacing: { kills: 3 },
   },
   {
     id: 'mq03', title: 'The Wind Is a Road', kind: 'main', level: 3, zone: 'kitewick', autoStart: true,
     requires: { quests: ['mq02'] },
-    summary: 'Learn the sky\'s roads: glow bridges, wind rivers and updrafts. Then climb to the Windfall lookout.',
+    summary: 'Follow the rider’s climb to the Windfall lookout and see what casts that moving shadow.',
     steps: [
       {
-        id: 'roads', title: 'Learn the sky roads',
+        id: 'roads', title: 'Follow the rider', hint: 'windfall_lookout',
         objectives: [
-          { type: 'flag', flag: 'glowbridge_ridden', text: 'Ride a glow bridge' },
-          { type: 'flag', flag: 'windriver_ridden', text: 'Ride a wind river' },
-          { type: 'flag', flag: 'updraft_ridden', text: 'Catch an updraft' },
+          { type: 'flag', flag: 'glowbridge_ridden', remember: true, optional: true, text: 'Ride a glow bridge' },
+          { type: 'flag', flag: 'windriver_ridden', remember: true, optional: true, text: 'Ride a wind river' },
+          { type: 'flag', flag: 'updraft_ridden', remember: true, optional: true, text: 'Catch an updraft' },
+          { type: 'reach', location: 'windfall_lookout', text: 'Follow the waiting rider to Windfall lookout' },
         ],
-        onStart: [{ do: 'toast', text: 'Cyan bridges carry only boards. Wind rivers carry you; updrafts throw you high.', kind: 'info' }],
-      },
-      {
-        id: 'lookout', title: 'Climb to the lookout', hint: 'windfall_lookout',
-        objectives: [{ type: 'reach', location: 'windfall_lookout', text: 'Reach the Windfall lookout' }],
       },
       {
         id: 'pim', title: 'Ask the lookout', hint: 'windfall_lookout',
         objectives: [{
           type: 'talk', npc: 'pim', text: 'Talk to Pim',
           lines: [
-            'Warden! Warden-warden-warden! Did you see it? You MUST have seen it!',
-            'A ship! Black hull, sails like a sunset that caught fire. The Cinder Gull! It was chasing Old Mossback. The big one. The island-whale!',
-            'They had harpoons. Mossback groaned so loud my spyglass rattled. Then the wind went flat, and he just... drifted off. All lost.',
-            'And now there are kites coming. Lots of kites. Red ones. That\'s bad, isn\'t it? That\'s bad.',
+            'See the red sail? The Cinder Gull’s chasing Old Mossback. Wait. Watch the flags.',
+            'Gone quiet all the way to the Orchard. There’s a trick to sailing in air that still. She’s kept it all for herself.',
+            'Kites coming down off her bow. You can hear their lines now.',
           ],
         }],
       },

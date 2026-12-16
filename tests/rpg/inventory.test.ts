@@ -31,7 +31,6 @@ describe('inventory & equipment', () => {
 
   it('auto-equips into empty slots, swaps, enforces level, unequips', () => {
     const { rpg } = makeHarness();
-    rpg.dev.give('fan_reed');
     expect(rpg.equipped.melee?.itemId).toBe('fan_reed');
     rpg.dev.give('fan_paper'); // slot taken, not forced
     expect(rpg.equipped.melee?.itemId).toBe('fan_reed');

@@ -1,0 +1,12 @@
+export const BOARD_PATCHES = [
+  { id: 'orchard', label: 'Orchard green', line: 'Green like Dell’s apple leaves. That’ll show him I can hem in a straight line.' },
+  { id: 'courier', label: 'Courier red', line: 'Brisa picked red on her first one. Something about making it easier to find when she drops it.' },
+  { id: 'gull', label: 'Gull white', line: 'White like a gull’s wing. I’ll keep the offcut for a day when the wind needs cheering up.' },
+] as const;
+
+export type BoardPatch = typeof BOARD_PATCHES[number]['id'];
+
+export const WINDGLASS_NEED = 5;
+export const WINDGLASS_LINES = ['windglass_line_1', 'windglass_line_2'] as const;
+export const STARTER_RAM_FLAG = 'starter_ram';
+export const STARTER_RAM_XP = 40;

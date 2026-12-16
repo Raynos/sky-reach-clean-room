@@ -198,15 +198,17 @@ describe('the full main quest with real combat kills', () => {
     talk('oda');
     expect(rpg.equipped.melee?.itemId).toBe('fan_reed');
     expect(step()).toBe('mq01/goats');
-    for (let i = 0; i < 4; i++) rig.fight('goat', 1, 'westgate_road');
-    onTheWay('mq01', ['goat'], 4);
+    rig.fight('goat', 1, 'westgate_road');
     expect(step()).toBe('mq01/bridges');
     reach('kitewick');
     talk('maren');
 
     // ── mq02: windglass really comes from Zephyrling loot
     talk('tam');
+    rpg.dialog.choose('patch:orchard');
     expect(step()).toBe('mq02/glass');
+    interact('windglass_line_1');
+    interact('windglass_line_2');
     let wisps = 0;
     while (!rpg.has('windglass', 5) && wisps < 40) {
       rig.fight('wisp', 2, 'orchard_steps');
@@ -215,7 +217,8 @@ describe('the full main quest with real combat kills', () => {
     expect(rpg.has('windglass', 5)).toBe(true);
     onTheWay('mq02', ['wisp', 'goat'], wisps);
     talk('tam');
-    flag('board_mounted');
+    flag('first_road_drawn');
+    flag('first_road_passenger');
 
     // ── mq03
     onTheWay('mq03', ['goat', 'wisp']);
@@ -319,7 +322,7 @@ describe('the full main quest with real combat kills', () => {
       .toBeLessThan(rig.log.findIndex((e) => e.type === 'xpGained' && e.payload.level === 12));
     const quest = xp.filter((x) => x.source === 'quest').reduce((n, x) => n + x.amount, 0);
     expect(quest / xpForLevel(12)).toBeGreaterThan(0.3);
-    expect(kills()).toBeGreaterThan(150);
+    expect(kills()).toBeGreaterThan(140);
     expect(rig.of('lootDropped').length).toBe(rig.of('enemyKilled').filter((k) => k.byPlayer).length);
   });
 });

@@ -80,6 +80,21 @@ describe('activation / despawn / respawn', () => {
 });
 
 describe('knock-off', () => {
+  it('a timed reed fan sweep cancels the road ram and turns it across the shoulder', () => {
+    h = harness({ R: 30, level: 1 });
+    const { combat, player } = h;
+    const goat = combat.spawnOne('goat', v(6, ISLAND_Y, 0), 1, { spawnId: 'westgate_duel', engaged: true });
+    let reversed = false;
+    h.run(2, () => {
+      if (reversed || goat.state !== 'attack' || goat.attackId !== 'ram' || goat.pos.x > 4.8) return;
+      reversed = combat.playerMelee(sweep({ range: 2.8 })) > 0;
+    });
+    expect(reversed).toBe(true);
+    expect(h.of('enemyHit').filter((hit) => hit.tag === 'fan_reversal')).toHaveLength(1);
+    expect(Math.abs(goat.pos.z)).toBeGreaterThan(0.5);
+    expect(player.hits.filter((hit) => hit.kind === 'ram')).toHaveLength(0);
+  });
+
   it('a goat charges itself off the edge when the player sidesteps', () => {
     h = harness({ R: 20, px: 14, pz: 0, level: 2 });
     const { combat, player } = h;

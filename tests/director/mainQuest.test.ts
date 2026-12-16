@@ -61,6 +61,8 @@ function layout(rig: Rig): void {
   N('hesk', -138, -108);
   const O = (id: string, x: number, z: number) => rig.npc(id, x, z, 'object');
   O('chime_depths', 130, 72);
+  O('windglass_line_1', -136, 60);
+  O('windglass_line_2', -144, 60);
   O('belfry_bell', 40, 165);
   O('shrine_ember', -55, -180);
   O('shrine_gale', 65, -170);
@@ -121,29 +123,29 @@ it('mq01 → mq10 is reachable through the director', () => {
   expect(step(rig)).toBe('mq01/maren');
   rig.talk('maren');
 
-  // ── mq02: windglass from the Orchard Steps Zephyrlings, carried home as loot orbs
-  rig.talk('tam');
+  // ── mq02: two finds and three Zephyrlings provide all five slivers
+  rig.use('tam');
+  rpg.dialog.choose('patch:orchard');
+  rpg.dialog.close();
   expect(step(rig)).toBe('mq02/glass');
-  for (let round = 0; round < 8 && !rpg.has('windglass', 5); round++) {
-    rig.at(-140, 60);
-    rig.run(0.5);
-    rig.kill('orchard_steps');
-    rig.run(1);
-    if (rpg.has('windglass', 5)) break;
-    rig.at(-140, 120); // step away so the wisps can respawn; stray orbs auto-collect
-    rig.run(47);
-  }
+  rig.use('windglass_line_1');
+  rig.use('windglass_line_2');
+  rig.at(-140, 60);
+  rig.run(0.5);
+  rig.kill('orchard_steps');
+  rig.run(1);
   expect(rpg.has('windglass', 5)).toBe(true);
   expect(rig.of('lootOrbCollected').length).toBeGreaterThan(0);
   rig.talk('tam');
-  expect(rpg.unlocked('board')).toBe(true);
-  flag('board_mounted');
+  expect(rpg.unlocked('threaded_line')).toBe(true);
+  flag('first_road_drawn');
+  flag('first_road_passenger');
 
   // ── mq03
   flag('glowbridge_ridden');
   flag('windriver_ridden');
   flag('updraft_ridden');
-  expect(step(rig)).toBe('mq03/lookout');
+  expect(step(rig)).toBe('mq03/roads');
   rig.goto('windfall_lookout');
   rig.talk('pim');
 

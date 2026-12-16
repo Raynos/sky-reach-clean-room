@@ -128,6 +128,13 @@ export class Happenings {
       if (o.type === 'reach' && o.location === id) this.progress(r, 1);
     });
   }
+
+  wantsReach(id: string): boolean {
+    for (const { def, have } of this.running.values()) {
+      if (have < 1 && def.objective.type === 'reach' && def.objective.location === id) return true;
+    }
+    return false;
+  }
   onInteract(id: string): void {
     this.each((r) => {
       const o = r.def.objective;

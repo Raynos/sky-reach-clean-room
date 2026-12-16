@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MAIN_QUEST_IDS, QUESTS } from '../../src/game/data/quests';
+import { BAG_CAPACITY } from '../../src/game/rpg/inventory';
 import { makeHarness } from './helpers';
 
 describe('main quest "The Stolen Wind", driven purely by bus events', () => {
@@ -22,40 +23,47 @@ describe('main quest "The Stolen Wind", driven purely by bus events', () => {
 
     // ── mq01 auto-starts on a new game
     expect(h.events('questStarted')).toContainEqual({ questId: 'mq01', title: 'A Step Into Sky' });
+    expect(rpg.equipped.board?.itemId).toBe('board_plank');
+    expect(rpg.equipped.melee?.itemId).toBe('fan_reed');
     expectStep('mq01/oda');
     talk('oda');
     expect(rpg.dialog.current?.lines[0]).toMatch(/new Reachwarden/);
     expect(rpg.equipped.melee?.itemId).toBe('fan_reed');
     expectStep('mq01/goats');
-    for (let i = 0; i < 3; i++) h.kill('goat', 'goat', 1);
-    expect(rpg.trackedQuest?.objectives[0]).toMatchObject({ have: 3, need: 4, done: false });
-    h.kill('goat_rare', 'goat', 2); // rare variants count
+    h.kill('goat', 'goat', 1, { spawnId: 'elsewhere' });
+    expect(rpg.trackedQuest?.objectives[0]).toMatchObject({ have: 0, need: 1, done: false });
+    h.kill('goat', 'goat', 1, { spawnId: 'westgate_duel' });
     expectStep('mq01/bridges');
     reach('kitewick');
     expectStep('mq01/maren');
     talk('maren');
+    expect(rpg.level).toBe(2);
 
     // ── mq02
     expect(QUESTS.mq01 && rpg.quests.isComplete('mq01')).toBe(true);
     expectStep('mq02/tam');
     talk('tam');
+    expectStep('mq02/patch');
+    rpg.dialog.choose('patch:courier');
+    expect(rpg.boardPatch).toBe('courier');
     expectStep('mq02/glass');
-    for (let i = 0; i < 60 && !rpg.has('windglass', 5); i++) h.kill('wisp', 'wisp', 2);
+    interact('windglass_line_1');
+    interact('windglass_line_2');
+    for (let i = 0; i < 3; i++) h.kill('wisp', 'wisp', 2);
     expect(rpg.has('windglass', 5)).toBe(true);
     expectStep('mq02/return');
     talk('tam');
-    expect(rpg.unlocked('board')).toBe(true);
+    expect(rpg.unlocked('threaded_line')).toBe(true);
     expect(rpg.equipped.board?.itemId).toBe('board_plank');
     expectStep('mq02/mount');
-    flag('board_mounted');
+    flag('first_road_drawn');
+    flag('first_road_passenger');
 
     // ── mq03
     expectStep('mq03/roads');
     flag('glowbridge_ridden');
     flag('windriver_ridden');
-    expectStep('mq03/roads');
     flag('updraft_ridden');
-    expectStep('mq03/lookout');
     reach('windfall_lookout');
     expectStep('mq03/pim');
     talk('pim');
@@ -183,9 +191,45 @@ describe('main quest "The Stolen Wind", driven purely by bus events', () => {
     const h = makeHarness();
     h.bus.emit('npcTalked', { npcId: 'oda' });
     h.bus.emit('npcTalked', { npcId: 'maren' }); // before goats / bridges
-    expect(h.rpg.trackedQuest?.stepTitle).toBe('Clear the bridge road');
+    expect(h.rpg.trackedQuest?.stepTitle).toBe('A ram on the shoulder');
     expect(h.rpg.npcMarker('maren')).toBeNull(); // her talk step is not current yet
     h.rpg.dispose();
+  });
+
+  it('reserves finds and guaranteed slivers through a full pack, cloud kills and Continue', () => {
+    const a = makeHarness({ rng: () => 0.999 });
+    a.autoCollect = false;
+    while (a.rpg.inventory.used() < BAG_CAPACITY) a.rpg.dev.give('fan_paper');
+    a.bus.emit('locationReached', { id: 'orchard1' });
+    a.bus.emit('questFlag', { flag: 'starter_ram_reversal' });
+    a.bus.emit('locationReached', { id: 'kitewick' });
+    a.rpg.dialog.open('maren');
+    expect(a.rpg.level).toBe(2);
+    a.rpg.dialog.open('tam');
+    a.rpg.dialog.choose('patch:gull');
+    a.bus.emit('interacted', { id: 'windglass_line_1' });
+    a.bus.emit('interacted', { id: 'windglass_line_1' });
+    a.bus.emit('interacted', { id: 'windglass_line_2' });
+    expect(a.rpg.inventory.count('windglass')).toBe(2);
+    a.kill('wisp', 'wisp', 2, { knockedOff: true });
+    expect(a.rpg.inventory.count('windglass')).toBe(3);
+    expect(a.rpg.shop.sell('windglass').ok).toBe(false);
+    a.rpg.save();
+    a.rpg.dispose();
+
+    const b = makeHarness({ rng: () => 0.999, storage: a.storage });
+    expect(b.rpg.boardPatch).toBe('gull');
+    expect(b.rpg.inventory.count('windglass')).toBe(3);
+    b.bus.emit('interacted', { id: 'windglass_line_1' });
+    b.kill('wisp', 'wisp', 2, { knockedOff: true });
+    b.kill('wisp', 'wisp', 2, { knockedOff: true });
+    expect(b.rpg.inventory.count('windglass')).toBe(5);
+    b.rpg.dialog.open('tam');
+    expect(b.rpg.unlocked('threaded_line')).toBe(true);
+    expect(b.rpg.inventory.count('windglass')).toBe(0);
+    expect(b.rpg.inventory.used()).toBe(BAG_CAPACITY);
+    expect(b.rpg.equipped.board?.itemId).toBe('board_plank');
+    b.rpg.dispose();
   });
 
   it('dev.completeStep walks the main quest too', () => {

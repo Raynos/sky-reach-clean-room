@@ -248,5 +248,25 @@ export function deserialize(json: string | null): RpgState | null {
       marks: num(raw.uncollected.marks, 0),
     };
   }
+  if (raw.v === 2) migrateOpening(s, raw.quests?.active);
   return s;
+}
+
+function migrateOpening(state: RpgState, active: RpgState['quests']['active'] | undefined): void {
+  const opening = Array.isArray(active) ? active.find((q) => q?.id === 'mq01') : undefined;
+  const openedTown = state.quests.completed.includes('mq01') || (opening?.step ?? 0) >= 3;
+  // Any credited road ram counts. A completed crossing keeps its reach credit.
+  if (openedTown || (opening?.step ?? 0) >= 2 || (opening?.step === 1 && (opening.progress?.[0] ?? 0) > 0)) {
+    state.flags.starter_ram = 1;
+  }
+  if (openedTown) state.flags.opening_kitewick = 1;
+  const fitted = state.unlocks.includes('board') || state.quests.completed.includes('mq02');
+  if (fitted) {
+    state.unlocks.push('threaded_line');
+    state.flags.board_patch = 1;
+  }
+  if (state.quests.completed.includes('mq02')) {
+    state.flags.first_road_drawn = 1;
+    state.flags.first_road_passenger = 1;
+  }
 }

@@ -118,6 +118,12 @@ export class Shops {
     if (!itemId) return { ok: false, reason: 'Nothing there.' };
     const unit = this.sellPrice(itemId, shopId);
     if (unit <= 0) return { ok: false, reason: 'Nobody would buy that.' };
+    if (!Number.isFinite(count) || count < 1) return { ok: false, reason: 'Choose how many to sell.' };
+    count = Math.floor(count);
+    if (count > this.core.inventory.sellable(itemId) && this.core.inventory.count(itemId) >= count) {
+      return { ok: false, reason: 'You set those aside for Tam.' };
+    }
+    count = Math.min(count, this.core.inventory.sellable(itemId));
     const n = typeof ref === 'number'
       ? this.core.inventory.removeAt(ref, count)
       : this.core.inventory.remove(itemId, count);

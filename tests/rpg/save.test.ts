@@ -13,7 +13,7 @@ describe('save / load', () => {
     const a = makeHarness({ storage });
     const { rpg, bus } = a;
     bus.emit('npcTalked', { npcId: 'oda' });
-    for (let i = 0; i < 2; i++) a.kill('goat', 'goat', 1);
+    a.kill('goat', 'goat', 1, { spawnId: 'westgate_duel' });
     rpg.dev.give('windglass', 7);
     rpg.dev.addMarks(33);
     rpg.dev.setLevel(4);
@@ -37,15 +37,14 @@ describe('save / load', () => {
     expect(r2.inventory.count('windglass')).toBeGreaterThanOrEqual(7);
     expect(r2.equipped.melee?.itemId).toBe('fan_hornrib');
     expect(r2.trackedQuest).toEqual(rpg.trackedQuest);
-    expect(r2.trackedQuest?.objectives[0].have).toBe(2);
+    expect(r2.flag('starter_ram')).toBe(1);
     expect(r2.hasCollected('chime', 'chime_orchard')).toBe(true);
     expect(r2.lastShrine).toBe('kitewick');
     expect(r2.bounties.list()).toEqual(rpg.bounties.list());
     expect(r2.flag('board_mounted')).toBe(1);
     // progress continues after load
-    b.kill('goat', 'goat', 1);
-    b.kill('goat', 'goat', 1);
-    expect(r2.trackedQuest?.stepTitle).toBe('Cross the rope bridges');
+    b.bus.emit('locationReached', { id: 'kitewick' });
+    expect(r2.trackedQuest?.stepTitle).toBe('Meet the Reeve');
     r2.dispose();
   });
 
@@ -62,7 +61,8 @@ describe('save / load', () => {
     h.rpg.reset();
     expect(h.rpg.quests.isActive('mq01')).toBe(true);
     expect(h.rpg.trackedQuest?.stepIndex).toBe(0);
-    expect(h.rpg.equipped.melee).toBeNull();
+    expect(h.rpg.equipped.melee?.itemId).toBe('fan_reed');
+    expect(h.rpg.equipped.board?.itemId).toBe('board_plank');
     h.rpg.dispose();
   });
 
@@ -92,6 +92,29 @@ describe('save / load', () => {
       },
     ]);
     expect(deserialize(JSON.stringify(saved))?.quests).toEqual(s.quests);
+  });
+
+  it('keeps old ram credit, better equipment and pending glass while retrofitting the starter kit', () => {
+    const st = memoryStorage();
+    st.setItem(SAVE_KEY, JSON.stringify({
+      v: 2, xp: 90,
+      equipped: { melee: 'fan_paper' },
+      quests: { active: [{ id: 'mq01', step: 1, progress: [1] }], tracked: 'mq01' },
+      uncollected: { items: [{ itemId: 'windglass', count: 3 }], marks: 7 },
+    }));
+    const a = makeHarness({ storage: st });
+    expect(a.rpg.equipped.melee?.itemId).toBe('fan_paper');
+    expect(a.rpg.equipped.board?.itemId).toBe('board_plank');
+    expect(a.rpg.trackedQuest?.stepTitle).toBe('Cross to Kitewick');
+    expect(a.rpg.inventory.count('windglass')).toBe(3);
+    expect(a.rpg.marks).toBe(32);
+    a.rpg.save();
+    a.rpg.dispose();
+    const b = makeHarness({ storage: st });
+    expect(b.rpg.inventory.count('windglass')).toBe(3);
+    expect(b.rpg.inventory.count('board_plank')).toBe(0);
+    expect(b.rpg.marks).toBe(32);
+    b.rpg.dispose();
   });
 
   it('loads both payloads after a write is interrupted and leaves a newer pair untouched', () => {

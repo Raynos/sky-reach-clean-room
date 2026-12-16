@@ -492,14 +492,22 @@ export function createCombat(deps: CombatDeps): Combat {
       if (!sim.targetable(m) || m.kind === 'zephra') continue;
       const cx = m.pos.x - o.x, cz = m.pos.z - o.z;
       const d = Math.hypot(cx, cz);
-      if (d - m.radius > sweep.range) continue;
+      const reversingRam = sweep.tag === 'fan' && m.kind === 'goat' && m.spawnId.startsWith('westgate_') &&
+        m.attackId === 'ram' && ((m.state === 'attack' && m.hitMask === 0) ||
+          (m.state === 'windup' && m.stateTime >= m.stateDur * 0.5));
+      if (d - m.radius > (reversingRam ? Math.max(4.5, sweep.range) : sweep.range)) continue;
       if (m.pos.y > o.y + sweep.height || m.pos.y + m.height < o.y - sweep.height) continue;
       if (sweep.arcDeg < 360 && d > 1e-3) {
         const c = Math.max(-1, Math.min(1, (cx * fx + cz * fz) / d));
         if (Math.acos(c) > half + Math.atan2(m.radius, d)) continue;
       }
       let nx = d > 1e-3 ? cx / d : fx, nz = d > 1e-3 ? cz / d : fz;
-      if (sweep.isGust) {
+      if (reversingRam) {
+        const side = fx * nz - fz * nx >= 0 ? 1 : -1;
+        [nx, nz] = [nx * 0.6 + nz * 0.8 * side, nz * 0.6 - nx * 0.8 * side];
+        m.mv.set(0, 0, 0);
+        m.yaw = Math.atan2(nx, nz);
+      } else if (sweep.isGust) {
         nx = nx * 0.4 + fx * 0.6;
         nz = nz * 0.4 + fz * 0.6;
         const l = Math.hypot(nx, nz) || 1;
@@ -509,16 +517,17 @@ export function createCombat(deps: CombatDeps): Combat {
       const hs = sim.playerHitSpec(m, sweep.power, st.meleePower);
       hs.dx = nx;
       hs.dz = nz;
-      hs.knock = sweep.knock * st.knockPower;
-      hs.lift = sweep.lift;
-      hs.stagger = sweep.stagger;
+      hs.knock = (reversingRam ? Math.max(sweep.knock, 8) : sweep.knock) * st.knockPower;
+      hs.lift = reversingRam ? 0 : sweep.lift;
+      hs.stagger = reversingRam ? Math.max(sweep.stagger, 0.9) : sweep.stagger;
       hs.big = !!sweep.isGust;
-      hs.tag = sweep.tag;
+      hs.tag = reversingRam ? 'fan_reversal' : sweep.tag;
       hs.poise = sweep.isGust ? 1 : sweep.power >= 1.4 || sweep.tag === 'maul' || sweep.tag === 'plunge' ? 1 : 0.25;
       hs.px = m.pos.x - nx * m.radius;
       hs.py = m.pos.y + m.height * 0.5;
       hs.pz = m.pos.z - nz * m.radius;
       sim.damageEnemy(m, hs);
+      if (reversingRam) bus.emit('questFlag', { flag: 'starter_ram_reversal' });
       count++;
     }
     return count;
