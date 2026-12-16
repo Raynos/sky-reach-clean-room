@@ -3,7 +3,16 @@ import { Vector3 } from 'three';
 import { KIND, MeshBuilder } from '../../src/util/meshBuilder';
 import { boards } from '../../src/world/kitewick/craft';
 
-describe('painted timber batches', () => {
+describe('surface finishes', () => {
+  it('packs a chosen finish in the low five bits for both mesh entry points', () => {
+    const b = new MeshBuilder();
+    b.box(1, 1, 4, { color: 0xfcc081, grain: true, kind: KIND.glow, finish: 16 });
+    const i = b.rawVertex(0, 0, 0, 0, 1, 0, 1, 1, 1, 1, KIND.metal, 0, 0, 0, 'z', 31);
+    const a = b.build().getAttribute('aMat');
+    expect(Math.round(a.getX(0) * 255)).toBe(32 * KIND.glow + 16);
+    expect(Math.round(a.getX(i) * 255)).toBe(255);
+  });
+
   it('retains each original surface kind under the encoded wood direction', () => {
     const b = new MeshBuilder();
     const tags = [undefined, 'x', 'y', 'z'] as const;
