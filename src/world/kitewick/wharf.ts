@@ -1,4 +1,5 @@
 import { C, ROOFS } from '../kit';
+import { dispatchBoard } from './dispatch';
 import type { Zone } from '../zone';
 import { PI, P, SIDES, V, brass, beam, redwood, hemp, stay } from './craft';
 
@@ -95,6 +96,7 @@ export function oldWharf(z: Zone): void {
   ]);
   z.site('kitewick_dock', V(dock.x - 3, dock.y + 0.3, dock.z), 13, PI / 2, 10);
   z.site('kitewick_ferry', V(dock.x + 17.5, dock.y + 0.25, dock.z), 0);
+  dispatchBoard(z, dock.x + 17.5, dock.y + 0.25, dock.z);
   z.npc('corwin', id, 45.2, 1.2, z.face(45.2, 1.2, 30, 2));
   const fl = z.kit(id).at(dock.x - 1.5, dock.y + 0.25, dock.z, PI / 2);
   for (let i = 0; i < 4; i++) {

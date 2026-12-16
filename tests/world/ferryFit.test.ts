@@ -13,6 +13,24 @@ let world: BuiltWorld;
 beforeAll(async () => { world = await buildRealWorld(); }, 15_000);
 
 describe('the Kitewick ferry deck', () => {
+  it('keeps the dispatch board within reading distance from both ends of the pier', () => {
+    const { physics, sites } = world;
+    const foot = sites.pos('kitewick_ferry')!;
+    const notice = foot.clone().add(new Vector3(-2.5, 0.05, 1.5));
+    for (const sign of [-1, 1]) {
+      const player = foot.clone().add(new Vector3(-2.5 - 2.25 * sign, 0.06, 0.31));
+      const delta = new Vector3(0.067 * sign, -0.048, 0);
+      for (let step = 0; step < 73; step++) {
+        physics.step(DT);
+        physics.movePlayer(player, delta);
+        if (step === 18 || step === 51) expect(player.distanceTo(notice)).toBeLessThan(2.6);
+      }
+      expect((player.x - notice.x) * sign).toBeGreaterThan(2);
+      expect(Math.abs(player.y - foot.y)).toBeLessThan(0.16);
+      expect(physics.embeddedSpot(player)).toBe(false);
+    }
+  });
+
   it('leaves both rails after turning inward, with and without a bench underfoot', () => {
     const { physics, sites } = world;
     physics.step(DT);
