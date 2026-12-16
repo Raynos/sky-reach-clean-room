@@ -221,8 +221,15 @@ export class CameraRig {
     let d = wantDist;
     if (wantDist > 0.05) {
       _want.copy(_dir).negate();
-      const hit = this.physics.sweepSphere(_eye, _want, wantDist, 0.28);
+      // Leave room for the Warden's silhouette beside a wall. At doorways the
+      // shoulder can clear the jamb while the centre of her back is hidden.
+      const radius = this.mode === 'follow' && fpE < .5 ? .47 : .28;
+      const hit = this.physics.sweepSphere(_eye, _want, wantDist, radius);
       d = hit < wantDist ? Math.max(0, hit - 0.05) : wantDist;
+      if (radius > .28 && offset > .04) {
+        const centre = this.physics.sweepSphere(_pivot, _want, d, .35);
+        if (centre < d) d = Math.max(0, centre - .05);
+      }
     }
     // A wall can move into the boom in one frame. Cut to its clear side, then ease back out.
     this.dist = Math.min(d, damp(this.dist, d, 4.5, dt));

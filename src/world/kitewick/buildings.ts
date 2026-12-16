@@ -313,8 +313,8 @@ export function tam(parent: Group, k: Kit): Pose {
     b.box(0.24, 0.51, 8.18, beam, s * 3.87, 4.38, offset);
     b.box(8.14, 0.47, 0.29, redwood, 0, 4.35, offset + s * 3.89);
     b.box(8.23, 0.13, 0.3, brass, 0, 4.66, offset + s * 3.89);
-    k.lantern(2.14 * s, 2.47, 3.28, 1.54);
-    b.pole(V(2.14 * s, 2.66, 3.28), V(2.14 * s, 4.2, 3.28), 0.05, 5, hemp);
+    k.lantern(2.14 * s, 3.11, 3.22, 1.47);
+    b.pole(V(2.14 * s, 3.30, 3.22), V(2.14 * s, 4.2, 3.22), 0.05, 5, hemp);
   }
   for (let j = -2; j <= 2; j++) b.box(0.18, 0.38, 8.1, beam, j * 1.21, 4.42, offset);
   b.box(7.44, 0.35, 0.33, beam, 0, 3.54, 2.76);
