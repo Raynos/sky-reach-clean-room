@@ -159,13 +159,13 @@ export function hairAndHeadwear(b:MeshBuilder,bone:BoneSetter,l:HumanLook,k:Feat
   if(hat==='tricorn'){
     const felt=cloth(l.hatColor??0x50333e);
     loft(b,[[1.688,.127,.143],[1.704,.134,.145],[1.807,.118,.128],[1.833,.10,.11],[1.838,.01,.01]],24,felt);
-    patch(b,36,5,felt,(_i,_j,u,t)=>{
+    if(id==='corwin'||id==='jory')patch(b,36,5,felt,(_i,_j,u,t)=>{
       const a=u*TAU;
       const fold=.5+.5*Math.cos(3*a);
       const q=.133+t*(.032+.095*fold);
       return {p:v(q*Math.sin(a),1.697-.028*Math.sin(Math.PI*t)+t*t*(.039+.10*(1-fold)),q*Math.cos(a)),color:t>=.99?l.trim:l.hatColor};
     },true,true);
-    for(const s of [-1,1])piping(b,v(.095*s,1.763,.085),v(s*.202,1.994,-.063),v(s*.252,1.866,-.239),.009,cloth(id==='vane'?0xf8f4de:l.trim));
+    if(id==='corwin'||id==='jory')for(const s of [-1,1])piping(b,v(.095*s,1.763,.085),v(s*.202,1.994,-.063),v(s*.252,1.866,-.239),.009,cloth(l.trim));
   } else if(hat==='straw'){
     const straw=cloth(0xc58a46);
     loft(b,[[1.659,.254,.263],[1.671,.248,.26],[1.712,.125,.14],[1.812,.066,.073],[1.82,.006,.006]],28,straw);

@@ -20,7 +20,17 @@ const V = (x: number, y: number, z: number) => new Vector3(x, y, z);
 
 // ───────────────────────── pirates ─────────────────────────
 
+const NOTORIOUS: Record<string,string> = {
+  elite_jory: 'redJory', elite_ember: 'emberjaw', elite_pell: 'sergeantPell',
+};
 const LOOKS: Record<string, HumanLook> = {
+  redJory: { skin:0xb67550, hair:0x5a171e, hairStyle:'tail', beard:0x972d18, hat:'bandana', hatColor:0x961822,
+    top:0xf2c17e, coat:0xae2026, trim:0xffca57, pants:0x2c213f, boots:0x422126, scarf:0xfd7027, gloves:0x532630, bandolier:0x4b2734 },
+  sergeantPell: { skin:0x96563f, hair:0xeee5cb, hairStyle:'bun', hat:'tricorn',hatColor:0x133242, gloves:0x422938,
+    top:0xe9dfce, coat:0x13616a,trim:0xe4ab52,pants:0x241b30,boots:0x2c1f2b,bandolier:0x492d28,cape:0x163949 },
+  emberjaw: { skin:0x884436, hair:0xe45624, hairStyle:'tuft', bulk:1.55, top:0x5b202d, hat:'helm', hatColor:0x342535,
+    trim:0xfc9d32, pants:0x271b31, boots:0x352027, pauldron:0x472f39, belly:1.08,gloves:0x382330 },
+
   kiteRaider: { skin: 0xd9a07a, hair: 0x5a3040, hairStyle: 'tail', hat: 'bandana', hatColor: 0xc8443c, top: 0xeadcc0, trim: 0xc8443c, pants: 0x6a5a86, boots: 0x5e3c2c, scarf: 0xc8443c, gloves: 0x6a4634 },
   kiteRaider_rare: { skin: 0xc98a6a, hair: 0x3a2438, hairStyle: 'tail', hat: 'bandana', hatColor: 0x9a1e2e, top: 0xb0283a, trim: 0xf2d27a, pants: 0x4a3a5a, boots: 0x4a2c2c, scarf: 0xf2d27a, gloves: 0x4a2c2c },
   deckhand: { skin: 0xe0b08a, hair: 0x7a4a30, hairStyle: 'short', hat: 'bandana', hatColor: 0xe0b040, top: 0x4a7fa0, trim: 0xf2e6c8, pants: 0x7a5a48, boots: 0x5a3c2c, beard: 0x7a4a30 },
@@ -31,8 +41,8 @@ const LOOKS: Record<string, HumanLook> = {
   bombardier_rare: { height: 0.82, skin: 0xe0b890, hair: 0xff5a30, hairStyle: 'tuft', hat: 'cap', hatColor: 0x3a2c40, top: 0x9a2e3a, trim: 0xf2d27a, pants: 0x3a3a4a, boots: 0x3a2c2c, goggles: true, bandolier: 0xf2d27a, apron: 0x4a3a40 },
   brute: { bulk: 1.4, skin: 0xcf9a78, hair: 0x4a3030, hairStyle: 'bald', top: 0x7a5a48, trim: 0x9aa0a8, pants: 0x5a4a66, boots: 0x4a2c2c, beard: 0x4a3030, pauldron: 0x9aa0a8, belly: 1.25, gloves: 0x5a4034 },
   brute_rare: { bulk: 1.45, skin: 0xb88a70, hair: 0x4a3030, hairStyle: 'bald', hat: 'helm', hatColor: 0x8a90a0, top: 0x5a5a6a, trim: 0xe0b040, pants: 0x4a4a5a, boots: 0x3a2c2c, beard: 0xd8d0c8, pauldron: 0x8a90a0, belly: 1.2, gloves: 0x8a90a0 },
-  grask: { bulk: 1.5, skin: 0xcf9a78, hair: 0xd8d0c8, hairStyle: 'bald', hat: 'tricorn', hatColor: 0x3a4a5a, top: 0x5a6a78, trim: 0xe0b040, pants: 0x4a3a4a, boots: 0x3a2c2c, beard: 0xe8e0d8, coat: 0x3f5a6a, pauldron: 0xb8a070, belly: 1.4, gloves: 0x5a4034, eyepatch: true },
-  vane: { height: 1.04, skin: 0xe8c0a8, hair: 0xf2ecff, hairStyle: 'long', hat: 'tricorn', hatColor: 0x4a2850, top: 0x2f3f66, trim: 0xf2d27a, pants: 0x3a2a4a, boots: 0x4a2838, coat: 0x9a2a4a, cape: 0x5a2a66, gloves: 0x4a2838, scarf: 0xf2d27a },
+  grask: { bulk: 1.5, skin: 0xcf9a78, hair: 0xd8d0c8, hairStyle: 'bald', hat: 'tricorn', hatColor: 0x172b37, top: 0x923622, trim: 0xe0b040, pants: 0x4a3a4a, boots: 0x3a2c2c, beard: 0xe8e0d8, coat: 0x164254, pauldron: 0x735343, belly: 1.4, gloves: 0x5a4034, eyepatch: true },
+  vane: { height: 1.04, skin: 0xe8c0a8, hair: 0xf2ecff, hairStyle: 'long', hat: 'tricorn', hatColor: 0x4a2850, top: 0x251630, trim: 0xf4c66d, pants: 0x3a2a4a, boots: 0x4a2838, coat: 0x9d193a, cape: 0x33204b, gloves: 0x271a33, scarf: 0x7b0d35 },
 };
 
 /** attack id → [windup action, strike action] on the humanoid rig. */
@@ -80,7 +90,7 @@ class HumanView implements EnemyView {
 
   constructor(readonly e: Enemy, private fx: Fx, private scene: Scene) {
     const rare = e.rank === 'rare' && LOOKS[e.kind + '_rare'];
-    const id = rare ? e.kind + '_rare' : e.kind;
+    const id = NOTORIOUS[e.defId] ?? (rare ? e.kind + '_rare' : e.kind);
     this.h = new Humanoid({ ...LOOKS[id], id });
     this.rigs = [this.h.rig];
     this.root.add(this.h.root);
@@ -109,7 +119,7 @@ class HumanView implements EnemyView {
     }
     if (this.weapon) this.h.gripR.add(this.weapon);
     if (k === 'kiteRaider') {
-      this.kite = makeKite(rare ? 0x9a1e2e : 0xc8443c);
+      this.kite = makeKite(id === 'redJory' ? 0xc83319 : rare ? 0x95274a : 0xc8443c);
       this.kite.position.set(0, 2.05, 0.1);
       this.kite.visible = false;
       this.root.add(this.kite);

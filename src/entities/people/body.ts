@@ -10,6 +10,7 @@ import { fitLook } from './profile';
 import { hairAndHeadwear } from './hair';
 import { type BoneSetter, type Section, LIP, SKIN, cloth, leather, loft, metal, mix, patch, piping, skin, strap, stud, sweep, tint, v } from './shape';
 import { arms, legs } from './limbs';
+import { gullDress } from './gull';
 import { insignia } from './trade';
 import { trappings } from './dress';
 
@@ -242,4 +243,5 @@ export function tailoredBody(b:MeshBuilder,bone:BoneSetter,look:HumanLook,close:
   insignia(b,bone,L,k,close);
   portrait(b,bone,L,k,close);
   hairAndHeadwear(b,bone,L,k,close);
+  gullDress(b,bone,L,k,close);
 }

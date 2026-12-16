@@ -23,7 +23,7 @@ export interface Features {
 }
 export function fitLook(l:HumanLook):Features{
   const id=l.id??'visitor';
-  const lady=['warden','maren','brisa','oda','ilse','ora','nan','suli','vane','gunner','gunner_rare'].includes(id);
+  const lady=['warden','maren','brisa','oda','ilse','ora','nan','suli','vane','sergeantPell','gunner','gunner_rare'].includes(id);
   const stock=l.bulk??1;
   const base:Features={
     name:id,broad:1+(stock-1)*.42,jaw:lady?.92:1.1,eye:lady?1:.88,iris:0x493326,
@@ -48,6 +48,19 @@ export function fitLook(l:HumanLook):Features{
     brisa:{broad:.96,jaw:.94,eye:.97,shape:.17,iris:0x78402b,smile:.49,age:.13,freckles:.38},
     jory:{broad:.96,jaw:.89,eye:.89,shape:.24,nose:1.08,smile:.69,iris:0x413342,age:.35},
     bartleby:{broad:1.16,jaw:1.17,eye:.96,nose:1.23,age:.55,smile:.64},
+    redJory:{broad:.97,jaw:.99,eye:.89,nose:1.32,lips:1.22,smile:1.17,brow:1.68,age:.29,iris:0xaa551a,shape:.13},
+    sergeantPell:{broad:1.03,jaw:.93,nose:1.14,smile:-.56,age:.47,freckles:.33,iris:0x247071,shape:.32,brow:1.26},
+    emberjaw:{broad:1.26,jaw:1.34,eye:.75,brow:1.86,iris:0xfd9731,shape:.3,nose:1.16,smile:-.55,age:.37},
+    gunner:{broad:.952,jaw:.88,eye:.97,shape:.21,lips:1.12,brow:1.26,smile:-.27,age:.22,iris:0x6a3447},
+    gunner_rare:{broad:1.08,jaw:.96,eye:.88,shape:.29,age:.5,smile:.52,iris:0x427da6},
+    kiteRaider:{broad:.93,eye:.98,shape:.17,nose:1.04,smile:.36,brow:1.18,freckles:.38,iris:0x6f4f28},
+    kiteRaider_rare:{broad:1.06,jaw:.92,eye:.82,shape:.24,brow:1.5,nose:.88,smile:-.32,iris:0x2d554d},
+    deckhand:{broad:1.095,eye:.84,nose:1.27,smile:.58,brow:1.36,age:.46},
+    deckhand_rare:{broad:1.08,jaw:1.2,eye:.73,shape:.31,nose:1.19,smile:-.7,age:.51},
+    bombardier:{broad:1.15,eye:1.14,nose:.83,shape:-.06,iris:0x688636,freckles:.88,smile:.83},
+    bombardier_rare:{broad:.965,eye:1.13,nose:1.21,shape:.18,iris:0x953726,age:.34,smile:.64},
+    brute:{broad:1.27,jaw:1.26,brow:1.78,shape:-.22,iris:0x664123,age:.47,smile:-.68},
+    brute_rare:{broad:1.15,jaw:1.36,eye:.74,nose:1.47,age:.74,brow:1.65,shape:.18,iris:0x385677},
     grask:{broad:1.24,jaw:1.27,eye:.78,brow:1.72,nose:1.36,age:.72,smile:-.48},
     vane:{broad:.96,jaw:.88,eye:.94,shape:.29,iris:0x9b392c,brow:1.11,age:.32,smile:.21,lips:1.16},
   };
