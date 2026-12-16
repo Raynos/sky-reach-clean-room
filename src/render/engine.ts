@@ -153,6 +153,7 @@ uniform float uAspect;
 uniform vec4 uFx;      // x: radial blur (speed), y: damage flash, z: low-hp pulse, w: fade to light
 uniform vec4 uFx2;     // x: desaturate, y: vignette strength, z: cyan boost tint, w: dive tunnel
 uniform vec3 uFadeColor;
+uniform float uPaint;
 
 vec3 tonemap(vec3 x){
   // filmic shoulder that keeps golden highlights saturated
@@ -186,14 +187,29 @@ void main(){
   vec3 ry = texture2D(tRays, uv).rgb;
   col += ry / (1.0 + 0.9 * max(ry.r, max(ry.g, ry.b))) * uRays;
   col *= uExposure;
-  col = tonemap(col);
-
-  // grade: gentle s-curve, warm lift so nothing is ever black, a touch more colour
-  float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
-  col = mix(vec3(l), col, 1.12 - uFx2.x);
-  col = mix(col, col * col * (3.0 - 2.0 * col), 0.28);
-  col = col * 0.965 + vec3(0.052, 0.034, 0.05);
-  col *= vec3(1.02, 1.0, 0.985);
+  const vec3 luma = vec3(0.2126, 0.7152, 0.0722);
+  if (uPaint < 0.5) {
+    col = tonemap(col);
+    float l = dot(col, luma);
+    col = mix(vec3(l), col, 1.12 - uFx2.x);
+    col = mix(col, col * col * (3.0 - 2.0 * col), 0.28);
+    col = col * 0.965 + vec3(0.052, 0.034, 0.05);
+    col *= vec3(1.02, 1.0, 0.985);
+  } else {
+    // Retain the hue of sunset. Reduce the effect for the solar disc.
+    float peak = max(max(col.r, col.g), max(col.b, 0.0001));
+    float plum = uPaint-1.0;
+    col = mix(tonemap(col),col*tonemap(vec3(peak)).r/peak,
+              mix(0.40,0.55,plum)*(1.0-smoothstep(2.8,6.0,peak)));
+    float l = dot(col,luma);
+    col = mix(vec3(l),col, mix(0.96,1.02,plum)-uFx2.x);
+    // Pivot on perceived brightness to preserve colour in dark corners.
+    float shade = 1.0-smoothstep(0.14,0.52,l);
+    vec3 film = mix(col*col*(3.0-2.0*col),col*l*(3.0-2.0*l),shade);
+    col = mix(col,film,mix(0.20,0.34,plum));
+    col += mix(vec3(.036,.027,.035),vec3(.024,.014,.034),plum)*shade;
+    col *= mix(vec3(1.02,1.0,.964),vec3(1.035,1.002,.944),plum);
+  }
 
   // boost tint (cyan wind) at the frame edges
   float r2 = dot(c, c);
@@ -284,6 +300,11 @@ export class Engine {
     boostTint: 0,
     dive: 0,
   };
+  readonly passes = {
+    shadow: { draws: 0, triangles: 0 },
+    scene: { draws: 0, triangles: 0 },
+    post: { draws: 0, triangles: 0 },
+  };
 
   width = 1;
   height = 1;
@@ -303,7 +324,7 @@ export class Engine {
     this.canvas = canvas;
     this.quality = quality;
     this.eff = quality;
-    if (/[?&]nogov\b/.test(location.search)) this.governor.enabled = false;
+    if (/[?&](nogov\b|res=1\b)/.test(location.search)) this.governor.enabled = false;
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.governor.pause();
     });
@@ -335,6 +356,7 @@ export class Engine {
     this.matUp = fsMaterial(UP_FRAG, { tSrc: { value: null }, tAdd: { value: null }, uTexel: { value: new Vector2() }, uSpread: { value: 1 } });
     this.matRays = fsMaterial(RAYS_FRAG, { tSrc: { value: null }, uSunUv: { value: this.sunUv }, uAmount: { value: 1 }, uAspect: { value: 1 } });
     this.matComposite = fsMaterial(COMPOSITE_FRAG, {
+      uPaint: shared.uPaint,
       tScene: { value: null },
       tBloom: { value: null },
       tRays: { value: null },
@@ -511,11 +533,16 @@ export class Engine {
     r.clear(true, true, false);
     r.render(this.scene, this.shadowCam);
     this.scene.overrideMaterial = null;
+    const { shadow, scene, post } = this.passes;
+    shadow.draws = r.info.render.calls;
+    shadow.triangles = r.info.render.triangles;
 
     // 2. scene
     r.setRenderTarget(this.sceneRT);
     r.clear(true, true, false);
     r.render(this.scene, this.camera);
+    scene.draws = r.info.render.calls - shadow.draws;
+    scene.triangles = r.info.render.triangles - shadow.triangles;
 
     // sun position on screen for the light shafts
     const sv = this.tmpV.copy(SUN_DIR).multiplyScalar(4000).add(this.camera.position).project(this.camera);
@@ -577,5 +604,7 @@ export class Engine {
     (u.uFx2.value as Vector4).set(p.desat, p.vignette, p.boostTint, p.dive);
     (u.uFadeColor.value as Color).copy(p.fadeColor);
     this.pass(this.matComposite, null);
+    post.draws = r.info.render.calls - scene.draws - shadow.draws;
+    post.triangles = r.info.render.triangles - scene.triangles - shadow.triangles;
   }
 }

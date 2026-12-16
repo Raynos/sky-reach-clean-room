@@ -18,12 +18,12 @@
 //                                       scripted view (the one the title and
 //                                       conversations use); pos and at may be
 //                                       functions of the frame for moves
-//   - The query is `fresh&nogov`: `fresh` is the game's own "new game, no
+//   - `media` keeps the take in memory. `fresh` is the game's own "new game, no
 //     title card" switch (src/main.ts) and `nogov` turns off the adaptive
 //     resolution governor (src/render/engine.ts), which would read stepped
 //     frames as slow ones and drop the resolution. Neither changes play.
-//   - The quality tier is set from the page: the phone tier ('mid', what a
-//     touch device gets) for stills and clips, 'high' for trailers.
+//   - Set the quality tier before the world is made. A change after boot
+//     would leave the wrong amount of grass in the scene.
 //   - Story state is reached through the game's own quest engine:
 //     A.progress() finishes main-quest steps with rpg.dev.completeStep, so the
 //     level, rewards, flags and unlocks are the ones a player would hold.
@@ -31,8 +31,8 @@ window.MEDIA_ADAPTER = {
   // ======================================================== node side (data)
 
   query(item, view) {
-    if (item && item.titleCard) return 'nogov';
-    return 'fresh&nogov';
+    const tier = item?.trailer || view === 'd' ? 'desktop' : 'phone';
+    return 'media&nogov&tier=' + tier + (item?.titleCard ? '' : '&fresh');
   },
 
   views: { p: [402, 874, 2], l: [874, 402, 2], d: [1440, 900, 1] },
@@ -85,7 +85,7 @@ window.MEDIA_ADAPTER = {
     this._god = false;
     this._fov = null;
     g.engine.governor.enabled = false;
-    const tier = item.trailer ? 'high' : 'mid';
+    const tier = item.trailer || view === 'd' ? 'high' : 'mid';
     if (g.engine.quality.name !== tier) g.engine.setQuality(this.QUALITY[tier]);
     this.patch();
     if (!item.titleCard) {

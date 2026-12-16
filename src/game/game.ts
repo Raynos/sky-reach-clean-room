@@ -8,6 +8,7 @@ import { Physics } from '../core/physics';
 import { audio } from '../core/audio';
 import { Engine, QUALITY, type Quality } from '../render/engine';
 import { shared } from '../render/shared';
+import { lightFromQuery, setLight } from '../render/look';
 import { Sky } from '../render/sky';
 import { World } from '../world/world';
 import { ZONE } from '../world/layout';
@@ -87,11 +88,13 @@ export class Game {
   }
 
   private constructor(canvas: HTMLCanvasElement, root: HTMLElement, physics: Physics, quality?: Quality) {
-    const coarse = matchMedia('(pointer: coarse)').matches;
+    const params = new URLSearchParams(location.search);
+    const coarse = params.has('tier') ? params.get('tier') === 'phone' : matchMedia('(pointer: coarse)').matches;
     // before anything reads a save: the pre-fix saves go, once, for everyone (docs/SAVES.md)
     const gone = purgeLegacySaves(defaultStorage());
     if (gone.length) console.info(`saves: removed the pre-fix save (${gone.join(', ')})`);
     this.engine = new Engine(canvas, quality ?? (coarse ? QUALITY.mid : QUALITY.high));
+    setLight(this.engine, lightFromQuery(params.get('look')));
     this.physics = physics;
     this.sky = new Sky(this.engine.scene, { cloudY: ZONE.cloudY });
     // the solid world in the game's own order (buildWorld: the tests build through it too)
@@ -102,7 +105,7 @@ export class Game {
     this.worldStamp = physics.stamp();
 
     this.input = new Input({ canvas, root });
-    this.rpg = createRpg();
+    this.rpg = createRpg({ autoload: false });
     this.rig = new CameraRig(this.engine, physics);
     this.player = new Player(physics, this.input, this.rig, this.rpg);
     this.player.flow = this.flows;
@@ -124,7 +127,17 @@ export class Game {
 
     this.director = createDirector(
       { rpg: this.rpg, combat: this.combat, sites: this.sites, player: this.player, input: this.input, islands: this.world.byId, world: physics, ways: this.zone.ways, ground: physics },
-      { worldStamp: this.worldStamp },
+      {
+        worldStamp: this.worldStamp,
+        journey: {
+          snapshot: () => ({ roads: this.zone.windRoads.export(), voyage: this.zone.kitewick?.export() }),
+          restore: ({ roads, voyage }) => {
+            this.zone.windRoads.restore(roads);
+            const migrated = this.rpg.flag('kitewick_launched') && !this.rpg.flag('kitewick_home');
+            this.zone.kitewick?.restore(voyage ?? (migrated ? { phase: 'berth' } : null));
+          },
+        },
+      },
     );
     this.player.respawnPoint = (out) => this.director.shrinePoint(out);
     this.hud = new Hud({ root: root.querySelector('#hud') as HTMLElement, input: this.input, rpg: this.rpg, player: this.player, rig: this.rig, combat: this.combat, world: this.world, sites: this.sites });

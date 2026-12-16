@@ -48,6 +48,7 @@ export interface SharedUniforms {
   uPlayerPos: IUniform<Vector3>;
   uCloudY: IUniform<number>;
   uResolution: IUniform<Vector2>;
+  uPaint: IUniform<number>;
 }
 
 /** One instance, referenced (not cloned) by every material so a single write updates the world. */
@@ -72,6 +73,8 @@ export const shared: SharedUniforms = {
   uPlayerPos: { value: new Vector3() },
   uCloudY: { value: 12 },
   uResolution: { value: new Vector2(1, 1) },
+  // 0 = archived light, 1 = linen, 2 = plum. Change the light without moving the camera.
+  uPaint: { value: 0 },
 };
 
 /** Merge the shared uniforms (by reference) with material-local ones. */
@@ -97,6 +100,7 @@ uniform vec4 uWind;
 uniform vec3 uPlayerPos;
 uniform float uCloudY;
 uniform vec2 uResolution;
+uniform float uPaint;
 `;
 
 export const GLSL_NOISE = /* glsl */ `
@@ -136,13 +140,22 @@ vec3 applyFog(vec3 col, vec3 wpos){
   float e1 = exp(-k * max(h1, -40.0));
   float od = uFogParams.x * d * (abs(dh) > 0.05 ? (e0 - e1) / (k * dh) : e0);
   od += uFogParams.w * d;
-  float f = 1.0 - exp(-od);
+  if (uPaint > 0.5) {
+    od *= smoothstep(0.0, 26.0, d) * (1.0 - smoothstep(320.0, 520.0, wpos.y) * 0.25);
+  }
+  float f = min(uPaint > 0.5 ? 0.86 : 1.0, 1.0 - exp(-od));
   vec3 fc = skyHaze(dir);
   // the lower the fragment, the more it takes the cloud sea's own glow
-  fc = mix(fc, uFogLow, smoothstep(140.0, 0.0, h1) * 0.55);
+  fc = mix(fc, uFogLow, (1.0 - smoothstep(0.0, 140.0, h1)) * 0.55);
   // sun glare inside the haze
   float glare = pow(max(dot(dir, uSunDir), 0.0), 24.0);
   fc += uSunColor * glare * 0.12 * f;
+  if (uPaint > 0.5) {
+    // Hold a cool band just behind the player. Silhouettes read against
+    // the next island before the distant ridges disappear into the gold.
+    float k = smoothstep(14.0, 95.0, d) * (1.0 - smoothstep(120.0, 290.0, d));
+    fc = mix(fc, vec3(0.44,0.37,0.59), k * mix(0.32, 0.72, uPaint-1.0));
+  }
   return mix(col, fc, f);
 }
 `;
@@ -202,9 +215,20 @@ vec3 shadeToon(vec3 albedo, vec3 N, vec3 wpos, float ao, float sss, float emissi
   vec3 col = albedo * (ambientLight(N) * ao + uSunColor * lit);
   float toSun = max(dot(-V, uSunDir), 0.0);
   // light coming through leaves, grass, cloth
-  col += albedo * uSunColor * sss * (0.25 + 0.75 * toSun * toSun) * (0.35 + 0.65 * shadow) * 0.55;
+  if (uPaint > 0.5) {
+    float wrap = 0.38;
+    float roundLight = clamp((ndl+wrap)/(1.0+wrap),0.0,1.0)-max(ndl,0.0);
+    vec3 fill = uAmbSky*0.55 + uAmbGround*0.6;
+    fill = mix(fill,vec3(dot(fill,vec3(0.2126,0.7152,0.0722))),0.70);
+    vec3 lift = mix(albedo,sqrt(max(albedo,0.0)),0.22);
+    col += (albedo*uSunColor*roundLight*0.35 + lift*fill*0.75) * sss * ao;
+    col += sss * albedo * uSunColor * (0.09 + 0.79 * toSun*toSun) * (0.32+0.68*shadow);
+  } else {
+    col += albedo * uSunColor * sss * (0.25 + 0.75 * toSun * toSun) * (0.35 + 0.65 * shadow) * 0.55;
+  }
   float fr = 1.0 - max(dot(N, V), 0.0);
   fr = fr * fr * fr * fr;
+  if(uPaint > 1.5) col += fr * vec3(0.25,0.134,0.052) * shadow * smoothstep(-0.14,0.54,ndl) * (0.46+toSun);
   col += uSunColor * (albedo * 0.6 + 0.1) * fr * (0.2 + 0.8 * toSun) * (0.3 + 0.7 * shadow) * smoothstep(-0.5, 0.2, N.y) * 0.3;
   col += albedo * emissive;
   return col;
