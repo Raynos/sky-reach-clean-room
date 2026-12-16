@@ -48,6 +48,8 @@ Old Butterhorn braces against ordinary interruption. Its 1.05-second tell, faste
 
 `COMBAT_PRINT=1 npm test -- tests/combat/liveArena.test.ts` drives the real Player, physics, campaign arena and earned equipment through a scripted input policy. At level 11, Harrow entered the collar act in 146.6 seconds, with 67.8 seconds in reach and eight intentionally skipped openings. At level 12, it took 122.4 seconds, with 56.6 seconds in reach and seven skipped openings. Both used the quest-awarded Galewing Fan and finished without tonics. The level-two Goatfell run used the Reed Fan and cleared all three meadow Zephyrlings, with one returned puff and grounded hits on all three, in 13.3 seconds.
 
+On build `9be5b86`, emulated Chrome touch taps on the actual attack button turned a Cragram in a 402 × 874 portrait viewport and returned a Zephyrling puff in an 874 × 402 landscape viewport. Both used the Reed Fan and took zero damage on the successful attempts. The landscape tap began with the puff about 3.7 m away, allowing for the fan swing and forward step. The fixtures used the real Westgate and Goatfell terrain. Captures and input trace are in `/tmp/skyreach-v2/combat-proof`.
+
 ## Named hunts
 
 | Hunt | Attack and opening |
