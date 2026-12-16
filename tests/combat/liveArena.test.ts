@@ -52,12 +52,17 @@ function footPlayer(level: number, fan: string, seed: number) {
 }
 
 describe('scripted player inputs on the real Crown floor', () => {
-  it.each([11, 12])('reaches the collar act at level %i on the quest fan after missing opening windows', (level) => {
+  it.each([
+    { level: 11, act: 'first' },
+    { level: 12, act: 'first' },
+    { level: 12, act: 'final' },
+  ])('finishes Harrow’s $act act at level $level on the quest fan after missing openings', ({ level, act }) => {
     const { player, pad, rig, combat, kit, step } = footPlayer(level, 'fan_gale', level + 5);
     const center = world.sites.get('storm_crown_arena')!.pos;
     const start = center.clone().add(new Vector3(0, 0, 7));
     start.y = world.physics.groundY(start.x, start.z, center.y + 5, 12)! + 0.06;
     player.resetRide(start, Math.PI);
+    if (act === 'final') combat.setCrownCheckpoint({ phase: 'final', broken: 7, galeTurned: false });
     combat.addSpawnGroup({
       id: 'storm_crown', defId: 'boss_vane', center, radius: 28, count: 1, level: 12, respawn: 0, rareChance: 0,
     });
@@ -83,7 +88,7 @@ describe('scripted player inputs on the real Crown floor', () => {
       }
     });
     try {
-      while (time < 160 && harrow.fx.phase < 2 && player.alive) {
+      while (time < 170 && (act === 'first' ? harrow.fx.phase < 2 : harrow.alive) && player.alive) {
         time += DT;
         const dx = harrow.pos.x - player.pos.x, dz = harrow.pos.z - player.pos.z;
         const d = Math.hypot(dx, dz);
@@ -129,7 +134,7 @@ describe('scripted player inputs on the real Crown floor', () => {
         if (harrow.attackId === 'hawks' && (harrow.state === 'attack' || safe)) {
           pad.move.x = 0.65;
         }
-        if (harrow.attackId === 'gust' && harrow.state === 'attack' && dodgeWindow <= time) {
+        if ((harrow.attackId === 'gust' || harrow.attackId === 'gale_sweep') && harrow.state === 'attack' && dodgeWindow <= time) {
           pad.move.x = 1;
           pad.press = 'dodge';
           dodgeWindow = time + 1.25;
@@ -143,10 +148,16 @@ describe('scripted player inputs on the real Crown floor', () => {
       offLane();
     }
     const evidence = { time, reachTime, missed, landed, dodge, usedTonic, hp: kit.hp, bossHp: harrow.hp, phase: harrow.fx.phase };
-    if (PRINT) printOut(`Harrow level ${level} ${JSON.stringify(evidence)}`);
-    expect(evidence).toMatchObject({ phase: 2 });
-    expect(time).toBeGreaterThanOrEqual(60);
-    expect(time).toBeLessThanOrEqual(150);
+    if (PRINT) printOut(`Harrow ${act} act level ${level} ${JSON.stringify(evidence)}`);
+    expect(evidence).toMatchObject({ phase: act === 'first' ? 2 : 3 });
+    expect(player.alive).toBe(true);
+    if (act === 'first') {
+      expect(time).toBeGreaterThanOrEqual(60);
+      expect(time).toBeLessThanOrEqual(150);
+    } else {
+      expect(harrow.alive).toBe(false);
+      expect(time).toBeLessThan(170);
+    }
     expect(missed).toBeGreaterThan(0);
     expect(reachTime).toBeGreaterThan(15);
   }, 20_000);

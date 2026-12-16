@@ -33,6 +33,7 @@ The CPU submission median for each color post pass was below 0.1 ms. Whole-frame
 - `7396c3e` reuses the existing terrain calculations and evaluates grass height after placement filters. The fixed scene buffers matched. In six alternating cold pairs on the same build, median time to a usable frame fell from 2,558 to 2,463 ms.
 - `c170eb3` reuses world transforms from the shadow pass. The browser comparison matched all 152 recorded pass results, including the turning ferry, independent camera frusta, live skin matrices, the Galewing Fan attached to a moving hand, and the first-person crossbow. In the initial CPU experiment, median frame work fell from 3.1 to 2.9 ms at Westgate and from 3.3 to 3.0 ms in flight. GPU execution was measured separately.
 - `71efef8` shares terrain position storage and releases the smaller rocks' source buffers after their geometry and collision are built. The same staged scene retained 7.18 MiB less backing storage and 1.27 MiB less live JavaScript heap. The scene attributes and draw counts matched.
+- `a5c29a6` leaves the two fixed scene roots at the origin so they no longer trigger transform recalculation for static descendants. The 152-pass turning-ferry and equipment comparison matched. Alternating timings reduced median desktop CPU frame work by 0.2 ms each at Westgate and Kitewick. The median in flight stayed at 2.1 ms.
 
 ## Draw submissions on the later V2 build
 
