@@ -1,3 +1,4 @@
+import { installOdaKite } from './odaKite';
 import { C, ROOFS } from '../kit';
 import type { Zone } from '../zone';
 
@@ -15,7 +16,8 @@ export function buildWestgate(z: Zone): void {
   z.put(id, 0.5, 5.5, 0, 2.15).campfire();
   const c = z.put(id, 3.58, -3.92, 0, 1.91);
   c.crate(0.8).crate(0.6, 0.85, 0, 0.1, 0.5).barrel(-0.9, 0, 0.3);
-  z.put(id, 5.5, 4.2, 1.9, 0.8).signpost(3);
+  installOdaKite(z);
+  z.put(id, 9.1, 5.3, 1.9, 0.8).signpost(3);
   z.put(id, -13, 5.1, 0).lampPost();
   z.put(id, -13, -5.1, Math.PI).lampPost();
   z.put(id, 13, 5.5, 0).lampPost();
