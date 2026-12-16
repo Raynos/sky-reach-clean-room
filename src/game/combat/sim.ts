@@ -22,7 +22,7 @@ import {
 } from '../data/enemies';
 import './events';
 import type { TelegraphShape } from './events';
-import { Hazard, Mob, makeHitSpec, type GroupRt, type HazardKind, type HitSpec } from './types';
+import { Hazard, Mob, makeHitSpec, type ArenaAction, type GroupRt, type HazardKind, type HitSpec } from './types';
 import { clamp, pointSegDistSq, segOut, segSegDistSq } from './math';
 import type { ProjectileSystem } from './projectiles';
 import { ZEPHRA_LOCK_R, bossAfterDamage, bossBeforeDamage, bossInit, bossOnKilled, zephraLockPos } from './bosses';
@@ -51,6 +51,7 @@ export class Sim {
   crownCheckpoint = crownCheckpoint({});
   private readonly threats = new Set<Mob>();
   ramFence: Vector3 | null = null;
+  graskRing: Vector3 | null = null;
   lastCombatAt = -1e9;
   private nextId = 1;
   private nextHazardId = 1;
@@ -208,6 +209,34 @@ export class Sim {
     if (Math.abs(m.pos.x + vx * timeToRail - f.x) > 2.25 + m.radius * 0.65) return;
     this.ramFence = null;
     bus.emit('ramFenceBroken', { enemy: m, point: f.clone() });
+  }
+
+  catchGraskAnchor(m: Mob, reach: number): boolean {
+    const ring = this.graskRing;
+    if (!ring || m.kind !== 'grask' || Math.abs(m.pos.y - ring.y) > 1.9) return false;
+    const x = ring.x - m.pos.x, z = ring.z - m.pos.z;
+    const fx = Math.sin(m.yaw), fz = Math.cos(m.yaw);
+    const along = x * fx + z * fz;
+    const across = Math.abs(x * fz - z * fx);
+    if (along < 1.2 || along > reach + 0.15 || across > 0.72) return false;
+    this.graskRing = null;
+    this.arenaOpening(m, 'gull_louvers', 6);
+    m.aux2.copy(ring);
+    m.fx.anchorCaught = 1;
+    m.fx.reach = along;
+    bus.emit('graskAnchorCaught', { enemy: m, point: ring.clone() });
+    return true;
+  }
+
+  arenaOpening(m: Mob, attackId: ArenaAction, duration: number): void {
+    this.clearThreats(m);
+    m.atk = null;
+    m.committed = m.kinematic = false;
+    m.mv.set(0, 0, 0);
+    m.fx.beam = m.fx.reach = m.fx.dash = 0;
+    m.fx.poise = 0;
+    m.boss!.poise = 0;
+    this.setState(m, 'stagger', duration, attackId);
   }
 
   // ───────────────────────── engagement ─────────────────────────

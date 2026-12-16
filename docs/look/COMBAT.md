@@ -19,3 +19,10 @@ The Warden faces up to one committed enemy at levels 1–3 and two from level 4.
 A Cragram scrapes for 0.8 seconds. Its direction is fixed when it plants a hoof. The line shown by `aoeTelegraph` matches the body's path. A sidestep leaves it skidding a few metres beyond the original target into one second of recovery. A light fan swipe can turn the shoulder in the back half of the tell or before the charging body connects. The contact uses `fan_reversal` and gives the new shove direction. The Westgate duel records the reversal immediately.
 
 Old Butterhorn braces against ordinary interruption. Its 1.05-second tell, faster commitment and 1.6-second recovery give the rider time to bait it toward the cracked Goatfell rail. A fan turning the shoulder carries its momentum into the skid. A charge or redirected skid must physically meet the fence to release the cache. `ramFenceBroken` gives the enemy and rail location. Direct the dust and slats along the actual slide and keep the broken opening apparent on a return visit.
+
+## Dungeon controls
+
+| Opening | Play and timing | View and audio |
+|---|---|---|
+| Rootvault `rootvault_turn_wind` | Turn the vane while the Keelwarden raises a fist or sweeps. The action cancels that attack and nearby shockwaves for a four-second opening. Once an ordinary fist lands, the flat shockwave can be jumped. | Read `state === 'stagger'` and `attackId === 'rootvault_turn_wind'` for the brace that gives way. Match the floor dust to the redirected wind. Keep the exposed side low and still. |
+| Grask’s `anchor` | Bait the one-second locked line through the hold ring. The advancing tip must pass within 0.72 m of it. A catch immediately opens the louvers and puts Grask into a six-second opening. A missed catch gives the normal 0.9-second recovery. The lever remains usable after victory. | The line and `fx.reach` describe the throw. `graskAnchorCaught` gives the exact ring position for a short metal snap and a taut chain. `fx.anchorCaught` stays up during the opening. Read `fx.anchorX/Y/Z` to keep the chain’s far end on the moving ring. |

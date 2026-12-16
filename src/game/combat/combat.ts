@@ -553,7 +553,7 @@ export function createCombat(deps: CombatDeps): Combat {
     return sim.mobs.find((m) => {
       if (!m.boss || !m.alive || !m.engaged || m.untargetable || !m.grounded) return false;
       if (action === 'rootvault_turn_wind') return m.kind === 'keelwarden' && (m.state === 'windup' || m.state === 'attack');
-      if (action === 'gull_louvers') return m.kind === 'grask' && m.attackId === 'anchor' && m.pos.distanceToSquared(point) < 9 * 9;
+      if (action === 'gull_louvers') return m.kind === 'grask' && m.attackId === action && m.aux2.distanceToSquared(point) < 1;
       return m.kind === 'vane' && m.boss.phase === 3 && (m.attackId === 'gust' || m.attackId === 'whirl');
     });
   }
@@ -561,14 +561,7 @@ export function createCombat(deps: CombatDeps): Combat {
   function useArenaAction(action: ArenaAction, point: Vector3): boolean {
     const m = arenaActor(action, point);
     if (!m) return false;
-    sim.clearThreats(m);
-    m.atk = null;
-    m.committed = m.kinematic = false;
-    m.mv.set(0, 0, 0);
-    m.fx.beam = m.fx.reach = m.fx.dash = 0;
-    m.fx.poise = 0;
-    m.boss!.poise = 0;
-    sim.setState(m, 'stagger', action === 'crown_gale_vane' ? 6 : 4, action);
+    if (action !== 'gull_louvers') sim.arenaOpening(m, action, action === 'crown_gale_vane' ? 6 : 4);
     return true;
   }
 
@@ -617,7 +610,10 @@ export function createCombat(deps: CombatDeps): Combat {
     useArenaAction,
     pulseBelfryBell,
     setRamFence(point) {
-      sim.ramFence = point?.clone() ?? null;
+      sim.ramFence = point ? (sim.ramFence ?? new Vector3()).copy(point) : null;
+    },
+    setGraskAnchorRing(point) {
+      sim.graskRing = point ? (sim.graskRing ?? new Vector3()).copy(point) : null;
     },
     groupAlive,
     spawnOne(defId: string, pos: Vector3, level: number, opts?: { spawnId?: string; platform?: Platform | null; engaged?: boolean }) {

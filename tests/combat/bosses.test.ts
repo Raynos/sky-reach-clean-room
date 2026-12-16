@@ -158,3 +158,55 @@ describe('bosses', () => {
     expect(h.combat.groupAlive('rv:adds')).toBe(0);
   });
 });
+
+describe('arena mechanisms', () => {
+  it('Grask catches the ring only when the committed anchor line meets it', () => {
+    h = harness({ R: 30, level: 10, px: 0, pz: 8 });
+    const ring = v(0, ISLAND_Y, 5.5);
+    const g = boss(h, 'gull_hold', 'boss_grask', 10, 14);
+    h.combat.setGraskAnchorRing(ring);
+    let baited = false;
+    h.run(3, () => {
+      if (baited || g.attackId !== 'anchor' || g.state !== 'windup') return;
+      expect(h!.combat.canUseArenaAction('gull_louvers', ring)).toBe(false);
+      baited = true;
+      h!.player.pos.x = 4;
+    });
+    expect(baited).toBe(true);
+    expect(h.of('graskAnchorCaught').map(({ enemy }) => enemy)).toEqual([g]);
+    expect(h.player.hits).toHaveLength(0);
+    expect(g.attackId).toBe('gull_louvers');
+    expect(g.stateDur).toBe(6);
+    expect(h.combat.canUseArenaAction('gull_louvers', ring)).toBe(true);
+    h.run(6.1);
+    expect(h.combat.canUseArenaAction('gull_louvers', ring)).toBe(false);
+  });
+
+  it('Grask recovers normally when his anchor is baited away from the ring', () => {
+    h = harness({ R: 30, level: 10, px: 0, pz: 8 });
+    const ring = v(4.5, ISLAND_Y, -1.5);
+    const g = boss(h, 'gull_hold', 'boss_grask', 10, 14);
+    h.combat.setGraskAnchorRing(ring);
+    h.run(3.3);
+    expect(g.state).toBe('recover');
+    expect(g.attackId).toBe('anchor');
+    expect(h.of('graskAnchorCaught')).toHaveLength(0);
+    expect(h.combat.canUseArenaAction('gull_louvers', ring)).toBe(false);
+  });
+
+  it('interrupts the Keelwarden’s tell when the wind vane turns', () => {
+    h = harness({ R: 30, level: 6, px: 0, pz: 8 });
+    const g = boss(h, 'rootvault_heart', 'boss_keelwarden', 6, 18);
+    const control = v(7, ISLAND_Y, 6);
+    expect(h.combat.useArenaAction('rootvault_turn_wind', control)).toBe(false);
+    h.run(1);
+    expect(g.state).toBe('windup');
+    expect(h.combat.useArenaAction('rootvault_turn_wind', control)).toBe(true);
+    expect(g.state).toBe('stagger');
+    expect(g.stateDur).toBe(4);
+    expect(g.attackId).toBe('rootvault_turn_wind');
+    h.run(2.5);
+    expect(h.player.hits).toHaveLength(0);
+    expect(h.of('enemyAttack').some(({ enemy, phase }) => enemy === g && phase === 'active')).toBe(false);
+  });
+});

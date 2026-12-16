@@ -368,14 +368,15 @@ export function activeStep(sim: Sim, m: Mob, dt: number): void {
     case 'tip': {
       const L = atk.reach * Math.sin(Math.PI * clamp(t / dur, 0, 1));
       m.fx.reach = L;
+      if (sim.catchGraskAnchor(m, L)) return;
       if (m.hitMask & 1) break;
       const p = sim.player;
       const dy = p.pos.y - m.pos.y;
       if (dy > -1.5 && dy < 2.5) {
-        const d2 = pointSegDistSq(p.pos.x, 0, p.pos.z, m.pos.x, 0, m.pos.z, m.pos.x + m.lock.x * L, 0, m.pos.z + m.lock.z * L);
+        const d2 = pointSegDistSq(p.pos.x, 0, p.pos.z, m.pos.x, 0, m.pos.z, m.pos.x + fx * L, 0, m.pos.z + fz * L);
         const rr = atk.aoe * 0.5 + p.radius;
         if (d2 <= rr * rr) {
-          sim.hitPlayer(m, sim.enemyRaw(m, atk.dmg), m.lock.x * atk.knock, atk.lift, m.lock.z * atk.knock, atk.hitKind, atk.heavy, atk.airOk);
+          sim.hitPlayer(m, sim.enemyRaw(m, atk.dmg), fx * atk.knock, atk.lift, fz * atk.knock, atk.hitKind, atk.heavy, atk.airOk);
           m.hitMask |= 1;
         }
       }

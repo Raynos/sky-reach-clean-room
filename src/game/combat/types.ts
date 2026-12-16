@@ -53,6 +53,7 @@ export interface Combat {
   useArenaAction(action: ArenaAction, point: Vector3): boolean;
   pulseBelfryBell(point: Vector3): number;
   setRamFence(point: Vector3 | null): void;
+  setGraskAnchorRing(point: Vector3 | null): void;
   groupAlive(id: string): number;
   spawnOne(
     defId: string,

@@ -100,7 +100,7 @@ export interface Harness {
 
 const ALL: (keyof GameEvents)[] = [
   'enemySpawned', 'enemyRemoved', 'enemyHit', 'enemyKilled', 'enemyAttack', 'enemyThreatEnded', 'aoeTelegraph',
-  'puffReversed', 'projectileSpawned', 'projectileHit', 'projectileRemoved', 'bossPhase', 'enemyLeftEdge', 'ramFenceBroken',
+  'puffReversed', 'projectileSpawned', 'projectileHit', 'projectileRemoved', 'bossPhase', 'enemyLeftEdge', 'ramFenceBroken', 'graskAnchorCaught',
 ];
 
 export function harness(opts: { R?: number; level?: number; px?: number; pz?: number; seed?: number } = {}): Harness {

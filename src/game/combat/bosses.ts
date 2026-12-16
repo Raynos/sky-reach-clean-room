@@ -120,6 +120,8 @@ function gap(m: Mob): number {
 
 function toChase(sim: Sim, m: Mob): void {
   m.atk = null;
+  m.fx.anchorCaught = 0;
+  m.fx.reach = 0;
   sim.setState(m, 'chase', gap(m));
 }
 
@@ -258,7 +260,15 @@ function summon(sim: Sim, m: Mob, defId: string, n: number, id: string, dur: num
 
 export function bossThink(sim: Sim, m: Mob, dt: number): void {
   const b = m.boss!;
-  if (m.platform) m.platform.carry(b.c);
+  if (m.platform) {
+    m.platform.carry(b.c);
+    if (m.fx.anchorCaught) m.platform.carry(m.aux2);
+  }
+  if (m.fx.anchorCaught) {
+    m.fx.anchorX = m.aux2.x;
+    m.fx.anchorY = m.aux2.y;
+    m.fx.anchorZ = m.aux2.z;
+  }
   if (m.kind === 'zephra') {
     zephraThink(sim, m, dt);
     return;
@@ -382,6 +392,8 @@ function resetBoss(sim: Sim, m: Mob): void {
   m.fx.arenaR = 0;
   m.fx.poise = 1;
   m.fx.beam = 0;
+  m.fx.anchorCaught = 0;
+  m.fx.reach = 0;
   m.pos.copy(m.home);
   m.grounded = true;
   sim.setState(m, 'idle');
