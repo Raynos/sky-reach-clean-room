@@ -18,3 +18,16 @@ export const BOARD_FITTINGS = ['quick_turn', 'long_glide'] as const;
 export type BoardFitting = typeof BOARD_FITTINGS[number];
 export const OUTFITS = ['road', 'courier', 'warden'] as const;
 export type Outfit = typeof OUTFITS[number];
+
+export const SIDE_ENDINGS: Readonly<Record<string, string>> = {
+  sq_chimes: 'ora_chimes_arranged',
+  sq_goats: 'dell_bells_returned',
+  sq_vistas: 'pim_vista_sketches',
+  sq_lanterns: 'fenn_lantern_shortcut',
+  sq_courier: 'brisa_post_delivered',
+  sq_ferry: 'ferry_crew_rescued',
+  sq_fence: 'quill_passage_open',
+  sq_nets: 'nan_nets_rehung',
+  sq_suli: 'suli_flock_repaired',
+  sq_crows: 'hesk_home_light',
+};

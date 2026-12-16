@@ -1,0 +1,32 @@
+export const REACH_CALLS = {
+  first_road: {
+    npc: 'brisa', name: 'Brisa', site: 'kite_run_pennant', expires: 95,
+    text: 'Tam said the plank can carry a line now. I can meet you at the Kite Run pennant and try the road you leave.',
+  },
+  ferry_warning: {
+    npc: 'corwin', name: 'Corwin', site: 'kitewick_ferry', expires: 75,
+    text: 'Red kites off the Anchorhold ferry. We’re carrying Ilse’s sailcloth. Come to the old wharf or meet the ferry in the gap.',
+  },
+  ferry_lost: {
+    npc: 'ilse', name: 'Ilse', site: 'ferry_salvage_1', expires: 120,
+    text: 'The sailcloth washed up around the Orchard bridges. Bring back any parcels you see. I’ve left my shears out.',
+  },
+  ferry_saved: {
+    npc: 'corwin', name: 'Corwin', site: 'kitewick_dock', expires: 100,
+    text: 'The sailcloth is home. Bartleby put a bolt of the good weave aside for Ilse.',
+  },
+  starfall: {
+    npc: 'brisa', name: 'Brisa', site: 'kitewick_boardwright', expires: 90,
+    text: 'See the light falling above the meadows? Catch windglass before the shards melt. Tam will know what to do with it.',
+  },
+  mossback_song: {
+    npc: 'suli', name: 'Suli', site: 'mossback_shrine', expires: 75,
+    text: 'Old Mossback has found a low note. Land by the shrine and hear where he goes with it.',
+  },
+  merchant_balloon: {
+    npc: 'bartleby', name: 'Bartleby', site: 'merchant_balloon', expires: 180,
+    text: 'My basket’s down at Kitewick. I’m trading until the ropes start singing again.',
+  },
+} as const;
+
+export type ReachCallId = keyof typeof REACH_CALLS;

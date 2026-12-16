@@ -94,11 +94,60 @@ describe('dialog & side quests', () => {
     expect(rpg.npcMarker('brisa')).toBe('available');
     // second try, made in time
     rpg.quests.accept('sq_courier');
-    rpg.update(10);
+    for (let i = 0; i < 40; i++) rpg.update(0.25);
     bus.emit('locationReached', { id: 'kitewick_dock' });
     bus.emit('npcTalked', { npcId: 'corwin' });
     bus.emit('npcTalked', { npcId: 'brisa' });
     expect(rpg.quests.isComplete('sq_courier')).toBe(true);
+    expect(rpg.courier.records.post).toBe(10);
+    expect(rpg.flag('courier_medal:post')).toBe(1);
+    expect(rpg.dialog.current?.lines[0]).toMatch(/Sixty-one/);
+    rpg.dispose();
+  });
+
+  it('keeps separate rematch times and pays the first medal on each course once', () => {
+    const h = makeHarness();
+    const { rpg, bus } = h;
+    rpg.dev.completeQuest('mq01');
+    rpg.dev.completeQuest('mq02');
+    rpg.dev.setLevel(5);
+    expect(rpg.quests.accept('sq_courier')).toBe(true);
+    rpg.dev.completeQuest('sq_courier');
+    rpg.dialog.open('brisa');
+    expect(rpg.dialog.choose('race:stock')).toBeNull();
+    const elapse = (seconds: number) => {
+      for (let i = 0; i < seconds * 4; i++) rpg.update(0.25);
+    };
+    elapse(66);
+    bus.emit('locationReached', { id: 'kitewick_dock' });
+    expect(rpg.courier.records.stock).toBe(66);
+    expect(rpg.flag('courier_medal:stock')).toBe(0);
+    const marks = rpg.marks;
+    for (const seconds of [58, 50, 55]) {
+      expect(rpg.courier.start('stock').ok).toBe(true);
+      elapse(seconds);
+      bus.emit('locationReached', { id: 'kitewick_dock' });
+    }
+    expect(rpg.courier.records.stock).toBe(50);
+    expect(rpg.marks).toBe(marks + 45);
+
+    rpg.core.setFlag('board_fitting', 1);
+    expect(rpg.courier.start('stock').ok).toBe(false);
+    expect(rpg.courier.start('exhibition').ok).toBe(true);
+    rpg.courier.observe({ x: 0, y: 250, z: 0 }, 0.1);
+    rpg.courier.observe({ x: 70, y: 250, z: 0 }, 0.1);
+    expect(rpg.courier.active).toBeNull();
+    expect(rpg.courier.records.exhibition).toBeNull();
+    expect(rpg.courier.start('exhibition').ok).toBe(true);
+    elapse(48);
+    bus.emit('locationReached', { id: 'kitewick_dock' });
+    expect(rpg.courier.records.exhibition).toBe(48);
+    expect(rpg.marks).toBe(marks + 45 + 25);
+    rpg.save();
+    const continued = makeHarness({ storage: h.storage });
+    expect(continued.rpg.courier.records).toEqual(rpg.courier.records);
+    expect(continued.rpg.courier.active).toBeNull();
+    continued.rpg.dispose();
     rpg.dispose();
   });
 
@@ -118,6 +167,48 @@ describe('dialog & side quests', () => {
     for (let i = 2; i <= 5; i++) bus.emit('interacted', { id: `lantern_${i}` });
     expect(rpg.trackedQuest?.stepTitle).toBe('Glow again');
     rpg.dispose();
+  });
+});
+
+describe('Reach calls', () => {
+  it('shows one badge, waits for a reply at the named site and expires the invitation', () => {
+    const { rpg, bus } = makeHarness();
+    const replies: string[] = [];
+    bus.on('reachReplied', (p) => replies.push(`${p.npc}:${p.site}:${p.reply}`));
+    rpg.happenings.start('starfall');
+    rpg.happenings.start('merchant_balloon');
+    expect(rpg.reach.unread).toBe(1);
+    expect(rpg.reach.calls.map((p) => p.id)).toEqual(['merchant_balloon', 'starfall']);
+    rpg.reach.markRead();
+    expect(rpg.reach.unread).toBe(0);
+    expect(rpg.reach.reply('starfall', 'meet')).toBe(true);
+    expect(rpg.reach.waitingAt('brisa')).toBe('kitewick_boardwright');
+    expect(rpg.reach.reply('starfall', 'go_ahead')).toBe(false);
+    expect(rpg.reach.reply('merchant_balloon', 'go_ahead')).toBe(true);
+    expect(rpg.reach.waitingAt('bartleby')).toBeNull();
+    expect(replies).toEqual(['brisa:kitewick_boardwright:meet', 'bartleby:merchant_balloon:go_ahead']);
+    rpg.reach.update(91);
+    expect(rpg.reach.waitingAt('brisa')).toBeNull();
+    expect(rpg.reach.calls.find((p) => p.id === 'starfall')?.active).toBe(false);
+    rpg.happenings.stop('merchant_balloon');
+    expect(rpg.reach.calls.find((p) => p.id === 'merchant_balloon')?.active).toBe(false);
+    rpg.dispose();
+  });
+
+  it('remembers mute but leaves a stale reply behind on Continue', () => {
+    const h = makeHarness();
+    h.rpg.reach.setMuted(true);
+    h.rpg.reach.post('first_road');
+    expect(h.rpg.reach.unread).toBe(0);
+    expect(h.rpg.reach.calls[0].heard).toBe(true);
+    h.rpg.reach.reply('first_road', 'meet');
+    h.rpg.save();
+    const continued = makeHarness({ storage: h.storage });
+    expect(continued.rpg.reach.muted).toBe(true);
+    expect(continued.rpg.reach.waitingAt('brisa')).toBeNull();
+    expect(continued.rpg.reach.calls).toEqual([]);
+    continued.rpg.dispose();
+    h.rpg.dispose();
   });
 });
 

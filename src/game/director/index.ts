@@ -252,6 +252,7 @@ export class Director {
     this.time += dt;
     const pl = this.host.player;
     const live = pl.alive && !this.resp.active && !this.host.rpg.dead;
+    if (live) this.host.rpg.courier.observe(pl.pos, dt);
     if (live) this.tryCrownCatch();
 
     this.spawner.update(dt);

@@ -10,6 +10,7 @@ import type { DialogChoice, DialogView } from './events';
 import type { QuestEngine } from './quests';
 import type { Shops } from './shops';
 import { FERRY_SALVAGE, type FerryShipment } from './ferry';
+import type { CourierTrials } from './courier';
 
 export class DialogEngine {
   current: DialogView | null = null;
@@ -22,6 +23,7 @@ export class DialogEngine {
     private bounties: BountyBoard,
     private shops: Shops,
     private ferry: FerryShipment,
+    private courier: CourierTrials,
     private choosePatch: (patch: BoardPatch) => boolean,
   ) {}
 
@@ -77,6 +79,12 @@ export class DialogEngine {
     }
     if (npcId === 'ilse' && this.ferry.status === 'lost' && this.ferry.salvageCount === FERRY_SALVAGE.length) {
       out.push({ id: 'ferry_salvage', label: 'Return the ferry’s sailcloth', kind: 'turnin' });
+    }
+    if (npcId === 'brisa' && this.quests.isComplete('sq_courier') && !this.courier.active) {
+      out.push(
+        { id: 'race:stock', label: 'Race the stock plank', kind: 'more' },
+        { id: 'race:exhibition', label: 'Fly an exhibition run', kind: 'more' },
+      );
     }
     for (const q of this.quests.offersFor(npcId)) {
       if (q.id === exclude) continue;
@@ -137,6 +145,11 @@ export class DialogEngine {
     const spoken = this.quests.talk(npcId);
     if (spoken.length) {
       const lines = spoken.flatMap((s) => s.lines);
+      if (npcId === 'brisa' && spoken.some((s) => s.questId === 'sq_courier')) {
+        const time = this.core.flag('courier_latest_ms');
+        if (time > 0 && time < 61000) lines.unshift('Sixty-one stood for three years. It can sit down now. I want a rematch.');
+        else if (time >= 61000) lines.unshift('I’ll keep sixty-one for now. You made me look at the clock twice, though.');
+      }
       return this.set(this.make(npcId, lines.length ? lines : [this.greeting(npcId)], this.menuChoices(npcId)))!;
     }
     if (npcId === 'wick' && this.bounties.hasTurnIn) {
@@ -192,6 +205,13 @@ export class DialogEngine {
       case 'ferry_salvage': {
         if (!this.ferry.deliver()) return cur;
         return this.set(this.make(npcId, ['You found all three. I’ll leave the seam where everyone can see it.'], this.menuChoices(npcId)));
+      }
+      case 'race': {
+        if (arg !== 'stock' && arg !== 'exhibition') return cur;
+        const result = this.courier.start(arg);
+        if (!result.ok) return this.set(this.make(npcId, [result.reason ?? 'The clock is already running.'], this.menuChoices(npcId)));
+        this.core.toast('Ninety seconds to the Kitewick dock. Go!', 'quest');
+        return this.set(null);
       }
       case 'offer':
         return this.set(this.offerView(npcId, arg!));

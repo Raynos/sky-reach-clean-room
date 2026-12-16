@@ -2,7 +2,7 @@
 import { ITEMS } from '../data/items';
 import { QUESTS } from '../data/quests';
 import { ALL_CROWN_LOCKS } from '../data/crown';
-import { HEIGHTS_SHRINES } from '../data/journey';
+import { HEIGHTS_SHRINES, SIDE_ENDINGS } from '../data/journey';
 import { SHOPS } from '../data/shops';
 import { levelForXp } from './progression';
 import { readQuest, writeQuest } from './questSave';
@@ -264,6 +264,7 @@ export function deserialize(json: string | null): RpgState | null {
     migrateOpening(s, raw.quests?.active);
     migrateVoyage(s, raw.quests?.active);
   }
+  for (const id of s.quests.completed) if (SIDE_ENDINGS[id]) s.flags[SIDE_ENDINGS[id]] = 1;
   reconcileCrown(s, raw.v === 2 ? raw.quests?.active : undefined);
   return s;
 }

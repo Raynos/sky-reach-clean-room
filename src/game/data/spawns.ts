@@ -110,7 +110,7 @@ export const AMBIENT_SPAWNS: readonly AmbientSpawn[] = [
   A('lanternwood_wisps', 'lanternwood', 'wisp', 4, 3, 8, [0.45, -0.4]),
   A('lanternwood_glade', 'lanternwood', 'wisp', 3, 4, 8, [-0.44, -0.42]),
   A('lanternwood_meg', 'lanternwood', 'elite_meg', 1, 5, 10, [-0.5, 0.35]),
-  A('windfall_kites', 'windfall', 'kite_raider', 3, 4, 14, [0.45, 0.3]),
+  A('windfall_kites', 'windfall', 'kite_raider', 3, 4, 8, [0.35, 0.62]),
   A('windfall_jory', 'windfall', 'elite_jory', 1, 6, 10, [-0.5, 0.45]),
   A('harrowmere_kites', 'harrowmere', 'kite_raider', 3, 4, 14, [0.1, -0.1]),
   A('eastmarch_kites', 'eastmarch', 'kite_raider', 3, 3, 12, [0.3, 0.2]),
@@ -130,7 +130,7 @@ export const AMBIENT_SPAWNS: readonly AmbientSpawn[] = [
   A('anchorhold_crew', 'anchorhold', 'deckhand', 4, 5, 12, [0.55, -0.2]),
 
   // ── the Underglow, L4–8 ──
-  A('fisher_cove_rays', 'fisher_cove', 'skyray', 3, 5, 14, [0.9, 0.5], { lift: 4 }),
+  A('fisher_cove_rays', 'fisher_cove', 'skyray', 3, 5, 12, [-1.24, 0.35], { lift: 4 }),
   A('mushroom_terraces_rootlings', 'mushroom_terraces', 'rootling', 5, 4, 14, [0.2, 0.1]),
   A('mushroom_terraces_sentinel', 'mushroom_terraces', 'sentinel', 1, 6, 8, [-0.45, 0.3]),
   A('rootfall_rootlings', 'rootfall', 'rootling', 4, 5, 12, [0.1, 0.2]),

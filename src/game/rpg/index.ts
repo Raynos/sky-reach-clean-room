@@ -13,7 +13,7 @@ import type { Emitter, GameEvents } from '../../core/events';
 import type { Enemy, WeaponClass } from '../contracts';
 import { ITEMS, type EquipSlot } from '../data/items';
 import {
-  BOARD_FITTINGS, BOARD_PATCHES, HEIGHTS_SHRINES, OUTFITS, STARTER_RAM_FLAG, STARTER_RAM_XP,
+  BOARD_FITTINGS, BOARD_PATCHES, HEIGHTS_SHRINES, OUTFITS, SIDE_ENDINGS, STARTER_RAM_FLAG, STARTER_RAM_XP,
   WINDGLASS_LINES, WINDGLASS_NEED, type BoardFitting, type BoardPatch, type HeightsShrine, type Outfit,
 } from '../data/journey';
 import { ALL_CROWN_LOCKS, crownCheckpoint, type CrownCheckpoint } from '../data/crown';
@@ -24,6 +24,8 @@ import { DialogEngine } from './dialog';
 import type { CollectKind } from './events';
 import { Happenings } from './happenings';
 import { FerryShipment } from './ferry';
+import { ReachChannel } from './reach';
+import { CourierTrials } from './courier';
 import { EQUIP_SLOTS, itemView, type InvSlotView, type ItemView, type Result } from './inventory';
 import { LootManager, rollCache, rollLoot } from './loot';
 import {
@@ -97,6 +99,8 @@ export class Rpg {
   readonly bounties: BountyBoard;
   readonly happenings: Happenings;
   readonly ferry: FerryShipment;
+  readonly reach: ReachChannel;
+  readonly courier: CourierTrials;
   readonly shop: Shops;
   readonly dialog: DialogEngine;
   private storage: StorageLike;
@@ -117,8 +121,10 @@ export class Rpg {
     this.bounties = new BountyBoard(this.core);
     this.happenings = new Happenings(this.core);
     this.ferry = new FerryShipment(this.core);
+    this.reach = new ReachChannel(this.core);
+    this.courier = new CourierTrials(this.core);
     this.shop = new Shops(this.core, this.quests, this.happenings);
-    this.dialog = new DialogEngine(this.core, this.quests, this.bounties, this.shop, this.ferry, (patch) => this.chooseBoardPatch(patch));
+    this.dialog = new DialogEngine(this.core, this.quests, this.bounties, this.shop, this.ferry, this.courier, (patch) => this.chooseBoardPatch(patch));
     this.subscribe();
     if (opts.autoload === false || !this.load()) this.newGame();
   }
@@ -133,6 +139,7 @@ export class Rpg {
         this.milestone('westgate_departed');
       }
       if (p.id === 'kitewick' || p.id === 'kitewick_square') this.milestone('opening_kitewick');
+      if (p.id === 'kitewick_dock') this.courier.finish();
       this.quests.onReach(p.id);
       this.happenings.onReach(p.id);
     });
@@ -160,8 +167,29 @@ export class Rpg {
     });
     on('happeningEnded', (p) => {
       if (p.id === 'kite_raid') this.ferry.finish(p.tier === 2);
+      if (p.id === 'starfall' || p.id === 'mossback_song' || p.id === 'merchant_balloon') this.reach.close(p.id);
+    });
+    on('happeningStarted', (p) => {
+      if (p.id === 'starfall' || p.id === 'mossback_song' || p.id === 'merchant_balloon') this.reach.post(p.id);
+    });
+    on('ferryCargoChanged', (p) => {
+      if (p.status === 'at_risk') this.reach.post('ferry_warning');
+      else this.reach.close('ferry_warning');
+      if (p.status === 'lost') this.reach.post('ferry_lost');
+      else this.reach.close('ferry_lost');
+      if (p.status === 'saved') this.reach.post('ferry_saved');
+    });
+    on('questStepChanged', (p) => {
+      if (p.questId === 'mq02' && p.stepId === 'mount' && !this.flag('first_road_passenger')) this.reach.post('first_road');
+    });
+    on('questCompleted', (p) => {
+      const ending = SIDE_ENDINGS[p.questId];
+      if (ending) this.milestone(ending);
+      if (p.questId === 'sq_courier') this.courier.recordPost();
     });
     on('playerFell', () => this.vitals.onCloudCatch());
+    on('playerDied', () => this.courier.cancel());
+    on('playerFell', () => this.courier.cancel());
     on('itemAdded', () => this.quests.onInventory());
     on('itemRemoved', () => this.quests.onInventory());
     on('levelUp', () => this.bounties.refresh());
@@ -216,6 +244,8 @@ export class Rpg {
       this.starterRam();
       return;
     }
+    if (flag === 'first_road_passenger') this.reach.close('first_road');
+    if ((flag === 'first_road_passenger' || flag === 'first_road_drawn') && this.flag(flag)) return;
     this.core.addFlag(flag, n);
     this.quests.onFlag(flag, n);
     this.happenings.onFlag(flag, n);
@@ -525,6 +555,8 @@ export class Rpg {
     this.quests.update(dt);
     this.happenings.update(dt);
     this.ferry.update(dt);
+    this.reach.update(dt);
+    this.courier.update(dt);
     if (this.core.dirty) {
       this.saveTimer += dt;
       if (this.saveTimer >= this.autosaveDelay) this.save();
@@ -577,6 +609,8 @@ export class Rpg {
     this.core.invalidateStats();
     this.loot.clear();
     this.happenings.clear();
+    this.reach.clear();
+    this.courier.cancel();
     this.ferry.restore();
     this.vitals.respawn();
     this.core.state.hp = Math.min(this.core.state.hp, this.vitals.maxHp);
@@ -586,6 +620,8 @@ export class Rpg {
     this.quests.bump();
     this.quests.checkAutoStart();
     this.quests.settle();
+    const board = this.quests.progress('mq02');
+    if (board && this.quests.currentStep(board)?.id === 'mount' && !this.flag('first_road_passenger')) this.reach.post('first_road');
     this.bounties.refresh();
     this.core.dirty = false;
     this.core.emit('rpgRestored', {});
@@ -596,6 +632,8 @@ export class Rpg {
     this.core.resetState();
     this.loot.clear();
     this.happenings.clear();
+    this.reach.clear();
+    this.courier.cancel();
     this.ferry.restore();
     this.vitals.respawn();
     this.grantStarterKit();

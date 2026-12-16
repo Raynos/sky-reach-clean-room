@@ -714,7 +714,9 @@ function staticProblems(B: BuiltWorld): string[] {
     const any = [...defs.keys()].some(matches);
     if (!any) problems.push(`${where}: nothing that spawns matches ${JSON.stringify({ defIds: o.defIds, kinds: o.kinds })}`);
     if (o.area) {
-      if (!sites.get(o.area)) problems.push(`${where}: kill area '${o.area}' is not a site`);
+      if (!sites.get(o.area) && !ENCOUNTERS.some((encounter) => encounter.id === o.area)) {
+        problems.push(`${where}: kill area '${o.area}' is not a site or scripted encounter`);
+      }
       const inArea = groups.some((g) => (g.id.startsWith(o.area!) || g.place === o.area) && matches(g.defId));
       if (!inArea) problems.push(`${where}: no matching spawn group in area '${o.area}'`);
     }

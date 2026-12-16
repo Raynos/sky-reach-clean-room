@@ -357,6 +357,9 @@ export class QuestEngine {
   advance(qp: QuestProgress): void {
     const def = QUESTS[qp.id];
     const step = def.steps[qp.step];
+    if (step?.elapsedFlag && step.timeLimit !== undefined && qp.timeLeft !== undefined) {
+      this.core.setFlag(step.elapsedFlag, Math.max(1, Math.round((step.timeLimit - qp.timeLeft) * 1000)));
+    }
     if (step?.onComplete) this.runActions(step.onComplete);
     qp.step++;
     qp.timeLeft = undefined;

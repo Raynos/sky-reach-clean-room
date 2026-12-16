@@ -3,6 +3,8 @@ import type { Vector3 } from 'three';
 import type { Rarity } from '../contracts';
 import type { EquipSlot } from '../data/items';
 import type { FerryCargoStatus } from './ferry';
+import type { ReachCall, ReachReply } from './reach';
+import type { CourierMode } from './courier';
 
 export interface LootEntry {
   itemId: string;
@@ -62,6 +64,9 @@ declare module '../../core/events' {
     happeningUpdated: { id: string; have: number; need: number; timeLeft: number };
     happeningEnded: { id: string; success: boolean; tier: number };
     ferryCargoChanged: { status: FerryCargoStatus };
+    reachChanged: { unread: number };
+    reachReplied: ReachCall & { reply: ReachReply };
+    courierChanged: { trial: { mode: CourierMode; remaining: number } | null };
     bountiesChanged: {};
     collectibleFound: { kind: CollectKind; id: string; have: number; total: number };
     shrineUnlocked: { id: string };

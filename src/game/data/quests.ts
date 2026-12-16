@@ -56,6 +56,8 @@ export interface QuestStep {
   onComplete?: QuestAction[];
   /** Seconds. When it runs out the quest is dropped (it can be accepted again). */
   timeLimit?: number;
+  /** Milliseconds spent on a successful timed leg, available at its turn-in. */
+  elapsedFlag?: string;
   onFail?: QuestAction[];
   /** Location id the map should pin for this step. */
   hint?: string;
@@ -558,7 +560,7 @@ const SIDE: QuestDef[] = [
     ],
     progress: ['Any chimes? Listen for them when the wind picks up. They sound like someone laughing in another room.'],
     steps: [
-      { id: 'find', title: 'Listen for chimes', objectives: [{ type: 'flag', flag: 'chime_found', count: 5, text: 'Find hidden wind chimes' }] },
+      { id: 'find', title: 'Listen for chimes', objectives: [{ type: 'flag', flag: 'chime_found', count: 5, remember: true, text: 'Find hidden wind chimes' }] },
       {
         id: 'tell', title: 'Tell Ora', hint: 'kitewick_square',
         objectives: [{
@@ -612,7 +614,7 @@ const SIDE: QuestDef[] = [
     ],
     progress: ['Did you find one yet? Look for the highest, windiest, scariest places. Those are the good ones.'],
     steps: [
-      { id: 'climb', title: 'Climb high', objectives: [{ type: 'flag', flag: 'vista_found', count: 3, text: 'Reach three vistas' }] },
+      { id: 'climb', title: 'Climb high', objectives: [{ type: 'flag', flag: 'vista_found', count: 3, remember: true, text: 'Reach three vistas' }] },
       {
         id: 'tell', title: 'Tell Pim everything', hint: 'windfall_lookout',
         objectives: [{
@@ -672,7 +674,7 @@ const SIDE: QuestDef[] = [
     progress: ['Why are you still here? The clock does not care about your feelings.'],
     steps: [
       {
-        id: 'run', title: 'Run the post', hint: 'kitewick_dock', timeLimit: 90,
+        id: 'run', title: 'Run the post', hint: 'kitewick_dock', timeLimit: 90, elapsedFlag: 'courier_latest_ms',
         objectives: [{ type: 'reach', location: 'kitewick_dock', text: 'Reach the Kitewick dock before time runs out' }],
         onStart: [
           { do: 'giveItem', item: 'courier_satchel' },
@@ -698,9 +700,8 @@ const SIDE: QuestDef[] = [
         objectives: [{
           type: 'talk', npc: 'brisa', text: 'Report back to Brisa',
           lines: [
-            'Corwin signed for it? Time stamp says... huh.',
-            'Not bad. Not sixty-one. But not bad.',
-            'Here. Gustberries keep your legs fizzing. You\'ll want them, if I ever let you run post again.',
+            'Corwin signed for it? Here. A fistful of gustberries for the ride back.',
+            'Bring a stock plank if you want a timed rematch. Or let’s see what your favourite board can do.',
           ],
         }],
       },
@@ -715,7 +716,7 @@ const SIDE: QuestDef[] = [
       'Ferry\'s due to Anchorhold and the raiders have taken to harrying her. Pirates and passengers don\'t mix, warden.',
       'Ride along and keep the kites off her deck. Old Bessa\'s tough as a boot. Her pilot is not.',
     ],
-    progress: ['Bessa casts off when you\'re aboard. Mind the rail; it\'s more of a suggestion.'],
+    progress: ['Bessa stops at the old wharf and Anchorhold landing. Mind the rail; it’s more of a suggestion.'],
     steps: [
       {
         id: 'escort', title: 'Ferry escort', hint: 'kitewick_dock',

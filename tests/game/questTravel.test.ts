@@ -558,7 +558,7 @@ function landOn(dest: string, budget: number, avoid?: string): WalkResult {
 }
 
 /** Ride a wind river from its mouth until it lets go, then land on `dest`. */
-function rideRiver(way: Way, dest: string, budget: number): WalkResult {
+function rideRiver(way: Pick<Way, 'id' | 'path'>, dest: string, budget: number, finishRadius = 10): WalkResult {
   const t0 = gameTime;
   mount();
   const pts = way.path;
@@ -582,7 +582,7 @@ function rideRiver(way: Way, dest: string, budget: number): WalkResult {
     if (player.mode !== 'board') return { ok: false, why: `knocked off the board at ${fmt(player.pos)}` };
     const f = flowAt(player.pos);
     out = f.id === way.id ? 0 : out + DT;
-    if (out > 1.2 || player.pos.distanceTo(end) < 10) break;
+    if (out > 1.2 || player.pos.distanceTo(end) < finishRadius) break;
     while (k < pts.length - 1 && player.pos.distanceTo(pts[k]) > player.pos.distanceTo(pts[k + 1])) k++;
     if (f.id && f.id !== way.id) {
       // another wind has the board where the two cross: steer on along this one, as a rider would
@@ -808,9 +808,9 @@ function takeWay(wp: Waypoint, step: string): void {
   const way = W.ways.find((w) => w.id === id) ?? null;
   const from = here() ?? '?';
   const exit = wp.exit!.clone();
-  const dest = W.targetPlaces(exit)[0] ?? W.nearestPlace(exit, true) ?? '?';
   // a two-way way taken backwards starts at its far end
   const reversed = !!way && !way.oneWay && way.to.pos.distanceTo(wp.pos) < way.from.pos.distanceTo(wp.pos);
+  const dest = (way ? (reversed ? way.from.place : way.to.place) : null) ?? W.targetPlaces(exit)[0] ?? W.nearestPlace(exit, true) ?? '?';
   const entry = way ? (reversed ? way.to.pos : way.from.pos) : wp.pos.clone();
   trace(`${step}: ${wp.label} [${id}] ${from} -> ${dest}, entry ${fmt(entry)}`);
   debugWay = !!DEBUG && id.includes(DEBUG);
@@ -842,6 +842,14 @@ function takeWay(wp: Waypoint, step: string): void {
     else if (kind === 'river') r = rideRiver(way!, dest, budget);
     else if (kind === 'updraft') r = rideUpdraft(way!, dest, budget);
     else if (kind === 'glide') r = glide(exit, dest, budget);
+    else if (kind === 'skiff' && from === 'kitewick') {
+      useIt('kitewick_skiff', step);
+      for (let t = 0; t < 25 && here() !== dest; t++) idle(1);
+      r = { ok: here() === dest, why: here() === dest ? '' : 'the return skiff did not reach Kitewick' };
+    } else if (id === 'rootvault_return_lift') {
+      useIt('rootvault_lift', step);
+      r = { ok: here() === dest, why: here() === dest ? '' : 'the lift did not reach Anchorhold' };
+    }
     else r = { ok: false, why: `the walk has no way to take a '${kind}'` };
   }
   if (r.ok && here() !== dest) r = { ok: false, why: `ended on ${here() ?? 'nothing'} at ${fmt(player.pos)}, not ${dest}` };
@@ -1015,7 +1023,7 @@ function objectiveDone(questId: string, i: number, at: number): boolean {
 }
 
 /** Walk up to an interactable and press interact on the director's prompt. */
-function useIt(id: string, step: string): void {
+function useIt(id: string, step: string, keepDialog = false): void {
   const it = B.sites.interactable(id);
   if (!it) throw new Error(`no interactable '${id}'`);
   const w = walkTo(() => it.pos, 1.6, 150, () => director.prompt === it);
@@ -1033,7 +1041,7 @@ function useIt(id: string, step: string): void {
   pad.stick(0, 0);
   press('interact');
   frame();
-  if (rpg.dialog.current) {
+  if (rpg.dialog.current && !keepDialog) {
     rpg.dialog.close();
     frame();
   }
@@ -1109,6 +1117,29 @@ function doObjective(questId: string, at: number, o: Objective, i: number, wp: W
             goBack(back);
           }
         }
+        if (id === 'shrine_ember' && !rpg.flag('shrine_ember_ready')) {
+          useIt('shrine_ember_tow', step);
+          const back = remember();
+          clearEncounter('ember_tow_defense');
+          goBack(back);
+        }
+        if (id === 'shrine_gale' && !rpg.flag('shrine_gale_ready')) {
+          useIt('shrine_gale_vane', step);
+          mount();
+          for (const marker of ['shrine_gale_check', 'shrine_gale_finish']) {
+            const target = B.sites.get(marker)!.pos;
+            const flag = marker === 'shrine_gale_check' ? marker : 'shrine_gale_ready';
+            for (let t = 0; !rpg.flag(flag) && t < 8; t += DT) {
+              look(target);
+              pad.stick(0, 0.65);
+              frame();
+            }
+          }
+          dismount();
+          settle();
+        }
+        if (id === 'shrine_echo' && !rpg.flag('shrine_echo_ready')) useIt('shrine_echo_answer', step);
+        if (id === 'chime_gale' && !rpg.flag('gull_louvers')) useIt('gull_louvers', step);
         useIt(id, step);
       }
       return;
@@ -1119,6 +1150,47 @@ function doObjective(questId: string, at: number, o: Objective, i: number, wp: W
       return;
     }
     case 'flag': {
+      if (o.flag === 'starter_ram') {
+        toWp(6);
+        const safe = remember();
+        killWhile((foe) => foe.spawnId === 'westgate_duel' || foe.spawnId === 'westgate_road', done, 15);
+        goBack(safe);
+        return;
+      }
+      if (o.flag === 'opening_kitewick') return toWp(1);
+      if (o.flag === 'board_patch') {
+        useIt('tam', step, true);
+        rpg.dialog.choose('patch:orchard');
+        rpg.dialog.close();
+        return;
+      }
+      if (o.flag === 'first_road_drawn') {
+        useIt('kite_run_pennant', step);
+        const road = B.zone.windRoads.definitions.get('practice');
+        const flow = B.flows.river('line:practice:skyward');
+        if (!road || !flow) throw new Error('the Kite Run pennant did not arm an opening line');
+        const trip = rideRiver({ id: flow.id, path: flow.pts }, road.to, 55, 2);
+        if (!trip.ok) walkIssues.push(`${step}: the opening line: ${trip.why}`);
+        return;
+      }
+      if (o.flag === 'first_road_passenger') {
+        for (let t = 0; !done() && t < 20; t++) idle(1);
+        return;
+      }
+      if (['kitewick_launched', 'kitewick_broadside', 'kitewick_home'].includes(o.flag)) {
+        useIt('kitewick_helm', step);
+        for (let t = 0; !done() && t < 105; t++) idle(1);
+        return;
+      }
+      if (o.flag === 'oda_last_ride') {
+        useIt('oda_ride_start', step);
+        const road = W.ways.find((way) => way.id === 'orchard_overpass')!;
+        const walk = walkTo(() => road.from.pos, 1.8, 180);
+        if (!walk.ok) walkIssues.push(`${step}: walking to the Orchard pennant: ${walk.why}`);
+        const trip = rideRiver(road, 'kitewick', 60);
+        if (!trip.ok) walkIssues.push(`${step}: flying with Oda: ${trip.why}`);
+        return;
+      }
       if (o.flag === 'board_mounted') {
         mount();
         idle(0.3);
@@ -1128,6 +1200,8 @@ function doObjective(questId: string, at: number, o: Objective, i: number, wp: W
       }
       if (o.flag.endsWith('_ridden')) return rideForFlag(o.flag, step);
       if (GALLERIES.some((g) => g.id === o.flag)) {
+        const control = o.flag.startsWith('rootvault_g') ? `rootvault_air_${o.flag.at(-1)}` : o.flag === 'gull_rigging' ? 'gull_yard' : null;
+        if (control && !rpg.flag(control)) useIt(control, step);
         toWp(6, () => combat.enemies.some((e) => e.alive && e.spawnId.startsWith(`${o.flag}_`) && e.pos.distanceTo(player.pos) < 14));
         const back = remember();
         clearGallery(o.flag);
@@ -1160,6 +1234,10 @@ function doObjective(questId: string, at: number, o: Objective, i: number, wp: W
     }
     case 'collect': {
       toWp(6);
+      if (o.item === 'windglass' && step === 'mq02/glass') {
+        for (const id of ['windglass_line_1', 'windglass_line_2']) if (!rpg.flag(`found:${id}`)) useIt(id, step);
+        if (done()) return;
+      }
       const kinds = Object.entries(KIND_DROPS).filter(([, l]) => l!.some((d) => d.item === o.item)).map(([k]) => k);
       const back = remember();
       farm(player.pos.clone(), (e) => kinds.includes(e.kind), () => rpg.has(o.item, o.count));
@@ -1264,7 +1342,7 @@ describe('the main quest, travelled by the real player (headless)', () => {
     const noop = () => undefined;
     B.zone.bind({ player: player as unknown as ZoneCtx['player'], combat, rpg, fx: new Proxy({}, { get: () => noop }) as ZoneCtx['fx'] });
     director = createDirector(
-      { rpg, combat, sites: B.sites, player, input: pad, islands: B.world.byId, world: B.physics, ways: W },
+      { rpg, combat, sites: B.sites, player, input: pad, islands: B.world.byId, world: B.physics, ways: W, ground: B.physics },
       { storage: memoryStorage(), rng: seeded(28), happenings: false },
     );
     offs.push(bus.on('playerFell', () => {
