@@ -1,6 +1,7 @@
 import { Group, Vector3 } from 'three';
 import { bus } from '../../core/events';
 import { smoothstep } from '../../util/noise';
+import { dressLift } from '../../world/rootvault/lift';
 import type { Zone, ZoneCtx } from '../../world/zone';
 
 type LiftPhase = 'bottom' | 'rising' | 'top' | 'descending';
@@ -37,6 +38,7 @@ export function installRootvaultLift(zone: Zone): void {
   node.position.copy(bottom);
   node.rotation.y = yaw;
   scene.add(node);
+  dressLift(zone, node, top, near, far);
   const platform = physics.addPlatformBoxes('rootvault_lift_car', node, [
     { x: 0, y: -0.13, z: 0, hx: 1.12, hy: 0.13, hz: 1.16, yaw: 0 },
     { x: -1.1, y: 0.43, z: 0, hx: 0.07, hy: 0.43, hz: 1.16, yaw: 0 },

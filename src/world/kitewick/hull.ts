@@ -1,6 +1,7 @@
 import { type Group } from 'three';
 import { Rng } from '../../util/rng';
 import { Kit } from '../kit';
+import { lineKnot } from './lashing';
 import { detail } from '../artDistance';
 import { P, PI, SIDES, TAU, V, bake, beam, bell, boards, brass, hemp, redwood, stay, type Pose } from './craft';
 
@@ -133,6 +134,11 @@ export function fountain(parent: Group, k: Kit, deck = parent): Pose {
   b.lathe([[0.68, 0.25], [0.37, 0.96], [0.29, 1.04], [0.23, 1.36], [0.71, 1.53], [0.83, 1.73], [0.82, 1.81], [0.01, 1.79]], 18, brass);
   k.solid(0, 1.22, 0, 0.43, 0.56, 0.43);
   b.cyl(0.76, 0.78, 0.045, 18, { color: 0x88caba, kind: 5 }, 0, 1.81, 0);
+  const knot = detail(b, 'near');
+  b.push().translate(0, 0.561, 1.777).rotateX(0.46).scale(0.93);
+  lineKnot(b);
+  b.pop();
+  knot();
   const water = new Kit();
   water.b.cyl(1.54, 1.36, 0.23, 32, { color: [0x4f8080, 0x8ac6bd], kind: 5, sss: 0.25 }, 0, -0.23, 0);
   const rng = new Rng(1191);
@@ -187,4 +193,9 @@ export function fairleads(k: Kit): void {
   b.torus(0.36, 0.13, 5, 12, brass, 0, 3.31, 17.47);
   bell(b, 0, 1.81, 17.47, 1.1);
   fitting();
+  const knot = detail(b, 'near');
+  b.push().translate(0, 2.697, 17.265);
+  lineKnot(b);
+  b.pop();
+  knot();
 }
