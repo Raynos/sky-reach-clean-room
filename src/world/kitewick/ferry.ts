@@ -1,6 +1,7 @@
 import { C } from '../kit';
 import type { Zone } from '../zone';
 import { V } from './craft';
+import { ferryRails } from './ferryRails';
 import { ferryHull } from './ferryHull';
 import { envelope } from './envelope';
 import { bellShelter, hangClapper } from './ferryBell';
@@ -15,12 +16,8 @@ export function makeEastFerry(z: Zone) {
     const b = k.b;
     bellShelter(k);
     ferryHull(k);
-    // rails down both sides, open at the ends for boarding
+    ferryRails(k);
     for (const s of [-1, 1]) {
-      b.box(0.16, 0.12, L * 2 - 1, { color: C.timber }, s * (W - 0.15), 1.05, 0);
-      for (let i = 0; i <= 8; i++) b.box(0.14, 1.05, 0.14, { color: [C.timberDark, C.timber] }, s * (W - 0.15), 0.52, -L + 0.5 + i * ((L * 2 - 1) / 8));
-      for (let i = 0; i < 8; i++) b.box(0.05, 0.5, (L * 2 - 1) / 8 - 0.2, { color: [0xf0d8a8, 0xfff0d0] }, s * (W - 0.15), 0.55, -L + 0.5 + (i + 0.5) * ((L * 2 - 1) / 8));
-      k.walk.box(0.3, 1.1, L * 2 - 1, { color: 0 }, s * (W - 0.15), 0.55, 0);
       // lift fans
       b.push().translate(s * (W + 1.3), -0.6, -L + 2.5);
       b.cyl(1.0, 1.0, 0.3, 12, { color: [0xd8a23a, 0xffe090], kind: 7 });
@@ -28,9 +25,7 @@ export function makeEastFerry(z: Zone) {
       b.pop();
       b.beam(V(s * W, -0.6, -L + 2.5), V(s * (W + 0.6), -0.6, -L + 2.5), 0.3, { color: C.timber });
     }
-    // benches, cargo, a wheelhouse post with the bell
-    for (const s of [-1, 1]) b.box(0.6, 0.12, 4, { color: [0x9a6c50, 0xc49870] }, s * (W - 0.8), 0.5, 1).box(0.5, 0.5, 0.2, { color: C.timber }, s * (W - 0.8), 0.25, -0.6).box(0.5, 0.5, 0.2, { color: C.timber }, s * (W - 0.8), 0.25, 2.6);
-    k.at(-1.6, 0, -4.8, 0.3).crate(0.9).crate(0.7, 1.0, 0, 0.2, 0.3).barrel(0.2, 0, 1.2);
+    k.at(-2.28, 0, -4.8, 0.3).crate(0.9).crate(0.7, 1.0, 0, 0.2, 0.3).barrel(0.2, 0, 1.2);
     k.at(0, 0, 0, 0);
     // the bag that carries her, on four stays
     envelope(k, 11.5, 4.6, 3.6, 8.6, 0xe8a23a, 0xc8482a, 'long');
