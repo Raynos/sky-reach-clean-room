@@ -1299,7 +1299,7 @@ export class Player implements PlayerPort {
     }
   }
 
-  private pickTarget(range: number): void {
+  private pickTarget(range: number, catchPuff = false): void {
     this.target = null;
     const c = this.combat;
     if (!c) return;
@@ -1307,6 +1307,22 @@ export class Player implements PlayerPort {
     // prefer what the stick points at, else what we face, else whatever is nearest
     if (_move.lengthSq() > 0.04) _v.copy(_move).normalize();
     _v2.copy(this.pos).setY(this.pos.y + 1);
+    if (catchPuff) {
+      // Aim at the incoming puff through the wind-up. It can reach the fan a step later.
+      let nearest = 3.9;
+      for (const p of c.projectiles) {
+        if (p.kind !== 'enemyPuff' || p.fromPlayer || !p.alive) continue;
+        const dx = p.pos.x - _v2.x;
+        const dy = p.pos.y - _v2.y;
+        const dz = p.pos.z - _v2.z;
+        const distance = Math.hypot(dx, dz);
+        if (distance >= nearest || Math.abs(dy) > 1.8 || dx * _v.x + dz * _v.z < distance * 0.55) continue;
+        if (dx * p.vel.x + dy * p.vel.y + dz * p.vel.z >= 0 || !this.physics.lineOfSight(_v2, p.pos)) continue;
+        nearest = distance;
+        this.target = p;
+      }
+      if (this.target) return;
+    }
     let e = c.nearest(_v2, range, { cone: { dir: _v, cos: 0.35 } });
     if (!e) e = c.nearest(_v2, range * 0.75);
     if (e) this.target = e;
@@ -1388,7 +1404,7 @@ export class Player implements PlayerPort {
       this.swingDur = sw.dur / speedMul;
       this.swingHitDone = false;
       this.guardT = 6;
-      this.pickTarget(6.5);
+      this.pickTarget(6.5, cls === 'fan');
       if (!this.target && mag > 0.2) this.yaw = Math.atan2(_move.x, _move.z);
       audio.play(sw.sfx);
       bus.emit('playerSwing', { weapon: cls, index: idx, anim: sw.anim, dur: this.swingDur, hit: sw.hit, range: sw.range, arc: sw.arc });
