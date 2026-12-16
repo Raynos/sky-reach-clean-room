@@ -1583,7 +1583,9 @@ export class Player implements PlayerPort {
     const steer = angleDelta(this.boardYaw, wantYaw);
     const back = mag > 0.3 && Math.abs(steer) > 2.4;
     if (tune) {
-      this.boardBraking = back && (this.boardBraking || this.boardSpeed > pivotSpeed);
+      const finishingStop = this.boardHandling === 'deep-carve' && this.boardBraking && this.boardSupported
+        && this.boardSpeed <= 1.1 && mag <= 0.11 && !useBoost && !jump && !attack;
+      this.boardBraking = finishingStop || (back && (this.boardBraking || this.boardSpeed > pivotSpeed));
       if (this.boardBraking) this.boostT = 0;
     } else {
       this.boardBraking = false;
@@ -1657,6 +1659,7 @@ export class Player implements PlayerPort {
       weaving = _flow.id.startsWith('line:');
       draft = weaving || _flow.id.startsWith('kitewick_gull_wake') || _flow.id.startsWith('kitewick_crown_return')
         || _flow.id.startsWith('kitewick_voyage_') || _flow.id.startsWith('gull_departure')
+        || _flow.id === 'kitewick_brisa_recovery'
         || (_flow.id === 'great_updraft' && _flow.kind === 'river');
       orchard = _flow.id.startsWith('orchard_');
       if (tune && _flow.kind === 'river' && _flow.strength > 0.02) {

@@ -116,6 +116,29 @@ describe('two hoverboard tunes', () => {
     }
   });
 
+  it('coasts in Deep Carve and finishes a deliberate stop when the stick returns to neutral', async () => {
+    const { pad, player, run } = await course();
+    expect(player.boardHandling).toBe('deep-carve');
+    pad.move.y = 1;
+    run(1.5);
+    pad.move.y = 0;
+    run(2);
+    expect(player.vel.z).toBeCloseTo(4.5);
+
+    pad.move.y = -1;
+    for (let i = 0; i < 40 && player.vel.length() > 1; i++) run(DT);
+    expect(player.vel.length()).toBeLessThanOrEqual(1);
+    pad.move.y = 0;
+    const stoppedAt = player.pos.clone();
+    run(1.5);
+    expect(player.pos.distanceTo(stoppedAt)).toBeLessThan(0.12);
+    expect(player.vel.length()).toBeLessThan(0.05);
+
+    pad.move.y = 1;
+    run(0.4);
+    expect(player.pos.distanceTo(stoppedAt)).toBeGreaterThan(0.6);
+  });
+
   it('lets a deep carve exit an established river on a sustained sideways input', async () => {
     const { pad, player, run } = await course(false);
     const flows = new Flows();
