@@ -510,7 +510,7 @@ export class EnemyViews {
       }
       let dis = 0;
       if (e.state === 'dying') dis = clamp(e.stateTime / (e.stateDur > 0 ? e.stateDur : 0.7), 0, 1);
-      else if (e.state === 'spawn' && !e.fx.kite && !e.fx.buried) dis = 1 - clamp(e.stateTime / 0.5, 0, 1);
+      else if (e.state === 'spawn' && e.attackId!=='burst' && !e.fx.kite && !e.fx.buried) dis = 1 - clamp(e.stateTime / 0.5, 0, 1);
       for (const r of v.rigs) {
         if (v.flash > tell) {
           r.setFlashColor(1.5, 1.35, 1.1);

@@ -9,6 +9,7 @@ import { clamp, damp, smoothstep } from '../util/noise';
 import { zephyrling } from './bestiary/zephyrling';
 import { cragram } from './bestiary/cragram';
 import { wingSkin } from './bestiary/wing';
+import { rootling } from './bestiary/rootling';
 import { stormcrow } from './bestiary/stormcrow';
 import { gloomwing } from './bestiary/gloomwing';
 import { driftray } from './bestiary/driftray';
@@ -16,7 +17,6 @@ import type { Builder } from './bestiary/form';
 import { Pose, Rig, kf, type BoneSpec } from './rig';
 
 const V = (x: number, y: number, z: number) => new Vector3(x, y, z);
-const PLUM = 0x3a2438;
 
 /** 0..1 through windup → attack → recover, with the hit landing between `wind` and `act`. */
 export function attackT(e: Enemy, wind = 0.5, act = 0.68): number {
@@ -362,6 +362,9 @@ const ROOT: BoneSpec[] = [
   { name: 'ar', parent: 'body', pos: [-0.3, 0.45, 0] },
   { name: 'll', parent: 'root', pos: [0.15, 0.2, 0] },
   { name: 'lr', parent: 'root', pos: [-0.15, 0.2, 0] },
+  {name:'handL',parent:'al',pos:[.445,.336,.053]},
+  {name:'handR',parent:'ar',pos:[-.445,.336,.053]},
+  {name:'lip',parent:'body',pos:[0,.368,.304]},
 ];
 
 export class Rootling extends Creature {
@@ -369,38 +372,7 @@ export class Rootling extends Creature {
   private squash = 1;
   private bury = 0;
   constructor(bloom = false) {
-    super(ROOT, (b, bone) => {
-      const bulb: Paint = { color: bloom ? [0xc9789a, 0xf6c0d0] : [0xa8744e, 0xe6b27a], lump: [0.03, 6], sss: 0.3 };
-      const rootP: Paint = { color: 0x8a5a40 };
-      const leaf: Paint = { color: [0x4f9a3a, 0xa8e060], kind: KIND.foliage, sway: 0.4, sss: 0.9 };
-      const eye: Paint = { color: 0xfff0a0, kind: KIND.glow, emissive: 1.4 };
-      bone('body');
-      b.lathe([[0.02, 0.14], [0.2, 0.2], [0.33, 0.38], [0.34, 0.52], [0.26, 0.66], [0.1, 0.75], [0.02, 0.76]], 10, bulb);
-      for (const s of [1, -1]) {
-        b.blob(0.06, 0.075, 0.03, 1, eye, 0.12 * s, 0.52, 0.29);
-        b.blob(0.025, 0.035, 0.02, 1, { color: PLUM }, 0.12 * s, 0.51, 0.315);
-      }
-      b.push().translate(0, 0.38, 0.31).rotateX(0.2).torus(0.07, 0.018, 4, 8, { color: 0x5a3040 }, 0, 0, 0, Math.PI).pop();
-      bone('leaf');
-      for (let i = 0; i < 4; i++) {
-        const a = (i / 4) * 6.283 + 0.4;
-        b.push().translate(0, 0.74, 0).rotateY(a).rotateZ(0.55);
-        b.quad(V(0, 0, -0.07), V(0.34, 0.12, 0), V(0, 0, 0.07), V(-0.02, 0, 0), leaf, true);
-        b.pop();
-      }
-      if (bloom) b.blob(0.1, 0.1, 0.1, 1, { color: 0xffe070, kind: KIND.glow, emissive: 0.8 }, 0, 0.86, 0);
-      else b.push().translate(0, 0.74, 0).cone(0.04, 0.22, 5, leaf).pop();
-      for (const [n, s] of [['al', 1], ['ar', -1]] as const) {
-        bone(n);
-        b.pole(V(0.28 * s, 0.46, 0), V(0.5 * s, 0.26, 0.08), 0.06, 5, rootP, 0.03);
-        b.pole(V(0.5 * s, 0.26, 0.08), V(0.58 * s, 0.16, 0.16), 0.03, 4, rootP, 0.012);
-      }
-      for (const [n, s] of [['ll', 1], ['lr', -1]] as const) {
-        bone(n);
-        b.pole(V(0.15 * s, 0.24, 0), V(0.17 * s, 0.03, 0.04), 0.07, 5, rootP, 0.05);
-        b.blob(0.09, 0.05, 0.12, 1, rootP, 0.17 * s, 0.04, 0.07);
-      }
-    }, bloom ? 'rootling_bloom' : 'rootling');
+    super(ROOT,rootling(bloom),bloom?'rootling_bloom':'rootling',true);
   }
   protected animate(e: Enemy, dt: number): void {
     const p = this.pose;
@@ -413,6 +385,16 @@ export class Rootling extends Creature {
     p.set(3, s * 0.6 * A, 0, 0.3 + Math.sin(t * 2) * 0.1).set(4, -s * 0.6 * A, 0, -0.3 - Math.sin(t * 2) * 0.1);
     p.set(1, 0.05 * A, 0, s * 0.12 * A);
     p.set(2, Math.sin(t * 2.6) * 0.12, 0, Math.sin(t * 1.7) * 0.15);
+    const w=e.state==='windup'?smoothstep(.01,.87,e.stateTime/Math.max(.01,e.stateDur)):0;
+    const strike=e.state==='attack';
+    const nip=e.attackId==='nip';
+    p.set(7,.069*s,-.371*w,.218*s+.519*w).set(8,-.069*s,.371*w,-.218*s-.519*w);
+    p.set(9,.089+.696*w+(strike&&nip?.946:0));
+    if(w>0||strike&&nip){
+      p.add(1,nip&&strike?.781:-.21*w,0,.123*w);
+      p.add(3,-.613*w,0,-.431*w).add(4,-.613*w,0,.431*w);
+    }
+    p.add(2,w*.442+this.bury*.17*Math.sin(t*11.6),-this.turn*.117,A*.22*s);
     let sq = 1 + Math.sin(t * 3.2) * 0.03;
     if (e.state === 'windup') sq = 1 - 0.3 * clamp(e.stateTime / Math.max(0.1, e.stateDur), 0, 1);
     else if (!e.grounded) sq = 1.22;
@@ -420,7 +402,16 @@ export class Rootling extends Creature {
     this.rig.bones[1].scale.set(1 / Math.sqrt(this.squash), this.squash, 1 / Math.sqrt(this.squash));
     if (!e.grounded) p.set(3, 0, 0, 1.2).set(4, 0, 0, -1.2).set(5, -0.6, 0, 0).set(6, -0.6, 0, 0);
     this.bury = damp(this.bury, e.fx.buried ? 1 : 0, e.fx.buried ? 30 : 9, dt);
-    this.rig.root.position.y = -0.62 * this.bury;
+    this.rig.root.position.y = -0.722 * this.bury;
+    if(e.state==='spawn'&&e.attackId==='burst'){
+      const t=clamp(e.stateTime/.7,0,1);
+      const pop=kf(t,[[0,-.72],[.14,-.34],[.35,.255],[.54,.18],[.71,0],[.795,.044],[1,0]]);
+      this.rig.root.position.y=pop;
+      p.add(1,-.36*Math.sin(t*Math.PI*2),0,.124*Math.sin(t*13));
+      p.add(2,.91*Math.sin(2*Math.PI*t),0,0);
+      p.add(3,0,0,1.23*Math.sin(t*Math.PI)).add(4,0,0,-1.23*Math.sin(t*Math.PI));
+      p.add(5,.616*Math.sin(t*Math.PI)).add(6,-.738*Math.sin(t*Math.PI));
+    }
     if (e.state === 'dying') this.rig.root.rotation.x = -smoothstep(0, 0.3, e.stateTime) * 1.5;
     this.tumble(e, dt, 0.45);
   }
