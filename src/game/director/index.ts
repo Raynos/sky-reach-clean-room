@@ -1102,10 +1102,14 @@ export class Director {
           return true;
         }
         if (o.flag === STARTER_RAM_FLAG) {
+          const local = this.spawner.ambient.find((g) => g.g.id === 'westgate_road');
+          if (local && this.zone === 'westgate') {
+            if (!this.foePos([local], out)) out.copy(local.g.center);
+            return true;
+          }
           if (this.placePos(hint, out)) return true;
-          const fallback = this.spawner.ambient.find((g) => g.g.id === 'westgate_road');
-          if (fallback) {
-            out.copy(fallback.g.center);
+          if (local) {
+            out.copy(local.g.center);
             return true;
           }
         }
