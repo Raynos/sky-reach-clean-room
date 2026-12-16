@@ -24,7 +24,7 @@ import {
   mobXp, rangedCrit, xpForKill, xpForLevel, xpToNext, MAX_LEVEL, type RpgCombatStats,
 } from './progression';
 import { QuestEngine, type NpcMarker, type QuestLogEntry, type TrackedQuestView } from './quests';
-import { defaultStorage, deserialize, newerSave, SAVE_KEY, serialize, type StorageLike } from './save';
+import { defaultStorage, deserialize, newerSave, readSavePair, SAVE_KEY, serialize, type StorageLike } from './save';
 import { Shops } from './shops';
 import { Vitals } from './vitals';
 
@@ -96,6 +96,8 @@ export class Rpg {
   private offs: (() => void)[] = [];
   private saveTimer = 0;
   private autosaveDelay: number;
+  /** The director installs its paired save writer after the world is built. */
+  saveTogether: (() => boolean) | null = null;
   private eqCache: { v: number; eq: Record<EquipSlot, ItemView | null> } | null = null;
 
   constructor(opts: RpgOptions = {}) {
@@ -398,12 +400,11 @@ export class Rpg {
   // ───────────────────────── save / load ─────────────────────────
   /** Write the save. Returns false, writing nothing, when a newer build's save is there (save.ts newerSave). */
   save(): boolean {
-    this.core.dirty = false;
-    this.saveTimer = 0;
+    if (this.saveTogether) return this.saveTogether();
+    this.saved();
     if (newerSave(this.storage)) return false;
-    const state = { ...this.core.state, uncollected: this.loot.snapshot() };
     try {
-      this.storage.setItem(SAVE_KEY, serialize(state));
+      this.storage.setItem(SAVE_KEY, this.savePayload());
     } catch {
       // storage full / unavailable: keep playing
       return false;
@@ -411,13 +412,16 @@ export class Rpg {
     return true;
   }
 
-  load(): boolean {
-    let json: string | null = null;
-    try {
-      json = this.storage.getItem(SAVE_KEY);
-    } catch {
-      return false;
-    }
+  savePayload(): string {
+    return serialize({ ...this.core.state, uncollected: this.loot.snapshot() });
+  }
+
+  saved(): void {
+    this.core.dirty = false;
+    this.saveTimer = 0;
+  }
+
+  load(json: string | null = readSavePair(this.storage).rpg): boolean {
     // a newer build's save: left alone, untouched (an older build cached on the shared origin must not eat it)
     if (newerSave(this.storage)) return false;
     const s = deserialize(json);
@@ -463,7 +467,12 @@ export class Rpg {
   }
 
   /** Wipe the save and start a new game (mq01 auto-starts). */
-  reset(): void {
+  reset(persist = true): void {
+    if (!persist || this.saveTogether) {
+      this.newGame();
+      if (persist) this.save();
+      return;
+    }
     try {
       // (never a newer build's save: that one is left alone)
       if (!newerSave(this.storage)) this.storage.removeItem(SAVE_KEY);

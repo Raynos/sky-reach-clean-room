@@ -4,6 +4,7 @@ import type { Emitter, GameEvents } from '../../core/events';
 import type { Platform, PlayerMode, Rarity } from '../contracts';
 import type { Combat } from '../combat';
 import type { Rpg, StorageLike } from '../rpg';
+import type { JourneySnapshot } from '../rpg/save';
 import type { Sites } from '../../world/sites';
 import type { AmbientSpawn } from '../data/spawns';
 import type { WayKind, Ways } from '../../world/ways';
@@ -81,6 +82,11 @@ export interface DirectorOptions {
    * progress but not its "where": she wakes at her last shrine. Default '' (test rigs).
    */
   worldStamp?: string;
+  /** The world owns the live roads and voyage. The director saves their committed state together. */
+  journey?: {
+    snapshot(): JourneySnapshot;
+    restore(saved: JourneySnapshot): void;
+  };
 }
 
 export type OrbState = 'pop' | 'rest' | 'magnet' | 'fly';

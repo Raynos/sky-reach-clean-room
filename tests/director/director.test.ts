@@ -649,7 +649,7 @@ describe('save / load', () => {
     expect(r.combat.enemies.filter((e) => e.spawnId.startsWith('rootvault_g1'))).toHaveLength(0);
     expect(r.rpg.trackedQuest?.objectives[0].done).toBe(true);
     r.director.reset();
-    expect(r.dirStorage.data.has(DIRECTOR_SAVE_KEY)).toBe(false);
+    expect(JSON.parse(r.dirStorage.data.get(DIRECTOR_SAVE_KEY)!)).toMatchObject({ discovered: [], cleared: [] });
     expect(r.director.discovered.size).toBe(0);
     expect(r.rpg.trackedQuest?.id).toBe('mq01');
   });

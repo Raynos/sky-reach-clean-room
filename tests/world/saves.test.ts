@@ -7,7 +7,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
 import { RAPIER } from '../../src/core/physics';
 import { createCombat } from '../../src/game/combat';
-import { createDirector, DIRECTOR_SAVE_KEY, hasDirectorSave, type Director } from '../../src/game/director';
+import { createDirector, DIRECTOR_SAVE_KEY, DIRECTOR_SAVE_VERSION, hasDirectorSave, type Director } from '../../src/game/director';
 import { createRpg, type Rpg } from '../../src/game/rpg';
 import { LEGACY_SAVE_KEYS, memoryStorage, purgeLegacySaves, SAVE_KEY } from '../../src/game/rpg/save';
 import { SAVE_VERSION } from '../../src/game/rpg/state';
@@ -58,9 +58,9 @@ function boot(B: BuiltWorld, storage: Mem, stamp: string): Run {
   };
 }
 
-/** A v2 save pair as this build writes it. */
+/** A save pair in the format the previous build wrote. */
 function v2Save(storage: Mem, o: { world: string; at: string | null; lastShrine: string; shrines: string[]; xp?: number; discovered?: string[] }): void {
-  storage.setItem(SAVE_KEY, JSON.stringify({ v: SAVE_VERSION, savedAt: 1, xp: o.xp ?? 2000, shrines: o.shrines, lastShrine: o.lastShrine }));
+  storage.setItem(SAVE_KEY, JSON.stringify({ v: 2, savedAt: 1, xp: o.xp ?? 2000, shrines: o.shrines, lastShrine: o.lastShrine }));
   storage.setItem(DIRECTOR_SAVE_KEY, JSON.stringify({ v: 2, world: o.world, savedAt: 1, discovered: o.discovered ?? ['westgate', 'kitewick'], cleared: [], at: o.at }));
 }
 
@@ -159,7 +159,7 @@ describe('loading', () => {
     a.director.rawShrinePoint(a.pos, 'kitewick');
     a.director.save();
     const saved = JSON.parse(st.getItem(DIRECTOR_SAVE_KEY)!);
-    expect(saved).toMatchObject({ v: 2, world: stamp, at: 'kitewick' });
+    expect(saved).toMatchObject({ v: DIRECTOR_SAVE_VERSION, world: stamp, at: 'kitewick' });
     expect(hasDirectorSave(st)).toBe(true);
     a.dispose();
     const b = boot(B, st, stamp);
@@ -204,7 +204,7 @@ describe('loading', () => {
     for (const which of ['director', 'rpg'] as const) {
       const st = memoryStorage();
       const rpgBlob = JSON.stringify({ v: which === 'rpg' ? SAVE_VERSION + 1 : SAVE_VERSION, xp: 9000, shrines: ['westgate'], lastShrine: 'westgate' });
-      const dirBlob = JSON.stringify({ v: which === 'director' ? 3 : 2, world: stamp, savedAt: 1, discovered: ['westgate'], cleared: [], at: 'westgate' });
+      const dirBlob = JSON.stringify({ v: which === 'director' ? DIRECTOR_SAVE_VERSION + 1 : DIRECTOR_SAVE_VERSION, world: stamp, savedAt: 1, discovered: ['westgate'], cleared: [], at: 'westgate' });
       st.setItem(SAVE_KEY, rpgBlob);
       st.setItem(DIRECTOR_SAVE_KEY, dirBlob);
       expect(hasDirectorSave(st), which).toBe(false);
@@ -265,13 +265,13 @@ describe('loading', () => {
     r.dispose();
   }, 120_000);
 
-  it('the play-test bot\'s kept saves are v2 saves of this world', () => {
+  it('the play-test bot\'s kept saves migrate to valid ground in the current world', () => {
     for (const [name, raw] of Object.entries({ gale_heights: galeHeights, mq10_start: mq10Start, victory })) {
       const blob = JSON.parse(raw) as Record<string, string>;
       const st = memoryStorage();
       for (const [k, v] of Object.entries(blob)) st.setItem(k, v);
       expect(purgeLegacySaves(st), name).toEqual([]);
-      expect(JSON.parse(blob[DIRECTOR_SAVE_KEY]).world, name).toBe(stamp);
+      expect(JSON.parse(blob[DIRECTOR_SAVE_KEY]), name).toMatchObject({ v: 2, world: expect.stringMatching(/^[0-9a-f]{16}$/) });
       const r = boot(B, st, stamp);
       expect(r.director.load(), name).toBe(true);
       expect(r.rpg.level, name).toBeGreaterThanOrEqual(10);

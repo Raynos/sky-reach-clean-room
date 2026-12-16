@@ -2,13 +2,35 @@
 import { ITEMS } from '../data/items';
 import { QUESTS } from '../data/quests';
 import { levelForXp } from './progression';
+import { readQuest, writeQuest } from './questSave';
 import { newState, SAVE_VERSION, type RpgState } from './state';
 
-/** v2 (2026-12-08): the save fix. Progress only: where she stands lives in the director's save. */
+/** Stable keys let existing builds inspect the versions before writing. */
 export const SAVE_KEY = 'skyreach.save.v2';
 /** The director's save (its world stamp, zones and shrine), written beside this one (game/director). */
 export const DIRECTOR_KEY = 'skyreach.director.v2';
-export const DIRECTOR_VERSION = 2;
+export const DIRECTOR_VERSION = 3;
+const TRANSACTION_KEY = 'skyreach.save.transaction';
+
+export interface JourneySnapshot {
+  roads?: unknown;
+  voyage?: unknown;
+}
+
+export interface DirectorSave {
+  v: typeof DIRECTOR_VERSION;
+  world: string;
+  savedAt: number;
+  discovered: string[];
+  cleared: string[];
+  at: string | null;
+  journey?: JourneySnapshot;
+}
+
+interface SavePair<T extends string | null = string | null> {
+  rpg: T;
+  director: T;
+}
 
 /**
  * A newer build wrote one of this room's saves: a higher version under either key. All nine rooms,
@@ -17,7 +39,66 @@ export const DIRECTOR_VERSION = 2;
  * written over, and Continue does not offer it (docs/SAVES.md). An older version is dropped.
  */
 export function newerSave(storage: StorageLike): boolean {
-  return newerUnder(storage, SAVE_KEY, SAVE_VERSION) || newerUnder(storage, DIRECTOR_KEY, DIRECTOR_VERSION);
+  return newerUnder(storage, SAVE_KEY, SAVE_VERSION) || newerUnder(storage, DIRECTOR_KEY, DIRECTOR_VERSION) ||
+    newerUnder(storage, TRANSACTION_KEY, SAVE_VERSION);
+}
+
+export function parseDirectorSave(raw: string | null): DirectorSave | null {
+  if (!raw) return null;
+  let d: Partial<Omit<DirectorSave, 'v'>> & { v?: number };
+  try {
+    d = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!d || typeof d !== 'object' || (d.v !== 2 && d.v !== DIRECTOR_VERSION)) return null;
+  const strings = (value: unknown) => Array.isArray(value) ? value.filter((x): x is string => typeof x === 'string') : [];
+  const journey = d.v === DIRECTOR_VERSION && d.journey && typeof d.journey === 'object'
+    ? { roads: d.journey.roads, voyage: d.journey.voyage } : undefined;
+  return {
+    v: DIRECTOR_VERSION,
+    world: typeof d.world === 'string' ? d.world : '',
+    savedAt: typeof d.savedAt === 'number' && Number.isFinite(d.savedAt) ? d.savedAt : 0,
+    discovered: strings(d.discovered),
+    cleared: strings(d.cleared),
+    at: typeof d.at === 'string' ? d.at : null,
+    journey,
+  };
+}
+
+/** A complete journal is authoritative if a write was interrupted between the two keys. */
+export function readSavePair(storage: StorageLike): SavePair {
+  if (newerSave(storage)) return { rpg: null, director: null };
+  try {
+    const pending = storage.getItem(TRANSACTION_KEY);
+    if (pending) {
+      const { rpg, director, v } = JSON.parse(pending) as Partial<SavePair<string>> & { v?: number };
+      if (v === SAVE_VERSION && typeof rpg === 'string' && typeof director === 'string' &&
+          deserialize(rpg) && parseDirectorSave(director)) return { rpg, director };
+    }
+  } catch {
+    // A malformed or unavailable journal leaves the previous pair in place.
+  }
+  try {
+    return { rpg: storage.getItem(SAVE_KEY), director: storage.getItem(DIRECTOR_KEY) };
+  } catch {
+    return { rpg: null, director: null };
+  }
+}
+
+export function writeSavePair(storage: StorageLike, rpg: string, director: DirectorSave): boolean {
+  if (newerSave(storage)) return false;
+  try {
+    const rawDirector = JSON.stringify(director);
+    if (!deserialize(rpg) || !parseDirectorSave(rawDirector)) return false;
+    storage.setItem(TRANSACTION_KEY, JSON.stringify({ v: SAVE_VERSION, rpg, director: rawDirector }));
+    storage.setItem(SAVE_KEY, rpg);
+    storage.setItem(DIRECTOR_KEY, rawDirector);
+    storage.removeItem(TRANSACTION_KEY);
+  } catch {
+    return false;
+  }
+  return true;
 }
 
 function newerUnder(storage: StorageLike, key: string, version: number): boolean {
@@ -71,6 +152,7 @@ export function memoryStorage(): StorageLike & { data: Map<string, string> } {
 }
 
 let memorySaveStorage: StorageLike | undefined;
+const fallbackStorage = memoryStorage();
 
 /** Isolate the current session's saves before constructing or reading the game. */
 export function useMemorySaveStorage(): StorageLike {
@@ -90,24 +172,24 @@ export function defaultStorage(): StorageLike {
   } catch {
     // private mode / blocked storage: fall through
   }
-  return memoryStorage();
+  return fallbackStorage;
 }
 
 export function serialize(state: RpgState): string {
-  return JSON.stringify({ ...state, v: SAVE_VERSION, savedAt: Date.now() });
+  const quests = { ...state.quests, active: state.quests.active.map(writeQuest).filter((q) => q !== null) };
+  return JSON.stringify({ ...state, quests, v: SAVE_VERSION, savedAt: Date.now() });
 }
 
 /** Parse and sanitise a save. Returns null when it is unusable. */
 export function deserialize(json: string | null): RpgState | null {
   if (!json) return null;
-  let raw: Partial<RpgState> & { v?: number };
+  let raw: Partial<RpgState>;
   try {
     raw = JSON.parse(json);
   } catch {
     return null;
   }
-  // another version: no migration exists yet, so it is dropped (never half-loaded)
-  if (!raw || typeof raw !== 'object' || raw.v !== SAVE_VERSION) return null;
+  if (!raw || typeof raw !== 'object' || (raw.v !== 2 && raw.v !== SAVE_VERSION)) return null;
   const s = newState();
   const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
   const str = (v: unknown): v is string => typeof v === 'string';
@@ -126,17 +208,18 @@ export function deserialize(json: string | null): RpgState | null {
   }
   s.quickSlot = raw.quickSlot && ITEMS[raw.quickSlot] ? raw.quickSlot : null;
   if (raw.quests) {
-    s.quests.completed = (Array.isArray(raw.quests.completed) ? raw.quests.completed : []).filter((id) => str(id) && QUESTS[id]);
-    s.quests.active = (Array.isArray(raw.quests.active) ? raw.quests.active : [])
-      .filter((q) => q && str(q.id) && QUESTS[q.id] && Number.isInteger(q.step) && q.step >= 0 && q.step < QUESTS[q.id].steps.length)
-      .map((q) => ({
-        id: q.id,
-        step: q.step,
-        progress: QUESTS[q.id].steps[q.step].objectives.map((_, i) => num(q.progress?.[i], 0)),
-        timeLeft: typeof q.timeLeft === 'number' && Number.isFinite(q.timeLeft) ? q.timeLeft : undefined,
-      }));
-    s.quests.tracked = raw.quests.tracked && s.quests.active.some((q) => q.id === raw.quests!.tracked)
-      ? raw.quests.tracked : (s.quests.active[0]?.id ?? null);
+    const completed = Array.isArray(raw.quests.completed) ? raw.quests.completed : [];
+    s.quests.completed = [...new Set(completed.filter((id) => str(id) && Object.hasOwn(QUESTS, id)))];
+    const seen = new Set(s.quests.completed);
+    for (const entry of Array.isArray(raw.quests.active) ? raw.quests.active : []) {
+      const q = readQuest(entry, raw.v);
+      if (!q || seen.has(q.id)) continue;
+      s.quests.active.push(q);
+      seen.add(q.id);
+    }
+    const tracked = raw.quests.tracked;
+    s.quests.tracked = tracked === null ? null : s.quests.active.some((q) => q.id === tracked)
+      ? tracked : (s.quests.active.find((q) => QUESTS[q.id].kind === 'main')?.id ?? s.quests.active[0]?.id ?? null);
   }
   if (raw.flags && typeof raw.flags === 'object') {
     for (const [k, v] of Object.entries(raw.flags)) if (typeof v === 'number' && Number.isFinite(v)) s.flags[k] = v;

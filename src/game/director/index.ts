@@ -25,7 +25,10 @@ import { NPCS } from '../data/npcs';
 import { ENEMY_DEFS } from '../data/enemies';
 import { AMBIENT_SPAWNS, HELD_BY } from '../data/spawns';
 import type { NpcMarker, StorageLike } from '../rpg';
-import { defaultStorage, DIRECTOR_KEY, DIRECTOR_VERSION, newerSave } from '../rpg/save';
+import {
+  defaultStorage, deserialize, DIRECTOR_KEY, DIRECTOR_VERSION, newerSave,
+  parseDirectorSave, readSavePair, writeSavePair, type DirectorSave,
+} from '../rpg/save';
 import { LootOrbs, Starfall } from './loot';
 import { islandPoint, Spawner, type GroupRec } from './spawner';
 import type {
@@ -37,7 +40,7 @@ export type { RespawnReason } from './events';
 export { Spawner } from './spawner';
 export { LootOrbs, Starfall, ORB_MAGNET_R, ORB_COLLECT_R, ORB_AUTO_COLLECT } from './loot';
 
-/** v2: the envelope with the world stamp (docs/SAVES.md). v1 is purged on boot (LEGACY_SAVE_KEYS). */
+/** The envelope with the world stamp (docs/SAVES.md). */
 export const DIRECTOR_SAVE_KEY = DIRECTOR_KEY;
 export const DIRECTOR_SAVE_VERSION = DIRECTOR_VERSION;
 export const RESPAWN_SECONDS: Readonly<Record<RespawnReason, number>> = { fell: 0.7, died: 2.6 };
@@ -63,44 +66,9 @@ interface ZoneRt {
   inside: boolean;
 }
 
-interface DirectorSave {
-  v: typeof DIRECTOR_SAVE_VERSION;
-  /** The world stamp it was written in (Physics.stamp()). */
-  world: string;
-  savedAt: number;
-  discovered: string[];
-  cleared: string[];
-  /** Shrine nearest to where the player saved (an id, never coordinates). */
-  at: string | null;
-}
-
-/** A director save this build can load is in `storage` (the title's Continue): a newer build's does not count. */
+/** Continue is offered when player progress is readable, including before the director's first write. */
 export function hasDirectorSave(storage: StorageLike): boolean {
-  try {
-    return !newerSave(storage) && parseDirectorSave(storage.getItem(DIRECTOR_SAVE_KEY)) !== null;
-  } catch {
-    return false;
-  }
-}
-
-function parseDirectorSave(raw: string | null): DirectorSave | null {
-  if (!raw) return null;
-  let d: Partial<DirectorSave>;
-  try {
-    d = JSON.parse(raw) as Partial<DirectorSave>;
-  } catch {
-    return null;
-  }
-  if (!d || typeof d !== 'object' || d.v !== DIRECTOR_SAVE_VERSION) return null;
-  const strings = (x: unknown) => (Array.isArray(x) ? x.filter((y): y is string => typeof y === 'string') : []);
-  return {
-    v: DIRECTOR_SAVE_VERSION,
-    world: typeof d.world === 'string' ? d.world : '',
-    savedAt: typeof d.savedAt === 'number' && Number.isFinite(d.savedAt) ? d.savedAt : 0,
-    discovered: strings(d.discovered),
-    cleared: strings(d.cleared),
-    at: typeof d.at === 'string' ? d.at : null,
-  };
+  return deserialize(readSavePair(storage).rpg) !== null;
 }
 
 const _v = new Vector3();
@@ -126,6 +94,8 @@ export class Director {
   private readonly storage: StorageLike;
   private readonly rng: () => number;
   private readonly runHappenings: boolean;
+  private readonly journey: DirectorOptions['journey'];
+  private readonly saveTogether = () => this.save();
   private offs: (() => void)[] = [];
   private time = 0;
 
@@ -184,6 +154,8 @@ export class Director {
     this.storage = opts.storage ?? defaultStorage();
     this.rng = opts.rng ?? Math.random;
     this.runHappenings = opts.happenings ?? true;
+    this.journey = opts.journey;
+    this.host.rpg.saveTogether = this.saveTogether;
     this.spawner = new Spawner(host, this.bus, opts.ambient ?? AMBIENT_SPAWNS);
     this.loot = new LootOrbs(host, this.bus, this.rng);
     this.starfall = new Starfall(host, this.bus, this.rng);
@@ -253,6 +225,7 @@ export class Director {
   }
 
   dispose(): void {
+    if (this.host.rpg.saveTogether === this.saveTogether) this.host.rpg.saveTogether = null;
     for (const off of this.offs) off();
     this.offs.length = 0;
     this.spawner.dispose();
@@ -1211,7 +1184,9 @@ export class Director {
   save(): boolean {
     this.saveAt = -1;
     this.sinceSave = 0;
-    if (newerSave(this.storage) || !this.host.rpg.save()) return false;
+    const rpg = this.host.rpg;
+    rpg.saved();
+    if (newerSave(this.storage)) return false;
     const data: DirectorSave = {
       v: DIRECTOR_SAVE_VERSION,
       world: this.worldStamp,
@@ -1219,28 +1194,16 @@ export class Director {
       discovered: [...this.discovered],
       cleared: this.spawner.galleries.filter((g) => g.cleared).map((g) => g.def.id),
       at: this.host.player.alive && !this.resp.active ? this.nearestShrine() : null,
+      journey: this.journey?.snapshot(),
     };
-    try {
-      this.storage.setItem(DIRECTOR_SAVE_KEY, JSON.stringify(data));
-    } catch {
-      // storage full / blocked: keep playing
-      return false;
-    }
-    return true;
+    return writeSavePair(this.storage, rpg.savePayload(), data);
   }
 
   /**
    * The save, or null. An unusable one (bad JSON, an older version) is dropped: never half-loaded.
    * A newer build's is left alone.
    */
-  private readSave(): DirectorSave | null {
-    let raw: string | null = null;
-    try {
-      raw = this.storage.getItem(DIRECTOR_SAVE_KEY);
-    } catch {
-      return null;
-    }
-    if (newerSave(this.storage)) return null;
+  private readSave(raw: string | null): DirectorSave | null {
     const d = parseDirectorSave(raw);
     if (!d && raw !== null) {
       try {
@@ -1274,12 +1237,14 @@ export class Director {
   load(): boolean {
     // a newer build's save: not loaded, not removed (several builds share one origin)
     if (newerSave(this.storage)) return false;
-    // every site on a mover (Old Mossback's shrine) where its mover is now, before any shrine is read:
-    // read at its build place it is no open ground, and she would wake at Westgate
-    this.host.sites.update();
+    const pair = readSavePair(this.storage);
     const rpg = this.host.rpg;
-    const had = rpg.load();
-    const d = this.readSave();
+    const had = rpg.load(pair.rpg);
+    const parsed = this.readSave(pair.director);
+    const d = had ? parsed : null;
+    this.journey?.restore(d?.journey ?? {});
+    // Read a moving shrine where its deck now stands.
+    this.host.sites.update();
     // only this world's shrines: an id the world no longer has (or never had) is not a place to wake
     const st = rpg.core.state;
     st.shrines = st.shrines.filter((id) => this.isShrine(id));
@@ -1309,13 +1274,9 @@ export class Director {
 
   /** Wipe the save and start over at Westgate. */
   reset(): void {
-    this.host.rpg.reset();
-    try {
-      // (never a newer build's save: that one is left alone)
-      if (!newerSave(this.storage)) this.storage.removeItem(DIRECTOR_SAVE_KEY);
-    } catch {
-      // ignore
-    }
+    this.host.rpg.reset(false);
+    this.journey?.restore({});
+    this.host.sites.update();
     this.resetRuntime();
     this.discovered.clear();
     for (const c of this.host.sites.collectibles) c.found = false;
@@ -1324,6 +1285,7 @@ export class Director {
     const pl = this.host.player;
     if (pl.alive) pl.teleport(_v, yaw);
     else pl.revive(_v, yaw);
+    this.save();
   }
 }
 
