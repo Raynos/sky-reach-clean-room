@@ -1,55 +1,55 @@
 # Round 1: Sky Reach
 
-Sky Reach scores 5.8/10 as an MMO zone (evidence in
-`docs/REVIEW-R1.md`); aim for 7 in every category. Weakest: polish
-5.3, MMO play 5.5. Keep the board, wind rivers, Old Mossback and
-Kitewick.
+The review scored Sky Reach 5.8 (evidence:
+`docs/REVIEW-R1.md`). Aim: 7 in every category. Weakest: polish
+(5.3), MMO feel and UI (5.5), animation (5.9). Keep the traversal,
+the art and the Kitewick hub.
 
 ## Fix first (confirm each is still broken)
 
-1. Windglass: sure credit from five flyers; done in 4 min.
-2. First pull two Cragrams; Butterhorn off the vent landing.
-3. At most two attackers, one pool; one before level 4.
-4. A painted loading screen with tips and named steps.
-5. Harrow keeps HP through a fall; "Free Zephra" required.
-6. No happening or Talk prompt over a boss fight.
-7. Mossback saves wake on safe ground.
-8. Clear the Crown seam, basket, stalls, Gale Road, slopes.
-9. No glaive through her head; no clipping into NPCs.
-10. Desktop right-click aim toggles.
-11. Side quests never untrack the main step.
-12. Quest items never sellable.
-13. A fresh level-1 run to "The winds return", no grants.
+1. Windglass: each quest kill grants one, even over cloud. Fresh runs
+   reach the board by minute 12.
+2. Butterhorn off the vent landing; Westgate pulls one at a time. No
+   foe 2+ levels up near the level-2 route.
+3. Crown floor seam: a straight walk never stalls.
+4. No happening starts during a boss or elite fight.
+5. A fall during Harrow returns her to the rim, same phase.
+6. "Free Zephra" marked required; phase one ends in 60-150 s.
+7. Desktop right-click toggles aim: one click in, one out.
+8. Side quests keep the main quest tracked; "Talk" hides in fights.
+9. Quest items never in a sell list.
+10. No snag at the basket or stalls; the glaive clears her head.
+11. A loading screen: painted view, kite toy, lore line, named steps.
+12. The bot crosses the Belfry glide and Gale Road unaided.
+13. A recorded level 1 to victory run, no grants or save edits.
 
-## 1. Fights you can read
+## Borrow
 
-Every attack gets a ground tell of 0.5 s, or 2 s if it can throw
-her off. Off-screen wind-ups put a warm arc on the screen edge; hits
-never white out the foe; plates go grey to red by level gap. Check:
-every off-screen hit had an arc.
+**Fair fights you can read.** Two attackers at most, one at levels
+1-3; a tell 0.5 s before every hit; an edge arc for off-screen
+windups; hits tint, never white out; five con colours. Done: no log
+shows a third attacker.
 
-## 2. Kitewick on its rounds
+**Edges that hold, a camera that pulls in.** Rails on every waymarked
+bridge, a wind wall on the Crown rim, a 45 s walk back from a fall.
+Done: camera inside geometry under 0.5 % of frames.
 
-6–8 named riders cross the sky and camps, listed under "Riders
-nearby". Six named folk work rounds, 6–10 villagers queue at
-shops, and chat is an icon with a badge and quick replies. Check:
-five minutes on the square shows 3 riders and 6 villagers moving.
+**Kitewick lives.** Ten NPCs on work rounds, a dozen reacting
+townsfolk, named sky-farers, and a chat icon with a badge and
+one-tap replies. Done: ten NPCs change post within five minutes.
 
-## 3. Sky roads that hold
+**A quiet HUD.** At rest: minimap, one tracker line, waypoint, thumbs.
+One toast, a clear middle, fixed buttons. Done: 30 frames, nothing
+else mid-screen.
 
-Rope hand-lines on marked bridges, kerbs within 2 m of a drop, wind
-walls on arena rims; ordinary hits push at most 1.5 m. The camera
-eases in past walls. Check: 50 knockbacks, zero falls; orbits never
-show inside rock.
+**Props and figures up close.** Rebuild the basket, pylons, pillars
+and crossbow; three outfits on the hero; pirates by outline; four NPC
+builds. Done: name each pirate with plates hidden.
 
-## 4. A HUD that rests
+## Not this round
 
-At rest show only the minimap, a next-step chip, menu and thumbs;
-health fades 4 s after a fight. One 2.5 s toast at a time; thumb
-seats never move. Check: a resting still shows four groups at most.
+Weather, a chase finale, band colour, phone budget.
 
-## 5. A board in hand early
+## Projected
 
-At Maren's hand-in Tam lends a board for one 30–45 s practice
-crossing over a landing apron; windglass earns the real one. Check:
-practice by 7 min, board by 15.
+G 6.8, W 7.0, M 6.5, A 6.8, U 6.9, P 6.8; overall 6.8.
