@@ -6,6 +6,7 @@ import { Color, DoubleSide, FrontSide, ShaderMaterial, Vector3, type Side } from
 import { GLSL_COMMON, GLSL_VCOMMON, withShared } from './shared';
 import { detailPlate, SURFACE } from './detail';
 import type { BiomePalette } from '../world/island';
+import { BED_GLSL } from '../world/geology';
 
 const lin = (hex: number) => {
   const c = new Color(hex);
@@ -31,6 +32,7 @@ void main(){
 const TERRAIN_FRAG = /* glsl */ `
 ${GLSL_COMMON}
 ${SURFACE}
+${BED_GLSL}
 uniform vec3 uGrass;
 uniform vec3 uGrass2;
 uniform vec3 uRock;
@@ -64,12 +66,12 @@ void main(){
 
   // rock: stacked sediment beds of uneven thickness, each its own tone, with a thin dark seam
   float warp = vnoise(vWpos.xz * 0.045) * 2.6 + n1 * 0.7 + vnoise3(vWpos * 0.21) * 0.8;
-  float strata = vWpos.y * 0.16 + warp;
+  float strata = rockBed(vWpos) + (warp - 2.1)*.28 + (n3-.5)*.057;
   float bed = floor(strata);
   float bf = fract(strata);
-  float tone = hash11(bed * 1.731 + 3.1);
+  float tone = .35+.34*hash11(bed * 1.731 + 3.1)+.32*(n1-.5);
   vec3 r = mix(uRock2, uRock, 0.25 + 0.75 * tone);
-  r *= 1.0 - 0.22 * (1.0 - smoothstep(0.0, 0.07, bf)) ;
+  r *= 1.0 - 0.105 * (1.0 - smoothstep(0.0, 0.07, bf)) ;
   r *= 0.9 + 0.2 * n3;
   r *= 0.62 + tint * 0.76;
   // within arm's reach a cliff is not one flat tone: thin laminae inside each bed, and grain
@@ -83,8 +85,18 @@ void main(){
   }
   // the keel cools and deepens toward its tips, and keeps its beds, seams and grain (flown past at a
   // board's length it was one flat wall of colour)
-  float relief = (0.74 + 0.52 * tone) * (1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.07, bf))) * nearMul;
+  float relief = (0.74 + 0.52 * tone) * (1.0 - 0.17 * (1.0 - smoothstep(0.0, 0.07, bf))) * nearMul;
   r = mix(r, uUnder * (0.8 + 0.4 * n3) * relief, under * 0.9);
+  // Step-outs are carved into the solid wall at each strong upper lip.
+  // Rust stains the pale limestone. Deep recesses keep a blue-green patina.
+  float lip=smoothstep(.714,.92,bf)*(1.-smoothstep(.96,1.,bf));
+  float mineral=smoothstep(.22,.78,tone*.71+.38*n1);
+  float fold=smoothstep(.02,.21,bf)*(1.-smoothstep(.18,.68,bf));
+  r*=mix(vec3(.72,.79,.88),vec3(1.04,.95,.83),mineral);
+  float damp=texture2D(uDetailPlate,vWpos.xz*.053+vWpos.y*.013).r;
+  float deposit=smoothstep(.24,.78,damp+n1*.28);
+  r*=.81+.12*smoothstep(.14,.84,bf)+deposit*(lip*.22-.18*fold)+.19*(damp-.52);
+  r=mix(r,r*vec3(.54,.75,.81),smoothstep(.24,.82,under)*(.49+.51*(1.-tint)));
   // moss and sun-bleach catching the up-facing chips
   r = mix(r, mix(r, uGrass * 0.9, 0.55), smoothstep(0.55, 0.9, fN.y) * (1.0 - under) * 0.6 * step(0.5, n2 + 0.2));
   // the shaft of a ring island (flagged by fringe on bare rock): tight beds, water-worn flutes,
@@ -162,7 +174,7 @@ void main(){
   float unlit = rockM * (1.0 - smoothstep(-0.22, 0.6, dot(N, uSunDir)) * shadow) * (1.0 - shaftM);
   float fill = max(dot(fN, normalize(vec3(-uSunDir.x, 0.55, -uSunDir.z + 0.35))), 0.0);
   col += albedo * vec3(0.74, 0.5, 0.56) * fill * fill * 0.6 * unlit * ao;
-  col *= 1.0 - unlit * 0.3 * (1.0 - smoothstep(0.0, 0.16, bf));
+  col *= 1.0 - unlit * 0.15 * (1.0 - smoothstep(0.0, 0.16, bf));
   col += vec3(0.22, 0.95, 1.1) * vein * 1.5;
   col = applyFog(col, vWpos);
   gl_FragColor = vec4(col, 1.0);

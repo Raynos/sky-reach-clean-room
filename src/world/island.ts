@@ -6,6 +6,8 @@
 import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
 import { fbm2, noise2, ridge2, smoothstep, clamp } from '../util/noise';
 import { Rng } from '../util/rng';
+import { Geology } from './geology';
+import { cutCliffs } from './scarps';
 
 export type Biome =
   | 'meadow'
@@ -113,6 +115,14 @@ export class Island {
   geometry!: BufferGeometry;
   colliderVerts!: Float32Array;
   colliderIndices!: Uint32Array;
+  /** The first row is the cliff lip. Follow these triangles for dressing. */
+  flank!: { rings:number[]; segments:number; foot:number };
+  private bands?: { full:number; light:number; body:number };
+  detail(q:0|1|2):void {
+    if(!this.bands)return;
+    const { full, light, body }=this.bands;
+    this.geometry.setDrawRange(q?full:0,body+(q===0?full:q===1?light:0));
+  }
 
   constructor(def: IslandDef) {
     this.def = def;
@@ -152,7 +162,22 @@ export class Island {
     let s = 1;
     for (const l of this.lobes) s += l.a * Math.cos(l.k * th + l.p);
     s += this.rough * 0.045 * noise2(Math.cos(th) * 3.1 + 5, Math.sin(th) * 3.1, this.def.seed);
-    return this.def.r * s;
+    let radius=this.def.r * s;
+    // The Orchard crossing exits from a cut under the rope bridge. The
+    // playable rim, lip, hanging turf and bridge anchors all see the cut.
+    if(this.def.id==='kitewick'||this.def.id==='orchard1'){
+      const dx=Math.cos(th)*this.elong*this.cosR-Math.sin(th)*this.sinR;
+      const dz=Math.cos(th)*this.elong*this.sinR+Math.sin(th)*this.cosR;
+      if(this.def.id==='kitewick' && dx<-.51){
+        const z=this.def.z+dz*radius;
+        const falloff=1-smoothstep(6.3,17.8,Math.abs(z-10));
+        radius-=falloff*Math.max(0,radius+53.9/dx);
+      }else if(this.def.id==='orchard1' && dx>.31){
+        const z=this.def.z+dz*radius;
+        radius-=(1-smoothstep(1.4,5.7,Math.abs(z-1.5)))*Math.max(0,radius-3.82/dx);
+      }
+    }
+    return radius;
   }
 
   private toUV(lx: number, lz: number): [number, number] {
@@ -284,8 +309,10 @@ export class Island {
     const small = d.r < 6;
     const segs = clamp(Math.round((TAU * d.r) / 2.1), small ? 10 : 18, 132);
     const topRings = clamp(Math.round(d.r / 2.0), small ? 2 : 4, 34);
-    const cliffRings = small ? 2 : 4;
-    const underRings = clamp(Math.round(d.r / 3.2) + 3, small ? 3 : 5, 16);
+    const geology = new Geology(d);
+    const cliffRings = small ? 2 : d.hole ? 4 : clamp(Math.round(this.cliffH/.94), 5, 16);
+    const underRings = d.hole ? clamp(Math.round(d.r / 3.2) + 3, 5, 16)
+      : small ? 5 : clamp(Math.ceil(this.depth/2.05), 10, 30);
     const hole01 = d.hole ? d.hole / d.r : 0;
 
     const P: number[] = [];
@@ -296,6 +323,14 @@ export class Island {
     const rimY: number[] = new Array(segs);
 
     const pushV = (x: number, y: number, z: number, tint: number, ao: number, rock: number, path: number, under: number, fringe: number) => {
+      if(d.id==='kitewick' && x< -53.9 && y<251){
+        const byPass=smoothstep(222,239,y)*(1-smoothstep(7.5,14.9,Math.abs(d.z+z-10)));
+        x+=Math.max(0,-54.52-x)*byPass;
+      }
+      if(d.id==='orchard1' && x>3.8 && y<250.3){
+        const byPass=smoothstep(232,241,y)*(1-smoothstep(1.4,5.1,Math.abs(d.z+z-2.3)));
+        x-=Math.max(0,x-3.78)*byPass*smoothstep(250.38,249.81,y);
+      }
       P.push(d.x + x, y, d.z + z);
       C.push(tint, tint, tint, ao);
       M.push(rock, path, under, fringe);
@@ -355,12 +390,15 @@ export class Island {
         const chLocal = this.cliffH * (0.75 + 0.5 * (0.5 + 0.5 * noise2(Math.cos(th) * 1.7, Math.sin(th) * 1.7, s + 3)));
         const y = rimY[j] - chLocal * t;
         const bulge = 1 + Math.sin(t * Math.PI) * 0.02 - t * t * 0.06;
-        const R = this.rimR(th) * (k === 0 ? 1 : bulge * cliffRadial(th, y));
+        const old = this.rimR(th) * (k === 0 ? 1 : bulge * cliffRadial(th, y));
+        const [ox, oz] = local(th, old);
+        const ledge = d.hole || small ? 0 : geology.ledge(ox, y, oz, th, t);
+        const R = old + ledge;
         const [lx, lz] = local(th, R);
         lastCliffR.push(R);
         lastCliffY.push(y);
         const tint = 0.62 - t * 0.18 + noise2(th * 5, y * 0.3, s) * 0.08;
-        pushV(lx, y, lz, tint, 1 - t * 0.2, 1, 0, t * 0.5, 0);
+        pushV(lx, y, lz, tint + ledge * .087, .96 - t * .19 + clamp(ledge * .29, -.3, .15), 1, 0, t * 0.5, 0);
       }
     }
 
@@ -374,6 +412,23 @@ export class Island {
       rows.push({ start: P.length / 3, stitch: !isLast });
       for (let j = 0; j < segs; j++) {
         const th = (j / segs) * TAU;
+        if (!hole01) {
+          const field = geology.keel(th, t);
+          const base = lastCliffR[j] * field.radius;
+          const [bx, bz] = local(th, base);
+          const turn = t * (.42 + .58 * t);
+          const lx = bx + kl.ox * turn;
+          const lz = bz + kl.oz * turn;
+          const lift = tipNoise(lx, lz) * (.14 + kl.spikes * .1);
+          const y = lastCliffY[j] - this.depth * (field.drop + (lift - .094) * t);
+          const ledge = small ? 0 : geology.ledge(lx, y, lz, th, t * 3) * (1 - t);
+          const ratio = 1 + ledge / Math.max(base, 1.7);
+          const tint = .41 + field.face * .13 - .14 * t + .1 * ledge;
+          const ao = .72 - .22 * t + .14 * field.face + .14 * ledge;
+          pushV(bx * ratio + kl.ox * turn, y, bz * ratio + kl.oz * turn, tint, ao, 1, 0, .56 + .44 * Math.min(1, t * 2.7), 0);
+          bottom = Math.min(bottom, y);
+          continue;
+        }
         const tt = clamp(t + kl.ledge * Math.sin(t * Math.PI * 3 + kl.ledgePh) * (1 - t), 0, 1);
         const shrink = hole01 ? hole01 * 1.25 + (0.94 - hole01 * 1.25) * Math.pow(1 - tt, 0.85) : 0.94 * Math.pow(1 - tt, 0.85);
         const R = this.rimR(th) * shrink * (1 + fbm2(Math.cos(th) * 1.6 + k * 0.35, Math.sin(th) * 1.6, s + 21, 3) * 0.3 * (1 - t * 0.4));
@@ -391,7 +446,7 @@ export class Island {
     }
     let tip = -1;
     if (!hole01) {
-      const y = d.y - this.cliffH - this.depth * (1.05 + 0.25 * noise2(s * 0.37, 1.7, s));
+      const y = d.y - this.cliffH - this.depth * (geology.keel(.5, 1).drop + .09);
       bottom = Math.min(bottom, y);
       tip = pushV(kl.ox, y, kl.oz, 0.32, 0.55, 1, 0, 1, 0);
     }
@@ -443,8 +498,16 @@ export class Island {
       const a0 = rows[rows.length - 1].start;
       for (let j = 0; j < segs; j++) idx.push(a0 + j, a0 + ((j + 1) % segs), tip);
     }
-    void rimRow;
-    void lastCliffR;
+    const rings = rows.slice(rows.findIndex((row) => row.start === rimRow) + 1,
+      d.hole ? rows.length - 10 : undefined).map((row) => row.start);
+    this.flank = { rings, segments:segs, foot:cliffRings };
+    const before = P.length / 3;
+    const blocks=idx.length;
+    const distant:number[]=[];
+    cutCliffs(this, { pos:P, idx, ...this.flank, distant, vertex:pushV });
+    const endBlocks=idx.length;
+    // No work on the inner shaft can lower the authored gallery.
+    for (let i=before*3+1; i<P.length; i+=3) bottom=Math.min(bottom,P[i]);
 
     const colliderVertCount = P.length / 3;
     const colliderIdx = idx.slice();
@@ -513,6 +576,14 @@ export class Island {
       mat[i] = Math.round(clamp(M[i], 0, 1) * 255);
     }
 
+    if(distant.length) {
+      const full=endBlocks-blocks;
+      const count=idx.length-full;
+      const ordered=idx.slice(blocks,endBlocks).concat(idx.slice(0,blocks),idx.slice(endBlocks),distant);
+      idx.length=ordered.length;
+      for(let i=0;i<ordered.length;i++)idx[i]=ordered[i];
+      this.bands={full,light:distant.length,body:count};
+    }
     const geo = new BufferGeometry();
     geo.setAttribute('position', new BufferAttribute(new Float32Array(P), 3));
     geo.setAttribute('normal', new BufferAttribute(nor, 4, true));
@@ -522,6 +593,7 @@ export class Island {
     geo.computeBoundingSphere();
     geo.computeBoundingBox();
     this.geometry = geo;
+    this.detail(0);
     this.colliderVerts = new Float32Array(P.slice(0, colliderVertCount * 3));
     this.colliderIndices = new Uint32Array(colliderIdx);
     this.bottomY = bottom;

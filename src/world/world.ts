@@ -8,6 +8,7 @@ import { Island, type Biome, type IslandDef } from './island';
 import { buildLayout, ZONE, type ZoneLayout } from './layout';
 import { makeTerrainMaterial, propMaterial } from '../render/materials';
 import { LAYER_SHADOW } from '../render/engine';
+import { tierAt, type ViewTier } from './artDistance';
 import { MeshBuilder } from '../util/meshBuilder';
 import { Rng } from '../util/rng';
 import { dressIsland, bush, type Clearing, type TrunkCollider } from './flora';
@@ -86,6 +87,13 @@ export class World {
       terrain.layers.enable(LAYER_SHADOW);
       terrain.matrixAutoUpdate = false;
       this.group.add(terrain);
+      const bounds=isl.geometry.boundingSphere!;
+      let level:ViewTier=0;
+      this.onView.push(eye=>{
+        const meters=eye.distanceTo(bounds.center)-bounds.radius;
+        const next=tierAt(level,meters,65,205);
+        if(next!==level)isl.detail(level=next);
+      });
 
       const rng = new Rng(def.seed * 31 + 7);
       const clear = this.clearings.get(def.id) ?? [];

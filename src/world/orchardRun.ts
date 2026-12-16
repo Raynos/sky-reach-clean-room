@@ -2,6 +2,17 @@ import { Vector3 } from 'three';
 import type { Player } from '../player/player';
 import type { Zone } from './zone';
 
+/** Mapped through the rock cutting before the climb over the wharf. */
+export function orchardDive() {
+  return [
+    new Vector3(-184, 251.8, 6), new Vector3(-183.6, 251.76, 3.4), new Vector3(-182.3, 250.53, 2.04),
+    new Vector3(-180.7, 248.35, 2.7), new Vector3(-178, 247.4, 4.4),
+    new Vector3(-176, 247.25, 7.0), new Vector3(-173.5, 247.45, 8.2),
+    new Vector3(-172, 248.3, 11.4), new Vector3(-169.5, 251.7, 13.25), new Vector3(-165, 255.8, 14.15),
+    new Vector3(-153, 260.8, 13),
+  ];
+}
+
 export class OrchardRun {
   readonly start: Vector3;
   readonly yaw = Math.PI / 2;
@@ -16,11 +27,7 @@ export class OrchardRun {
       new Vector3(-138, 265.65, 12), new Vector3(-131, 264.9, 12.6), this.landing.clone().add(new Vector3(0, 0.7, 0)),
     ];
     this.low = [
-      new Vector3(-184, 251.8, 6), new Vector3(-184.2, 251.45, 3.4), new Vector3(-182.7, 250.25, 2.25),
-      new Vector3(-180.7, 248.35, 2.7), new Vector3(-178, 247.4, 4.4),
-      new Vector3(-176, 247.25, 7.0), new Vector3(-173.5, 247.45, 8.2),
-      new Vector3(-172, 248.3, 11.4), new Vector3(-169.5, 251.7, 13.25), new Vector3(-165, 255.8, 14.15),
-      new Vector3(-153, 260.8, 13), ...roof,
+      ...orchardDive(), ...roof,
     ];
     this.easy = [
       new Vector3(-184, 253, 7.8), new Vector3(-176, 253.5, 11), new Vector3(-166, 255.4, 13),
