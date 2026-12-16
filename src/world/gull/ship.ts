@@ -1,6 +1,7 @@
 import { BufferAttribute, BufferGeometry } from 'three';
 import { C, type Kit } from '../kit';
 import { V } from '../kitewick/craft';
+import { floor, ramp, PLANKS } from './deck';
 import { castingRoom } from './casting';
 import { foundry } from './foundry';
 import { hatchFrame } from './louvers';
@@ -87,44 +88,6 @@ function rails(k: Kit, z0: number, z1: number, y: number, h = 1.15): void {
     k.walk.push().translate((x0 + x1) / 2, y, (z0 + z1) / 2).rotateY(yaw);
     k.walk.box(0.5, h, len, { color: 0 }, 0, h / 2, 0);
     k.walk.pop();
-  }
-}
-
-const PLANKS = [0xa88468, 0xb8926f, 0x9a785c, 0xae8866, 0x94705a];
-const PLANKS_DARK = [0x8a6450, 0x986e58, 0x7c5844, 0x8e6650, 0x745040];
-/** A plank floor with its collider. */
-function floor(k: Kit, x0: number, x1: number, z0: number, z1: number, y: number, dark = false, thick = 1): void {
-  const w = x1 - x0;
-  const d = z1 - z0;
-  const cz = (z0 + z1) / 2;
-  const pal = dark ? PLANKS_DARK : PLANKS;
-  k.b.box(w, 0.4, d, { color: [0x5e3a30, 0x7a4e38], ao: 0.95 }, (x0 + x1) / 2, y - 0.24, cz);
-  let i = 0;
-  for (let x = x0; x < x1 - 0.01; x += 0.7, i++) {
-    const pw = Math.min(0.7, x1 - x);
-    k.b.box(pw - 0.04, 0.05, d, { color: pal[(i * 7 + 3) % pal.length], jitter: 0.05 }, x + pw / 2, y - 0.025, cz);
-  }
-  k.walk.box(w, thick, d, { color: 0 }, (x0 + x1) / 2, y - thick / 2, cz);
-}
-
-/** A ramp of planks from (y0 at z0) to (y1 at z1), centred on x. */
-function ramp(k: Kit, x: number, w: number, z0: number, y0: number, z1: number, y1: number): void {
-  // built toward +z, so its top stays its top (run toward -z it turned over: the collider stood 0.6 m proud of the
-  // decks, a lip too high to step, and the treads hung underneath)
-  if (z1 < z0) return ramp(k, x, w, z1, y1, z0, y0);
-  const len = Math.hypot(z1 - z0, y1 - y0);
-  const pitch = -Math.atan2(y1 - y0, z1 - z0);
-  for (const bb of [k.b, k.walk]) {
-    bb.push().translate(x, (y0 + y1) / 2, (z0 + z1) / 2).rotateX(pitch);
-    if (bb === k.b) {
-      bb.box(w, 0.3, len, { color: PLANK, ao: 0.9, jitter: 0.06 }, 0, -0.15, 0);
-      const n = Math.floor(len / 0.9);
-      for (let i = 0; i < n; i++) bb.box(w, 0.07, 0.14, { color: 0x6a4838 }, 0, 0.03, -len / 2 + (i + 0.5) * (len / n));
-      for (const s of [-1, 1]) bb.box(0.14, 0.9, len, { color: [0x7a5040, 0xb07850] }, s * (w / 2 + 0.07), 0.3, 0);
-    } else {
-      bb.box(w, 0.6, len, { color: 0 }, 0, -0.3, 0);
-    }
-    bb.pop();
   }
 }
 
