@@ -81,7 +81,12 @@ The rule:
   writes both records immediately, before the return flight and Oda’s ride.
 - An interrupted ferry defence resumes as a recoverable lost shipment.
   The account of saved, lost or repaired cargo controls Ilse’s work and
-  the merchant stock. One shipment can pay out once.
+  the merchant stock. One shipment can pay out once. The working-day
+  cloth transfer resumes from its last bearer when Kitewick is moored.
+- Rootvault gallery exits and the return lift stay unlocked after their
+  recorded milestones. An interrupted worker escort resumes from the
+  gallery entrance with the shutter already turned. The return cage
+  waits at the heart after Continue, and the rider wakes on secure ground.
 
 ### Release migration fixtures
 

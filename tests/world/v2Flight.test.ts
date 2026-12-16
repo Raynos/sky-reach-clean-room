@@ -404,6 +404,61 @@ it.each([
   expect(world.islandAt(player.pos.x, player.pos.z, player.pos.y)?.def.id).toBe(island);
 });
 
+it('catches the last stretch of the Low Road from above and lands at the Belfry', async () => {
+  const { flows, player, pad, run, world, physics } = await flightWorld();
+  const road = flows.river('low_road')!;
+  const late = road.curve.getPointAt(0.76).add(new Vector3(0, 8.5, 0));
+  const facing = road.curve.getTangentAt(0.76);
+  player.resetRide(late, Math.atan2(facing.x, facing.z));
+  player.toggleBoard();
+  pad.move.y = 0.45;
+  run(3.5, () => player.currentRiver === 'low_road');
+  expect(player.currentRiver, player.pos.toArray().join(', ')).toBe('low_road');
+  pad.move.y = 0;
+  run(5);
+  if (player.mode === 'board') player.toggleBoard();
+  run(1.5);
+  expect(player.grounded).toBe(true);
+  expect(physics.isOpenGround(player.pos)).toBe(true);
+  expect(world.islandAt(player.pos.x, player.pos.z, player.pos.y)?.def.id).toBe('sunken_belfry');
+});
+
+it('lands below the Low Road and rides the lower net’s recovery vent to the Belfry', async () => {
+  const { rig, sites, player, pad, run, world, physics } = await flightWorld();
+  const net = sites.pos('belfry_west_net')!;
+  const vent = sites.pos('belfry_west_net_vent')!;
+  const marks = rpg!.marks;
+  const miss = net.clone().add(new Vector3(0, 8, 0));
+  player.resetRide(miss, -Math.PI / 2);
+  player.placeUnchecked(miss);
+  player.vel.y = -8;
+  let caught = false;
+  expect(physics.groundY(net.x, net.z, net.y + 1, 3)).toBeCloseTo(net.y);
+  run(3.5, () => {
+    caught ||= player.currentRiver === 'low_road';
+    return player.grounded;
+  });
+  expect(player.grounded, player.pos.toArray().join(', ')).toBe(true);
+  expect(caught).toBe(false);
+  expect(player.pos.distanceTo(net)).toBeLessThan(1.2);
+  if (player.mode === 'board') player.toggleBoard();
+  rig.yaw = Math.atan2(vent.x - player.pos.x, vent.z - player.pos.z);
+  pad.move.y = 0.6;
+  run(2, () => player.launched);
+  expect(player.launched).toBe(true);
+  pad.move.y = 0;
+  const embedded: string[] = [];
+  run(4, () => {
+    if (player.launched && physics.embeddedSpot(player.pos) && embedded.length < 4) embedded.push(player.pos.toArray().join(', '));
+    return player.grounded;
+  });
+  expect(embedded).toEqual([]);
+  expect(player.grounded).toBe(true);
+  expect(physics.isOpenGround(player.pos)).toBe(true);
+  expect(world.islandAt(player.pos.x, player.pos.z, player.pos.y)?.def.id).toBe('sunken_belfry');
+  expect(rpg!.marks).toBe(marks);
+});
+
 it('leaves the Great Updraft and lands on Mossback’s back', async () => {
   const { rig, player, pad, run, zone, sites, flows } = await flightWorld();
   const { x, z } = GREAT_UPDRAFT;

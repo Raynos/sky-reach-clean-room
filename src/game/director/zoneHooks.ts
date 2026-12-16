@@ -2,6 +2,7 @@ import { Vector3 } from 'three';
 import type { Physics } from '../../core/physics';
 import type { Site, Sites } from '../../world/sites';
 import type { Zone } from '../../world/zone';
+import { installBelfryRecovery } from './belfryApproach';
 import { installBrisaRescue } from './brisaRescue';
 import { installRootvaultLift } from './rootvaultLift';
 import { installSideRoutes } from './sideRoutes';
@@ -77,6 +78,7 @@ export function installCampaignHooks(zone: Zone): Site[] {
   installRootvaultLift(zone);
   onIsland('sunken_belfry', -11, -10, { id: 'belfry_lure_bell_1', name: 'Lower Bell', verb: 'Swing' });
   onIsland('sunken_belfry', 11, 10, { id: 'belfry_lure_bell_2', name: 'Hanging Bell', verb: 'Swing' });
+  installBelfryRecovery(zone);
   beside('mossback_shrine', 4.7, -3, { id: 'mossback_approach_line', name: 'Boarding Line', verb: 'Cut' });
   beside('mossback_shrine', -2.6, 1.7, { id: 'mossback_listen', name: 'Mossback’s Listening Spot', verb: 'Listen to', radius: 3.5 });
   const mossback = sites.get('mossback');
@@ -87,8 +89,7 @@ export function installCampaignHooks(zone: Zone): Site[] {
 
   onIsland('shrine_ember', 0, 14, { id: 'shrine_ember_tow', name: 'Ember Towline', verb: 'Secure' });
   onIsland('shrine_gale', -12, 1, { id: 'shrine_gale_vane', name: 'Gale Signal Vane', verb: 'Turn into the wind' });
-  fixed.push(sites.set('shrine_gale_check', zone.pt('shrine_gale', -8, 15), { radius: 6, halfHeight: 5 }));
-  fixed.push(sites.set('shrine_gale_finish', zone.pt('shrine_gale', 9, 15), { radius: 6, halfHeight: 5 }));
+  installGaleSignalCircuit(zone);
   onIsland('shrine_echo', 11, -10, { id: 'shrine_echo_false', name: 'Echo in the Cloud', verb: 'Listen at' });
   onIsland('shrine_echo', -12, 12, { id: 'shrine_echo_answer', name: 'Leeward Calling Pipe', verb: 'Answer' });
   beside('gull_rigging', -1.8, -2.5, { id: 'gull_yard', name: 'Gull’s Lower Yard', verb: 'Swing' });
@@ -108,11 +109,22 @@ export function installCampaignHooks(zone: Zone): Site[] {
   beside('kitewick_square', 7.6, -3, { id: 'departure_bell', name: 'Kitewick Departure Bell', verb: 'Ring', radius: 4 });
   const departure = sites.interactable('departure_bell');
   if (departure) departure.canUse = () => zone.kitewick?.state.phase === 'moored';
-  onIsland('fisher_cove', 8, 6, { id: 'crew_mail_post', name: 'Fishers’ Post', verb: 'Deliver at' });
+  onIsland('fisher_cove', 8, -6, { id: 'crew_mail_post', name: 'Fishers’ Post', verb: 'Deliver at' });
   onIsland('highmeadow', -6, 3, { id: 'crew_salvage_drop_1', name: 'Lower Meadow Windglass', verb: 'Gather' });
   onIsland('highmeadow', 10, -5, { id: 'crew_salvage_drop_2', name: 'Upper Meadow Windglass', verb: 'Gather' });
   onIsland('shrine_echo', -9, 10, { id: 'crew_song_pipe', name: 'Leeward Listening Pipe', verb: 'Listen at', radius: 4 });
   return fixed;
+}
+
+function installGaleSignalCircuit(zone: Zone): void {
+  const id = 'shrine_gale_circuit';
+  const path = [[-12.7, 1.1], [-14.4, 6.3], [-12.9, 9.1], [-9.5, 13.4], [-3.9, 14], [2, 13.5], [8.4, 12.3]]
+    .map(([x, z]) => zone.pt('shrine_gale', x, z, 0.85));
+  zone.h.sites.set('shrine_gale_check', path[3], { radius: 5.4, halfHeight: 5 });
+  zone.h.sites.set('shrine_gale_finish', path[path.length - 1], { radius: 5.4, halfHeight: 5 });
+  zone.river(id, path, 3.8, 10, false, { local: true });
+  zone.h.flows.river(id)!.draft = true;
+  zone.ticks.push((_dt, { rpg }) => zone.setWind(id, !!rpg.flag('shrine_gale_aligned') && !rpg.flag('shrine_gale_ready')));
 }
 
 function installButterhornFence(zone: Zone): void {

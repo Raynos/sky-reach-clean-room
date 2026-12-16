@@ -1126,7 +1126,7 @@ function doObjective(questId: string, at: number, o: Objective, i: number, wp: W
           goBack(back);
         }
         if (id === 'shrine_gale' && !rpg.flag('shrine_gale_ready')) {
-          useIt('shrine_gale_vane', step);
+          if (!rpg.flag('shrine_gale_aligned')) useIt('shrine_gale_vane', step);
           mount();
           for (const marker of ['shrine_gale_check', 'shrine_gale_finish']) {
             const target = B.sites.get(marker)!.pos;
