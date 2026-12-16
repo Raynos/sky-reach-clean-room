@@ -1,0 +1,206 @@
+import { CatmullRomCurve3, Vector3, type Object3D } from 'three';
+import type { Physics } from '../../core/physics';
+import type { Interactable, Sites } from '../../world/sites';
+import { QUESTS } from '../data/quests';
+import { REACH_CALLS, type ReachCallId } from '../data/reach';
+import type { Rpg } from '../rpg';
+import type { ReachCall } from '../rpg/reach';
+
+export interface ReachActorPose {
+  readonly pos: Vector3;
+  yaw: number;
+  motion: 'idle' | 'walk' | 'board';
+  canTalk: boolean;
+}
+
+interface Route {
+  path: CatmullRomCurve3;
+  length: number;
+  anchor: Object3D | null;
+  elapsed: number;
+  motion: 'walk' | 'board';
+}
+
+interface Resident {
+  it: Interactable;
+  home: Vector3;
+  pose: ReachActorPose;
+  target: string | null;
+  route: Route | null;
+  rest: Vector3 | null;
+  request: ReachCallId | null;
+  departed: boolean;
+  arrivedFor: number;
+}
+
+const _target = new Vector3();
+const _next = new Vector3();
+const _prev = new Vector3();
+const _open = new Vector3();
+
+/** Keeps one live talk point and pose for each resident who can answer calls. */
+export class ReachTravel {
+  private readonly residents = new Map<string, Resident>();
+  private state: Rpg['core']['state'];
+
+  constructor(private readonly rpg: Rpg, private readonly sites: Sites, private readonly physics: Physics) {
+    this.state = rpg.core.state;
+    for (const { npc } of Object.values(REACH_CALLS)) {
+      if (this.residents.has(npc)) continue;
+      const it = sites.interactable(npc);
+      if (!it) continue;
+      const currentCanUse = it.canUse;
+      const resident: Resident = { it, home: (it.local ?? it.pos).clone(),
+        pose: { pos: it.pos.clone(), yaw: 0, motion: 'idle', canTalk: true },
+        target: null, route: null, rest: null, request: null, departed: false, arrivedFor: 0 };
+      it.canUse = () => resident.pose.canTalk && (currentCanUse?.() ?? true);
+      this.residents.set(npc, resident);
+    }
+  }
+
+  pose(npc: string): Readonly<ReachActorPose> | null {
+    return this.residents.get(npc)?.pose ?? null;
+  }
+
+  /** Run after Sites.update, before the Director and the character view read the talk points. */
+  update(dt: number): void {
+    const reset = this.state !== this.rpg.core.state;
+    this.state = this.rpg.core.state;
+    const calls = this.rpg.reach.calls;
+    for (const [id, resident] of this.residents) {
+      if (reset) this.reset(resident);
+      const request = calls.find((call) => call.npc === id && call.active && call.reply !== null);
+      this.updateResident(resident, request, dt);
+      resident.it.pos.copy(resident.pose.pos);
+    }
+  }
+
+  private reset(resident: Resident): void {
+    resident.target = null;
+    resident.route = null;
+    resident.rest = null;
+    resident.request = null;
+    resident.departed = false;
+    resident.arrivedFor = 0;
+    resident.pose.motion = 'idle';
+    resident.pose.canTalk = true;
+    this.homeWorld(resident, resident.pose.pos);
+  }
+
+  private homeWorld(resident: Resident, out: Vector3): Vector3 {
+    out.copy(resident.home);
+    return resident.it.anchor?.localToWorld(out) ?? out;
+  }
+
+  private hasQuestDuty(npc: string): boolean {
+    return this.rpg.core.state.quests.active.some((progress) => {
+      const quest = QUESTS[progress.id];
+      return quest.giver === npc || quest.steps[progress.step]?.objectives.some((objective) => objective.type === 'talk' && objective.npc === npc);
+    });
+  }
+
+  private targetFor(resident: Resident, call: ReachCall | undefined, dt: number): string | null {
+    if (!call || this.hasQuestDuty(resident.it.id)) return null;
+    if (resident.request !== call.id) {
+      resident.arrivedFor = 0;
+      resident.departed = false;
+    }
+    resident.request = call.id;
+    if (call.reply === 'meet') return call.site;
+    if (resident.target === call.site && !resident.route) resident.arrivedFor += dt;
+    if (resident.arrivedFor >= 3) resident.departed = true;
+    if (!resident.departed) return call.site;
+    if (call.id === 'first_road' && this.rpg.flag('first_road_drawn')) {
+      if (resident.target !== 'windfall_lookout' || resident.route) return 'windfall_lookout';
+      resident.arrivedFor += dt;
+      if (resident.arrivedFor < 17) return 'windfall_lookout';
+    }
+    return null;
+  }
+
+  private updateResident(resident: Resident, call: ReachCall | undefined, dt: number): void {
+    const { pose, it } = resident;
+    const talking = this.rpg.dialog.current?.npcId === it.id;
+    const desired = talking ? resident.target : this.targetFor(resident, call, dt);
+    if (!call) resident.request = null;
+    if (resident.target !== desired) {
+      resident.target = desired;
+      this.begin(resident, desired);
+    }
+    const route = resident.route;
+    if (!route) {
+      if (resident.rest) {
+        pose.pos.copy(resident.rest);
+        it.anchor?.localToWorld(pose.pos);
+      } else this.homeWorld(resident, pose.pos);
+      pose.canTalk = true;
+      pose.motion = 'idle';
+      return;
+    }
+    if (!talking) route.elapsed += dt * (route.motion === 'board' ? 24 : 4.2);
+    const fraction = Math.min(1, route.elapsed / route.length);
+    route.path.getPointAt(fraction, _next);
+    route.path.getTangentAt(fraction, _prev);
+    if (route.anchor) {
+      route.anchor.localToWorld(_next);
+      _prev.transformDirection(route.anchor.matrixWorld);
+    }
+    if (route.motion === 'walk') routePoint(_next, _next, this.physics);
+    pose.pos.copy(_next);
+    if (Math.hypot(_prev.x, _prev.z) > 0.01) pose.yaw = Math.atan2(_prev.x, _prev.z);
+    pose.canTalk = route.motion === 'walk' || fraction === 1;
+    pose.motion = talking || fraction === 1 ? 'idle' : route.motion;
+    if (fraction === 1) resident.route = null;
+  }
+
+  private begin(resident: Resident, id: string | null): void {
+    const site = id ? this.sites.get(id) : undefined;
+    const it = this.sites.interactable(id ?? '');
+    const dst = site?.pos ?? it?.pos;
+    if (dst) routePoint(dst, _target, this.physics);
+    else this.homeWorld(resident, _target);
+    const from = resident.pose.pos.clone();
+    const to = _target.clone();
+    const span = from.distanceTo(to);
+    resident.route = null;
+    resident.rest = null;
+    const anchor = resident.it.anchor;
+    const support = site?.anchor ?? it?.anchor ?? null;
+    const crossSky = !anchor && resident.it.id === 'brisa' && (span > 30 || resident.pose.motion === 'board');
+    if (!crossSky && (span > 34 || (dst && anchor !== support))) {
+      this.homeWorld(resident, resident.pose.pos);
+      return;
+    }
+    if (dst) resident.rest = anchor?.worldToLocal(to.clone()) ?? to.clone();
+    if (span < 0.5) return;
+    const points = crossSky ? this.flight(from, to) : this.walk(from, to, anchor);
+    const path = new CatmullRomCurve3(points);
+    resident.route = { path, length: Math.max(0.5, path.getLength()), anchor: crossSky ? null : anchor,
+      motion: crossSky ? 'board' : 'walk', elapsed: 0 };
+  }
+
+  private walk(from: Vector3, to: Vector3, anchor: Object3D | null): Vector3[] {
+    const start = from.clone();
+    const end = to.clone();
+    if (anchor) { anchor.worldToLocal(start); anchor.worldToLocal(end); }
+    return [start, start.clone().lerp(end, 0.5), end];
+  }
+
+  private flight(from: Vector3, to: Vector3): Vector3[] {
+    const y = Math.max(from.y, to.y) + 31;
+    const rise = from.clone().lerp(to, 0.06).setY(from.y + 15);
+    const first = from.clone().lerp(to, 0.23).setY(y);
+    const second = from.clone().lerp(to, 0.8).setY(y - 5);
+    const landing = from.clone().lerp(to, 0.96).setY(to.y + 9);
+    return [from, rise, first, second, landing, to];
+  }
+}
+
+/** Find feet on the same support. Reject an unrelated ledge high above the requested point. */
+function routePoint(point: Vector3, out: Vector3, physics: Physics): Vector3 {
+  out.copy(point);
+  const ground = physics.groundY(point.x, point.z, point.y + 1, 4);
+  if (ground !== null) out.y = ground + 0.06;
+  if (!physics.isOpenGround(out) && physics.findOpenGround(out, _open, 3)) out.copy(_open);
+  return out;
+}

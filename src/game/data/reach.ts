@@ -8,7 +8,7 @@ export const REACH_CALLS = {
     text: 'Red kites off the Anchorhold ferry. We’re carrying Ilse’s sailcloth. Come to the old wharf or meet the ferry in the gap.',
   },
   ferry_lost: {
-    npc: 'ilse', name: 'Ilse', site: 'ferry_salvage_1', expires: 120,
+    npc: 'ilse', name: 'Ilse', site: 'kitewick_fanmaker', expires: 120,
     text: 'The sailcloth washed up around the Orchard bridges. Bring back any parcels you see. I’ve left my shears out.',
   },
   ferry_saved: {
@@ -16,11 +16,11 @@ export const REACH_CALLS = {
     text: 'The sailcloth is home. Bartleby put a bolt of the good weave aside for Ilse.',
   },
   starfall: {
-    npc: 'brisa', name: 'Brisa', site: 'kitewick_boardwright', expires: 90,
+    npc: 'brisa', name: 'Brisa', site: 'kitewick_dock', expires: 90,
     text: 'See the light falling above the meadows? Catch windglass before the shards melt. Tam will know what to do with it.',
   },
   mossback_song: {
-    npc: 'suli', name: 'Suli', site: 'mossback_shrine', expires: 75,
+    npc: 'suli', name: 'Suli', site: 'mossback_listen', expires: 75,
     text: 'Old Mossback has found a low note. Land by the shrine and hear where he goes with it.',
   },
   merchant_balloon: {

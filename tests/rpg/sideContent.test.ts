@@ -223,11 +223,11 @@ describe('Reach calls', () => {
     rpg.reach.markRead();
     expect(rpg.reach.unread).toBe(0);
     expect(rpg.reach.reply('starfall', 'meet')).toBe(true);
-    expect(rpg.reach.waitingAt('brisa')).toBe('kitewick_boardwright');
+    expect(rpg.reach.waitingAt('brisa')).toBe('kitewick_dock');
     expect(rpg.reach.reply('starfall', 'go_ahead')).toBe(false);
     expect(rpg.reach.reply('merchant_balloon', 'go_ahead')).toBe(true);
     expect(rpg.reach.waitingAt('bartleby')).toBeNull();
-    expect(replies).toEqual(['brisa:kitewick_boardwright:meet', 'bartleby:merchant_balloon:go_ahead']);
+    expect(replies).toEqual(['brisa:kitewick_dock:meet', 'bartleby:merchant_balloon:go_ahead']);
     rpg.reach.update(91);
     expect(rpg.reach.waitingAt('brisa')).toBeNull();
     expect(rpg.reach.calls.find((p) => p.id === 'starfall')?.active).toBe(false);
