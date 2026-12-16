@@ -1,5 +1,6 @@
 import { Group, PerspectiveCamera, Vector3 } from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
+import { bus } from '../../src/core/events';
 import type { Input } from '../../src/core/input';
 import { Physics } from '../../src/core/physics';
 import { createRpg, type Rpg } from '../../src/game/rpg';
@@ -23,14 +24,18 @@ async function course(onGround = true) {
   const physics = await Physics.create(-100);
   if (onGround) physics.addBox(0, -1, 0, 90, 1, 120);
   physics.step(DT);
-  const pad = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, scheme: 'keyboard', pressed: () => false, held: () => false };
+  const pad = {
+    move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, scheme: 'keyboard', attack: false,
+    pressed(action: string) { return action === 'attack' && this.attack; },
+    held() { return false; },
+  };
   rpg = createRpg({ storage: memoryStorage(), rng: seeded(2), now: () => 0, autoload: false });
   const rig = rigFor(physics);
   const player = new Player(physics, pad as unknown as Input, rig, rpg);
   player.resetRide(new Vector3(0, onGround ? 0.06 : 12, 0), 0);
   player.toggleBoard();
   return {
-    pad, player, rig, run(seconds: number) {
+    pad, player, rig, physics, run(seconds: number) {
       for (let i = 0; i < Math.round(seconds / DT); i++) {
         physics.step(DT);
         player.update(DT);
@@ -40,8 +45,12 @@ async function course(onGround = true) {
 }
 
 describe('two hoverboard tunes', () => {
-  it('stays at the launch lip until movement and brakes before turning', async () => {
+  it.each([
+    { tune: 'easy-catch', speedLost: 5.5 },
+    { tune: 'deep-carve', speedLost: 4 },
+  ] as const)('holds the launch lip and brakes before turning with $tune', async ({ tune, speedLost }) => {
     const { pad, player, run } = await course();
+    player.boardHandling = tune;
     player.boardHold = true;
     run(2);
     expect(player.boardHold).toBe(true);
@@ -53,10 +62,58 @@ describe('two hoverboard tunes', () => {
     const speed = player.vel.z;
     pad.move.y = -1;
     run(0.28);
-    expect(player.vel.z).toBeLessThan(speed - 5.5);
+    expect(player.vel.z).toBeLessThan(speed - speedLost);
     expect(Math.abs(player.vel.x)).toBeLessThan(0.1);
     run(1.25);
     expect(Math.abs(player.yaw)).toBeGreaterThan(1.6);
+  });
+
+  it('parks relative to the moving deck once the stick is released and leaves the wind', async () => {
+    const { pad, player, run, physics } = await course(false);
+    const node = new Group();
+    const deck = physics.addPlatformBoxes('deck', node, [
+      { x: 0, y: -0.5, z: 0, hx: 10, hy: 0.5, hz: 20, yaw: 0 },
+    ]);
+    const flows = new Flows();
+    flows.addRiver('kitewick_pilot_high', [new Vector3(0, 0.6, -10), new Vector3(0, 0.6, 19)], 5, 14);
+    player.flow = flows;
+    physics.step(DT);
+    player.resetRide(new Vector3(0, 0.06, 0), 0);
+    run(0.16);
+    player.toggleBoard();
+    run(0.22);
+    expect(player.platform).toBe(deck);
+    expect(player.currentRiver).toBe('kitewick_pilot_high');
+
+    pad.move.y = 0.2;
+    expect(player.holdBoardOnDeck()).toBe(false);
+    pad.move.y = 0;
+    const exits: string[] = [];
+    const off = bus.on('playerFlow', ({ id, enter }) => { if (!enter) exits.push(id); });
+    try {
+      expect(player.holdBoardOnDeck()).toBe(true);
+      expect(player.holdBoardOnDeck()).toBe(false);
+      expect(exits).toEqual(['kitewick_pilot_high']);
+      expect(player.currentRiver).toBe('');
+      const parked = node.worldToLocal(player.pos.clone());
+      for (let i = 0; i < 60; i++) {
+        node.position.x += 0.035;
+        node.rotation.y += 0.002;
+        deck.sync(DT);
+        run(DT);
+      }
+      const carried = node.worldToLocal(player.pos.clone());
+      expect(Math.hypot(carried.x - parked.x, carried.z - parked.z)).toBeLessThan(0.04);
+      expect(player.platform).toBe(deck);
+      expect(player.currentRiver).toBe('');
+
+      pad.attack = true;
+      run(DT);
+      expect(player.mode).toBe('foot');
+      expect(player.boardHold).toBe(false);
+    } finally {
+      off();
+    }
   });
 
   it('lets a deep carve exit an established river on a sustained sideways input', async () => {

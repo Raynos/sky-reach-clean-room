@@ -222,7 +222,7 @@ export class Player implements PlayerPort {
 
   // board
   boardHandling: BoardHandling = 'deep-carve';
-  /** Preview starts may hold a board at the lip until the rider moves. */
+  /** Keep the board at a launch or landing point until the rider moves. */
   boardHold = false;
   private boardYaw = 0;
   private boardHeading = 0;
@@ -538,6 +538,21 @@ export class Player implements PlayerPort {
     return this.arc?.skiff === true;
   }
 
+  /** Park relative to the deck when the rider has released the stick. */
+  holdBoardOnDeck(): boolean {
+    const { x, y } = this.input.move;
+    if (this.mode !== 'board' || !this.platform || this.boardHold || Math.hypot(x, y) > 0.11) return false;
+    this.boardHold = true;
+    this.boardSpeed = 0;
+    this.vel.x = this.vel.z = 0;
+    if (this.inFlow) {
+      this.releasedRiver = this.inFlow;
+      this.releaseT = 0.65;
+      this.leaveBoardFlow();
+    }
+    return true;
+  }
+
   private updateArc(dt: number): void {
     const a = this.arc!;
     a.t = Math.min(1, a.t + dt / a.dur);
@@ -583,6 +598,7 @@ export class Player implements PlayerPort {
     const prev = this.mode;
     this.mode = m;
     this.boardMesh.visible = m === 'board';
+    if (prev === 'board') this.boardHold = false;
     if (m !== 'foot') {
       this.swing = null;
       this.skillAnim = '';
@@ -610,6 +626,7 @@ export class Player implements PlayerPort {
   applyHit(hit: IncomingHit): boolean {
     if (this.invulnerable) return false;
     const dmg = this.rpg.takeDamage(hit.damage, hit.source);
+    this.boardHold = false;
     this.sinceCombat = 0;
     this.hurtT = 0;
     const k = this.mode === 'board' ? 0.6 : 1;
@@ -1534,6 +1551,12 @@ export class Player implements PlayerPort {
 
   // ───────────────────────── hoverboard ─────────────────────────
 
+  private leaveBoardFlow(): void {
+    const id = this.inFlow;
+    this.inFlow = '';
+    bus.emit('playerFlow', { kind: '', id, enter: false });
+  }
+
   private updateBoard(dt: number, mag: number, live: boolean): void {
     const inp = this.input;
     const st = this.rpg.combatStats();
@@ -1544,7 +1567,8 @@ export class Player implements PlayerPort {
     const lastDeck = this.platform;
     const useBoost = live && (inp.pressed('dodge') || inp.pressed('sprint'));
     const jump = live && inp.pressed('jump');
-    if (this.boardHold && (mag > 0.11 || useBoost || jump)) {
+    const attack = live && inp.pressed('attack');
+    if (this.boardHold && (mag > 0.11 || useBoost || jump || attack)) {
       this.boardHold = false;
       this.boardSpeed = 5;
     }
@@ -1666,8 +1690,7 @@ export class Player implements PlayerPort {
       }
     }
     if (!flowed && this.inFlow) {
-      bus.emit('playerFlow', { kind: '', id: this.inFlow, enter: false });
-      this.inFlow = '';
+      this.leaveBoardFlow();
     }
 
     this.boardHeading = tune ? dampAngle(this.boardHeading, this.boardYaw, tune.steeringGrip, dt) : this.boardYaw;
@@ -1813,7 +1836,7 @@ export class Player implements PlayerPort {
     this.hoverBob += dt;
 
     // attack from the board: leap off into a swing
-    if (live && inp.pressed('attack')) {
+    if (attack) {
       this.setMode('foot');
       this.vel.y = Math.max(this.vel.y, 4);
       this.leaveDeck();
