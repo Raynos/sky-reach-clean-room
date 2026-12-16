@@ -54,6 +54,10 @@ function shootCollar(r: Rig, index: number): void {
   r.run(0.15);
 }
 
+function zephra(r: Rig) {
+  return r.combat.enemies.find((e) => e.kind === 'zephra' && e.alive)!;
+}
+
 describe('Crown checkpoints through the director', () => {
   it('catches a fall on the rim with live HP and restores a fresh phase-one attempt after death', () => {
     const r = start();
@@ -77,6 +81,43 @@ describe('Crown checkpoints through the director', () => {
     expect(fresh).not.toBe(b);
     expect(fresh.hp).toBe(fresh.maxHp);
     expect(fresh.fx.phase).toBe(1);
+  });
+
+  it('keeps live collar damage through a rim catch and restores two opened collars after death', () => {
+    const r = start();
+    hitHarrow(r, 200);
+    r.run(1.5);
+    const z = zephra(r);
+    for (let i = 0; i < 12 && z.fx.openLock === 0; i++) shootCollar(r, 0);
+    expect(z.fx.openLock).toBe(1);
+    shootCollar(r, 1);
+    const partial = z.fx.lock1;
+    expect(partial).toBeGreaterThan(0);
+    expect(partial).toBeLessThan(1);
+
+    r.player.teleport(new Vector3(28, ISLAND_Y - 12, 0));
+    r.run(0.1);
+    expect(r.of('crownFallCaught')).toHaveLength(1);
+    expect(r.of('bossDisengaged')).toHaveLength(0);
+    expect(zephra(r)).toBe(z);
+    expect(z.fx).toMatchObject({ lock0: 0, lock1: partial, openLock: 1 });
+    expect(harrow(r).fx.untargetable).toBe(1);
+
+    r.at(0, 0);
+    for (let i = 0; i < 12 && z.fx.openLock === 1; i++) shootCollar(r, 1);
+    expect(z.fx.openLock).toBe(2);
+    shootCollar(r, 2);
+    expect(z.fx.lock2).toBeLessThan(1);
+    r.rpg.takeDamage(1e7);
+    r.run(3);
+    r.at(0, 0);
+    r.run(1.6);
+    expect(zephra(r)).not.toBe(z);
+    expect(zephra(r).fx).toMatchObject({ lock0: 0, lock1: 0, lock2: 1, openLock: 2 });
+    expect(r.rpg.crownCheckpoint).toMatchObject({ phase: 'locks', broken: 3 });
+    expect(r.rpg.flag('zephra_lock')).toBe(2);
+    expect(harrow(r).fx.untargetable).toBe(1);
+    expect(r.of('zephraLockBroken')).toHaveLength(2);
   });
 
   it('keeps collar identities and restores intact collar HP, then checkpoints victory before the trip home', () => {
@@ -122,5 +163,19 @@ describe('Crown checkpoints through the director', () => {
     hitHarrow(r, 200);
     expect(deserialize(dirStorage.getItem(SAVE_KEY))?.flags['boss_defeated:vane']).toBe(1);
     expect(dirStorage.getItem(DIRECTOR_SAVE_KEY)).toBeTruthy();
+
+    const saved = deserialize(dirStorage.getItem(SAVE_KEY))!;
+    r.dispose();
+    r = rig = makeRig({ dirStorage, rpgStorage });
+    layout(r);
+    expect(r.director.load()).toBe(true);
+    r.at(0, 0);
+    r.run(2);
+    expect(r.rpg.crownCheckpoint.phase).toBe('cleared');
+    expect(r.rpg.marks).toBe(saved.marks + saved.uncollected.marks);
+    expect(r.of('lootOrbSpawned')).toHaveLength(0);
+    expect(r.combat.enemies.some((e) => e.alive && (e.kind === 'vane' || e.kind === 'zephra'))).toBe(false);
+    expect(r.of('bossCleared')).toHaveLength(0);
+    expect(r.of('questStepChanged').some((e) => e.questId === 'mq10' && e.stepId === 'windheart')).toBe(false);
   });
 });
