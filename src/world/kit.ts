@@ -5,6 +5,7 @@
  */
 import { Vector3 } from 'three';
 import { KIND, MeshBuilder, type Paint } from '../util/meshBuilder';
+import { gatehouse } from './kitewick/gatehouse';
 import type { Rng } from '../util/rng';
 
 export interface Solid {
@@ -445,33 +446,7 @@ export class Kit {
 
   /** The great arch of an edge gate; the road passes through along local z. */
   gateArch(color: number): this {
-    const b = this.b;
-    const sp: Paint = { color: C.stone, kind: KIND.rock, ao: [0.55, 1], jitter: 0.06 };
-    for (const s of [-1, 1]) {
-      b.boxOn(2.4, 7.2, 2.6, sp, s * 4.2, -0.6, 0);
-      b.boxOn(2.9, 0.5, 3.1, { color: C.stoneDark, kind: KIND.rock }, s * 4.2, 6.6, 0);
-      b.boxOn(2.8, 0.8, 3.0, { color: C.stoneDark, kind: KIND.rock }, s * 4.2, -0.6, 0);
-      // watch-fire bowls
-      b.lathe([[0.01, 0], [0.5, 0.1], [0.7, 0.5], [0.6, 0.55], [0.01, 0.3]], 8, { color: C.brass, kind: KIND.metal }, s * 4.2, 7.1, 0);
-      b.blob(0.42, 0.5, 0.42, 1, { color: [0xffb04a, 0xfff0a0], kind: KIND.glow, emissive: 3 }, s * 4.2, 7.75, 0);
-      this.light(s * 4.2, 7.8, 0, 2.6);
-      this.banner(s * 4.2, 6.2, 1.36, 1.5, 3.6, color, C.mustard);
-      this.banner(s * 4.2, 6.2, -1.36, 1.5, 3.6, color, C.mustard);
-      this.solid(s * 4.2, 3.3, 0, 1.2, 4, 1.3, 'stone');
-    }
-    // the arch: stones on a half circle
-    const n = 11;
-    for (let i = 0; i <= n; i++) {
-      const a = (i / n) * Math.PI;
-      b.push().translate(Math.cos(a) * 3.6, 7.0 + Math.sin(a) * 2.5, 0).rotateZ(a - Math.PI / 2);
-      b.box(1.25, 1.1, 2.2 - (i % 2) * 0.2, { color: i === Math.round(n / 2) ? C.stoneDark : C.stone, kind: KIND.rock, ao: 0.9, jitter: 0.06 });
-      b.pop();
-    }
-    // keystone emblem
-    b.cyl(0.55, 0.55, 0.3, 10, { color: C.brass, kind: KIND.metal }, 0, 9.3, 0);
-    b.push().translate(0, 9.45, 1.15).rotateX(Math.PI / 2);
-    b.torus(0.5, 0.09, 6, 16, { color: C.glowCyan, kind: KIND.glow, emissive: 2 });
-    b.pop();
+    gatehouse(this, color, color === C.red || color === C.sky);
     return this;
   }
 

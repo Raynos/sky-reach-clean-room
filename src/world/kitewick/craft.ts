@@ -5,7 +5,7 @@ import { LAYER_SHADOW } from '../../render/engine';
 import { propMaterial, propMaterialDouble } from '../../render/materials';
 import { hexRgb, KIND, MeshBuilder, type Paint } from '../../util/meshBuilder';
 import { Rng } from '../../util/rng';
-import { Kit } from '../kit';
+import type { Kit } from '../kit';
 import { packDetails, type TierSwitch } from '../artDistance';
 
 export const V = (x: number, y: number, z: number) => new Vector3(x, y, z);
@@ -27,6 +27,23 @@ export const ease = (lo: number, hi: number, x: number) => {
   return f * f * (3 - 2 * f);
 };
 export type Pose = (time: number, unfurl: number, wind: number) => void;
+
+/** Cloth in horizontal rows, A to B dropping from the pinned edge.
+ * Both adjacent courses use the same wind weight at the seam. */
+export function panel(b: MeshBuilder, a: Vector3, c: Vector3, d: Vector3, e: Vector3,
+  color: number, startWeight: number, endWeight: number, transmission = 0.54): void {
+  const n = c.clone().sub(a).cross(d.clone().sub(a)).transformDirection(b.m);
+  const [r, g, bl] = hexRgb(color);
+  const start = b.vertexCount;
+  for (const p of [a, c, d, e]) {
+    const q = p.clone().applyMatrix4(b.m);
+    const w = p === a || p === e ? startWeight : endWeight;
+    b.rawVertex(q.x, q.y, q.z, n.x, n.y, n.z, r, g, bl, p === a || p === e ? 0.91 : 1,
+      KIND.plain, w, 0, transmission, undefined, 16);
+  }
+  b.rawTri(start, start + 1, start + 2);
+  b.rawTri(start, start + 2, start + 3);
+}
 
 /** Bake the two material buckets once. All local occlusion travels with its prop. */
 export function bake(parent: Group, k: Kit, name: string, shadow = true, levels?: TierSwitch[]): Group {
