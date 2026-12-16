@@ -62,7 +62,7 @@ export function canvasPose(rig: Rig, node: Group, time: number, trim: number, st
     return;
   }
   node.rotation.z = side * (0.057 + sway * (0.02 + struck * 0.037) + 0.197 * trim);
-  node.rotation.y = side * (0.038 + 0.091 * sway + trim * 0.196);
+  node.rotation.y = side * (0.268 + 0.117 * sway + trim * 0.093);
   node.rotation.x = -0.021 * sway - trim * 0.154;
   node.position.y = top - trim * 2.401 - struck * 3.831;
   node.scale.y = 1 - trim * 0.161 - struck * 0.272;

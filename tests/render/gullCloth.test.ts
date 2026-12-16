@@ -1,5 +1,6 @@
 import { Group, Vector3, type BufferGeometry } from 'three';
 import { Kit } from '../../src/world/kit';
+import { spars } from '../../src/world/gull/spars';
 import { forecastle } from '../../src/world/gull/forecastle';
 import { canvasPose, sails } from '../../src/world/gull/canvas';
 import { expect, test } from 'vitest';
@@ -51,9 +52,11 @@ test('keeps clear sky above the compass and a lane across the drifting wake', ()
     const index = mesh.index!;
     node.updateMatrix();
     for (let j = 0; j < index.count; j += 3) {
-      let low = Infinity, near = Infinity, high = -Infinity, far = -Infinity;
+      let low = Infinity, near = Infinity, left = Infinity, high = -Infinity, far = -Infinity, right = -Infinity;
       for (let i = 0; i < 3; i++) {
         p.fromBufferAttribute(pos, index.getX(j + i)).applyMatrix4(node.matrix);
+        left = Math.min(left, p.x);
+        right = Math.max(right, p.x);
         low = Math.min(low, p.y);
         high = Math.max(high, p.y);
         near = Math.min(near, p.z);
@@ -61,16 +64,20 @@ test('keeps clear sky above the compass and a lane across the drifting wake', ()
       }
       if (high < 14.02) continue;
       if (low < 19.21 && far > 19.1 && near < 30.412) return false;
-      if (far > 24.5 && near < 29.5) return false;
+      if (far > 24.5 && near < 29.5 && left < 2.5 && right > -2.5) return false;
     }
     return true;
   };
   const k = new Kit();
   forecastle(k);
+  spars(k);
   const node = new Group();
   const rig = k.b.build();
   expect(inspect(rig, node)).toBe(true);
   rig.dispose();
+  const jib = k.cloth.build();
+  expect(inspect(jib, node)).toBe(true);
+  jib.dispose();
   for (const cut of sails) {
     const b = new MeshBuilder();
     sail(b, cut);

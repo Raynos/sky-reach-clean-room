@@ -1,3 +1,4 @@
+import { spars } from './spars';
 import { detail } from '../artDistance';
 import { sternCastle } from './castle';
 import { prow } from './prow';
@@ -78,15 +79,6 @@ function jumpStage(k: Kit, s: number): void {
   );
 }
 
-function mast(k: Kit, x: number, zz: number, y: number, h: number): void {
-  const b = k.b;
-  b.cyl(0.36, 0.6, h, 8, { color: [0x6a4434, 0xa87850], ao: [0.7, 1] }, x, y, zz);
-  b.cone(0.5, 1.2, 6, { color: C.brass, kind: 7 }, x, y + h, zz);
-  k.solid(x, y + 2.5, zz, 0.55, 2.6, 0.55);
-  // crow's lantern
-  k.lantern(x + 0.6, y + h - 1, zz, 1.6, C.glowWarm);
-}
-
 function cannon(k: Kit, x: number, y: number, zz: number, side: number): void {
   const b = k.b;
   b.push().translate(x, y, zz).rotateY(side > 0 ? Math.PI / 2 : -Math.PI / 2);
@@ -98,30 +90,6 @@ function cannon(k: Kit, x: number, y: number, zz: number, side: number): void {
   b.torus(0.24, 0.05, 5, 10, EMBER, 0, 0.86, 1.3);
   b.pop();
   k.solid(x, y + 0.5, zz, 0.8, 0.6, 0.8);
-}
-
-/** Iron-banded mast furniture: bands, a crow's nest and shrouds down to the rails. */
-function rigging(k: Kit, zz: number, y: number, h: number, railY: number, reach: number): void {
-  const b = k.b;
-  for (let i = 1; i < 6; i++) b.cyl(0.5 - i * 0.03, 0.52 - i * 0.03, 0.3, 8, { color: [0x5a4450, 0x8a7078], kind: 7 }, 0, y + (h * i) / 6.4, zz);
-  b.cyl(0.9, 0.7, 0.9, 8, { color: [0x5e3a30, 0x7a4e38] }, 0, y, zz);
-  // crow's nest
-  const ny = y + h * 0.74;
-  b.cyl(1.9, 1.4, 0.3, 10, { color: [0x6a4434, 0xa87850] }, 0, ny, zz);
-  b.cyl(2.0, 1.9, 1.1, 10, { color: [0x7a5040, 0xb07850] }, 0, ny + 0.3, zz, true);
-  b.ring(2.0, 0.09, 5, 14, EMBER, 0, ny + 1.4, zz);
-  // shrouds: four ropes a side, laddered with ratlines
-  for (const s of [-1, 1]) {
-    const foot = (j: number) => V(s * reach, railY, zz - 3 + j * 2);
-    const head = V(s * 1.2, ny, zz);
-    for (let j = 0; j < 4; j++) b.beam(foot(j), head, 0.07, { color: C.rope });
-    for (let r = 1; r < 10; r++) {
-      const t = r / 10.5;
-      const a = foot(0).lerp(head, t);
-      const c = foot(3).lerp(head, t);
-      b.beam(a, c, 0.045, { color: C.rope });
-    }
-  }
 }
 
 /** A coil of rope lying on the deck. */
@@ -187,10 +155,6 @@ function dressGull(k: Kit): void {
     shot(k, s * 6.6, MAIN_Y, 37.2);
   }
   surface();
-  rigging(k, 6, MAIN_Y, 38.431, MAIN_Y + 1.2, 9.2);
-  rigging(k, -22.5, GUN_Y, 35.841, MAIN_Y + 1.2, 9.2);
-  // the black flag
-  k.banner(-1.8, MAIN_Y + 31.5, 6, 3.6, 2.6, 0x3a2a34, C.red);
   // Beyond the approach, the hull and hatch roof conceal the aisles.
   const stores = detail(b, 'near');
   // more cargo lashed down
@@ -269,8 +233,7 @@ export function buildGull(z: Zone) {
     rails(k, halfW, 42, 53, MAIN_Y);
 
     // ── masts, sails, and the kite deck slung between the foremasts ──
-    mast(k, 0, 6, MAIN_Y, 38.431);
-    mast(k, 0, -22.5, GUN_Y, 35.841);
+    spars(k);
     forecastle(k);
     // two gangways down from the kite deck to the main deck, one each side
     ramp(k, -5.2, 2.4, 20, RIG_Y, -3, MAIN_Y);
@@ -297,10 +260,6 @@ export function buildGull(z: Zone) {
     k.at(-10.8, HOLD_Y, -56, 0.8).crate(1.1).crate(0.9, 0.2, 1.1, 0.2, 0.4);
     k.at(0, 0, 0, 0);
     wares();
-    // pennants down the stays
-    k.bunting(V(0, MAIN_Y + 38.431, 6), V(0, GUN_Y + 35.841, -22.5), 14, 2.4, [C.red, 0x3a2a34, C.mustard]);
-    k.bunting(V(0, GUN_Y + 35.841, -22.5), V(0, HOLD_Y + 24, -67), 12, 2.2, [C.red, 0x3a2a34, C.mustard]);
-    k.banner(1.6, MAIN_Y + 33, 6, 3.4, 4.6, C.red, 0x3a2a34);
     dressGull(k);
     k.solid(0, HOLD_Y + 0.5, -57, 0.9, 0.5, 0.9);
   }, 'wood');
