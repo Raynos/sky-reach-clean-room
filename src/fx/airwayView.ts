@@ -246,7 +246,7 @@ export class AirwayView {
   private transfers=new Map<string,{stroke:Brush;curve:CatmullRomCurve3}>();
   private isTransfer(id:string) {
     return id==='tides_home_wake'||id==='great_updraft'||id.startsWith('kitewick_voyage_')
-      ||id.startsWith('kitewick_gull_wake')||id==='kitewick_echo_return'||id==='kitewick_crown_return'
+      ||id.startsWith('kitewick_gull_wake')||id==='kitewick_echo_return'||id.startsWith('kitewick_crown_return')
       ||id.startsWith('brisa_rescue')||id.startsWith('corwin_rescue');
   }
   private completed=new Map<WindRoad,Brush>();

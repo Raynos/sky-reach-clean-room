@@ -97,7 +97,7 @@ export class Game {
     this.engine = new Engine(canvas, quality ?? (coarse ? QUALITY.mid : QUALITY.high));
     setLight(this.engine, lightFromQuery(params.get('look')));
     this.physics = physics;
-    this.sky = new Sky(this.engine.scene, { cloudY: ZONE.cloudY });
+    this.engine.sky = this.sky = new Sky(this.engine.scene, { cloudY: ZONE.cloudY });
     // the solid world in the game's own order (buildWorld: the tests build through it too)
     const built = buildWorld({ scene: this.engine.scene, physics, sites: this.sites, flows: this.flows, grassDensity: this.engine.quality.grassDensity });
     this.world = built.world;

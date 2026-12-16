@@ -1,0 +1,65 @@
+// Quick views from navigable space, without resetting the game between them.
+import {connect,browserUrlAsync,closeSession} from '../media/cdp.mjs';
+import fs from 'node:fs';
+import {join} from 'node:path';
+const [url,folder,views='d',look='plum',only=''] = process.argv.slice(2);
+if(!folder||!['localhost','127.0.0.1','[::1]'].includes(new URL(url).hostname))throw Error('Local builds only');
+const init=fs.readFileSync(new URL('../media/init.js',import.meta.url),'utf8');
+fs.mkdirSync(folder,{recursive:true});
+const id='sky-air-'+process.pid,p=await connect(await browserUrlAsync(id));
+const errors=[];
+p.on(m=>{if(m.method==='Runtime.exceptionThrown') errors.push(m.params.exceptionDetails?.exception?.description||'exception');if(m.method==='Runtime.consoleAPICalled'&&m.params.type==='error')errors.push(m.params.args.map(a=>a.value).join(' '))});
+const cameras=[
+  ['east',[217,343,119],[378,356,89],66],
+  ['north',[52,323,-227],[119,310,-396],61],
+  ['west',[-206,289,120],[-379,307,121],56],
+  ['dive',[37,192,-242],[69,-17,-316],62],
+  ['foam',[112,36,244],[230,21,294],60],
+  ['sunrise',[-236,258,4],[-122,266,11],60],
+  ['wake',[-205,259,14],[-102,261,10],52],
+  ['town',[-136,282,89],[-111,261,12],53],
+  ['crown',[31,486,-92],[2,336,15],64],
+  ['south',[118,209,207],[128,236,327],66],
+  ['vale',[-194,199,-63],[-101,269,39],58],
+  ['under',[-210,30,-20],[-110,38,-50],62],
+  ['edge',[-110,283,50],[-104,249,88],72],
+  ['hills',[-222,263,7],[-161,257,7],53],
+];
+const start=()=>{
+  const g=__dbg.game,e=g.engine,c=e.camera,hero=g.player;
+  __media.freeze();
+  g.hud.root.style.display='none';
+  hero.resetRide(hero.pos.clone().set(-232,251,.2),.5);
+  for(let i=0;i<5;i++)g.frame(1/30);
+  hero.root.visible=false;
+  window.renderView=(a,b,f)=>{
+    c.position.set(...a);c.lookAt(...b);c.near=.1;c.fov=f+(innerWidth<innerHeight?20:0);
+    c.updateProjectionMatrix();c.updateMatrixWorld(true);
+    e.shadowFocus.copy(c.position);
+    g.sky.update(c.position);g.world.update(c.position);
+    g.zone.npcs.update(0,hero.pos,c.position,null);
+    e.time=7.6;e.render(0);
+    return {passes:e.passes,info:[e.renderer.info.render.calls,e.renderer.info.render.triangles],device:e.renderer.getContext().getError()};
+  };
+};
+try{
+  await p.initScript('window.__MEDIA_OPTS={fresh:false,touch:false,virtualNow:true};\n'+init);
+  for(const view of views){
+    const [w,h,dpr]={d:[1440,900,1],p:[402,874,2],l:[874,402,2]}[view];
+    const rows=[];
+    await p.viewport(w,h,dpr);
+    await p.open(url.replace(/\/$/,'')+'/?media&fresh&nogov&tier='+(view==='d'?'desktop':'phone')+'&look='+look);
+    await p.eval('new Promise((ok,fail)=>{let i=0; const ready=()=>window.__dbg?.game?ok(1):++i>135?fail(new Error(document.body.innerText)):setTimeout(ready,100);ready()})');
+    await p.eval('('+start+')()');
+    for(const [name,a,b,f] of cameras){
+      if(only&&!only.split(',').includes(name))continue;
+      const stem=name+'-'+view;
+      const row=await p.eval('renderView(...'+JSON.stringify([a,b,f])+')');
+      if(errors.length)throw Error(errors.join(' ').slice(-2000));
+      if(row.device)throw Error('GL error '+row.device);
+      rows.push({stem,...row});console.log(stem,row.info.join(' '));
+      fs.writeFileSync(join(folder,stem+'.jpg'),await p.shot(w,h,1,94));
+    }
+    fs.writeFileSync(join(folder,'skyline-'+view+'.json'),JSON.stringify(rows,null,2)+'\n');
+  }
+} catch(e){console.log(errors.join('\n').slice(-1400));throw e}finally{p.close();await closeSession(id)}

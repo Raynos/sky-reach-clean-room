@@ -28,6 +28,7 @@ import { shared, SUN_DIR } from './shared';
 import { Governor, tierQuality } from './governor';
 import { grassLod } from './grass';
 import { CONTACT } from './contact';
+import type { Sky } from './sky';
 
 export const LAYER_SHADOW = 1;
 
@@ -259,6 +260,7 @@ void main(){
 export class Engine {
   readonly renderer: WebGLRenderer;
   readonly scene = new Scene();
+  sky?: Sky;
   readonly camera = new PerspectiveCamera(60, 1, 0.25, 6000);
   readonly canvas: HTMLCanvasElement;
   /** The chosen preset (what the menu shows). */
@@ -549,7 +551,10 @@ export class Engine {
     shadow.draws = r.info.render.calls;
     shadow.triangles = r.info.render.triangles;
 
-    // 2. scene
+    // 2. Atmosphere and the playable world, each at its own resolution.
+    if (this.sky?.prepare(this.camera, this.eff, this.governor.tier)) {
+      this.pass(this.sky.light, this.sky.skyTarget);
+    }
     r.setRenderTarget(this.sceneRT);
     r.clear(true, true, false);
     r.render(this.scene, this.camera);

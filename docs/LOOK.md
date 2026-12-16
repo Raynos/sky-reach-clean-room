@@ -63,3 +63,9 @@ The first inspection found a fan turning sideways through the chest and trouser 
 ## At Tam's bench
 
 §8.3–5. The plane, shears and pestle use the grip curves in `world/kitewick/tools.ts`. Each artisan pauses their own tool during speech. The wrist follows the tool in two links, with the elbow constrained outwards. On the first run Ilse missed her shears by 61 mm and Ora reached the pestle only through the inner half of its turn. Moving their feet brought maximum primary grip separation below 8 mm across a rotating, pitching deck. Run `pnpm exec vitest run tests/render/crew.test.ts` to check grip, conversation state and skin influences.
+
+## Flying through the cloud sea
+
+§3 and §10. The horizon now has thickness. The warm bank climbs in the sun's frame and the low layer wraps under all four edges of the cube. Each texel stores distance, transmission toward the sun, light from above and a little local variation. The sky shader integrates both volumes separately before the sun and shafts. Only the lower deck tiles. A bounded drift keeps the tall banks in the distance during a long campaign. The first pass had peppery blue shadow and a hard seam along the lower bank. The second favours large shapes in the shadow and small curls along the edge. At high quality the two maximum step counts are 51 and 33, at the governor floor 23 and 16. The far field can reuse its last integration for at most 79 ms, provided the new lens still fits inside its margin and the rider hasn't moved enough to see parallax. The solar disc still updates at full frame rate.
+
+Serve a studio build and run `node tools/v2/skyline.mjs http://127.0.0.1:5287 /tmp/skyline dpl plum`. The 14 directions include open water, the lowest interval under Westgate, head-on sun and backlight on town. Desktop and two phone-shaped viewports completed with no WebGL errors. These checks use desktop Chromium. Device cost and sustained frame time remain separate measurements.
