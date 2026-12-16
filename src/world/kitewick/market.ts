@@ -112,12 +112,20 @@ export function stalls(k: Kit): void {
   for (const s of SIDES) for (const d of SIDES) {
     const b = k.at(6.53 * s, 0, d * 6, d < 0 ? 0 : PI).b;
     for (const t of SIDES) {
+      const inner = s * d === t;
       b.boxOn(0.15, 4.62, 0.15, redwood, t * 3.12, -0.03, -1.82);
       b.boxOn(0.2, 0.19, 0.2, brass, t * 3.12, 3.06, -1.82);
       b.boxOn(0.13, 3.51, 0.13, redwood, t * 3.12, 0, 1.95);
       b.beam(V(t * 3.12, 3.43, 1.95), V(t * 3.12, 4.56, -1.82), 0.1, redwood);
       k.lantern(t * 3.12, 2.95, 1.95, 1.48);
       b.pole(V(t * 3.12, 2.97, 1.95), V(t * 3.12, 3.49, 1.95), 0.052, 6, hemp);
+      // The inside pair stand taller to let rain run off the folded roof.
+      for (const rear of [false, true]) {
+        const a = V(t * 3.12, rear ? 4.54 : 3.46, rear ? -1.82 : 1.95);
+        const c = V(t * (inner ? 3.38 : 3.27), (rear ? 4.51 : 3.48) + (inner ? 0.52 : 0), rear ? -2.12 : 2.33);
+        b.pole(a, c, 0.092, 5, brass);
+        b.box(0.23, 0.23, 0.23, redwood, c.x, c.y - 0.06, c.z);
+      }
     }
     b.box(6.68, 0.14, 0.15, beam, 0, 3.51, 1.95);
     b.box(6.68, 0.14, 0.15, beam, 0, 4.58, -1.82);

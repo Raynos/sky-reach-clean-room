@@ -1,7 +1,7 @@
 import { type Group } from 'three';
 import { Rng } from '../../util/rng';
 import { Kit } from '../kit';
-import { P, PI, SIDES, TAU, V, bake, beam, boards, brass, hemp, redwood, stay, type Pose } from './craft';
+import { P, PI, SIDES, TAU, V, bake, beam, bell, boards, brass, hemp, redwood, stay, type Pose } from './craft';
 
 /** Athwartship boards share a saw-cut with the support right below.
  * The main street is one box so a boost down the street sees no joins. */
@@ -138,4 +138,35 @@ export function fountain(parent: Group, k: Kit): Pose {
     bowl.rotation.z = -Math.max(-0.09, Math.min(0.09, parent.rotation.z)) + 0.01 * Math.sin(2.7 * t);
     bowl.rotation.x = -Math.max(-0.055, Math.min(0.055, parent.rotation.x)) + f * 0.024 * Math.sin(4.1 * t);
   };
+}
+
+/** Slim fairleads alongside the two boarding lips. Each of four lines
+ * runs over a brass roller at 2.85 m and back to the paired drums. */
+export function fairleads(k: Kit): void {
+  const b = k.at(0, 0, 0).b;
+  for (const s of SIDES) for (const d of SIDES) {
+    b.push().translate(s * 24.39, 0, d * 2.76);
+    b.boxOn(0.28, 3.15, 0.3, beam, 0, -0.22, 0);
+    b.beam(V(-1.43 * s, -0.29, 0), V(0, 2.53, 0), 0.15, redwood);
+    b.boxOn(0.37, 0.5, 0.41, redwood, 0, 0.02, 0);
+    for (const y of [0.44, 2.41, 2.59]) b.boxOn(0.35, 0.088, 0.33, brass, 0, y, 0);
+    b.push().translate(0, 2.85, 0).rotateX(PI / 2);
+    b.cyl(0.26, 0.27, 0.39, 8, redwood, 0, -0.195, 0);
+    b.cyl(0.13, 0.13, 0.44, 8, brass, 0, -0.22, 0);
+    b.pop();
+    b.push().translate(-0.96 * s, 0.55, 0).rotateX(PI / 2);
+    b.cyl(0.27, 0.27, 0.3, 9, hemp, 0, -0.15, 0);
+    for (const q of SIDES) b.cyl(0.34, 0.34, 0.09, 8, { color: P.brick }, 0, q * 0.15 - 0.045, 0);
+    b.pop();
+    b.beam(V(-0.71 * s, 0.48, 0), V(0.21 * s, 2.84, 0), 0.071, hemp);
+    b.boxOn(0.25, 0.56, 0.18, beam, -0.96 * s, 0, d * 0.25);
+    b.pop();
+  }
+  for (const s of SIDES) {
+    b.beam(V(1.94 * s, -0.47, 17.47), V(0, 3.48, 17.47), 0.22, beam);
+    b.beam(V(1.91 * s, -0.47, 15.26), V(0.55 * s, 2.42, 17.47), 0.16, redwood);
+  }
+  b.box(1.47, 0.26, 0.34, redwood, 0, 2.68, 17.47);
+  b.torus(0.36, 0.13, 5, 12, brass, 0, 3.31, 17.47);
+  bell(b, 0, 1.81, 17.47, 1.1);
 }

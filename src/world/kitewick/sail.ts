@@ -3,6 +3,7 @@ import { LAYER_SHADOW } from '../../render/engine';
 import { propMaterialDouble } from '../../render/materials';
 import { hexRgb, KIND, MeshBuilder } from '../../util/meshBuilder';
 import { PI, V, ease, type Pose } from './craft';
+import { rigging } from './rigging';
 
 const N = 24, M = 16;
 const sin = Math.sin, cos = Math.cos;
@@ -60,12 +61,14 @@ export function canopy(parent: Group): Pose {
       face(a, a + stride, a + stride + 1, a + 1, color, color === wine || color === seam ? 0.28 : 0.82);
     }
   }
+  const lines = rigging(b, (panel, u, v) => 3 * ((panel * (N + 1) + u * N) * stride + v * M));
   const geo = b.build();
   const pos = geo.getAttribute('position') as BufferAttribute;
   const nm = new BufferAttribute(new Float32Array(pos.count * 3), 3);
   geo.setAttribute('normal', nm);
   pos.setUsage(DynamicDrawUsage);
   nm.setUsage(DynamicDrawUsage);
+  const dress = lines(points, pos.array as Float32Array, nm.array as Float32Array);
   geo.boundingSphere = new Sphere(V(0, 15, 0), 39);
   geo.boundingBox = null;
   const mesh = new Mesh(geo, propMaterialDouble());
@@ -145,6 +148,7 @@ export function canopy(parent: Group): Pose {
       out[j + 1] = normal[r + 1];
       out[j + 2] = normal[r + 2];
     }
+    dress(t, f, wind);
     pos.needsUpdate = nm.needsUpdate = true;
   }
   return sails;

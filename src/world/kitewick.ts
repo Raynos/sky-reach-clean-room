@@ -5,7 +5,7 @@ import type { KitewickJourney, KitewickRig } from './kitewickJourney';
 import type { Zone } from './zone';
 import { V, PI, P, bake } from './kitewick/craft';
 import { house, tam } from './kitewick/buildings';
-import { lattice, roofRun, fountain } from './kitewick/hull';
+import { lattice, roofRun, fountain, fairleads } from './kitewick/hull';
 import { fanwright, hands, stalls, tower } from './kitewick/market';
 import { canopy } from './kitewick/sail';
 import { oldWharf } from './kitewick/wharf';
@@ -17,6 +17,7 @@ export function buildKitewick(z: Zone): KitewickRig {
   node.position.copy(KITEWICK_HOME);
   const k = new Kit();
   lattice(k);
+  fairleads(k);
   roofRun(k);
   const flow = fountain(node, k);
   const work = tam(node, k);
