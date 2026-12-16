@@ -1,6 +1,7 @@
 // Play the workshop through its own controls. Only the clock and lens
 // dimensions are provided by this tool. Supply a disposable local origin.
 import {connect,browserUrlAsync,closeSession} from '../media/cdp.mjs';
+import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 import {join} from 'node:path';
 const [url,out,views='dp',actions='launch,sail,@120,outside,@270,outside,pilot,sail,+W,@90,-W,@155,orchard,@55,+W,@90,-W,@30,deep-carve,+W,@90,-W,light,plum,next,next,millstone,+W,@80,-W,@60,world'] = process.argv.slice(2);
@@ -31,15 +32,33 @@ try {
    };
    window.readTake=()=>({ ...__dbg.stats(), url:location.search, scheme:g.input.scheme, layout:g.hud.layout, deck:g.player.platform?.id, j:g.zone.kitewick.state, road:g.zone.windRoads.active?.progress, done:!!g.zone.windRoads.get('millstone'), flow:g.player.inFlow, hud:document.querySelector('.st-head')?.innerText, saves:Object.keys(localStorage), overflow:document.documentElement.scrollWidth-innerWidth });
   })()`);
-  let i=0;
+  let i=0,capture=false,frame=0;
+  const feed=join(out,view+'-film');
+  const record=async n=>{
+   for(let f=0;f<n;f++) {
+    await p.eval('stepGame(1)');
+    fs.writeFileSync(join(feed,String(frame++).padStart(4,'0')+'.jpg'),await p.shot(w,h,1,94));
+   }
+  };
   for(const act of actions.split(',')){
    const code=act.slice(1);
+   if(act==='rec'){fs.mkdirSync(feed,{recursive:true});capture=true;continue}
+   if(act==='cut'){capture=false;continue}
+   if(act.startsWith('^')){
+    if(view==='d')throw Error('A swipe requires a touch layout');
+    const swipe=(type,j)=>p.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:Math.round(w*.72),y:Math.round(h*.37+Number(code)*j/5),id:2}]});
+    await swipe('touchStart',0);
+    for(let k=1;k<=5;k++) await swipe('touchMove',k);
+    await swipe('touchEnd',5);
+    if(capture)await record(1);else await p.eval('stepGame(1)');
+    continue;
+   }
    if(act.startsWith('+')||act.startsWith('-')){
     const key=code.length===1?'Key'+code:code;
-    if(view==='d'||key!=='KeyW') await p.send('Input.dispatchKeyEvent',{type:act[0]==='+'?'keyDown':'keyUp',key:code.toLowerCase(),code:key});
+    if(view==='d'||(key!=='KeyW'&&key!=='KeyS')) await p.send('Input.dispatchKeyEvent',{type:act[0]==='+'?'keyDown':'keyUp',key:code.toLowerCase(),code:key});
     else {
       const touch=(type,x,y)=>p.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y,id:1}]});
-      if(act[0]==='+'){await touch('touchStart',92,h-123);await touch('touchMove',92,h-201)}else await touch('touchEnd');
+      if(act[0]==='+'){await touch('touchStart',92,h-123);await touch('touchMove',92,h-(key==='KeyW'?201:49))}else await touch('touchEnd');
     }
     continue;
    }
@@ -59,7 +78,7 @@ try {
     }else await mouse('[data-do="'+act+'"],[data-take="'+act+'"]');
     if(act==='outside')frames=33;
    }
-   await p.eval('stepGame('+frames+')');
+   if(capture)await record(frames);else await p.eval('stepGame('+frames+')');
    const row=await p.eval('readTake()');
    if(errors.length)throw Error(errors.join('; ').slice(-800));
    const stem=view+'-'+String(i++).padStart(2,'0')+'-'+act;
@@ -68,5 +87,6 @@ try {
    fs.writeFileSync(join(out,stem+'.jpg'),await p.shot(w,h,1/dpr,92));
    fs.writeFileSync(join(out,'takes.json'),JSON.stringify(rows,null,2)+'\n');
   }
+  if(frame)execFileSync('ffmpeg',['-loglevel','error','-y','-framerate','30','-i',feed+'/%04d.jpg','-frames:v',String(frame),'-an','-pix_fmt','yuv420p','-vcodec','libx264','-preset','fast','-crf','21','-movflags','+faststart',feed+'.mp4']);
  }
 } catch(err){ console.log(errors.join('\n').slice(-750));throw err } finally {p.close();await closeSession(id)}

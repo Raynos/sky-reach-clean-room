@@ -15,6 +15,7 @@ export interface CameraTarget {
   yaw: number;
   /** Eye height above the feet. */
   eye: number;
+  riverBend?: Vector3;
 }
 
 export type CamMode = 'follow' | 'board' | 'dive' | 'vehicle' | 'boss';
@@ -69,6 +70,9 @@ export class CameraRig {
   private landDip = 0;
   private inited = false;
   private roll = 0;
+  private river = 0;
+  private leadYaw = 0;
+  private leadPitch = 0;
   rollTarget = 0;
   /** Scale camera roll, shake and landing dip for reduced-motion play. */
   motionScale = 1;
@@ -104,6 +108,7 @@ export class CameraRig {
     this.yaw = yaw;
     this.pitch = pitch;
     this.inited = false;
+    this.river = this.leadPitch = this.leadYaw = 0;
   }
 
   update(dt: number, t: CameraTarget, moving: number): void {
@@ -146,8 +151,18 @@ export class CameraRig {
     // recoil springs back
     this.recoilPitch = damp(this.recoilPitch, 0, 9, dt);
     this.recoilYaw = damp(this.recoilYaw, 0, 9, dt);
-    const yaw = this.yaw + this.recoilYaw;
-    const pitch = clamp(this.pitch + this.recoilPitch, -1.5, 1.5);
+    // Look into the next bend once the wind catches. Keep this separate from
+    // input yaw/pitch so taking the low line never steers us back upstairs.
+    const bend = t.riverBend;
+    const riding = this.mode === 'board' && this.fpTarget === 0 && bend && bend.lengthSq() > 1;
+    const guide = riding ? smoothstep(0.14, 0.42, this.idleLook) : 0;
+    this.river = damp(this.river, riding ? 1 : 0, 5.8, dt);
+    const turn = riding ? clamp(angleDelta(this.yaw, Math.atan2(bend.x, bend.z)), -1.3, 1.3) : 0;
+    const nose = riding ? clamp(Math.atan2(bend.y, Math.hypot(bend.x, bend.z)) * 0.64 - 0.11, -0.52, 0.32) : 0;
+    this.leadYaw = damp(this.leadYaw, turn * guide, guide > 0 ? 6 : 4.5, dt);
+    this.leadPitch = damp(this.leadPitch, (nose - this.pitch) * guide, guide > 0 ? 7 : 4.5, dt);
+    const yaw = this.yaw + this.recoilYaw + this.leadYaw * (1 - fpE);
+    const pitch = clamp(this.pitch + this.recoilPitch + this.leadPitch * (1 - fpE), -1.5, 1.5);
     const cp = Math.cos(pitch);
     _dir.set(Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp);
     this.forward.copy(_dir);
@@ -155,7 +170,7 @@ export class CameraRig {
     // ── third-person boom ──
     const baseDist =
       this.mode === 'board' ? (portrait ? 7.4 : 6.6) : this.mode === 'dive' ? (portrait ? 8.5 : 7.5) : this.mode === 'vehicle' ? 11 : this.mode === 'boss' ? (portrait ? 7.4 : 7.0) : portrait ? 4.9 : 5.0;
-    const wantDist = (baseDist + this.extraDist + Math.min(2.2, speed * 0.07)) * (1 - fpE);
+    const wantDist = lerp(baseDist + this.extraDist + Math.min(2.2, speed * 0.07), portrait ? 5.3 : 5.0, this.river) * (1 - fpE);
     const pivotUp = this.mode === 'vehicle' ? 2.6 : lerp(portrait ? 1.85 : 1.6, t.eye, fpE);
     _pivot.set(t.pos.x, t.pos.y + pivotUp, t.pos.z);
     if (!this.inited) {

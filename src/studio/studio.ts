@@ -31,7 +31,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
   let stage: Scene = isScene(requested) ? requested : 'launch';
   let launch: LaunchVariant = params.get('variant') === 'pilot' ? 'pilot' : params.get('variant') === 'handoff' ? 'handoff' : 'passenger';
   let mode: RoadMode = params.get('variant') === 'trace' ? 'trace' : 'branch';
-  let tune: BoardHandling = params.get('variant') === 'deep-carve' ? 'deep-carve' : 'easy-catch';
+  let tune: BoardHandling = params.get('variant') === 'deep-carve' ? 'deep-carve' : params.get('variant') === 'classic' ? 'classic' : 'easy-catch';
   let light: Light = params.has('look') ? lightFromQuery(params.get('look')) : stage === 'light' ? 'paper' : 'plum';
   let stop = 0, outside = false, open = false, hidden = false, locked = false, armed = false;
   let ticket = '', elapsed = 0, lastPhase = '', delivered=false;
@@ -80,7 +80,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
   }
   function options():[string,string][]{
     if(stage==='launch')return Object.entries(launches);
-    if(stage==='orchard')return Object.entries(BOARD_HANDLING).filter(([k])=>k!=='classic');
+    if(stage==='orchard')return (['easy-catch','deep-carve','classic'] as const).map(key=>[key,BOARD_HANDLING[key]]);
     if(stage==='millstone')return Object.entries(roadNames);
     if(stage==='light')return Object.entries(LIGHT_NAMES).filter(([k])=>k!=='old');
     return [];
@@ -145,7 +145,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
         touch?'Tap Launch. Walk across the square as the wing opens.':'Launch with G. Walk with WASD. V takes you outside.',9);
     }else if(stage==='orchard'){
       zone.orchardRun.reset(player);
-      cue(touch?'Steer left, look right. Pull back to brake. Tap ↻ for another run.':'W to ride · S to brake · Turn with A/D · Z to restart',7);
+      cue(touch?'Ride straight for gold. Swipe down on the right first for blue. Pull back to brake.':'W for the gold line · Look down first to dive for blue · S to brake · Z to reset',7);
     }else if(stage==='millstone'){
       rpg.core.unlock('threaded_line');
       const s=roads.definitions.get('millstone')!.start;
@@ -238,6 +238,9 @@ export function openStudio(game: Game, params: URLSearchParams) {
   });
   game.onUpdate.push((dt)=>{
     const moving=Math.hypot(input.move.x,input.move.y)>.11;
+    const riding=stage==='orchard' && !player.boardHold && player.mode==='board' && player.vel.lengthSq()>20;
+    bar.classList.toggle('st-riding',riding && !open);
+    if(riding && elapsed>0)cue('');
     if(moving&&stage==='launch'&&launch==='pilot'&&town.state.phase==='moored')act('sail');
     if(armed&&moving){armed=false;roads.begin('millstone',mode);}
     if(outside){

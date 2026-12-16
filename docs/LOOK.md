@@ -79,3 +79,15 @@ The initial cut turned up a problem in the old Orchard line. The flight could en
 ## A bearing from below
 
 §5.9 and §6.2–4. Glimpse a steel bell with three luminous collars under Echo, the swept vanes under Gale and the short dipped brass teeth under Ember. Timber collars and fish lamps cross the broken beds at inhabited ledges. Root arms split into whip tips under low terraces. The attachments follow the actual diagonal of a cliff triangle, in a separate seed stream. No new traversable platforms are implied by the timbers. They carry the rigging and lamps. The ground and the exposed stone under them remain solid. Check the view with the skyline tool using `bells,echochime,hearth,wood,cove,homes,rootfall`. The first root trial was almost invisible under the deepest rock, so some arms now start on the second and third outcrops.
+
+## Under the blossom
+
+§6. Frost-pink flowering boughs, young and sun-faded leaves, ash and resinous shoots grow from the forks of the trunk. Each of the eight painted sprays has its own leaf shafts and veins. The bend runs down its midrib. The tips move farther in gusts than the branch joint. The depth pass casts the same leaf shapes into the grass. The back of Old Mossback carries a little grove on his moving support.
+
+At the Orchard in `tools/v2/skyline.mjs`, the old pink globes closed off the sky between the trunks. The first cut left repeated fan shapes at eye height. The second made the cards smaller, curled the extended shoots and kept the sprays on both sides of each branch. Check `roses,roofline,lantern,edge,green` from a desktop and a portrait run. The same seed leaves the path, grass and local clearings in place. The nine matching comparisons are in [the island gallery](https://wildshard-sky-reach-v2.raynos.chatgpt.site/#world).
+
+## A current you can follow
+
+§3, §8 and §10. Looking down caught the low river, then left the rider watching the cliff while the turn went by. The camera now aims toward a point up to 0.39 seconds along the current and shortens the boom as the board catches. Manual input and the visual correction stay separate. The broad trail fades near the lens and the unused line drops away. Gold goes over the bridge, blue under it. Wake lines follow the actual wind spline.
+
+Use `tools/v2/take.mjs` on the studio build with landscape and portrait touch layouts. In Easy catch drive straight for 91 frames at 30 Hz, then brake for 21. In Deep carve look down 57 CSS pixels before the first push, drive for 114 and brake for 23. The working take reaches the roof at x −125.4 and x −126.6 respectively. In Deep carve a later brake at 130 carries the rider over the awning into the square. There the camera briefly clips cloth. Keep that one open for the camera pass. The phone layouts are emulated in a browser.

@@ -15,6 +15,8 @@ export interface FlowSample {
   id: string;
   /** Nearest point on the flow's centre line. */
   center: Vector3;
+  /** Optional vector from the sampled centre to the bend ahead, in metres. */
+  lookAhead?: Vector3;
   radius?: number;
   top?: number;
 }
@@ -107,6 +109,7 @@ export class Flows implements FlowField {
   }
 
   sample(p: Vector3, out: FlowSample, preferred?: string): FlowSample {
+    out.lookAhead?.set(0, 0, 0);
     out.strength = 0;
     out.kind = null;
     out.id = '';
@@ -178,6 +181,14 @@ export class Flows implements FlowField {
               const speed = r.speed + (r.exitSpeed - r.speed) * slow;
               out.vel.copy(_a).normalize().multiplyScalar(speed);
               out.center.copy(_c);
+              if (out.lookAhead) {
+                // Read the existing polyline, including the wrap at a circuit's seam.
+                const end = pts.length - 1;
+                const target = i + t + Math.min(speed * 0.39, 10) * end / r.length;
+                const at = r.closed ? target % end : Math.min(end, target);
+                const idx = Math.min(end - 1, Math.floor(at));
+                out.lookAhead.copy(pts[idx]).lerp(pts[idx + 1], at - idx).sub(_c);
+              }
             }
           }
         }

@@ -47,3 +47,6 @@
 }
 @media(max-width:390px){#studio .st-actions button{font-size:11px;padding:0 7px}}
 #hud.st-outside > :is(.prompt,.actions,.joy){visibility:hidden!important}
+#studio .st-actions{transition:opacity .22s}
+#studio.st-riding .st-actions{opacity:0;visibility:hidden}
+@media(max-height:510px){#studio.st-riding .st-head{background:#1d1928b3}}

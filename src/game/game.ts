@@ -335,7 +335,7 @@ export class Game {
     const hs = Math.hypot(p.vel.x, p.vel.z);
     const kick = p.mode === 'board' ? clamp((hs - 8) * 1.0, 0, 20) + (p.boostT > 0 ? 6 : 0) : p.mode === 'dive' ? clamp(-p.vel.y * 0.5, 0, 22) : clamp((hs - 6.5) * 2.2, 0, 6);
     this.rig.fovKick = damp(this.rig.fovKick, kick, 4, real);
-    this.rig.update(real, { pos: p.pos, vel: p.vel, yaw: p.yaw, eye: EYE }, Math.hypot(this.input.move.x, this.input.move.y));
+    this.rig.update(real, { pos: p.pos, vel: p.vel, yaw: p.yaw, eye: EYE, riverBend: p.riverBend }, Math.hypot(this.input.move.x, this.input.move.y));
     this.zone.npcs.update(dt, this.player.pos, this.engine.camera.position, this.talkingTo);
     this.enemyViews.update(dt, this.engine.camera.position, real);
     this.orbView.update(dt);
@@ -347,7 +347,7 @@ export class Game {
 
     // post
     const post = this.engine.post;
-    post.radialBlur = damp(post.radialBlur, p.mode === 'board' ? clamp((hs - 13) / 12, 0, 1) : p.mode === 'dive' ? clamp((-p.vel.y - 18) / 26, 0, 1) : 0, 5, real);
+    post.radialBlur = damp(post.radialBlur, p.mode === 'board' ? 0.38 * clamp((hs - 13) / 12, 0, 1) : p.mode === 'dive' ? clamp((-p.vel.y - 18) / 26, 0, 1) : 0, 5, real);
     post.boostTint = damp(post.boostTint, p.boostT > 0 ? 1 : 0, 6, real);
     post.dive = damp(post.dive, p.mode === 'dive' ? clamp((-p.vel.y - 20) / 30, 0, 1) : 0, 4, real);
     post.lowHp = damp(post.lowHp, this.rpg.hp / this.rpg.maxHp < 0.28 && !this.rpg.dead ? 1 : 0, 4, real);

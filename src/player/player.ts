@@ -107,7 +107,7 @@ const _brink = new Vector3();
 const _n = new Vector3();
 const _down = new Vector3(0, -1, 0);
 const _up = new Vector3(0, 1, 0);
-const _flow: FlowSample = { strength: 0, vel: new Vector3(), kind: null, id: '', center: new Vector3() };
+const _flow: FlowSample = { strength: 0, vel: new Vector3(), kind: null, id: '', center: new Vector3(), lookAhead: new Vector3() };
 
 /** A craft the hero can fly. The player moves it while piloting; the world owns it otherwise. */
 /** Where an unstuck put her: the nearest open ground, her last safe spot, her shrine, or nowhere (none to go to: she stays). */
@@ -237,6 +237,8 @@ export class Player implements PlayerPort {
   private mountT = 0;
   private hoverBob = 0;
   private inFlow = '';
+  get currentRiver(): string { return this.mode === 'board' && !this.boardHold ? this.inFlow : ''; }
+  readonly riverBend = new Vector3();
   private flowT = 0;
   private onGlow = false;
   private boardBraking = false;
@@ -446,6 +448,7 @@ export class Player implements PlayerPort {
     this.teleport(p, yaw);
     this.boosts = this.maxBoosts;
     this.boardHold = false;
+    this.riverBend.setScalar(0);
     this.boostT = this.boostRegen = this.airTime = this.noCatchT = 0;
     this.inFlow = '';
     this.onGlow = false;
@@ -1598,6 +1601,7 @@ export class Player implements PlayerPort {
       audio.play('glow_enter');
       bus.emit('questFlag', { flag: 'glowbridge_ridden' });
     }
+    this.riverBend.setScalar(0);
     if (this.boardHold) {
       this.boardSpeed = 0;
       const y = hovering ? damp(this.vel.y, (HOVER - groundDist) * 15, 18, dt) : 0;
@@ -1666,6 +1670,7 @@ export class Player implements PlayerPort {
     let vz = fz * this.boardSpeed;
 
     if (flowed && _flow.kind === 'river') {
+      if (_flow.lookAhead) this.riverBend.copy(_flow.lookAhead);
       const toC = _v2.copy(_flow.center).sub(this.pos);
       const side = live ? inp.move.x : 0;
       // A steep lift uses the path's horizontal component and the stick's lateral input.

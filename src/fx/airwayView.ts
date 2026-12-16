@@ -39,8 +39,8 @@ void main(){
   float wave=aStroke.z*4.36+uTime*1.35-aStroke.x*.67;
   vec3 off=normal*cos(theta)+bi*sin(theta)*.66;
   vec3 centre=position+off*spread*(.86+.09*sin(wave));
-  float size=(index==0 ? (uType<.5?.078:.052) : .12);
-  size+=.006*min(d,74.);
+  float size=(index==0 ? (uType<.5?.126:.052) : .116);
+  size+=.004*min(d,74.);
   vec3 side=normalize(cross(aTangent,ray)+vec3(.0001));
   vec3 wp=centre+side*aStroke.y*size;
   gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
@@ -66,6 +66,22 @@ void main(){
   float stroke=1.-smoothstep(.0,1.,s);
   float core=1.-smoothstep(.02,.22,s);
   float base=uType<.5?.15:(uType<1.5?.61:.92);
+  // A travelling knot of light, a wake and broken, calligraphic eddies.
+  // Ease the sheet off the lens when the rider is in its near field.
+  if(uType<.5){
+    float tail=fract((run-uTime*(12.+id*.63))*.062+id*.29);
+    float gust=smoothstep(.07,.7,tail)*(1.-smoothstep(.77,.86,tail));
+    float taper=.15+.85*gust;
+    float body=(1.-smoothstep(.02,.78,s/taper));
+    float pen=1.-smoothstep(.004,.105,s/taper);
+    float glitter=pow(max(0.,cos((run-uTime*12.)*1.92+id*2.7)),14.);
+    vec3 hue=mix(uInk,vec3(3.6,3.1,2.32),.31*pen+.61*glitter);
+    float w=body*(.18+.34*glitter)+pen*.46;
+    float ink=id<.5 ? w*(.38+.55*gust)+.11*stroke : w*gust;
+    alpha*=smoothstep(2.8,9.,vDistance)*smoothstep(.06,2.15,tip);
+    gl_FragColor=vec4(hue,alpha*uAlpha*ink);
+    return;
+  }
   float glow=0.;
   if(id<.5){
     float pulse=pow(max(0.,sin(run*1.24-uTime*11.)),10.);
@@ -145,7 +161,7 @@ class Brush {
     return this;
   }
   static path(scene:Scene,curve:CatmullRomCurve3,ink:Vector3,width:number,kind=0){
-    const steps=Math.max(20,Math.ceil(curve.getLength()*.9));
+    const steps=Math.max(40,Math.ceil(curve.getLength()*(curve.getLength()<116?2.5:.96)));
     return new Brush(scene,steps,ink,width,kind).write(curve.getSpacedPoints(steps));
   }
   opacity(k:number){
@@ -262,9 +278,9 @@ export class AirwayView {
   private t=0;
 
   constructor(private scene:Scene,private zone:Zone,private rider:Player){
-    const o=zone.orchardRun;
-    for(const [pts,ink] of [[o.easy,ice],[o.low,cyan]] as const){
-      this.staticPaths.push(Brush.path(scene,new CatmullRomCurve3([...pts]),ink,1.92));
+    for(const [id,ink] of [['orchard_overpass',silk],['orchard_underpass',cyan]] as const){
+      const current=zone.h.flows.river(id)!;
+      this.staticPaths.push(Brush.path(scene,current.curve,ink,1.64));
     }
     if(zone.kitewick) for(const [key,pts] of Object.entries(zone.kitewick.pilotRoutes)){
       this.pilot.push(Brush.path(scene,new CatmullRomCurve3([...pts]),key==='high'?silk:cyan,3.32));
@@ -308,7 +324,11 @@ export class AirwayView {
       this.transfers.set(r.id,{stroke,curve:r.curve});
     }
     const atOrchard=p.pos.distanceToSquared(this.zone.orchardRun.start)<86*86;
-    for(const path of this.staticPaths)path.opacity(atOrchard?.84:0);
+    this.staticPaths.forEach((path,i)=>{
+      const selected = p.currentRiver === (i ? 'orchard_underpass' : 'orchard_overpass');
+      const other = !selected && p.currentRiver.startsWith('orchard_');
+      path.opacity(atOrchard && !other ? (selected ? .76 : .96) : 0);
+    });
     const pilot=town && (town.state.phase==='unfurling'||town.state.phase==='sailing');
     this.pilot.forEach((stroke,i)=>stroke.opacity(pilot&&p.mode==='board'?(town!.state.route===(i===0?'high':'low')?.96:.36):0));
     this.line.mesh.visible=false;
