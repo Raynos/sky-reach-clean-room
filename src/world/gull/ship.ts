@@ -1,4 +1,5 @@
 import { prow } from './prow';
+import { forecastle } from './forecastle';
 import { body, halfW } from './body';
 import { C, type Kit } from '../kit';
 import { V } from '../kitewick/craft';
@@ -321,32 +322,7 @@ export function buildGull(z: Zone) {
     // ── masts, sails, and the kite deck slung between the foremasts ──
     mast(k, 0, 6, MAIN_Y, 38.431);
     mast(k, 0, -22.5, GUN_Y, 35.841);
-    for (const s of [-1, 1]) {
-      b.cyl(0.4, 0.6, 24, 8, { color: [0x6a4434, 0xa87850], ao: [0.7, 1] }, s * 8.2, MAIN_Y, 27);
-      b.cone(0.5, 1.2, 6, { color: C.brass, kind: 7 }, s * 8.2, MAIN_Y + 24, 27);
-      k.solid(s * 8.2, MAIN_Y + 2.5, 27, 0.6, 2.6, 0.6);
-      k.lantern(s * 8.2 - s * 0.7, RIG_Y + 9, 27, 1.6, C.glowWarm);
-    }
-    b.pole(V(-8.2, 23.68, 27), V(8.2, 23.68, 27), 0.293, 8, { color: C.timber });
-    for (const side of [-1, 1]) {
-      b.beam(V(side * 8.2, 23.68, 27), V(0, 24.95, 32.86), 0.213, { color: C.timber });
-      b.beam(V(side * 8.2, 23.68, 27), V(side * 9.21, 24.95, 32.86), 0.193, { color: C.timber });
-    }
-    b.beam(V(0, 23.61, 27), V(0, 26.83, 32.47), 0.341, { color: C.timber });
-    floor(k, -7.4, 7.4, 20, 34, RIG_Y);
-    for (const s of [-1, 1]) {
-      b.box(0.3, 0.9, 14, { color: [0x7a5040, 0xb07850] }, s * 7.4, RIG_Y + 0.45, 27);
-      k.walk.box(0.3, 0.9, 14, { color: 0 }, s * 7.4, RIG_Y + 0.45, 27);
-    }
-    b.box(14.8, 0.9, 0.3, { color: [0x7a5040, 0xb07850] }, 0, RIG_Y + 0.45, 34);
-    k.walk.box(14.8, 0.9, 0.3, { color: 0 }, 0, RIG_Y + 0.45, 34);
-    // braces under it, and rope nets down to the rails
-    for (const s of [-1, 1]) {
-      b.beam(V(s * 7, RIG_Y - 0.5, 21), V(s * 8.2, RIG_Y - 5, 27), 0.3, { color: [0x6a4434, 0xa87850] });
-      b.beam(V(s * 7, RIG_Y - 0.5, 33), V(s * 8.2, RIG_Y - 5, 27), 0.3, { color: [0x6a4434, 0xa87850] });
-      for (let i = 0; i < 7; i++) b.beam(V(s * 7.4, RIG_Y, 21 + i * 2.1), V(s * 9.4, MAIN_Y + 1.2, 19 + i * 2.6), 0.06, { color: C.rope });
-      for (let i = 1; i < 6; i++) b.beam(V(s * (7.4 + i * 0.33), RIG_Y - i * 2, 20.5), V(s * (7.4 + i * 0.33), RIG_Y - i * 2, 34.5), 0.05, { color: C.rope });
-    }
+    forecastle(k);
     // two gangways down from the kite deck to the main deck, one each side
     ramp(k, -5.2, 2.4, 20, RIG_Y, -3, MAIN_Y);
     ramp(k, 5.2, 2.4, 20, RIG_Y, -3, MAIN_Y);

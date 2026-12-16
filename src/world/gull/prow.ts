@@ -4,6 +4,7 @@ import { detail } from '../artDistance';
 import { SIDES, V, brass, hemp, stay } from '../kitewick/craft';
 import { ash, chestnut, copper, furnace, iron, russet, sun, tar, teal } from './naval';
 import { halfW, sheer } from './body';
+import { foreZ } from './forecastle';
 
 const gilt: Paint = { color: [0xcb7731, 0xffec9a], kind: 7 };
 const bronze: Paint = { color: [0x8d3f37, 0xe98939], kind: 7 };
@@ -99,8 +100,8 @@ function feathers(k: Kit, s: number): void {
     b.beam(V(x, 1.092, z), V(x, h + 0.246, z), 0.342, russet);
     b.beam(V(x, h, z), V(s * halfW(z + 3.751), sheer(z + 3.751), z + 3.751), 0.331, copper);
   }
-  stay(b, V(s * 8.205, 23.773, 27), V(s * 0.86, 9.893, 54.719), 1.241, 0.071, hemp, 8);
-  stay(b, V(s * 8.205, 23.773, 27), V(s * 9.408, 0.016, 43.917), 0.786, 0.053, hemp, 7);
+  stay(b, V(s * 8.205, 23.773, foreZ), V(s * 0.86, 9.893, 54.719), 1.241, 0.071, hemp, 8);
+  stay(b, V(s * 8.205, 23.773, foreZ), V(s * 9.408, 0.016, 43.917), 0.786, 0.053, hemp, 7);
   mid();
 }
 
