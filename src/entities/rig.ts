@@ -1,6 +1,6 @@
 /**
- * Rigid-skinned rigs: every character is one draw call, built from the
- * MeshBuilder with one bone per vertex, posed by writing Euler angles.
+ * Each character shares its geometry with others of the same cut. A mesh
+ * starts with one joint per vertex. Tailored rigs blend across the seams.
  */
 import { Bone, type BufferGeometry, Euler, Object3D, ShaderMaterial, Skeleton, SkinnedMesh, Vector3 } from 'three';
 import { MeshBuilder } from '../util/meshBuilder';
@@ -18,6 +18,10 @@ export interface BoneSpec {
   pos: [number, number, number];
 }
 
+type BuildRig = (b: MeshBuilder, bone: (name: string) => number) => void;
+type FinishRig = (g: BufferGeometry) => void;
+type RigOptions = { doubleSided?: boolean; cacheKey?: string; finish?: FinishRig };
+
 export class Rig {
   readonly root = new Object3D();
   readonly mesh: SkinnedMesh;
@@ -30,7 +34,7 @@ export class Rig {
 
   private cached = false;
 
-  constructor(specs: BoneSpec[], build: (b: MeshBuilder, bone: (name: string) => number) => void, opts: { doubleSided?: boolean; cacheKey?: string } = {}) {
+  constructor(specs: BoneSpec[], build: BuildRig, opts: RigOptions = {}) {
     specs.forEach((s, i) => this.index.set(s.name, i));
     for (const s of specs) {
       const b = new Bone();
@@ -49,6 +53,19 @@ export class Rig {
       }
       this.restLocal.push(b.position.clone());
     });
+    const geo = this.geometry(build, opts);
+    this.cached = !!opts.cacheKey;
+    this.material = makePropMaterial(opts.doubleSided === false ? {} : { side: DoubleSide });
+    this.mesh = new SkinnedMesh(geo, this.material);
+    for (let i = 0; i < specs.length; i++) if (!specs[i].parent) this.mesh.add(this.bones[i]);
+    this.mesh.updateMatrixWorld(true);
+    this.mesh.bind(new Skeleton(this.bones));
+    this.mesh.frustumCulled = false;
+    this.mesh.layers.enable(LAYER_SHADOW);
+    this.root.add(this.mesh);
+  }
+
+  private geometry(build: BuildRig, opts: RigOptions): BufferGeometry {
     let geo = opts.cacheKey ? GEO_CACHE.get(opts.cacheKey) : undefined;
     if (!geo) {
       const mb = new MeshBuilder();
@@ -60,17 +77,18 @@ export class Rig {
         return i;
       });
       geo = mb.build(true);
+      opts.finish?.(geo);
       if (opts.cacheKey) GEO_CACHE.set(opts.cacheKey, geo);
     }
-    this.cached = !!opts.cacheKey;
-    this.material = makePropMaterial(opts.doubleSided === false ? {} : { side: DoubleSide });
-    this.mesh = new SkinnedMesh(geo, this.material);
-    for (let i = 0; i < specs.length; i++) if (!specs[i].parent) this.mesh.add(this.bones[i]);
-    this.mesh.updateMatrixWorld(true);
-    this.mesh.bind(new Skeleton(this.bones));
-    this.mesh.frustumCulled = false;
-    this.mesh.layers.enable(LAYER_SHADOW);
-    this.root.add(this.mesh);
+    return geo;
+  }
+
+  /** Swap only the cut. Keep the pose, attachments, and all runtime uniforms. */
+  reskin(cacheKey: string, build: BuildRig, finish?: FinishRig): void {
+    const geo = this.geometry(build, { cacheKey, finish });
+    if (!this.cached) this.mesh.geometry.dispose();
+    this.cached = true;
+    this.mesh.geometry = geo;
   }
 
   bone(name: string): Bone {

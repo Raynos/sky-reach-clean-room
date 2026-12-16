@@ -320,6 +320,30 @@ void main(){
       albedo*=1.+flax*nearFade;
       N=bumped(N,vWpos,flax,.001*nearFade);
       rough=.89;gloss=.21;
+    } else if(kind==0. && finish>=17. && finish<=23.){
+      // Keep lighting on each tightly modelled surface stable when it moves.
+      if (finish==17. || finish==21.) {
+        float pore=texture2D(uDetailPlate,face*2.1).g-.50;
+        float grain2=texture2D(uDetailPlate,face*.62+.08).r-.50;
+        albedo*=1.+nearFade*(.067*pore+.058*grain2);
+        N=bumped(N,vWpos,pore,.000106*nearFade);
+        rough=finish==17.?.55:.37;
+        gloss=finish==17.?.47:.58;
+      } else if(finish==18.) {
+        vec2 flow=vec2(p.y,p.x+p.z*.42);
+        vec4 fibre=texture2D(uDetailPlate,flow*vec2(.86,3.47));
+        float tuft=(fibre.a-.49)*.92+(detail.g-.50)*.33;
+        albedo*=1.+tuft*nearFade;
+        N=bumped(N,vWpos,tuft,.00068*nearFade);
+        rough=.43;
+        gloss=.42;
+      } else if(finish==20.) {
+        float hide=(detail.g-.5)*.55+(detail.r-.5)*.57;
+        albedo*=1.+nearFade*hide;
+        N=bumped(N,vWpos,hide,.001*nearFade);
+        rough=.56+.21*hide;
+        gloss=.68;
+      } else {rough=.19;gloss=.15;}
     } else if(kind==0.){
       float roughcast=detail.g-.5;
       albedo*=1.+((detail.r-.54)*.28+roughcast*.36)*nearFade;
@@ -387,6 +411,52 @@ void main(){
     vec3 V = normalize(cameraPosition-vWpos);
     col *= 1.-.53*metal;
     col += finishSurface(N,V,albedo,shadow,ao,metal,rough,gloss)*max(nearFade,metal);
+    if(kind==0. && finish>=17. && finish<=23.) {
+      float ndl=dot(N,uSunDir);
+      float nv=clamp(dot(N,V),0.,1.);
+      vec3 H=normalize(V+uSunDir);
+      vec3 R=reflect(-V,N);
+      float nh=max(0.,dot(N,H));
+      if(finish==17.||finish==21.){
+        // Warmer, wide red terminator. Cooler, shorter falloff in the
+        // other channels and enough return from the sky to read an eye
+        // socket even when the character faces away from the sun.
+        vec3 radius=vec3(.35,.20,.13);
+        vec3 scatter=clamp((ndl+radius)/(1.+radius),0.,1.);
+        vec3 key=mix(uSunColor,vec3(1.62,1.44,1.36),.30);
+        vec3 fill=mix(ambientLight(N),vec3(.34,.33,.41),.26);
+        fill+=vec3(.043,.042,.047)*nv;
+        float roll=pow(1.-nv,3.);
+        vec3 flesh=albedo*(fill*.90+.63*key*scatter*shadow)*ao;
+        flesh+=vec3(1.,.56,.36)*.044*max(0.,1.-ndl*ndl)*shadow*ao;
+        flesh+=roll*(.025+smoothstep(-.3,.35,ndl)*.20)*uSunColor*(.12+.88*shadow);
+        col=mix(col,flesh,.94*nearFade);
+        col+=finishSurface(N,V,albedo,shadow,ao,0.,rough,gloss)*nearFade;
+      }else if(finish==18.){
+        float sky=pow(max(0.,dot(N,normalize(V+vec3(-.2,.89,.4)))),9.);
+        float halo=pow(1.-nv,2.8)*smoothstep(-.48,.29,ndl)*(.13+.87*shadow);
+        col=col*(.78+.19*ao)+nearFade*sqrt(albedo)*(.24*sky*vec3(.71,.82,1.)+.94*halo*uSunColor);
+        col+=nearFade*(.062*pow(nh,16.)+.075*pow(nh,65.))*uSunColor*shadow;
+      }else if(finish==19. || finish==22.){
+        vec3 daylight=ambientLight(N)*.82+uSunColor*.24*max(0.,ndl)*shadow;
+        col=albedo*ao*mix(daylight,vec3(.78,.78,.89),.62);
+        if(finish==22.) {
+          float catchlight=pow(max(0.,dot(R,normalize(vec3(.64,.63,.33)+V*.25))),80.);
+          col+=vec3(.64,.85,1.)*(.045*max(R.y,0.)+.36*catchlight);
+          col+=uSunColor*.080*pow(nh,152.)*shadow;
+        }
+      }else if(finish==23.) {
+        // A dark glass body reflects an uninterrupted band of amber sky
+        // over the blue islands below. Two travelling highlights.
+        float horizon=1.-smoothstep(.012,.07,abs(R.y-.16));
+        float cloud=smoothstep(.37,.59,vnoise3(R*3.2+.44))*smoothstep(.13,.22,R.y);
+        float sun=pow(nh,160.)*shadow;
+        float fres=.3+.70*pow(1.-nv,3.);
+        vec3 image=mix(vec3(.025,.057,.095),vec3(.15,.57,.88),smoothstep(-.1,.85,R.y));
+        image+=vec3(.46,.64,.66)*cloud+uFogSun*horizon;
+        col=col*.31+image*fres+uSunColor*sun*1.8;
+      }
+    }
     if (sss>.25 && kind==0.) {
       float sheen=pow(max(0.,1.-max(0.,dot(N,V))),3.);
       col+=sqrt(albedo)*sss*sheen*(.24*ambientLight(N)+.048*uSunColor*shadow);

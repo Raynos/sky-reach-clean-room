@@ -215,7 +215,7 @@ class Courier {
   }
   display(kind:RoadCargo){
     if(kind==='post'&&!this.brisa){
-      this.brisa=new Humanoid(NPC_LOOKS.brisa);
+      this.brisa=new Humanoid({...NPC_LOOKS.brisa,id:'brisa'});
       this.brisa.anim.mode='board';
       this.brisa.anim.wind=1;
       this.board=makeBoard(BOARD_STYLES.board_swift);
@@ -264,7 +264,7 @@ export class AirwayView {
     if(zone.kitewick) for(const [key,pts] of Object.entries(zone.kitewick.pilotRoutes)){
       this.pilot.push(Brush.path(scene,new CatmullRomCurve3([...pts]),key==='high'?silk:cyan,3.32));
     }
-    for(const id of ['kitewick_echo_return','kitewick_gull_wake','kitewick_crown_return']){
+    for(const id of ['tides_home_wake','kitewick_echo_return','kitewick_gull_wake','kitewick_crown_return']){
       const flow=zone.h.flows.river(id);
       if(flow)this.transfers.set(id,Brush.path(scene,flow.curve,ice,2.2));
     }

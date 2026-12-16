@@ -49,3 +49,9 @@ The contrast rises from a distinct dark shape to a light, less detailed backgrou
 ## Renderer choice
 
 Baseline inventory is 18 hand-written ShaderMaterial construction sites with zero onBeforeCompile patches. No on-device reading is available. Follow §1.8b and §11.4 and keep WebGL on this pass. No failed WebGPU spike is implied. Preserve the same shader interfaces for materials and keep the V1 renderer accessible in the archived revision. See also [performance and atmosphere](reference/max-ladders.md) and [rendering APIs](reference/threejs-ecosystem.md).
+
+## The cast at arm's length
+
+§7 and §8. The close Warden and crew share the same skeleton and equipment sockets as their riding, walking and work poses. Hood, hairline, eyes, cheek planes, wrinkles and the four layers at each cuff are authored surfaces. The same leather, cloth and skin material codes work in the sun, the shade of a sail and the light trial. A separate low-detail mesh takes over beyond conversation range. Build the studio, serve the result locally and run `node tools/v2/portraits.mjs http://127.0.0.1:5287 /tmp/cast warden,tam,oda,maren,ilse,brisa,ora face,talk,full,gear` to inspect all sides in the running renderer. The lab borrows the square and moves residents temporarily. It doesn't retouch the light or replace game models.
+
+The first inspection found a fan turning sideways through the chest and trouser panels crossing the uniform. Both were visible at rest. The folded fan now hangs flat from the sling, and the skirt is flared and follows both knees. Oda has her pinned sleeve. Early looks still need individual gestures and stronger cloth contact. The 17-person capture on desktop is a model inspection, with movement and phone checks separate.

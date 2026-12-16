@@ -73,14 +73,15 @@ class HumanView implements EnemyView {
   readonly rigs: Rig[];
   hurt = 9;
   flash = 0;
-  private h: Humanoid;
+  readonly h: Humanoid;
   private kite: Mesh | null = null;
   private weapon: Object3D | null = null;
   private thrown: Object3D | null = null;
 
   constructor(readonly e: Enemy, private fx: Fx, private scene: Scene) {
     const rare = e.rank === 'rare' && LOOKS[e.kind + '_rare'];
-    this.h = new Humanoid(rare ? LOOKS[e.kind + '_rare'] : LOOKS[e.kind]);
+    const id = rare ? e.kind + '_rare' : e.kind;
+    this.h = new Humanoid({ ...LOOKS[id], id });
     this.rigs = [this.h.rig];
     this.root.add(this.h.root);
     const k = e.kind;
@@ -496,6 +497,7 @@ export class EnemyViews {
       const far = e.pos.distanceToSquared(camPos) > 150 * 150 && e.kind !== 'zephra';
       v.root.visible = !far;
       if (far) continue;
+      if (v instanceof HumanView) v.h.setDetail(e.pos.distanceToSquared(camPos) < 14 * 14);
       this.place(v, dt);
       v.update(dt);
       // the tell: a body winding up pulses hot

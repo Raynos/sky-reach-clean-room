@@ -55,13 +55,12 @@ export class NpcActors {
    */
   add(id: string, pos: Vector3, yaw: number, anchor?: Object3D): Actor {
     const def = NPCS[id];
-    const man = new Humanoid(NPC_LOOKS[id] ?? NPC_LOOKS.maren);
+    const man = new Humanoid({ ...(NPC_LOOKS[id] ?? NPC_LOOKS.maren), id });
     const node = new Object3D();
     node.position.copy(pos);
     node.rotation.y = yaw;
     node.add(man.root);
     man.rig.mesh.layers.enable(LAYER_SHADOW);
-    man.rig.mesh.frustumCulled = false;
     (anchor ?? this.scene).add(node);
     man.anim.wind = 0.25;
     const it = this.sites.addInteractable({ id, kind: 'npc', pos, name: def?.name ?? id, verb: 'Talk', radius: 3.0, markerY: 2.25 * (man.scale || 1), anchor: anchor ?? null });
@@ -110,6 +109,7 @@ export class NpcActors {
         anim.actionT = 1 - Math.max(0, a.wave) / 1.1;
         if (a.wave <= 0) anim.action = '';
       }
+      a.man.setDetail(camD < 11);
       if (camD < 60) a.man.update(dt);
     }
   }

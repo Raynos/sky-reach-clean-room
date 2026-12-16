@@ -3,7 +3,8 @@
  * hero, every villager and every pirate, with a procedural animator.
  */
 import { Object3D, Vector3 } from 'three';
-import { KIND, type MeshBuilder } from '../util/meshBuilder';
+import { tailoredBody, skinSeams } from './people/body';
+import { perform } from './people/expressions';
 import { Pose, Rig, kf, type BoneSpec } from './rig';
 import { clamp, damp, lerp, smoothstep } from '../util/noise';
 
@@ -11,6 +12,8 @@ export type Hat = 'none' | 'aviator' | 'straw' | 'tricorn' | 'bandana' | 'hood' 
 export type Hair = 'short' | 'tuft' | 'long' | 'bun' | 'bald' | 'tail';
 
 export interface HumanLook {
+  id?: string;
+  outfit?: 'road' | 'courier' | 'warden';
   height?: number;
   /** 1 = slim, 1.5 = brute. */
   bulk?: number;
@@ -43,7 +46,7 @@ export const B = {
   LEGL: 11, SHINL: 12, FOOTL: 13, LEGR: 14, SHINR: 15, FOOTR: 16,
   SC1: 17, SC2: 18, SC3: 19, CP1: 20, CP2: 21, HAIR: 22,
 } as const;
-const N_BONES = 23;
+
 
 const SPECS: BoneSpec[] = [
   { name: 'root', parent: null, pos: [0, 0, 0] },
@@ -69,248 +72,17 @@ const SPECS: BoneSpec[] = [
   { name: 'cp1', parent: 'chest', pos: [0, 1.4, -0.14] },
   { name: 'cp2', parent: 'cp1', pos: [0, 1.0, -0.2] },
   { name: 'hair', parent: 'head', pos: [0, 1.66, -0.12] },
+  { name: 'lidL', parent: 'head', pos: [.041, 1.611, .100] },
+  { name: 'lidR', parent: 'head', pos: [-.041, 1.611, .100] },
+  { name: 'irisL', parent: 'lidL', pos: [.039, 1.611, .103] },
+  { name: 'irisR', parent: 'lidR', pos: [-.039, 1.611, .103] },
+  { name: 'browL', parent: 'head', pos: [.041, 1.638, .102] },
+  { name: 'browR', parent: 'head', pos: [-.041, 1.638, .102] },
+  { name: 'jaw', parent: 'head', pos: [0, 1.538, .103] },
+  { name: 'smileL', parent: 'head', pos: [.0305, 1.539, .095] },
+  { name: 'smileR', parent: 'head', pos: [-.0305, 1.539, .095] },
 ];
-
-const V = (x: number, y: number, z: number) => new Vector3(x, y, z);
-const shade = (hex: number, k: number) => {
-  const r = Math.min(255, Math.round(((hex >> 16) & 255) * k));
-  const g = Math.min(255, Math.round(((hex >> 8) & 255) * k));
-  const b = Math.min(255, Math.round((hex & 255) * k));
-  return (r << 16) | (g << 8) | b;
-};
-
-function buildBody(b: MeshBuilder, bone: (n: string) => number, L: HumanLook): void {
-  const bulk = L.bulk ?? 1;
-  const w = 0.85 + bulk * 0.15;
-  const skin = { color: [shade(L.skin, 0.88), L.skin] as [number, number], sss: 0.25 };
-  const top = { color: [shade(L.top, 0.8), L.top] as [number, number], ao: [0.75, 1] as [number, number] };
-  const trim = { color: L.trim };
-  const pants = { color: [shade(L.pants, 0.82), L.pants] as [number, number], ao: [0.8, 1] as [number, number] };
-  const boots = { color: [shade(L.boots, 0.75), L.boots] as [number, number] };
-
-  // hips + skirt of the tunic
-  bone('hips');
-  b.blob(0.165 * w, 0.125, 0.135 * w, 2, pants, 0, 0.94, 0);
-  b.lathe(
-    [
-      [0.17 * w, 1.04],
-      [0.19 * w, 0.92],
-      [0.215 * w, 0.8],
-      [0.2 * w, 0.79],
-    ],
-    12,
-    { color: [shade(L.top, 0.72), L.top], ao: [0.7, 1] },
-  );
-  if (L.coat !== undefined) {
-    // coat tails
-    for (const s of [-1, 1]) {
-      b.quad(V(s * 0.02, 1.0, -0.13), V(s * 0.19, 1.0, -0.08), V(s * 0.24, 0.42, -0.2), V(s * 0.03, 0.4, -0.26), { color: [shade(L.coat, 0.7), L.coat], sway: 0.25 }, true);
-    }
-  }
-
-  bone('spine');
-  b.cyl(0.165 * w, 0.158 * w, 0.2, 12, top, 0, 1.0, 0);
-  b.push().translate(0, 1.03, 0).rotateX(Math.PI / 2);
-  b.torus(0.17 * w, 0.026, 6, 16, { color: shade(L.boots, 0.9) });
-  b.pop();
-  b.box(0.06, 0.06, 0.03, { color: 0xf2c75c, kind: KIND.metal }, 0, 1.03, 0.165 * w);
-  if (L.belly) b.blob(0.17 * w * L.belly, 0.16, 0.16 * L.belly, 2, top, 0, 1.1, 0.05);
-  if (L.apron !== undefined) b.quad(V(-0.13, 1.28, 0.15), V(0.13, 1.28, 0.15), V(0.16, 0.72, 0.19), V(-0.16, 0.72, 0.19), { color: [shade(L.apron, 0.8), L.apron] }, true);
-
-  bone('chest');
-  b.blob(0.2 * w, 0.175, 0.15 * w, 2, top, 0, 1.3, 0);
-  // collar
-  b.push().translate(0, 1.45, 0).rotateX(Math.PI / 2);
-  b.torus(0.085, 0.03, 6, 12, trim);
-  b.pop();
-  // lapel stripe
-  b.box(0.035, 0.26, 0.02, trim, 0, 1.3, 0.148 * w);
-  for (const s of [-1, 1]) b.sphere(0.086 * w, 10, 8, top, s * 0.212 * w, 1.4, 0);
-  if (L.pauldron !== undefined) for (const s of [-1, 1]) b.blob(0.12, 0.07, 0.12, 1, { color: L.pauldron, kind: KIND.metal }, s * 0.23, 1.45, 0);
-  if (L.bandolier !== undefined) {
-    b.push().translate(0, 1.26, 0).rotateZ(0.75).rotateX(Math.PI / 2);
-    b.torus(0.2 * w, 0.022, 5, 14, { color: L.bandolier });
-    b.pop();
-  }
-  if (L.scarf !== undefined) {
-    b.push().translate(0, 1.44, 0).rotateX(Math.PI / 2);
-    b.torus(0.105, 0.05, 7, 12, { color: [shade(L.scarf, 0.82), L.scarf] });
-    b.pop();
-    b.blob(0.055, 0.045, 0.045, 1, { color: shade(L.scarf, 0.9) }, 0.055, 1.43, -0.11);
-  }
-
-  // head
-  bone('head');
-  b.cyl(0.05, 0.058, 0.09, 8, skin, 0, 1.43, 0);
-  b.blob(0.162, 0.156, 0.158, 3, skin, 0, 1.61, 0);
-  for (const s of [-1, 1]) {
-    b.blob(0.03, 0.04, 0.02, 1, skin, s * 0.16, 1.6, -0.005); // ears
-    b.blob(0.024, 0.034, 0.012, 1, { color: 0x3a2a30 }, s * 0.062, 1.615, 0.146); // eyes
-    b.blob(0.008, 0.01, 0.006, 0, { color: 0xffffff, emissive: 0.4 }, s * 0.062 + 0.008, 1.628, 0.157);
-    b.blob(0.036, 0.022, 0.01, 1, { color: 0xf09c8c, sss: 0.4 }, s * 0.098, 1.565, 0.128); // blush
-    b.push().translate(s * 0.062, 1.665, 0.148).rotateZ(s * -0.12);
-    b.box(0.05, 0.012, 0.012, { color: shade(L.hair, 0.7) });
-    b.pop();
-  }
-  b.blob(0.017, 0.017, 0.02, 1, { color: shade(L.skin, 0.94) }, 0, 1.585, 0.16);
-  b.box(0.036, 0.008, 0.008, { color: 0x8a4a48 }, 0, 1.535, 0.152);
-  if (L.eyepatch) {
-    b.blob(0.036, 0.04, 0.014, 1, { color: 0x2c2430 }, -0.062, 1.615, 0.15);
-    b.push().translate(0, 1.64, 0).rotateZ(0.35).rotateX(Math.PI / 2);
-    b.torus(0.165, 0.008, 4, 16, { color: 0x2c2430 });
-    b.pop();
-  }
-  if (L.beard !== undefined) {
-    b.blob(0.11, 0.09, 0.07, 1, { color: [shade(L.beard, 0.8), L.beard], lump: [0.02, 9] }, 0, 1.51, 0.09);
-  }
-  const hairP = { color: [shade(L.hair, 0.72), L.hair] as [number, number], lump: [0.012, 7] as [number, number] };
-  const style = L.hairStyle ?? 'short';
-  const hat = L.hat ?? 'none';
-  if (style !== 'bald') {
-    b.blob(0.172, 0.14, 0.176, 2, hairP, 0, 1.655, -0.022);
-    if (hat === 'none' || hat === 'aviator' || hat === 'bandana') {
-      // fringe
-      b.blob(0.1, 0.045, 0.06, 1, hairP, 0.05, 1.725, 0.11);
-      b.blob(0.08, 0.04, 0.055, 1, hairP, -0.07, 1.72, 0.115);
-    }
-    for (const s of [-1, 1]) b.blob(0.04, 0.085, 0.075, 1, hairP, s * 0.152, 1.62, -0.03);
-    if (style === 'long') b.blob(0.15, 0.2, 0.09, 2, hairP, 0, 1.5, -0.12);
-    if (style === 'bun') b.blob(0.075, 0.075, 0.075, 1, hairP, 0, 1.79, -0.08);
-    if (style === 'tuft') {
-      b.push().translate(0.02, 1.78, 0.02).rotateZ(-0.3);
-      b.cone(0.05, 0.14, 6, hairP);
-      b.pop();
-    }
-  }
-  if (hat === 'aviator') {
-    const hc = L.hatColor ?? 0x8a5a3c;
-    b.blob(0.178, 0.135, 0.182, 2, { color: [shade(hc, 0.75), hc] }, 0, 1.672, -0.03);
-    for (const s of [-1, 1]) b.blob(0.05, 0.11, 0.08, 1, { color: shade(hc, 0.85) }, s * 0.158, 1.6, -0.02);
-    b.box(0.3, 0.035, 0.02, { color: shade(hc, 0.6) }, 0, 1.7, 0.135);
-  }
-  if (L.goggles) {
-    for (const s of [-1, 1]) {
-      b.push().translate(s * 0.062, 1.735, 0.135).rotateX(-0.5);
-      b.cyl(0.042, 0.046, 0.03, 10, { color: 0xd9a441, kind: KIND.metal });
-      b.cyl(0.032, 0.032, 0.034, 10, { color: 0x9ff0ff, kind: KIND.glow, emissive: 0.7 });
-      b.pop();
-    }
-    b.push().translate(0, 1.71, -0.01).rotateX(Math.PI / 2 - 0.15);
-    b.torus(0.176, 0.014, 4, 16, { color: 0x5a3a2c });
-    b.pop();
-  }
-  if (hat === 'straw') {
-    const hc = L.hatColor ?? 0xe8c878;
-    b.lathe(
-      [
-        [0.001, 1.86],
-        [0.1, 1.83],
-        [0.15, 1.75],
-        [0.34, 1.7],
-        [0.36, 1.69],
-        [0.15, 1.73],
-      ],
-      14,
-      { color: [shade(hc, 0.8), hc], sss: 0.5 },
-    );
-  } else if (hat === 'tricorn') {
-    const hc = L.hatColor ?? 0x3c2f3a;
-    b.blob(0.16, 0.09, 0.16, 2, { color: hc }, 0, 1.76, -0.01);
-    for (let i = 0; i < 3; i++) {
-      const a = (i / 3) * Math.PI * 2 + Math.PI;
-      b.push().translate(Math.sin(a) * 0.13, 1.735, Math.cos(a) * 0.13 - 0.01).rotateY(a).rotateX(-0.75);
-      b.box(0.34, 0.012, 0.15, { color: [shade(hc, 0.8), hc] });
-      b.box(0.34, 0.016, 0.02, { color: 0xe7b84c, kind: KIND.metal }, 0, 0, 0.07);
-      b.pop();
-    }
-  } else if (hat === 'bandana') {
-    const hc = L.hatColor ?? 0xc8443c;
-    b.blob(0.175, 0.105, 0.18, 2, { color: [shade(hc, 0.8), hc] }, 0, 1.69, -0.02);
-    b.blob(0.05, 0.03, 0.04, 1, { color: hc }, 0.1, 1.64, -0.16);
-  } else if (hat === 'hood') {
-    const hc = L.hatColor ?? L.top;
-    b.blob(0.19, 0.185, 0.2, 2, { color: [shade(hc, 0.7), hc] }, 0, 1.64, -0.04);
-  } else if (hat === 'cap') {
-    const hc = L.hatColor ?? 0x4a6a8a;
-    b.blob(0.176, 0.11, 0.18, 2, { color: [shade(hc, 0.8), hc] }, 0, 1.7, -0.02);
-    b.box(0.2, 0.014, 0.12, { color: shade(hc, 0.7) }, 0, 1.69, 0.19);
-  } else if (hat === 'helm') {
-    const hc = L.hatColor ?? 0x8a8f9c;
-    b.blob(0.185, 0.15, 0.19, 2, { color: hc, kind: KIND.metal }, 0, 1.68, -0.01);
-    b.cone(0.03, 0.16, 6, { color: 0xc8443c }, 0, 1.8, 0);
-  }
-
-  bone('hair');
-  if (style === 'tail') {
-    b.push().translate(0, 1.68, -0.15).rotateX(-2.1);
-    b.cone(0.055, 0.4, 7, { color: [L.hair, shade(L.hair, 0.75)], sway: 0.25 });
-    b.pop();
-  }
-
-  // arms
-  for (const s of [1, -1]) {
-    const n = s === 1 ? 'L' : 'R';
-    bone('arm' + n);
-    b.pole(V(s * 0.215, 1.4, 0), V(s * 0.235, 1.14, 0), 0.066 * w, 8, top, 0.056 * w);
-    bone('fore' + n);
-    b.sphere(0.057 * w, 8, 6, top, s * 0.235, 1.14, 0);
-    b.pole(V(s * 0.235, 1.14, 0), V(s * 0.245, 0.93, 0), 0.054 * w, 8, L.gloves !== undefined ? { color: L.gloves } : skin, 0.044 * w);
-    b.pole(V(s * 0.24, 1.0, 0), V(s * 0.245, 0.92, 0), 0.058 * w, 8, trim, 0.054 * w);
-    bone('hand' + n);
-    b.blob(0.05 * w, 0.058 * w, 0.045 * w, 1, L.gloves !== undefined ? { color: L.gloves } : skin, s * 0.245, 0.875, 0);
-    b.blob(0.02, 0.03, 0.022, 0, L.gloves !== undefined ? { color: L.gloves } : skin, s * 0.245 - s * 0.035, 0.88, 0.03);
-  }
-  // legs
-  for (const s of [1, -1]) {
-    const n = s === 1 ? 'L' : 'R';
-    bone('leg' + n);
-    b.pole(V(s * 0.1, 0.92, 0), V(s * 0.105, 0.5, 0), 0.09 * w, 8, pants, 0.066 * w);
-    bone('shin' + n);
-    b.sphere(0.068 * w, 8, 6, pants, s * 0.105, 0.5, 0);
-    b.pole(V(s * 0.105, 0.5, 0), V(s * 0.105, 0.3, 0), 0.066 * w, 8, pants, 0.058 * w);
-    b.pole(V(s * 0.105, 0.34, 0), V(s * 0.105, 0.08, 0), 0.07 * w, 8, boots, 0.06 * w);
-    b.push().translate(s * 0.105, 0.34, 0).rotateX(Math.PI / 2);
-    b.torus(0.07 * w, 0.02, 5, 10, { color: shade(L.boots, 1.25) });
-    b.pop();
-    bone('foot' + n);
-    b.blob(0.066 * w, 0.052, 0.125, 1, boots, s * 0.105, 0.052, 0.035);
-  }
-
-  // scarf tails: two ribbons that the wind takes
-  if (L.scarf !== undefined) {
-    const c0 = L.scarf;
-    const seg = [
-      ['sc1', -0.13, -0.4, 1.44, 1.4],
-      ['sc2', -0.4, -0.68, 1.4, 1.36],
-      ['sc3', -0.68, -0.98, 1.36, 1.3],
-    ] as const;
-    // two slim tails from a knot behind the left shoulder, each tapering to a point
-    for (let r = 0; r < 2; r++) {
-      const xo = r === 0 ? 0.075 : 0.03;
-      const yo = r === 0 ? 0 : -0.03;
-      const wd = r === 0 ? 0.036 : 0.028;
-      for (let i = 0; i < seg.length; i++) {
-        const [bn, z0, z1, y0, y1] = seg[i];
-        bone(bn);
-        const len = r === 0 ? 0.92 : 0.62;
-        const za = -0.13 + (z0 + 0.13) * len;
-        const zb = -0.13 + (z1 + 0.13) * len;
-        const w0 = wd * (1 - i * 0.16);
-        const w1 = i === 2 ? wd * 0.12 : wd * (1 - (i + 1) * 0.16);
-        // a slight twist along the ribbon catches the light
-        const tw = (r === 0 ? 0.012 : -0.01) * (i + 1);
-        b.quad(V(xo - w0, y0 + yo - tw + 0.012, za), V(xo + w0, y0 + yo + tw - 0.012, za), V(xo + w1, y1 + yo + tw, zb), V(xo - w1, y1 + yo - tw, zb), { color: [shade(c0, 0.86 + i * 0.1), shade(c0, 1.0 + i * 0.08)], sway: 0.12 + i * 0.1, sss: 0.5 }, true);
-      }
-    }
-  }
-  if (L.cape !== undefined) {
-    const c0 = L.cape;
-    bone('cp1');
-    b.quad(V(-0.2, 1.42, -0.13), V(0.2, 1.42, -0.13), V(0.25, 1.0, -0.2), V(-0.25, 1.0, -0.2), { color: [shade(c0, 0.75), c0], sss: 0.3 }, true);
-    bone('cp2');
-    b.quad(V(-0.25, 1.0, -0.2), V(0.25, 1.0, -0.2), V(0.29, 0.5, -0.24), V(-0.29, 0.5, -0.24), { color: [shade(c0, 0.7), shade(c0, 0.9)], sway: 0.18, sss: 0.3 }, true);
-  }
-}
+const N_BONES = SPECS.length;
 
 export type HumanMode = 'foot' | 'board' | 'dive' | 'glide' | 'sit' | 'dead' | 'pilot';
 
@@ -606,10 +378,27 @@ export class Humanoid {
   private velSmooth = new Vector3();
   private hasScarf: boolean;
   readonly scale: number;
+  private close: boolean;
+  private cutKey(): string {
+    return (this.close ? 'cast:' : 'crowd:') + JSON.stringify(this.look);
+  }
+
+  setDetail(close: boolean, outfit = this.look.outfit): void {
+    if (this.close === close && this.look.outfit === outfit) return;
+    this.close = close;
+    this.look.outfit = outfit;
+    this.rig.reskin(this.cutKey(), (b, joint) => tailoredBody(b, joint, this.look, close), skinSeams);
+  }
 
   constructor(look: HumanLook) {
-    this.look = look;
-    this.rig = new Rig(SPECS, (b, bone) => buildBody(b, bone, look), { cacheKey: 'human:' + JSON.stringify(look) });
+    this.look = { ...look };
+    this.close = look.id === 'warden';
+    this.rig = new Rig(SPECS, (b, joint) => tailoredBody(b, joint, this.look, this.close), { cacheKey: this.cutKey(), finish: skinSeams });
+    const mesh = this.rig.mesh;
+    mesh.boundingSphere = mesh.geometry.boundingSphere!.clone();
+    mesh.boundingSphere.center.set(0, .98, 0);
+    mesh.boundingSphere.radius = 1.95;
+    mesh.frustumCulled = true;
     this.root = this.rig.root;
     this.scale = look.height ?? 1;
     this.rig.mesh.scale.setScalar(this.scale);
@@ -661,18 +450,19 @@ export class Humanoid {
 
     // ── idle ──
     const br = Math.sin(t * 1.7);
-    p.set(B.SPINE, 0.02 + br * 0.012, 0, 0);
-    p.set(B.CHEST, 0.02 + br * 0.02, 0, 0);
-    p.set(B.HEAD, -0.03 - br * 0.015, Math.sin(t * 0.37) * 0.12, 0);
-    p.set(B.ARML, 0.04, 0, 0.13 + br * 0.012);
-    p.set(B.ARMR, 0.04, 0, -0.13 - br * 0.012);
-    p.set(B.FOREL, -0.22, 0, 0);
-    p.set(B.FORER, -0.22, 0, 0);
-    p.set(B.LEGL, -0.03, 0, 0.05);
-    p.set(B.LEGR, 0.03, 0, -0.05);
-    p.set(B.SHINL, 0.06, 0, 0);
+    const restShift = Math.sin(t*.78 + .96)*.49+.42;
+    p.set(B.SPINE, 0.019 + br * 0.012, -.085 + .018*restShift, -.04*restShift);
+    p.set(B.CHEST, 0.015 + br * 0.014, -.065, -.012*restShift);
+    p.set(B.HEAD, -.033 - br*.012, .127 + Math.sin(t * 0.37) * .089, .024 + br*.012);
+    p.set(B.ARML, .138, -.158, .112+br*.016);
+    p.set(B.ARMR, .10, .092, -.101-br*.012);
+    p.set(B.FOREL, -.37, -.032, -.098);
+    p.set(B.FORER, -.25, .04, .105);
+    p.set(B.LEGL, -.119, .175, .081);
+    p.set(B.LEGR, .044, -.214, -.066);
+    p.set(B.SHINL, .136, 0, 0);
     p.set(B.SHINR, 0.06, 0, 0);
-    p.off.set(0, -0.012 + br * 0.006, 0);
+    p.off.set(-.014*restShift, -.010 + br*.003, 0);
     if (a.talking) {
       p.add(B.ARMR, -0.35 + Math.sin(t * 3.1) * 0.18, 0, -0.1);
       p.add(B.FORER, -0.9 + Math.sin(t * 4.3) * 0.25, 0, 0);
@@ -888,6 +678,7 @@ export class Humanoid {
     p.set(B.HAIR, fl1 * 0.4 - clamp(wind, 0, 1) * 0.3, fl2 * 0.5, 0);
 
     p.apply(this.rig, B.HIPS);
+    if (this.close) perform(this.rig, a, t);
   }
 }
 const _wp = new Vector3();
@@ -896,6 +687,7 @@ const _vel = new Vector3();
 // ───────────── the cast ─────────────
 
 export const HERO_LOOK: HumanLook = {
+  id: 'warden',
   skin: 0xf6c9a4,
   hair: 0x7a4a34,
   hairStyle: 'short',

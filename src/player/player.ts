@@ -342,6 +342,7 @@ export class Player implements PlayerPort {
 
   /** Swap meshes when equipment changes. */
   refreshGear(): void {
+    this.hero.setDetail(true, this.rpg.outfit);
     const m = this.rpg.weapon('melee');
     const mid = m?.itemId ?? '';
     if (mid !== this.meleeId) {
@@ -397,9 +398,13 @@ export class Player implements PlayerPort {
       if (!inHand) {
         // slung across the back
         const cls = this.meleeClass;
-        m.rotation.set(0, Math.PI / 2, cls === 'fan' ? 2.6 : 2.9);
-        m.position.set(cls === 'fan' ? 0.05 : 0.2, cls === 'fan' ? -0.1 : 0.3, 0);
-        m.scale.setScalar(cls === 'fan' ? 0.7 : 1);
+        // The fan folds flat on the sling. Keep the sash lane and
+        // the moving scarf clear on a bank, a sprint and a hard stop.
+        const fan = cls === 'fan';
+        m.rotation.set(0, 0, fan ? 2.05 : .39);
+        m.position.set(fan ? -.103 : .022, fan ? -.034 : -.156, -.033);
+        if (fan) m.scale.set(.15, .65, .76);
+        else m.scale.setScalar(cls === 'glaive' ? .60 : .91);
       } else {
         m.scale.setScalar(1);
       }
@@ -1936,7 +1941,7 @@ export class Player implements PlayerPort {
     this.placeMelee();
     if (this.meleeMesh && this.meleeClass === 'fan') {
       // the fan snaps open for a swing
-      const open = this.meleeMesh.parent === this.hero.gripR ? 1 : 0.7;
+      const open = this.meleeMesh.parent === this.hero.gripR ? 1 : .15;
       this.meleeMesh.scale.x = damp(this.meleeMesh.scale.x, open, 20, dt);
     }
 
@@ -1957,6 +1962,7 @@ export class Player implements PlayerPort {
     NEAR_FADE.value = Math.min(1.25, Math.max(0, camD - 0.5));
     HERO_AT.value.set(this.pos.x, this.pos.y + 1.2, this.pos.z);
     if (this.meleeMesh) this.meleeMesh.visible = !fpNow && squeeze < 0.7;
+    this.hero.setDetail(true, this.rpg.outfit);
     this.hero.update(dt);
     this.updateViewmodel(dt, hs, fpNow);
   }
