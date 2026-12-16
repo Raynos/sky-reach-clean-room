@@ -18,8 +18,8 @@ export const P = {
   oil: 0x593540, iron: 0x665060, gold: 0xf8bc50, gleam: 0xffde80,
 };
 export const brass: Paint = { color: [0xb36432, P.gleam], kind: KIND.metal, ao: [0.8, 1] };
-export const beam: Paint = { color: [P.soot, P.oak], ao: [0.75, 1] };
-export const redwood: Paint = { color: [P.oak, P.cedar], ao: [0.76, 1] };
+export const beam: Paint = { color: [P.soot, P.oak], grain: true, ao: [0.75, 1] };
+export const redwood: Paint = { color: [P.oak, P.cedar], grain: true, ao: [0.76, 1] };
 export const hemp: Paint = { color: [0xb77a4c, 0xf2bc80] };
 export const ease = (lo: number, hi: number, x: number) => {
   const f = Math.min(1, Math.max(0, (x - lo) / (hi - lo)));
@@ -51,6 +51,7 @@ export function boards(b: MeshBuilder, width: number, depth: number, seed: numbe
   const rng = new Rng(seed);
   const rows = Math.round(depth / row), h = depth / rows;
   const palette = bright ? inlay : worn;
+  const grain = Math.abs(b.m.elements[0]) >= Math.abs(b.m.elements[2]) ? 'x' : 'z';
   for (let i = 0; i < rows; i++) {
     const z = -depth / 2 + i * h;
     let x = -width / 2;
@@ -72,7 +73,7 @@ export function boards(b: MeshBuilder, width: number, depth: number, seed: numbe
         const n = V(0, ny, nz).transformDirection(b.m);
         for (const tx of [x + 0.006, x + length - 0.006]) {
           const p = V(tx, y, z + u).applyMatrix4(b.m);
-          b.rawVertex(p.x, p.y, p.z, n.x, n.y, n.z, r * value, g * value, bl * value, 1, KIND.plain);
+          b.rawVertex(p.x, p.y, p.z, n.x, n.y, n.z, r * value, g * value, bl * value, 1, KIND.plain, 0, 0, 0, grain);
         }
       }
       for (const j of [0, 1, 2, 4, 6]) {

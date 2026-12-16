@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import { Vector3 } from 'three';
+import { KIND, MeshBuilder } from '../../src/util/meshBuilder';
+import { boards } from '../../src/world/kitewick/craft';
+
+describe('painted timber batches', () => {
+  it('retains each original surface kind under the encoded wood direction', () => {
+    const b = new MeshBuilder();
+    const tags = [undefined, 'x', 'y', 'z'] as const;
+    for (const kind of Object.values(KIND)) {
+      for (const grain of tags) b.rawVertex(0, 0, 0, 0, 1, 0, 1, 1, 1, 1, kind, 0, 0, 0, grain);
+    }
+    const a = b.build().getAttribute('aMat');
+    for (let i = 0; i < a.count; i++) {
+      expect(Math.floor(a.getX(i) * 7.97 + 0.5)).toBe(i >> 2);
+      expect(Math.round(a.getX(i) * 255) % 32).toBe((i % 4) * 4);
+    }
+  });
+
+  it('keeps the grain along the batched timber when the building turns', () => {
+    const b = new MeshBuilder();
+    const grain = { color: 0xfcc081, grain: true };
+    b.rotateY(Math.PI / 2).box(3, 0.19, 0.3, grain);
+    const next = b.vertexCount;
+    b.beam(new Vector3(), new Vector3(0, 4, 1), 0.2, grain);
+    const a = b.build().getAttribute('aMat');
+    expect(Math.round(a.getX(0) * 255)).toBe(12);
+    expect(Math.round(a.getX(next) * 255)).toBe(8);
+  });
+
+  it('leaves less than a tenth of the landing open between the boards', () => {
+    const b = new MeshBuilder();
+    boards(b, 12, 6, 745);
+    const { vertices, indices } = b.collider();
+    let top = 0;
+    for (let i = 0; i < indices.length; i += 3) {
+      const [a, c, d] = [0, 1, 2].map((j) => new Vector3().fromArray(vertices, 3 * indices[i + j]));
+      if (a.y < -0.03 || c.y < -0.03 || d.y < -0.03) continue;
+      top += c.sub(a).cross(d.sub(a)).y / 2;
+    }
+    expect(top / 72).toBeGreaterThan(0.9);
+    expect(top / 72).toBeLessThan(1);
+  });
+});

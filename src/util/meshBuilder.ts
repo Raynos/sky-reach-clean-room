@@ -4,7 +4,7 @@
  *   position  Float32 x3
  *   normal    Int8 x3 (normalised)
  *   color     Uint8 x4 (sRGB albedo, a = baked occlusion)
- *   aMat      Uint8 x4 (normalised): x = surface kind / 8, y = wind sway,
+ *   aMat      Uint8 x4 (normalised): x = 32 × kind + grain code before normalization, y = wind sway,
  *             z = emissive, w = translucency (light through leaves/cloth)
  */
 import {
@@ -45,6 +45,9 @@ export interface Paint {
   /** Albedo, or [bottom, top] for a vertical gradient across the shape's own height. */
   color: ColorLike | [ColorLike, ColorLike];
   kind?: Kind;
+  /** Grain in the finished batch's object space. True follows the
+   * longest transformed dimension of a beam, cylinder or plank. */
+  grain?: boolean | 'x' | 'y' | 'z';
   sway?: number;
   emissive?: number;
   sss?: number;
@@ -66,6 +69,18 @@ const _nm = new Matrix3();
 
 function toColor(c: ColorLike, out: Color): Color {
   return typeof c === 'number' ? out.setHex(c) : out.copy(c);
+}
+
+// Three low-bit tags sit below the half-step between surface kinds, so
+// even a material that only decodes the kind sees the original material.
+function grainCode(g: Paint['grain'], matrix: Matrix4): number {
+  if (!g) return 0;
+  if (g !== true) return g === 'x' ? 4 : g === 'y' ? 8 : 12;
+  const e = matrix.elements;
+  const x = e[0] ** 2 + e[4] ** 2 + e[8] ** 2;
+  const y = e[1] ** 2 + e[5] ** 2 + e[9] ** 2;
+  const z = e[2] ** 2 + e[6] ** 2 + e[10] ** 2;
+  return x >= y && x >= z ? 4 : y >= z ? 8 : 12;
 }
 
 const geoCache = new Map<string, BufferGeometry>();
@@ -178,7 +193,7 @@ export class MeshBuilder {
     const c1 = grad ? [lin2srgb(_c1.r), lin2srgb(_c1.g), lin2srgb(_c1.b)] : c0;
     const ao0 = aoGrad ? (paint.ao as [number, number])[0] : ((paint.ao as number) ?? 1);
     const ao1 = aoGrad ? (paint.ao as [number, number])[1] : ao0;
-    const kind = (paint.kind ?? KIND.plain) * 32;
+    const kind = (paint.kind ?? KIND.plain) * 32 + grainCode(paint.grain, mtx);
     const sway = Math.round((paint.sway ?? 0) * 255);
     const emis = Math.round(Math.min(1, (paint.emissive ?? 0) / 8) * 255);
     const sss = Math.round((paint.sss ?? 0) * 255);
@@ -324,11 +339,11 @@ export class MeshBuilder {
   }
 
   /** Raw access for generators that write vertices directly. */
-  rawVertex(x: number, y: number, z: number, nx: number, ny: number, nz: number, r: number, g: number, b: number, ao: number, kind: Kind, sway = 0, emissive = 0, sss = 0): number {
+  rawVertex(x: number, y: number, z: number, nx: number, ny: number, nz: number, r: number, g: number, b: number, ao: number, kind: Kind, sway = 0, emissive = 0, sss = 0, grain?: Paint['grain']): number {
     this.pos.push(x, y, z);
     this.nor.push(nx, ny, nz);
     this.col.push(clamp255(r), clamp255(g), clamp255(b), clamp255(ao));
-    this.mat.push(kind * 32, Math.round(sway * 255), Math.round(Math.min(1, emissive / 8) * 255), Math.round(sss * 255));
+    this.mat.push(kind * 32 + grainCode(grain, this.m), Math.round(sway * 255), Math.round(Math.min(1, emissive / 8) * 255), Math.round(sss * 255));
     this.skin.push(this.bone);
     return this.pos.length / 3 - 1;
   }
