@@ -297,19 +297,35 @@ export function tam(parent: Group, k: Kit): Pose {
   }
   siding();
   for (const s of SIDES) {
-    for (const z of [-4.06, 2.73]) {
+    // The street meets the counter diagonally from Maren's stall. Set the
+    // east support back behind Tam and cantilever the roof over the street.
+    // There is no post for an arriving board to snag or a blind wall beside
+    // the counter when someone looks down from the square.
+    for (const z of [-4.06, s > 0 ? -0.66 : 2.73]) {
       b.boxOn(0.33, 4.61, 0.33, beam, 3.75 * s, 0, z);
       b.boxOn(0.38, 0.24, 0.38, brass, 3.75 * s, 0.57, z);
       b.beam(V(3.75 * s, 3, z), V(2.53 * s, 4.44, z), 0.21, redwood);
       if (s === 1) k.solid(3.75, 2.3, z, 0.16, 2.3, 0.16);
     }
-    b.box(1.53, 3.99, 0.22, { color: [P.cedar, P.chalk] }, 3.06 * s, 2, 2.7);
-    k.solid(3.06 * s, 2, 2.7, 0.765, 2, 0.11);
-    b.push().translate(3.06 * s, 1.88, 2.82);
-    windowBay(b, 1.17, 1.59, P.red, true);
-    b.pop();
-    b.boxOn(0.23, 4.36, 0.36, redwood, s * 2.26, 0, 2.8);
-    b.beam(V(2.26 * s, 2.35, 2.81), V(1.23 * s, 3.52, 2.81), 0.17, brass);
+    if (s < 0) {
+      b.box(1.53, 3.99, 0.22, { color: [P.cedar, P.chalk] }, -3.06, 2, 2.7);
+      k.solid(-3.06, 2, 2.7, 0.765, 2, 0.11);
+      b.push().translate(-3.06, 1.88, 2.82);
+      windowBay(b, 1.17, 1.59, P.red, true);
+      b.pop();
+      b.boxOn(0.23, 4.36, 0.36, redwood, -2.26, 0, 2.8);
+      b.beam(V(-2.26, 2.35, 2.81), V(-1.23, 3.52, 2.81), 0.17, brass);
+    } else {
+      b.beam(V(3.75, 2.37, -0.66), V(3.75, 4.33, 2.84), 0.29, beam);
+      b.beam(V(3.75, 2.37, -0.66), V(2.79, 4.33, 1.72), 0.18, redwood);
+      for (const end of SIDES) {
+        b.box(0.39, 0.16, 0.39, brass, 3.75, 2.34 + end * 0.21, -0.66);
+        b.pole(V(3.67, 4.32, 1.31 + end * .85), V(3.67, 3.6, 1.31 + end * .85), .021, 6, hemp);
+      }
+      b.push().translate(3.67, 3.58, 1.31).rotateY(-PI * .5).rotateX(PI * .45);
+      blank(b, P.red);
+      b.pop();
+    }
     b.box(0.24, 0.51, 8.18, beam, s * 3.87, 4.38, offset);
     b.box(8.14, 0.47, 0.29, redwood, 0, 4.35, offset + s * 3.89);
     b.box(8.23, 0.13, 0.3, brass, 0, 4.66, offset + s * 3.89);
