@@ -56,3 +56,11 @@ Reproducible close view from (−13.73, 1.75, −3.4) facing (−15.25, 1.3, −
 A curved steam-bent blank has dark edge laminations and a brass strip at each rail. The rule marks the matching shoe positions on the numbered test boards. Ink lines on the west wall trace one of the sail plans between the dividers. Two spools behind the bench echo the sewing theme. Wall drawers are backed against the west wall with a matching support and the roof keeps its existing clear landing.
 
 The same close view at opening 0.42 now gives 129 / 163 / 12 calls and 1,010,633 / 760,142 / 24 triangles on desktop. Portrait gives 107 / 145 / 12 and 830,413 / 721,240 / 24. Inspection found that putting the rule at the center would cross the plane's slide, so it was moved to the left. A closer study also found a gap at the bent nose. A 22-point section through 16 stations closes the side and carries the turned-up lip. The plane casts no dynamic shadow at this stage. Character hand posing is a separate pass.
+
+## Where the village becomes a kite
+
+Use §1.4's shared indexed batches. Mark contiguous groups by camera distance and reorder indices once. On a transition one draw range changes before the shadow camera and the scene camera. The high and medium bands cease at nominally 76 and 163 m. A four-percent buffer protects the boundary against the motion of the deck. Keep both ends of the bridle and the pennants at every distance.
+
+With the hull 72 m up, framed from (−23, 35, 63), (−26, 39, 77) and (−52, 78, 152) looking at (0, 11, 0), moving town meshes account for 81,058, 39,644 and 15,140 triangles respectively. The forced narrow 16° far camera reported 125 / 141 / 12 calls and 626,259 / 606,494 / 24 triangles. The matching portrait crop at 30° reported 123 / 125 / 12 and 630,909 / 571,684 / 24. These counts cover the zone; the architecture itself uses nine draws nearby and four farther away. The projected silhouette in a narrow field is a stress case.
+
+A 51-stage sweep of the animated vertices through the compound solids caught the trailing hem crossing a two-storey roof. The stern point now lifts higher and pays out after the vertical motion. The sweep no longer intersects the houses. There is intentional contact at Tam's shade support.

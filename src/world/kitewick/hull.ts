@@ -1,6 +1,7 @@
 import { type Group } from 'three';
 import { Rng } from '../../util/rng';
 import { Kit } from '../kit';
+import { detail } from '../artDistance';
 import { P, PI, SIDES, TAU, V, bake, beam, bell, boards, brass, hemp, redwood, stay, type Pose } from './craft';
 
 /** Athwartship boards share a saw-cut with the support right below.
@@ -9,7 +10,12 @@ export function lattice(k: Kit): void {
   const b = k.b;
   const floor = (x: number, z: number, w: number, d: number, seed: number) => {
     b.push().translate(x, 0, z);
+    const slats = detail(b, 'near');
     boards(b, w, d, seed, z === 0);
+    slats();
+    const distant = detail(b, 'beyondNear');
+    b.box(w, 0.16, d, { color: z === 0 ? 0xd09c76 : 0xc98960, grain: 'x' }, 0, -0.08, 0);
+    distant();
     k.solid(x, -0.14, z, w / 2, 0.14, d / 2);
     b.pop();
   };
@@ -27,6 +33,7 @@ export function lattice(k: Kit): void {
     // cross ties open for the view back through the square.
     for (const [z, reach] of [[1, 25], [5, 19], [10.4, 19], [13.8, 11]]) {
       b.box(reach * 2 + 0.18, 0.35, 0.36, redwood, 0, -0.33, z * s);
+      const truss = detail(b, 'throughMid');
       const n = Math.ceil(reach / 3.6);
       let last = V(-reach, -0.52, z * s);
       for (let j = -n; j < n; j++) {
@@ -39,6 +46,7 @@ export function lattice(k: Kit): void {
         if (j % 2 === 0) b.box(0.31, 0.35, 0.32, brass, x, y, z * s);
         last = point;
       }
+      truss();
     }
     for (const [x, reach] of [[1.4, 18], [3.65, 18], [7.5, 15], [10.8, 15], [14.5, 12], [18.8, 12], [24.8, 3]]) {
       b.box(0.34, 0.58, reach * 2 + 0.15, beam, s * x, -0.44, 0);
@@ -49,15 +57,19 @@ export function lattice(k: Kit): void {
       // Canted outriggers carry the big reefing eyes.
       const tip = V(s * 18.55, -0.3, d * 11.5);
       b.pole(V(0, -2.3, 0), tip, 0.28, 7, redwood, 0.19);
+      const lines = detail(b, 'throughMid');
       stay(b, V(0, -2.52, 0), tip, 0.45, 0.095);
       b.ring(0.7, 0.13, 6, 14, brass, tip.x, -0.98, tip.z);
       b.box(0.34, 1, 0.38, beam, tip.x, -0.66, tip.z);
+      lines();
+      const eyes = detail(b, 'throughMid');
       // Hopping rings on the four corners of the plaza.
       const x = s * 3.28, z = d * 2.4;
       b.cyl(0.59, 0.61, 0.032, 16, beam, x, 0, z);
       b.ring(0.44, 0.074, 5, 18, brass, x, 0.055, z);
       b.box(0.45, 0.13, 0.23, redwood, x, 0.084, z + d * 0.43);
       b.cyl(0.055, 0.066, 0.044, 6, brass, x, 0.145, z + d * 0.43);
+      eyes();
     }
     // Dry-brush trim on the runners at the boarding lip.
     for (const sign of SIDES) {
@@ -69,8 +81,10 @@ export function lattice(k: Kit): void {
     }
   }
   b.lathe([[0.01, -2.86], [0.49, -2.72], [0.9, -2.28], [1.65, -2.1], [1.9, -1.96], [1.9, -1.77], [1.4, -1.61], [1.2, -0.15]], 16, beam);
+  const bands = detail(b, 'throughMid');
   b.ring(1.89, 0.1, 5, 22, brass, 0, -1.82, 0);
   b.ring(0.7, 0.1, 5, 16, brass, 0, -2.46, 0);
+  bands();
 }
 
 /** At Tam's west wall, hang the very same slope on the support and on
@@ -101,7 +115,7 @@ export function roofRun(k: Kit): void {
 
 /** Water is a separate shallow bowl. Counter-rotate it against the deck so
  * it piles up by one lip when the town banks. */
-export function fountain(parent: Group, k: Kit): Pose {
+export function fountain(parent: Group, k: Kit, deck = parent): Pose {
   const b = k.b;
   b.cyl(2.28, 2.34, 0.11, 32, beam);
   b.cyl(2.08, 2.18, 0.11, 32, { color: P.cedar }, 0, 0.11, 0);
@@ -135,8 +149,8 @@ export function fountain(parent: Group, k: Kit): Pose {
   const bowl = bake(parent, water, 'Fountain • tide', false);
   bowl.position.y = 0.62;
   return (t, f) => {
-    bowl.rotation.z = -Math.max(-0.09, Math.min(0.09, parent.rotation.z)) + 0.01 * Math.sin(2.7 * t);
-    bowl.rotation.x = -Math.max(-0.055, Math.min(0.055, parent.rotation.x)) + f * 0.024 * Math.sin(4.1 * t);
+    bowl.rotation.z = -Math.max(-0.09, Math.min(0.09, deck.rotation.z)) + 0.01 * Math.sin(2.7 * t);
+    bowl.rotation.x = -Math.max(-0.055, Math.min(0.055, deck.rotation.x)) + f * 0.024 * Math.sin(4.1 * t);
   };
 }
 
@@ -148,6 +162,7 @@ export function fairleads(k: Kit): void {
     b.push().translate(s * 24.39, 0, d * 2.76);
     b.boxOn(0.28, 3.15, 0.3, beam, 0, -0.22, 0);
     b.beam(V(-1.43 * s, -0.29, 0), V(0, 2.53, 0), 0.15, redwood);
+    const mechanism = detail(b, 'throughMid');
     b.boxOn(0.37, 0.5, 0.41, redwood, 0, 0.02, 0);
     for (const y of [0.44, 2.41, 2.59]) b.boxOn(0.35, 0.088, 0.33, brass, 0, y, 0);
     b.push().translate(0, 2.85, 0).rotateX(PI / 2);
@@ -160,6 +175,7 @@ export function fairleads(k: Kit): void {
     b.pop();
     b.beam(V(-0.71 * s, 0.48, 0), V(0.21 * s, 2.84, 0), 0.071, hemp);
     b.boxOn(0.25, 0.56, 0.18, beam, -0.96 * s, 0, d * 0.25);
+    mechanism();
     b.pop();
   }
   for (const s of SIDES) {
@@ -167,6 +183,8 @@ export function fairleads(k: Kit): void {
     b.beam(V(1.91 * s, -0.47, 15.26), V(0.55 * s, 2.42, 17.47), 0.16, redwood);
   }
   b.box(1.47, 0.26, 0.34, redwood, 0, 2.68, 17.47);
+  const fitting = detail(b, 'throughMid');
   b.torus(0.36, 0.13, 5, 12, brass, 0, 3.31, 17.47);
   bell(b, 0, 1.81, 17.47, 1.1);
+  fitting();
 }

@@ -2,6 +2,7 @@ import type { Group } from 'three';
 import { type MeshBuilder } from '../../util/meshBuilder';
 import { Rng } from '../../util/rng';
 import { Kit } from '../kit';
+import { detail } from '../artDistance';
 import { planeGrip } from './tools';
 import { blockPlane, furnish, shoe, stock } from './atelier';
 import { PI, P, SIDES, V, brass, beam, redwood, hemp, boards, bell, bake, ease, type Pose } from './craft';
@@ -13,17 +14,21 @@ function windowBay(b: MeshBuilder, w: number, h: number, trim: number, lit: bool
   b.box(w - 0.14, h - 0.14, 0.03, {
     color: lit ? [0xda6230, 0xffd289] : [0x713a4b, 0xe0875a], emissive: lit ? 0.92 : 0.1, ao: [0.42, 1], kind: 4,
   }, 0, 0, 0.09);
+  const casing = detail(b, 'throughMid');
   for (const s of SIDES) {
     b.box(0.1, h + 0.15, 0.2, redwood, s * (w / 2 - 0.04), 0, 0.1);
     b.box(w + 0.22, 0.115, 0.3, beam, 0, s * h / 2, 0.14);
     b.box(0.044, h - 0.08, 0.054, { color: P.oak }, s * w / 6, 0, 0.139);
+    const shutter = detail(b, 'near');
     b.push().translate(s * (w / 2 + 0.08), 0, 0.2).rotateY(-s * 0.37);
     b.box(w * 0.22, h, 0.08, { color: trim, ao: [0.86, 0.64] }, s * w * 0.11, 0, 0);
     for (const d of SIDES) b.box(w * 0.24, 0.08, 0.12, redwood, s * w * 0.116, d * h * 0.34, 0.01);
     b.pop();
+    shutter();
   }
   b.box(w, 0.06, 0.06, beam, 0, h * 0.12, 0.135);
   b.box(w + 0.38, 0.085, 0.52, redwood, 0, -h / 2 - 0.09, 0.2);
+  casing();
 }
 
 /** Overlapping cedar shingles with edge wear. The lip at each course
@@ -33,6 +38,7 @@ function tiles(b: MeshBuilder, length: number, depth: number, color: number, see
   const n = Math.ceil(length / 0.445);
   const step = length / n;
   b.box(length + 0.18, 0.18, depth, { color, ao: 0.6 }, length / 2, -0.095, 0);
+  const tile = detail(b, 'near');
   for (let j = 0; j < n; j++) {
     const a = j * step;
     let z = -depth / 2;
@@ -47,6 +53,7 @@ function tiles(b: MeshBuilder, length: number, depth: number, color: number, see
       z = z1;
     }
   }
+  tile();
 }
 
 /** A roof's two planes are collidable all the way to the eaves. */
@@ -73,8 +80,10 @@ function roof(k: Kit, w: number, d: number, h: number, rise: number, color: numb
     b.push().rotateY(s === 1 ? 0 : PI).translate(0, h, d / 2);
     b.tri(V(-w / 2, 0, 0), V(w / 2, 0, 0), V(0, rise, 0), { color: [P.chalk, P.sail], ao: [1, 0.7] });
     b.boxOn(0.18, rise + 0.32, 0.17, redwood, 0, 0, 0.09);
+    const trim = detail(b, 'throughMid');
     b.torus(0.445, 0.085, 5, 12, brass, 0, 0.79, 0.21);
     b.cyl(0.15, 0.15, 0.47, 6, brass, 0, rise, 0.82);
+    trim();
     b.pop();
   }
 }
@@ -86,10 +95,12 @@ export function house(k: Kit, x: number, z: number, yaw: number, w: number, d: n
   k.solid(0, h / 2, 0, w / 2, h / 2, d / 2);
   const floors = h > 5 ? 2 : 1;
   for (const s of SIDES) {
+    const eaves = detail(b, 'throughMid');
     for (const t of SIDES) {
       b.boxOn(0.27, h + 0.05, 0.27, beam, s * (w / 2 - 0.1), 0, t * (d / 2 - 0.1));
       b.beam(V(s * (w / 2 - 0.11), h - 1.15, t * d / 2), V(s * (w / 2 + 0.34), h - 0.08, t * (d / 2 + 0.24)), 0.15, beam);
     }
+    eaves();
     b.push().rotateY(s === 1 ? 0 : PI).translate(0, 0, d / 2 - 0.11);
     b.box(w, 0.34, 0.22, redwood, 0, 0.2, 0);
     for (let j = 0; j < floors; j++) {
@@ -99,8 +110,10 @@ export function house(k: Kit, x: number, z: number, yaw: number, w: number, d: n
         if (j === 0 && t === -1 && s === 1) {
           b.push().translate(-w * 0.22, 0, 0);
           b.boxOn(1.49, 2.44, 0.24, beam);
+          const door = detail(b, 'throughMid');
           for (let q = 0; q < 7; q++) b.boxOn(0.171, 2.22, 0.075, { color, ao: [0.53, 1] }, (q - 3) * 0.18, 0, 0.15);
           b.sphere(0.082, 6, 4, brass, 0.43, 1.1, 0.21);
+          door();
           b.pop();
         } else {
           b.push().translate(t * w * 0.216, y + h * 0.52 / floors, 0);
@@ -118,12 +131,16 @@ export function house(k: Kit, x: number, z: number, yaw: number, w: number, d: n
       b.push().translate(0, head - h * 0.48 / floors, 0);
       windowBay(b, Math.min(d * 0.38, 1.6), 1.44, color, s === 1);
       b.pop();
+      const bracing = detail(b, 'throughMid');
       for (const t of SIDES) b.beam(V(t * (d / 2 - 0.1), head - 1.42, 0.07), V(t * 0.79, head, 0.07), 0.12, beam);
+      bracing();
     }
     b.pop();
   }
   roof(k, w, d, h, rise, color, yaw);
+  const lamp = detail(b, 'near');
   k.lantern(-0.32, 2.24, d / 2 + 0.44, 1.23);
+  lamp();
 }
 
 function glyph(b: MeshBuilder, letter: 'T' | 'A' | 'M'): void {
@@ -241,12 +258,14 @@ export function tam(parent: Group, k: Kit): Pose {
   b.box(0.23, 4.5, 6.98, beam, -3.85, 2.25, -0.66);
   k.solid(0, 2.25, -4.1, 4, 2.25, 0.11);
   k.solid(-3.85, 2.25, -0.66, 0.115, 2.25, 3.49);
+  const siding = detail(b, 'near');
   for (let j = 0; j < 21; j++) {
     b.push().translate(-3.7, j * 0.21, -0.66).rotateZ(0.14);
     b.boxOn(0.065, 0.202, 6.9, { color: j % 3 ? P.cedar : 0xad6040, ao: [0.99, 0.63] });
     b.pop();
     b.box(7.78, 0.035, 0.05, { color: P.oak }, 0, j * 0.21, -3.965);
   }
+  siding();
   for (const s of SIDES) {
     for (const z of [-4.06, 2.73]) {
       b.boxOn(0.33, 4.61, 0.33, beam, 3.75 * s, 0, z);
@@ -269,10 +288,12 @@ export function tam(parent: Group, k: Kit): Pose {
   }
   for (let j = -2; j <= 2; j++) b.box(0.18, 0.38, 8.1, beam, j * 1.21, 4.42, offset);
   b.box(7.44, 0.35, 0.33, beam, 0, 3.54, 2.76);
+  const room = detail(b, 'near');
   b.push().translate(0, 3.77, 3.27);
   nameBoard(b);
   b.pop();
   workshop(k);
+  room();
   const tool = new Kit();
   blockPlane(tool.b);
   const plane = bake(parent, tool, 'Tam • block plane', false);

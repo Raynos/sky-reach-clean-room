@@ -6,6 +6,7 @@ import { propMaterial, propMaterialDouble } from '../../render/materials';
 import { hexRgb, KIND, MeshBuilder, type Paint } from '../../util/meshBuilder';
 import { Rng } from '../../util/rng';
 import { Kit } from '../kit';
+import { packDetails, type TierSwitch } from '../artDistance';
 
 export const V = (x: number, y: number, z: number) => new Vector3(x, y, z);
 export const PI = Math.PI;
@@ -28,13 +29,14 @@ export const ease = (lo: number, hi: number, x: number) => {
 export type Pose = (time: number, unfurl: number, wind: number) => void;
 
 /** Bake the two material buckets once. All local occlusion travels with its prop. */
-export function bake(parent: Group, k: Kit, name: string, shadow = true): Group {
+export function bake(parent: Group, k: Kit, name: string, shadow = true, levels?: TierSwitch[]): Group {
   const g = new Group();
   g.name = name;
   parent.add(g);
   for (const b of [k.b, k.cloth]) {
     if (b.isEmpty()) continue;
     const m = new Mesh(b.build(), b === k.b ? propMaterial() : propMaterialDouble());
+    if (levels) levels.push(packDetails(b, m.geometry));
     m.name = name + (b === k.b ? ' • wood' : ' • linen');
     if (shadow) m.layers.enable(LAYER_SHADOW);
     g.add(m);

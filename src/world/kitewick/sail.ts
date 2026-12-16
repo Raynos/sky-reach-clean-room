@@ -6,6 +6,7 @@ import { PI, V, ease, type Pose } from './craft';
 import type { BoardPatch } from '../../game/data/journey';
 import { workshopLinen } from './shade';
 import { rigging } from './rigging';
+import { detail, packDetails, type TierSwitch } from '../artDistance';
 
 const N = 24, M = 16;
 const sin = Math.sin, cos = Math.cos;
@@ -29,7 +30,7 @@ function textile(i: number, j: number, aft: boolean): number {
 
 /** Fixed topology. Only the shared knots move. Split render vertices at
  * dye boundaries and gather the same cloth normal on either side. */
-export function canopy(parent: Group, chosen: () => BoardPatch | null = () => null): Pose {
+export function canopy(parent: Group, chosen: () => BoardPatch | null = () => null, levels?: TierSwitch[]): Pose {
   const b = new MeshBuilder();
   const refs: number[] = [];
   const sewn: number[] = [];
@@ -90,8 +91,11 @@ export function canopy(parent: Group, chosen: () => BoardPatch | null = () => nu
   const normal = new Float32Array(points.length);
   const pins = new Float32Array(samples);
   const lines = rigging(b, (panel, u, v) => 3 * ((panel * (N + 1) + u * N) * stride + v * M));
+  const fitting = detail(b, 'near');
   const shade = workshopLinen(b, sewn, chosen);
+  fitting();
   const geo = b.build();
+  levels?.push(packDetails(b, geo));
   const pos = geo.getAttribute('position') as BufferAttribute;
   const nm = new BufferAttribute(new Float32Array(pos.count * 3), 3);
   geo.setAttribute('normal', nm);
@@ -111,6 +115,7 @@ export function canopy(parent: Group, chosen: () => BoardPatch | null = () => nu
     const fan = ease(0.26, 0.91, f);
     const taut = ease(0.69, 1, f);
     const combine = ease(0.1, 0.57, f);
+    const trailing = ease(0.34, 0.78, f);
     const gust = (0.24 * sin(1.3 * t) + 0.14 * sin(2.9 * t) + 0.84) * wind;
     let p = 0;
     for (let panel = 0; panel < 4; panel++) {
@@ -134,7 +139,7 @@ export function canopy(parent: Group, chosen: () => BoardPatch | null = () => nu
           const foldZ = direction * (3.67 + 4.45 * v);
           const waveY = sin(wave + 3.5 * v) * 0.22 + sin(wave * 2.5 - 4.6 * v) * 0.061;
           // Room for the topgallant, the high cross yard and the low bow.
-          const high = 18.3 - u * 1.35 + (aft ? -12.5 : 11.2) * along;
+          const high = 18.3 - u * 1.35 + (aft ? -9.24 : 11.2) * along;
           const liftY = pull + (lift - pull) * 0.2;
           const y = roof + (high - roof) * liftY;
           const baseZ = -7 * (1 - u) - 2.3 * u + (aft ? 23.1 : -4.6) * along;
@@ -143,7 +148,10 @@ export function canopy(parent: Group, chosen: () => BoardPatch | null = () => nu
           const flounce = (0.13 * sin(u * PI * 12) ** 2 + 0.06) * (1 - lift);
           points[p++] = sx1 + s * (0.18 * inflate * u + 0.19 * sin(wave) * tension * wind * fan);
           points[p++] = y + inflate - 0.55 * slack - flounce + waveY * (0.3 + 0.7 * fan) * wind * (1 - u) * (0.1 + camber);
-          points[p++] = foldZ + (baseZ - foldZ) * combine + inflate * 0.65 + slack;
+          // Clear the steep stern roofs vertically before drawing the
+          // trailing hem out over them. The shared yard keeps its time.
+          const spread = aft ? combine + v * (trailing - combine) : combine;
+          points[p++] = foldZ + (baseZ - foldZ) * spread + inflate * 0.65 + slack * (aft ? 1 - 0.85 * v : 1);
         }
       }
     }

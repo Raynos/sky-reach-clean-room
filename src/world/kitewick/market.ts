@@ -1,6 +1,7 @@
 import type { Group } from 'three';
 import type { MeshBuilder } from '../../util/meshBuilder';
 import { Kit } from '../kit';
+import { detail } from '../artDistance';
 import { pestleGrip, shearsGrip } from './tools';
 import { PI, P, SIDES, V, brass, beam, redwood, hemp, stay, bell, bake, ease, type Pose } from './craft';
 
@@ -12,6 +13,7 @@ export function tower(parent: Group, k: Kit): Pose {
   k.solid(0, 8.42, 0, 2.42, 0.18, 2.42);
   k.solid(0, 11.17, 0, 1.36, 2.59, 1.36);
   b.cyl(1.36, 1.94, 8.3, 8, { color: [0xad6655, P.chalk], ao: [0.65, 1] });
+  const lights = detail(b, 'throughMid');
   for (let i = 0; i < 8; i++) {
     b.push().rotateY(i * PI / 4);
     b.beam(V(0, 0, 1.95), V(0, 8.6, 1.33), 0.21, beam);
@@ -29,6 +31,7 @@ export function tower(parent: Group, k: Kit): Pose {
     b.beam(V(0, 9.61, 2.54), V(1.8, 9.61, 1.8), 0.09, brass);
     b.pop();
   }
+  lights();
   for (const [y, r] of [[0.09, 2.1], [3.55, 1.81], [7.17, 1.61], [8.16, 2.68], [12.18, 2.12]]) {
     b.cyl(r, r + 0.05, 0.32, 8, beam, 0, y, 0);
     b.cyl(r + 0.09, r + 0.06, 0.09, 8, brass, 0, y + 0.31, 0);
@@ -41,6 +44,7 @@ export function tower(parent: Group, k: Kit): Pose {
   // Scalloped apron of red copper with a turned lip.
   b.lathe([[0.01, 12.4], [2.52, 12.4], [2.62, 12.54], [1.68, 12.97], [1.06, 13.64], [0.48, 15.1], [0.36, 15.44]],
     12, { color: [P.brick, P.red], ao: [0.7, 1] });
+  const fluting = detail(b, 'throughMid');
   for (let j = 0; j < 12; j++) {
     b.push().rotateY(j * PI / 6);
     b.beam(V(0, 12.55, 2.6), V(0, 13.03, 1.68), 0.082, brass);
@@ -49,6 +53,7 @@ export function tower(parent: Group, k: Kit): Pose {
     b.pop();
   }
   b.ring(2.58, 0.095, 5, 12, brass, 0, 12.54, 0);
+  fluting();
   b.cyl(0.25, 0.47, 2.16, 10, redwood, 0, 15, 0);
   b.ring(0.44, 0.078, 6, 12, brass, 0, 15.22, 0);
   const moving = new Kit();
@@ -117,6 +122,7 @@ export function stalls(k: Kit): void {
       b.boxOn(0.2, 0.19, 0.2, brass, t * 3.12, 3.06, -1.82);
       b.boxOn(0.13, 3.51, 0.13, redwood, t * 3.12, 0, 1.95);
       b.beam(V(t * 3.12, 3.43, 1.95), V(t * 3.12, 4.56, -1.82), 0.1, redwood);
+      const end = detail(b, 'near');
       k.lantern(t * 3.12, 2.95, 1.95, 1.48);
       b.pole(V(t * 3.12, 2.97, 1.95), V(t * 3.12, 3.49, 1.95), 0.052, 6, hemp);
       // The inside pair stand taller to let rain run off the folded roof.
@@ -126,6 +132,7 @@ export function stalls(k: Kit): void {
         b.pole(a, c, 0.092, 5, brass);
         b.box(0.23, 0.23, 0.23, redwood, c.x, c.y - 0.06, c.z);
       }
+      end();
     }
     b.box(6.68, 0.14, 0.15, beam, 0, 3.51, 1.95);
     b.box(6.68, 0.14, 0.15, beam, 0, 4.58, -1.82);
@@ -133,6 +140,7 @@ export function stalls(k: Kit): void {
     b.box(4.16, 0.7, 0.9, beam, 0, 0.44, -0.04);
     k.solid(0, 0.47, 0, 2.1, 0.47, 0.53);
     const color = s === 1 ? P.plum : d === 1 ? P.red : P.amber;
+    const goods = detail(b, 'near');
     for (let j = 0; j < 12; j++) {
       b.box(0.333, 0.66, 0.09, { color: j % 4 ? color : P.sail, ao: [0.79, 1] }, (j - 5.5) * 0.346, 0.52, 0.43);
     }
@@ -159,6 +167,7 @@ export function stalls(k: Kit): void {
         b.cyl(0.08, 0.066, 0.091, 7, hemp, x, 1.33, 0.14);
       }
     }
+    goods();
   }
 }
 

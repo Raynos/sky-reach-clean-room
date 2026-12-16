@@ -1,6 +1,7 @@
 import type { Vector3 } from 'three';
 import { hexRgb, KIND, type Kind, type MeshBuilder } from '../../util/meshBuilder';
 import { PI, P, V, ease, TAU, type Pose } from './craft';
+import { detail } from '../artDistance';
 
 const { sin, cos } = Math;
 type Run = { start: number; a: Vector3; b: Vector3; n: number; sides: number; radius: number; drop: number };
@@ -69,6 +70,7 @@ export function rigging(b: MeshBuilder, index: (panel: number, u: number, v: num
     const center = knot(0, 0), peak = knot(0, 1), luff = knot(1, 1), tip = knot(1, 0);
     const shoulder = knot(0.5, 0);
     const foot = V(s * 9.65, 3.44, d * 4.05);
+    const brace = detail(b, 'throughMid');
     rope(center, shoulder, 0.104, 0);
     rope(shoulder, tip, 0.094, 0);
     rope(tip, luff, 0.09, 0);
@@ -76,6 +78,7 @@ export function rigging(b: MeshBuilder, index: (panel: number, u: number, v: num
     rope(peak, center, 0.11, 0);
     rope(peak, d < 0 ? head : beak, 0.07, 0.07);
     rope(foot, shoulder, 0.057, 0.31);
+    brace();
     // A line paid out by each drum as the tips sweep past the rail.
     rope(V(s * 24.39, 2.85, d * 2.76), tip, 0.072, 0.38);
     if (panel >= 2) {

@@ -1,5 +1,6 @@
 import { Group } from 'three';
 import { Kit } from './kit';
+import { detail, tierAt, type TierSwitch, type ViewTier } from './artDistance';
 import { KITEWICK_HOME } from './kitewickRoutes';
 import type { KitewickJourney, KitewickRig } from './kitewickJourney';
 import type { Zone } from './zone';
@@ -16,11 +17,17 @@ export function buildKitewick(z: Zone): KitewickRig {
   node.name = 'Kitewick';
   node.position.copy(KITEWICK_HOME);
   const k = new Kit();
+  const levels: TierSwitch[] = [];
+  const close = new Group();
+  close.name = 'Kitewick • workroom';
+  node.add(close);
   lattice(k);
   fairleads(k);
   roofRun(k);
-  const flow = fountain(node, k);
-  const work = tam(node, k);
+  const bowl = detail(k.b, 'throughMid');
+  const flow = fountain(close, k, node);
+  bowl();
+  const work = tam(close, k);
   house(k, 15, -10.37, 0, 7, 3.12, 5.54, P.plum, 1.96);
   house(k, -15, 8.42, PI, 6.45, 5.95, 6.95, P.red, 2.97);
   house(k, 16.54, 6.14, PI, 4.1, 4.45, 4.1, 0xc25e33, 1.82);
@@ -28,13 +35,25 @@ export function buildKitewick(z: Zone): KitewickRig {
   house(k, 6.48, 11.8, PI, 5.79, 5.04, 6.61, P.brick, 2.69);
   house(k, -6.79, -11.92, 0, 5.77, 5.23, 6.03, P.brick, 2.29);
   house(k, 6.43, -11.97, 0, 5.54, 5.16, 3.51, P.cedar, 1.66);
+  const fans = detail(k.b, 'near');
   fanwright(k);
+  fans();
   stalls(k);
   k.at(11.96, 0, 9.18, PI).noticeBoard();
   const mast = tower(node, k);
-  const craft = hands(node, k);
-  const sail = canopy(node, () => z.ctx?.rpg.boardPatch ?? null);
-  bake(node, k, 'Kitewick • streets');
+  const tools = detail(k.b, 'near');
+  const craft = hands(close, k);
+  tools();
+  const sail = canopy(node, () => z.ctx?.rpg.boardPatch ?? null, levels);
+  bake(node, k, 'Kitewick • streets', true, levels);
+  let tier: ViewTier = 0;
+  z.h.world.onView.push((camera) => {
+    const next = tierAt(tier, node.position.distanceTo(camera), 76, 163);
+    if (next === tier) return;
+    tier = next;
+    for (const view of levels) view(next);
+    close.visible = tier === 0;
+  });
   const rig = {
     node, solids: k.solids,
     animate(t: number, f: number, wind = 1) {
