@@ -351,6 +351,16 @@ export class Spawner {
     e.state = 'idle';
   }
 
+  /** Disperse an active approach by its rigging. No kill credit is fabricated. */
+  divertEncounter(id: string): boolean {
+    const e = this.encounters.get(id);
+    if (!e || (e.state !== 'armed' && e.state !== 'running')) return false;
+    this.stopEncounter(e);
+    e.state = 'done';
+    this.bus.emit('encounterCleared', { id });
+    return true;
+  }
+
   private stopEncounter(e: EncounterRt): void {
     for (const w of e.waves) for (const r of w) this.remove(r);
     e.wave = 0;

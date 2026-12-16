@@ -223,6 +223,10 @@ export const SITE_AMBIENT: readonly SiteAmbientSpawn[] = [
 
 export const ENCOUNTERS: readonly EncounterSpawn[] = [
   {
+    id: 'ember_tow_defense', site: 'shrine_ember_tow', startRadius: 22,
+    waves: [{ groups: [{ defId: 'kite_raider', count: 3, level: 9, radius: 6, arriveFrom: [16, 10, 17] }] }],
+  },
+  {
     id: 'windfall_raid', site: 'windfall_lookout', startRadius: 45,
     waves: [
       { groups: [{ defId: 'kite_raider', count: 3, level: 4, radius: 9, off: [-6, 0, 4], arriveFrom: [-36, 16, 8] }] },

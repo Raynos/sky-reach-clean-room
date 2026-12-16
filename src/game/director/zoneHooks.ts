@@ -1,0 +1,108 @@
+import { Vector3 } from 'three';
+import type { Physics } from '../../core/physics';
+import type { Site, Sites } from '../../world/sites';
+import type { Zone } from '../../world/zone';
+
+interface Hook {
+  id: string;
+  name: string;
+  verb: string;
+  radius?: number;
+}
+
+/** Places used by campaign interactions. Props may attach to the returned sites. */
+export function installCampaignHooks(zone: Zone): Site[] {
+  const { sites, world } = zone.h;
+  const fixed: Site[] = [];
+
+  function add(hook: Hook, pos: Vector3, anchor?: Site): void {
+    const options = anchor?.anchor ? { anchor: anchor.anchor, platform: anchor.platform ?? undefined } : {};
+    const site = sites.set(hook.id, pos, options);
+    sites.addInteractable({ ...hook, pos, kind: 'object', anchor: anchor?.anchor ?? null });
+    if (!anchor?.anchor) fixed.push(site);
+  }
+
+  function onIsland(island: string, x: number, z: number, hook: Hook): void {
+    const pos = zone.pt(island, x, z, 0.05);
+    world.addClearing(island, pos.x, pos.z, 2.2);
+    add(hook, pos);
+  }
+
+  function beside(id: string, x: number, z: number, hook: Hook): void {
+    const base = sites.get(id);
+    if (!base) return;
+    const pos = (base.local ?? base.pos).clone().add(new Vector3(x, 0.05, z));
+    add(hook, pos, base);
+  }
+
+  const shoulder = zone.pt('kitewick', -46, -12, 0.05);
+  world.addClearing('kitewick', shoulder.x, shoulder.z, 5);
+  fixed.push(sites.set('westgate_duel', shoulder, { radius: 6, halfHeight: 5 }));
+  onIsland('goatfell', 3, 18, { id: 'windglass_line_1', name: 'Singing Broken Line', verb: 'Take windglass from' });
+  onIsland('goatfell', -7, 13, { id: 'windglass_line_2', name: 'Split Windglass Thread', verb: 'Take windglass from' });
+  beside('windfall_lookout', 9, 1, { id: 'windfall_raider_sail', name: 'Raider Sail', verb: 'Turn' });
+
+  beside('rootvault_g1', 5, 2, { id: 'rootvault_air_1', name: 'Root Gallery Vane', verb: 'Open' });
+  beside('rootvault_g2', -5, -1, { id: 'rootvault_air_2', name: 'Lantern Gallery Shutter', verb: 'Free the worker at' });
+  beside('rootvault_g3', 5, -2, { id: 'rootvault_air_3', name: 'Keel Gallery Lift', verb: 'Fill' });
+  beside('rootvault_heart', -9, -1, { id: 'rootvault_turn_wind', name: 'Keel Vane', verb: 'Reverse' });
+  beside('rootvault_heart', 7, 5, { id: 'rootvault_lift', name: 'Rootvault Return Lift', verb: 'Ride' });
+  const liftExit = sites.set('rootvault_lift_exit', zone.pt('anchorhold', -26, 4, 0.05));
+  fixed.push(liftExit);
+  zone.ways.add({
+    id: 'rootvault_return_lift', kind: 'mover', noun: 'Return lift', oneWay: true,
+    from: { place: 'rootvault_heart', pos: sites.pos('rootvault_lift')! },
+    to: { place: 'anchorhold', pos: liftExit.pos }, open: () => !!zone.ctx?.rpg.flag('rootvault_lift_open'),
+  });
+  onIsland('sunken_belfry', -11, -10, { id: 'belfry_lure_bell_1', name: 'Lower Bell', verb: 'Swing' });
+  onIsland('sunken_belfry', 11, 10, { id: 'belfry_lure_bell_2', name: 'Hanging Bell', verb: 'Swing' });
+  beside('mossback_shrine', 4.7, -3, { id: 'mossback_approach_line', name: 'Boarding Line', verb: 'Cut' });
+  installTidesWake(zone);
+
+  onIsland('shrine_ember', 0, 14, { id: 'shrine_ember_tow', name: 'Ember Towline', verb: 'Secure' });
+  onIsland('shrine_gale', -12, 1, { id: 'shrine_gale_vane', name: 'Gale Signal Vane', verb: 'Turn into the wind' });
+  fixed.push(sites.set('shrine_gale_check', zone.pt('shrine_gale', -8, 15), { radius: 6, halfHeight: 5 }));
+  fixed.push(sites.set('shrine_gale_finish', zone.pt('shrine_gale', 9, 15), { radius: 6, halfHeight: 5 }));
+  onIsland('shrine_echo', 11, -10, { id: 'shrine_echo_false', name: 'Echo in the Cloud', verb: 'Listen at' });
+  onIsland('shrine_echo', -12, 12, { id: 'shrine_echo_answer', name: 'Leeward Calling Pipe', verb: 'Answer' });
+  beside('gull_rigging', -1.8, -2.5, { id: 'gull_yard', name: 'Gull’s Lower Yard', verb: 'Swing' });
+  beside('gull_hold', 4.5, -1.5, { id: 'gull_louvers', name: 'Hold Louvers', verb: 'Open' });
+
+  beside('storm_crown_arena', -13, 9, { id: 'crown_gale_vane', name: 'Crown Vane', verb: 'Turn' });
+  onIsland('storm_crown', 4.5, -27, { id: 'crown_practice', name: 'Corwin’s Practice Kit', verb: 'Take' });
+  onIsland('westgate', 5.5, 3.5, { id: 'oda_ride_start', name: 'Oda’s Kite', verb: 'Fly with' });
+  fixed.push(sites.set('oda_ride_finish', shoulder.clone().add(new Vector3(8, 0, 2)), { radius: 9, halfHeight: 7 }));
+  return fixed;
+}
+
+function installTidesWake(zone: Zone): void {
+  const wharf = zone.h.sites.get('kitewick_return') ?? zone.h.sites.get('kitewick_dock');
+  if (!wharf) return;
+  const land = wharf.pos.clone();
+  const route = [
+    zone.pt('heights_dock', -12, 3, 1.6), new Vector3(149, 361, 119), new Vector3(108, 349, 143),
+    new Vector3(49, 334, 143), new Vector3(-5, 317, 131), new Vector3(-50, 293, 105),
+    new Vector3(land.x + 7, land.y + 14, land.z + 38), land.add(new Vector3(3, 1.8, 4)),
+  ];
+  const id = 'tides_home_wake';
+  zone.river(id, route, 7, 24, false, { from: 'heights_dock', to: 'kitewick', gate: 'chime_tides', noun: 'Mossback’s wake' });
+  let open = false;
+  zone.ticks.push((_dt, ctx) => {
+    const next = ctx.rpg.has('chime_tides');
+    if (next === open) return;
+    open = next;
+    zone.setWind(id, open);
+  });
+}
+
+/** Keep static prompts and spawns on open ground after the world's colliders are ready. */
+export function settleCampaignHooks(hooks: readonly Site[], sites: Sites, physics: Physics): void {
+  const open = new Vector3();
+  for (const hook of hooks) {
+    const p = hook.pos;
+    const ground = physics.groundY(p.x, p.z, p.y + 1.4, 4.4);
+    if (ground !== null) p.y = ground + 0.05;
+    if (!physics.isOpenGround(p) && physics.findOpenGround(p, open, 5)) p.copy(open);
+    sites.interactable(hook.id)?.pos.copy(p);
+  }
+}

@@ -18,6 +18,7 @@ import type { CrownCheckpoint } from '../data/crown';
 // ───────────────────────── public API ─────────────────────────
 
 export type HazardKind = 'ring' | 'line' | 'strike' | 'gust';
+export type ArenaAction = 'rootvault_turn_wind' | 'gull_louvers' | 'crown_gale_vane';
 
 /** A shockwave / delayed strike the view draws (read-only for the view). */
 export interface HazardView {
@@ -48,6 +49,9 @@ export interface Combat {
   activateGroup(id: string): void;
   resetGroup(id: string): void;
   setCrownCheckpoint(checkpoint: CrownCheckpoint): void;
+  canUseArenaAction(action: ArenaAction, point: Vector3): boolean;
+  useArenaAction(action: ArenaAction, point: Vector3): boolean;
+  pulseBelfryBell(point: Vector3): number;
   groupAlive(id: string): number;
   spawnOne(
     defId: string,

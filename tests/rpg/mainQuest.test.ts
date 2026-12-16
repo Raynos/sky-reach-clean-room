@@ -84,7 +84,7 @@ describe('main quest "The Stolen Wind", driven purely by bus events', () => {
     talk('corwin');
     expect(rpg.weapon('ranged')?.maxPumps).toBe(3);
     expectStep('mq04/kites');
-    for (let i = 0; i < 4; i++) flag('kite_target_shot');
+    for (let i = 0; i < 2; i++) flag('kite_target_shot');
     expectStep('mq04/kites');
     flag('kite_target_shot');
     expectStep('mq04/orders');
@@ -134,6 +134,11 @@ describe('main quest "The Stolen Wind", driven purely by bus events', () => {
     // ── mq08
     expectStep('mq08/dock');
     reach('heights_dock');
+    expectStep('mq08/tides');
+    talk('maren');
+    expect(rpg.flag('kitewick_launch_ready')).toBe(1);
+    expectStep('mq08/launch');
+    flag('kitewick_launched');
     expectStep('mq08/hesk');
     talk('hesk');
     expectStep('mq08/shrines');
@@ -143,8 +148,9 @@ describe('main quest "The Stolen Wind", driven purely by bus events', () => {
     interact('shrine_gale');
     expect(rpg.unlocked('cinder_gull')).toBe(true);
     expect(rpg.flag('stormwall_thinned')).toBe(1);
+    expect(rpg.shrineOrder).toEqual(['ember', 'echo', 'gale']);
     expectStep('mq08/report');
-    talk('hesk');
+    flag('kitewick_broadside');
 
     // ── mq09
     expectStep('mq09/rigging');
@@ -171,9 +177,13 @@ describe('main quest "The Stolen Wind", driven purely by bus events', () => {
     h.kill('boss_vane', 'vane', 12, { rank: 'boss', knockedOff: true });
     expect(rpg.flag('boss_defeated:vane')).toBe(1);
     expect(rpg.has('fan_dawn')).toBe(true);
+    expectStep('mq10/homeward');
+    flag('kitewick_home');
     expectStep('mq10/epilogue');
     talk('oda');
-    expect(rpg.dialog.current?.lines.join(' ')).toMatch(/Reach is yours to keep/);
+    expect(rpg.dialog.current?.lines.join(' ')).toMatch(/Show me where to put my feet/);
+    expectStep('mq10/last_ride');
+    flag('oda_last_ride');
 
     // ── done
     for (const id of MAIN_QUEST_IDS) expect(rpg.quests.isComplete(id), id).toBe(true);

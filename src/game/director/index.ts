@@ -33,6 +33,7 @@ import {
 } from '../rpg/save';
 import { LootOrbs, Starfall } from './loot';
 import { islandPoint, Spawner, type GroupRec } from './spawner';
+import { Campaign } from './campaign';
 import type {
   DirectorHost, DirectorOptions, LootOrb, QuestMarker, QuestMarkerKind, StarShard, Waypoint,
 } from './types';
@@ -90,6 +91,7 @@ export class Director {
   readonly discovered = new Set<string>();
 
   readonly spawner: Spawner;
+  private readonly campaign: Campaign;
   private readonly loot: LootOrbs;
   private readonly starfall: Starfall;
   private readonly bus: Emitter<GameEvents>;
@@ -160,6 +162,7 @@ export class Director {
     this.host.rpg.saveTogether = this.saveTogether;
     this.host.combat.setCrownCheckpoint(this.host.rpg.crownCheckpoint);
     this.spawner = new Spawner(host, this.bus, opts.ambient ?? AMBIENT_SPAWNS);
+    this.campaign = new Campaign(host, this.spawner, this.bus);
     this.loot = new LootOrbs(host, this.bus, this.rng);
     this.starfall = new Starfall(host, this.bus, this.rng);
     this.nextHappening = 200 + this.rng() * 100;
@@ -257,6 +260,7 @@ export class Director {
     if (live) {
       this.updateZones();
       this.updateShrineArrival(dt);
+      this.campaign.update(dt);
     }
     if (this.stepDirty) {
       this.stepDirty = false;
@@ -467,7 +471,8 @@ export class Director {
         const d2 = dx * dx + dz * dz;
         if (d2 > it.radius * it.radius || d2 >= bd) continue;
         if (it.canUse && !it.canUse()) continue;
-        if (!this.heldOk(it)) continue;
+        if (!this.heldOk(it) || !this.campaign.canUse(it)) continue;
+        if (it.kind === 'npc' && this.host.combat.enemies.some((e) => e.alive && e.engaged && e.pos.distanceToSquared(p) < 25 * 25)) continue;
         if (it.kind === 'shrine') {
           // a shrine you already woke at is a place to rest, and nobody rests in the middle of a fight
           const mine = it.id === SHRINE_PREFIX + rpg.lastShrine;
@@ -488,7 +493,9 @@ export class Director {
   /** Use an interactable (what the interact button does). */
   use(it: Interactable): void {
     const rpg = this.host.rpg;
+    if (!this.campaign.canUse(it)) return;
     it.onUse?.();
+    this.campaign.use(it);
     switch (it.kind) {
       case 'npc':
         // dialog.open emits npcTalked itself (rpg's quests listen to that)
@@ -611,6 +618,7 @@ export class Director {
     this.spawner.resetEncounters();
     this.spawner.resetGalleries();
     this.resetBossFight();
+    this.campaign.resetAttempt();
   }
 
   private resetBossFight(): void {
@@ -776,7 +784,7 @@ export class Director {
 
   private readonly killWanted = (defId: string): boolean =>
     this.wantedKills.has(defId) && !this.host.rpg.flag(`boss_defeated:${ENEMY_DEFS[defId]?.kind}`);
-  private readonly flagWanted = (flag: string): boolean => this.wantedFlags.has(flag);
+  private readonly flagWanted = (flag: string): boolean => this.wantedFlags.has(flag) && !this.campaign.galleryControl(flag);
   private liveNow = false;
   private readonly insideNow = (site: string): boolean => this.liveNow && this.inZone(site);
 
@@ -996,8 +1004,9 @@ export class Director {
         let found = false;
         for (let i = 0; i < o.ids.length; i++) {
           if (prog & (1 << i)) continue;
-          const it = this.host.sites.interactable(o.ids[i]);
-          const pos = it ? it.pos : this.host.sites.pos(o.ids[i]);
+          const target = this.campaign.interactionTarget(o.ids[i]);
+          const it = this.host.sites.interactable(target);
+          const pos = it ? it.pos : this.host.sites.pos(target);
           if (!pos) continue;
           const d = pos.distanceToSquared(p);
           if (d < bd) {
@@ -1016,6 +1025,8 @@ export class Director {
         return (!!e && ((e.state === 'running' && this.foePos(e.waves[e.wave], out)) || this.placePos(e.def.site, out))) || this.placePos(hint, out);
       }
       case 'flag': {
+        const target = this.campaign.flagTarget(o.flag);
+        if (target && this.placePos(target, out)) return true;
         if (o.flag === 'zephra_lock') {
           const zephra = this.host.combat.enemies.find((e) => e.kind === 'zephra' && e.alive && e.fx.openLock >= 0);
           if (zephra) {
@@ -1297,6 +1308,7 @@ export class Director {
 
   /** Forget runtime state (encounters, galleries, orbs, zones). */
   private resetRuntime(): void {
+    this.campaign.resetAttempt();
     this.loot.clear();
     this.starfall.stop();
     this.spawner.clearScripted();

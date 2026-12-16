@@ -46,7 +46,9 @@ function migrateV2Quest(id: string, raw: Record<string, unknown>): StoredQuest |
   const old = V2_QUEST_STEPS[id]?.[raw.step];
   if (!old) return null;
   const [oldStepId, ...ids] = old;
-  const stepId = id === 'mq03' && oldStepId === 'lookout' ? 'roads' : oldStepId;
+  let stepId = oldStepId;
+  if (id === 'mq03' && oldStepId === 'lookout') stepId = 'roads';
+  if (id === 'mq10' && oldStepId === 'epilogue') stepId = 'homeward';
   const counts = Array.isArray(raw.progress) ? raw.progress : [];
   const progress: StoredQuest['progress'] = {};
   ids.forEach((id, index) => {

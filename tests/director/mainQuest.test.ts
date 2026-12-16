@@ -49,6 +49,9 @@ function layout(rig: Rig): void {
   S('gull_hold', 40, 0, 12);
   S('storm_crown', 0, 95, 15);
   S('storm_crown_arena', 0, 95, 28);
+  S('oda_ride_finish', -155, 15, 6);
+  S('shrine_gale_check', 63, -161, 6);
+  S('shrine_gale_finish', 75, -160, 6);
   const N = (id: string, x: number, z: number) => rig.npc(id, x, z);
   N('oda', -175, 5);
   N('maren', -88, 2);
@@ -61,14 +64,24 @@ function layout(rig: Rig): void {
   N('hesk', -138, -108);
   const O = (id: string, x: number, z: number) => rig.npc(id, x, z, 'object');
   O('chime_depths', 130, 72);
+  O('rootvault_air_1', 137, -58);
+  O('rootvault_air_2', 168, -18);
+  O('rootvault_air_3', 168, 32);
   O('windglass_line_1', -136, 60);
   O('windglass_line_2', -144, 60);
   O('belfry_bell', 40, 165);
   O('shrine_ember', -55, -180);
+  S('shrine_ember_tow', -46, -178, 5);
+  O('shrine_ember_tow', -46, -178);
   O('shrine_gale', 65, -170);
+  O('shrine_gale_vane', 57, -170);
   O('shrine_echo', -190, -50);
+  O('shrine_echo_answer', -185, -42);
+  O('gull_yard', -5, 0);
+  O('gull_louvers', 47, 2);
   O('chime_gale', 42, 2);
   O('windheart', 0, 97);
+  O('oda_ride_start', -178, 10);
 }
 
 /** Kill enemies of an encounter wave by wave until the director reports it cleared. */
@@ -165,7 +178,10 @@ it('mq01 → mq10 is reachable through the director', () => {
   rig.goto('anchorhold');
   rig.goto('rootvault_entrance');
   expect(step(rig)).toBe('mq05/galleries');
-  for (const g of ['rootvault_g1', 'rootvault_g2', 'rootvault_g3']) clearGallery(rig, g);
+  for (let i = 1; i <= 3; i++) {
+    rig.use(`rootvault_air_${i}`);
+    clearGallery(rig, `rootvault_g${i}`);
+  }
   expect(step(rig)).toBe('mq05/keelwarden');
   rig.goto('rootvault_heart');
   rig.run(1);
@@ -197,25 +213,43 @@ it('mq01 → mq10 is reachable through the director', () => {
 
   // ── mq08: each shrine is held by its warden
   rig.goto('heights_dock');
+  rig.talk('maren');
+  expect(rpg.flag('kitewick_launch_ready')).toBe(1);
+  flag('kitewick_launched');
   rig.talk('hesk');
-  for (const s of ['shrine_ember', 'shrine_gale', 'shrine_echo']) {
+  for (const s of ['shrine_gale', 'shrine_ember', 'shrine_echo']) {
     const it = rig.sites.interactable(s)!;
     rig.player.teleport(it.pos.clone().add(new Vector3(0.5, 0, 0)));
     rig.run(0.5);
     expect(rig.director.prompt, `${s} is held`).toBe(null);
     rig.kill(`${s}_warden`);
+    if (s === 'shrine_gale') {
+      rig.use('shrine_gale_vane');
+      rig.player.mode = 'board';
+      rig.goto('shrine_gale_check');
+      rig.goto('shrine_gale_finish');
+      rig.player.mode = 'foot';
+    }
+    if (s === 'shrine_ember') {
+      rig.use('shrine_ember_tow');
+      clearEncounter(rig, 'ember_tow_defense');
+    }
+    if (s === 'shrine_echo') rig.use('shrine_echo_answer');
     rig.use(s);
   }
+  expect(rpg.shrineOrder).toEqual(['gale', 'ember', 'echo']);
   expect(step(rig)).toBe('mq08/report');
-  rig.talk('hesk');
+  flag('kitewick_broadside');
 
   // ── mq09: the Cinder Gull, deck by deck
   expect(step(rig)).toBe('mq09/rigging');
+  rig.use('gull_yard');
   for (const g of ['gull_rigging', 'gull_deck', 'gull_gundeck']) clearGallery(rig, g);
   expect(step(rig)).toBe('mq09/grask');
   rig.goto('gull_hold');
   rig.run(1);
   rig.bossKill('gull_hold');
+  rig.use('gull_louvers');
   rig.use('chime_gale');
 
   // ── mq10: the Storm Crown
@@ -229,9 +263,15 @@ it('mq01 → mq10 is reachable through the director', () => {
   rig.bossKill('storm_crown');
   expect(rpg.flag('zephra_freed')).toBe(1);
   expect(rpg.flag('boss_defeated:vane')).toBe(1);
+  expect(step(rig)).toBe('mq10/homeward');
+  flag('kitewick_home');
   expect(step(rig)).toBe('mq10/epilogue');
   rig.goto('westgate');
   rig.talk('oda');
+  rig.use('oda_ride_start');
+  rig.player.mode = 'board';
+  rig.goto('oda_ride_finish');
+  rig.player.mode = 'foot';
 
   for (const id of MAIN_QUEST_IDS) expect(rpg.quests.isComplete(id), id).toBe(true);
   expect(rig.of('bossCleared').map((b) => b.defId)).toEqual(['boss_keelwarden', 'boss_grask', 'boss_vane']);

@@ -21,6 +21,8 @@ declare module '../../core/events' {
     /** Fade-out starts; the player is placed back at a wind shrine after `seconds`. */
     respawnBegin: { reason: RespawnReason; seconds: number };
     crownFallCaught: { from: Vector3; to: Vector3 };
+    campaignTransit: { id: string; from: Vector3; to: Vector3 };
+    odaRideStarted: {};
     /** A boss fight started: show the boss bar for `enemy`. */
     bossEngaged: { enemy: Enemy };
     /** The boss died. */

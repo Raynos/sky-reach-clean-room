@@ -1,0 +1,172 @@
+import { Vector3 } from 'three';
+import type { Emitter, GameEvents } from '../../core/events';
+import { WINDGLASS_LINES } from '../data/journey';
+import type { Interactable } from '../../world/sites';
+import type { Spawner } from './spawner';
+import type { DirectorHost } from './types';
+
+const GALLERY_CONTROLS: Readonly<Record<string, string>> = {
+  rootvault_g1: 'rootvault_air_1',
+  rootvault_g2: 'rootvault_air_2',
+  rootvault_g3: 'rootvault_air_3',
+  gull_rigging: 'gull_yard',
+};
+
+const SHRINE_CONTROL: Readonly<Record<string, string>> = {
+  shrine_ember: 'shrine_ember_tow',
+  shrine_gale: 'shrine_gale_vane',
+  shrine_echo: 'shrine_echo_answer',
+};
+
+/** Campaign interactions whose effects touch both a quest and the simulation. */
+export class Campaign {
+  private odaRide = false;
+  private ringing = new Map<string, number>();
+  private readonly openGround = new Vector3();
+
+  constructor(
+    private readonly host: DirectorHost,
+    private readonly spawner: Spawner,
+    private readonly bus: Emitter<GameEvents>,
+  ) {}
+
+  resetAttempt(): void {
+    this.odaRide = false;
+    this.ringing.clear();
+  }
+
+  private step(quest: string, step: string): boolean {
+    const { quests } = this.host.rpg;
+    const progress = quests.progress(quest);
+    return !!progress && quests.currentStep(progress)?.id === step;
+  }
+
+  galleryControl(gallery: string): string | null {
+    const control = GALLERY_CONTROLS[gallery];
+    return control && this.host.sites.interactable(control) && !this.host.rpg.flag(control) ? control : null;
+  }
+
+  interactionTarget(id: string): string {
+    const { rpg, sites } = this.host;
+    const control = SHRINE_CONTROL[id];
+    if (control && sites.interactable(control) && !rpg.flag(`${id}_ready`)) {
+      if (id === 'shrine_gale' && rpg.flag('shrine_gale_aligned')) {
+        return rpg.flag('shrine_gale_check') ? 'shrine_gale_finish' : 'shrine_gale_check';
+      }
+      return control;
+    }
+    if (id === 'chime_gale' && sites.interactable('gull_louvers') && !rpg.flag('gull_louvers')) return 'gull_louvers';
+    return id;
+  }
+
+  flagTarget(flag: string): string | null {
+    if (flag === 'oda_last_ride' && this.odaRide) return 'oda_ride_finish';
+    return this.galleryControl(flag);
+  }
+
+  canUse(it: Interactable): boolean {
+    const { rpg, combat, sites } = this.host;
+    const id = it.id;
+    if (WINDGLASS_LINES.some((line) => id === line)) return !rpg.flag(`found:${id}`);
+    if (SHRINE_CONTROL[id] && sites.interactable(SHRINE_CONTROL[id])) return rpg.flag(`${id}_ready`) > 0;
+    switch (id) {
+      case 'windfall_raider_sail': return this.step('mq04', 'raid');
+      case 'rootvault_air_1':
+      case 'rootvault_air_2':
+      case 'rootvault_air_3': return this.step('mq05', 'galleries') && !rpg.flag(id);
+      case 'rootvault_turn_wind': return combat.canUseArenaAction(id, it.pos);
+      case 'rootvault_lift': return rpg.flag('rootvault_lift_open') > 0;
+      case 'belfry_lure_bell_1':
+      case 'belfry_lure_bell_2': return this.step('mq06', 'gloomwings') && !this.ringing.has(id);
+      case 'mossback_approach_line': return this.step('mq07', 'boarding');
+      case 'shrine_ember_tow': return this.step('mq08', 'shrines') && !rpg.flag('shrine_ember_tow_started') && !rpg.flag('shrine_ember_ready');
+      case 'shrine_gale_vane': return this.step('mq08', 'shrines') && !rpg.flag('shrine_gale_aligned') && !rpg.flag('shrine_gale_ready');
+      case 'shrine_echo_false':
+      case 'shrine_echo_answer': return this.step('mq08', 'shrines') && !rpg.flag('shrine_echo_ready');
+      case 'gull_yard': return this.step('mq09', 'rigging') && !rpg.flag(id);
+      case 'gull_louvers': return !rpg.flag(id) && (!!rpg.flag('boss_defeated:grask') || combat.canUseArenaAction(id, it.pos));
+      case 'chime_gale': return !sites.interactable('gull_louvers') || rpg.flag('gull_louvers') > 0;
+      case 'crown_gale_vane': return !rpg.flag('crown_gale_turned') && combat.canUseArenaAction(id, it.pos);
+      case 'crown_practice': return this.step('mq10', 'vane') && !rpg.equipped.ranged;
+      case 'oda_ride_start': return this.step('mq10', 'last_ride') && !rpg.flag('oda_last_ride');
+      default: return true;
+    }
+  }
+
+  use(it: Interactable): void {
+    const { combat, rpg } = this.host;
+    switch (it.id) {
+      case 'windfall_raider_sail': this.divert(it.id, 'windfall_raid', 54); break;
+      case 'mossback_approach_line': this.divert(it.id, 'mossback_boarding', 150); break;
+      case 'rootvault_air_1':
+      case 'rootvault_air_2':
+      case 'rootvault_air_3':
+      case 'gull_yard': rpg.flagEvent(it.id); break;
+      case 'rootvault_turn_wind': combat.useArenaAction(it.id, it.pos); break;
+      case 'rootvault_lift': this.takeLift(); break;
+      case 'gull_louvers':
+        if (rpg.flag('boss_defeated:grask') || combat.useArenaAction(it.id, it.pos)) rpg.flagEvent(it.id);
+        break;
+      case 'belfry_lure_bell_1':
+      case 'belfry_lure_bell_2': this.ringing.set(it.id, 7); break;
+      case 'shrine_ember_tow':
+        rpg.flagEvent('shrine_ember_tow_started');
+        this.spawner.arm('ember_tow_defense');
+        break;
+      case 'shrine_gale_vane': rpg.flagEvent('shrine_gale_aligned'); break;
+      case 'shrine_echo_false': rpg.core.toast('The call repeats before yours can reach it. Try the pipe downwind.', 'info'); break;
+      case 'shrine_echo_answer': rpg.flagEvent('shrine_echo_ready'); break;
+      case 'crown_gale_vane':
+        if (combat.useArenaAction(it.id, it.pos)) rpg.flagEvent('crown_gale_turned');
+        break;
+      case 'crown_practice': rpg.ensureCrownTool(); break;
+      case 'oda_ride_start':
+        this.odaRide = true;
+        this.bus.emit('odaRideStarted', {});
+        break;
+    }
+  }
+
+  private divert(hook: string, encounter: string, xp: number): void {
+    if (!this.spawner.divertEncounter(encounter)) return;
+    this.host.rpg.flagEvent(hook);
+    this.host.rpg.core.addXp(xp, 'quest');
+  }
+
+  private takeLift(): void {
+    const { sites, ground, player } = this.host;
+    const exit = sites.get('rootvault_lift_exit');
+    if (!exit) return;
+    const safe = this.openGround.copy(exit.pos);
+    if (ground && !ground.isOpenGround(safe) && !ground.findOpenGround(exit.pos, safe, 9)) return;
+    const from = player.pos.clone();
+    player.teleport(safe, exit.yaw);
+    this.bus.emit('campaignTransit', { id: 'rootvault_lift', from, to: safe.clone() });
+  }
+
+  private at(id: string): boolean {
+    const site = this.host.sites.get(id);
+    if (!site) return false;
+    const player = this.host.player.pos;
+    return Math.abs(player.y - site.pos.y) <= site.halfHeight &&
+      Math.hypot(player.x - site.pos.x, player.z - site.pos.z) <= site.radius;
+  }
+
+  update(dt: number): void {
+    const { rpg, combat, player, sites } = this.host;
+    for (const [id, age] of this.ringing) {
+      const point = sites.pos(id);
+      if (!point || age <= dt || combat.pulseBelfryBell(point) > 0) this.ringing.delete(id);
+      else this.ringing.set(id, age - dt);
+    }
+    if (player.mode !== 'board') return;
+    if (rpg.flag('shrine_gale_aligned') && !rpg.flag('shrine_gale_ready')) {
+      if (!rpg.flag('shrine_gale_check') && this.at('shrine_gale_check')) rpg.flagEvent('shrine_gale_check');
+      if (rpg.flag('shrine_gale_check') && this.at('shrine_gale_finish')) rpg.flagEvent('shrine_gale_ready');
+    }
+    if (this.odaRide && this.at('oda_ride_finish')) {
+      this.odaRide = false;
+      rpg.flagEvent('oda_last_ride');
+    }
+  }
+}

@@ -12,6 +12,7 @@ import type { Sites } from '../world/sites';
 import { ZONE } from '../world/layout';
 import { World } from '../world/world';
 import { Zone } from '../world/zone';
+import { installCampaignHooks, settleCampaignHooks } from './director/zoneHooks';
 
 export interface BuildWorldOptions {
   scene: Scene;
@@ -31,6 +32,7 @@ export function buildWorld(o: BuildWorldOptions): { world: World; zone: Zone } {
   }
   const zone = new Zone({ scene, world, physics, sites, flows });
   zone.build();
+  const hooks = installCampaignHooks(zone);
   world.dress();
   for (const isl of world.islands) physics.addTrimesh(isl.colliderVerts, isl.colliderIndices, { surface: 'grass' });
   for (const isl of world.rockIslands) physics.addTrimesh(isl.colliderVerts, isl.colliderIndices, { surface: 'stone' });
@@ -42,6 +44,7 @@ export function buildWorld(o: BuildWorldOptions): { world: World; zone: Zone } {
   physics.bounds.half = ZONE.half + 80;
   physics.bounds.top = ZONE.top + 60;
   physics.step(1 / 60);
+  settleCampaignHooks(hooks, sites, physics);
   // every wind shrine's waking spot stands on what is built there, not under it: it was set on the
   // island's land, and a plaza laid over the land (the Storm Crown's, 0.16 m) left her feet in it
   for (const it of sites.interactables) {

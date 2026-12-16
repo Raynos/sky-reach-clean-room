@@ -218,11 +218,11 @@ const MAIN: QuestDef[] = [
   {
     id: 'mq04', title: 'Teeth of the Gale-Thief', kind: 'main', level: 4, zone: 'windfall', autoStart: true,
     requires: { quests: ['mq03'] },
-    summary: 'Captain Vane Harrow\'s kite raiders strike the Windfall. Drive them off, then arm yourself properly in Kitewick.',
+    summary: 'Defend the Windfall landing or turn the raiders’ sail. The orders they leave behind send you back to Kitewick.',
     steps: [
       {
         id: 'raid', title: 'Raid on the Windfall', hint: 'windfall',
-        objectives: [{ type: 'encounter', id: 'windfall_raid', kills: 6, text: 'Defeat the kite raiders' }],
+        objectives: [{ type: 'encounter', id: 'windfall_raid', kills: 6, text: 'Defeat the kite raiders or turn their sail' }],
         onStart: [
           { do: 'startEncounter', id: 'windfall_raid' },
           { do: 'toast', text: 'Red kites on the wind! Knock them off the Windfall.', kind: 'quest' },
@@ -255,21 +255,21 @@ const MAIN: QuestDef[] = [
           lines: [
             'HO, warden! Heard you sent a raider swimming in cloud. Fine work. Fine work!',
             'Here: Bellows Crossbow. Pump her once, twice, thrice, and let fly. A full pump knocks a man clean off his boots and into next week.',
-            'Practice kites are bobbing off the end of the dock. Pop five and I\'ll call you a dockhand.',
+            'Aim at the brass fasteners on the kites. They drift and turn, so draw from steady ground. Pop three and I’ll call you a dockhand.',
           ],
         }],
         onComplete: [{ do: 'giveItem', item: 'xbow_bellows', equip: true }],
       },
       {
         id: 'kites', title: 'Target practice', hint: 'kitewick_dock',
-        objectives: [{ type: 'flag', flag: 'kite_target_shot', count: 5, text: 'Shoot practice kites off the dock' }],
+        objectives: [{ type: 'flag', flag: 'kite_target_shot', count: 3, text: 'Shoot three moving dock targets' }],
       },
       {
         id: 'orders', title: 'Read the orders', hint: 'kitewick_dock',
         objectives: [{
           type: 'talk', npc: 'corwin', text: 'Show Corwin the pirate orders',
           lines: [
-            'Five for five! Now, what\'s that you\'re clutching? Gull wax. Let\'s crack it.',
+            'Three for three. Now, what’s that you’re clutching? Gull wax. Let’s crack it.',
             '"Harrow to all crews: the Chime of Depths sleeps in Anchorhold\'s keel. Dig it out. The Keelwarden will object. Do it anyway." Charming.',
             'Chimes. The Windheart\'s chimes. Warden, if she gets all three, she gets the wind. Anchorhold hangs south and low. Go.',
           ],
@@ -296,14 +296,14 @@ const MAIN: QuestDef[] = [
       {
         id: 'galleries', title: 'The three galleries', hint: 'rootvault_g1',
         objectives: [
-          { type: 'flag', flag: 'rootvault_g1', text: 'Clear the Root Gallery' },
-          { type: 'flag', flag: 'rootvault_g2', text: 'Clear the Lantern Gallery' },
-          { type: 'flag', flag: 'rootvault_g3', text: 'Clear the Keel Gallery' },
+          { type: 'flag', flag: 'rootvault_g1', remember: true, text: 'Open the vane and clear the Root Gallery' },
+          { type: 'flag', flag: 'rootvault_g2', remember: true, text: 'Rescue the trapped worker in the Lantern Gallery' },
+          { type: 'flag', flag: 'rootvault_g3', remember: true, text: 'Fill the lift and clear the Keel Gallery' },
         ],
       },
       {
         id: 'keelwarden', title: 'The Keelwarden', hint: 'rootvault_heart',
-        objectives: [{ type: 'kill', defIds: ['boss_keelwarden'], count: 1, text: 'Defeat the Keelwarden' }],
+        objectives: [{ type: 'kill', defIds: ['boss_keelwarden'], count: 1, text: 'Defeat the Keelwarden. Turn the vane to expose its side.' }],
         onStart: [{ do: 'toast', text: 'Something old is waking in the island\'s heart.', kind: 'quest' }],
       },
       {
@@ -311,6 +311,7 @@ const MAIN: QuestDef[] = [
         objectives: [{ type: 'interact', ids: ['chime_depths'], text: 'Take the Chime of Depths' }],
         onComplete: [
           { do: 'giveItem', item: 'chime_depths' },
+          { do: 'setFlag', flag: 'rootvault_lift_open' },
           { do: 'toast', text: 'The keel yawns open beneath you. Dive!', kind: 'quest' },
         ],
       },
@@ -359,7 +360,7 @@ const MAIN: QuestDef[] = [
     steps: [
       {
         id: 'land', title: 'Catch the leviathan', hint: 'mossback',
-        objectives: [{ type: 'flag', flag: 'mossback_landed', text: 'Board-catch Old Mossback and land on his back' }],
+        objectives: [{ type: 'flag', flag: 'mossback_landed', remember: true, text: 'Board-catch Old Mossback and land on his back' }],
         onStart: [{ do: 'toast', text: 'Old Mossback rises on the Great Updraft. Catch him!', kind: 'quest' }],
       },
       {
@@ -375,7 +376,7 @@ const MAIN: QuestDef[] = [
       },
       {
         id: 'boarding', title: 'Hold the back-shrine', hint: 'mossback_shrine',
-        objectives: [{ type: 'encounter', id: 'mossback_boarding', kills: 10, text: 'Repel the boarders' }],
+        objectives: [{ type: 'encounter', id: 'mossback_boarding', kills: 10, text: 'Repel the boarders or cut their approach line' }],
         onStart: [{ do: 'startEncounter', id: 'mossback_boarding' }],
       },
       {
@@ -386,7 +387,7 @@ const MAIN: QuestDef[] = [
             'The wind remembers who stood for it.',
             'The Chime of Tides. Take it. It has been waiting for hands like yours.',
             'And these: my hawks. Paper and patience. Loose them and they ride the air until they find a foe, then fall on it like rain.',
-            'Mossback climbs now. Ride him to the Heights. Brother Hesk keeps the shrines there, if the shrines still keep him.',
+            'When Mossback climbs, step onto Heights Dock. Then take the Chime to Maren. Your grandmother’s grandmother would know what to do with that old square of yours.',
           ],
         }],
         onComplete: [
@@ -401,11 +402,26 @@ const MAIN: QuestDef[] = [
   {
     id: 'mq08', title: 'The Gale Heights', kind: 'main', level: 8, zone: 'heights_dock', autoStart: true,
     requires: { quests: ['mq07'] },
-    summary: 'Light the three wind shrines of the Heights to thin the Stormwall and find the Gale-Thief\'s ship.',
+    summary: 'Bring the Chime of Tides to Kitewick, lift the town and light the Heights shrines in any order.',
     steps: [
       {
         id: 'dock', title: 'Up with the leviathan', hint: 'heights_dock',
         objectives: [{ type: 'reach', location: 'heights_dock', text: 'Ride Mossback up and step off at Heights Dock' }],
+      },
+      {
+        id: 'tides', title: 'Bring the Tides home', hint: 'kitewick_square',
+        objectives: [{
+          type: 'talk', npc: 'maren', orFlag: 'kitewick_launched', text: 'Bring the Chime of Tides to Maren',
+          lines: [
+            'Put it by the fountain. Hear Tam? Three blows. Wait for the answer from the wharf.',
+            'Take the bridle. Same knot Oda tied. Ride into the whale’s wake and lead us out over the Belfry or up into the Heights.',
+          ],
+        }],
+        onComplete: [{ do: 'setFlag', flag: 'kitewick_launch_ready' }],
+      },
+      {
+        id: 'launch', title: 'Cast off', hint: 'kitewick_helm',
+        objectives: [{ type: 'flag', flag: 'kitewick_launched', remember: true, text: 'Lead Kitewick from its cradle to the Heights berth' }],
       },
       {
         id: 'hesk', title: 'The shrine-keeper', hint: 'heights_dock',
@@ -413,8 +429,8 @@ const MAIN: QuestDef[] = [
           type: 'talk', npc: 'hesk', text: 'Speak with Brother Hesk',
           lines: [
             'Breathe. Slowly. The air is thin up here, and so is patience.',
-            'Three wind shrines ring the Heights: Ember, Gale and Echo. Lit together, they thin the Stormwall. Dark, they let it thicken.',
-            'Harrow\'s crews hold all three, and her strongest guard each flame. Light them, and the wall will part enough to show you what she hides.',
+            'Secure the tow at Ember. Carry a signal around the crosswind at Gale. At Echo, answer the pipe you can hear downwind.',
+            'Go in any order. The last crew aboard will show Maren which side of the Gull she can bring you to.',
           ],
         }],
       },
@@ -427,19 +443,14 @@ const MAIN: QuestDef[] = [
         ],
         onComplete: [
           { do: 'setFlag', flag: 'stormwall_thinned' },
+          { do: 'setFlag', flag: 'heights_shrines_lit' },
           { do: 'unlock', id: 'cinder_gull' },
           { do: 'toast', text: 'The Stormwall thins. Through the gap: a black hull, sails like embers. The Cinder Gull.', kind: 'quest' },
         ],
       },
       {
-        id: 'report', title: 'What the wall hid', hint: 'heights_dock',
-        objectives: [{
-          type: 'talk', npc: 'hesk', text: 'Return to Brother Hesk',
-          lines: [
-            'There she is. The Cinder Gull, riding the Gale Road as if she owned it.',
-            'The road runs past her rigging. Drop from the wind river onto her ropes and fight your way down. The last chime will be in her hold. Thieves keep everything in the hold.',
-          ],
-        }],
+        id: 'report', title: 'Bring Kitewick alongside', hint: 'kitewick_helm',
+        objectives: [{ type: 'flag', flag: 'kitewick_broadside', remember: true, text: 'Return to the bridle and lead Kitewick alongside the Gull' }],
       },
     ],
     rewards: { xp: 700, marks: 180, items: [{ item: 'tonic', count: 3 }] },
@@ -452,15 +463,15 @@ const MAIN: QuestDef[] = [
     steps: [
       {
         id: 'rigging', title: 'Into the rigging', hint: 'gull_rigging',
-        objectives: [{ type: 'flag', flag: 'gull_rigging', text: 'Drop from the wind river and clear the Gull\'s rigging' }],
+        objectives: [{ type: 'flag', flag: 'gull_rigging', remember: true, text: 'Board the Gull’s rigging, swing the yard and clear the deck' }],
       },
       {
         id: 'deck', title: 'The main deck', hint: 'gull_deck',
-        objectives: [{ type: 'flag', flag: 'gull_deck', text: 'Fight across the main deck' }],
+        objectives: [{ type: 'flag', flag: 'gull_deck', remember: true, text: 'Fight across the main deck' }],
       },
       {
         id: 'gundeck', title: 'The gun deck', hint: 'gull_gundeck',
-        objectives: [{ type: 'flag', flag: 'gull_gundeck', text: 'Silence the gun deck' }],
+        objectives: [{ type: 'flag', flag: 'gull_gundeck', remember: true, text: 'Silence the gun deck' }],
       },
       {
         id: 'grask', title: 'The bosun', hint: 'gull_hold',
@@ -469,7 +480,7 @@ const MAIN: QuestDef[] = [
       },
       {
         id: 'chime', title: 'The Chime of Gales', hint: 'gull_hold',
-        objectives: [{ type: 'interact', ids: ['chime_gale'], text: 'Take the Chime of Gales' }],
+        objectives: [{ type: 'interact', ids: ['chime_gale'], text: 'Open the louvers and take the Chime of Gales' }],
         onComplete: [
           { do: 'giveItem', item: 'chime_gale' },
           { do: 'toast', text: 'Three chimes. The Storm Crown is calling.', kind: 'quest' },
@@ -508,16 +519,24 @@ const MAIN: QuestDef[] = [
         ],
       },
       {
+        id: 'homeward', title: 'Bring the wind home', hint: 'kitewick_helm',
+        objectives: [{ type: 'flag', flag: 'kitewick_home', remember: true, text: 'Lead Kitewick back to its cradle or ask Maren to take the bridle' }],
+      },
+      {
         id: 'epilogue', title: 'Home on the wind', hint: 'westgate',
         objectives: [{
-          type: 'talk', npc: 'oda', text: 'Return to Marshal Oda at Westgate',
+          type: 'talk', npc: 'oda', text: 'Follow Brisa back to Marshal Oda at Westgate',
           lines: [
-            'Felt it all the way down here. The wind came back like a door slamming.',
-            'Kites are up over Kitewick. Tam is crying; says it\'s sawdust. Pim has been shouting for an hour straight.',
-            'Harrow went over the edge? The clouds will have her, or they won\'t. Either way, she isn\'t stealing anything today.',
-            'You walked in on the west road with a reed fan and a lot of questions. Walk wherever you like now, Warden. The Reach is yours to keep.',
+            'Hold this. Oh. You’ve brought the patch home.',
+            'Brisa left me a plank. I’ve watched you make that turn all the way from here. Show me where to put my feet.',
           ],
         }],
+        onComplete: [{ do: 'setFlag', flag: 'oda_ride_ready' }],
+      },
+      {
+        id: 'last_ride', title: 'Fly Oda’s kite', hint: 'oda_ride_start',
+        objectives: [{ type: 'flag', flag: 'oda_last_ride', remember: true, text: 'Take Oda flying past the Orchard bridges' }],
+        onComplete: [{ do: 'toast', text: 'Oda: I said it was good advice. Never said it was easy.', kind: 'quest' }],
       },
     ],
     rewards: { xp: 1000, marks: 500, items: [{ item: 'hawk_gilded' }, { item: 'charm_zephra' }] },

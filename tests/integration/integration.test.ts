@@ -274,13 +274,15 @@ describe('the full main quest with real combat kills', () => {
 
     // ── mq08: each shrine is held by an elite
     reach('heights_dock');
+    talk('maren');
+    flag('kitewick_launched');
     talk('hesk');
     onTheWay('mq08', ['deckhand', 'gunner', 'stormcrow', 'bombardier']);
     for (const [elite, L, shrine] of [['elite_ember', 9, 'shrine_ember'], ['elite_gale', 10, 'shrine_gale'], ['elite_echo', 10, 'shrine_echo']] as const) {
       rig.fight(elite, L, shrine);
       interact(shrine);
     }
-    talk('hesk');
+    flag('kitewick_broadside');
 
     // ── mq09
     onTheWay('mq09', ['deckhand', 'gunner', 'bombardier']);
@@ -303,8 +305,11 @@ describe('the full main quest with real combat kills', () => {
     expect(rpg.flag('zephra_freed')).toBe(1);
     expect(rpg.flag('boss_defeated:vane')).toBe(1);
     expect(rpg.has('fan_dawn')).toBe(true);
+    expect(step()).toBe('mq10/homeward');
+    flag('kitewick_home');
     expect(step()).toBe('mq10/epilogue');
     talk('oda');
+    flag('oda_last_ride');
 
     for (const id of MAIN_QUEST_IDS) expect(rpg.quests.isComplete(id), id).toBe(true);
     expect(rpg.level).toBe(12);

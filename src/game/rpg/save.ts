@@ -2,6 +2,7 @@
 import { ITEMS } from '../data/items';
 import { QUESTS } from '../data/quests';
 import { ALL_CROWN_LOCKS } from '../data/crown';
+import { HEIGHTS_SHRINES } from '../data/journey';
 import { levelForXp } from './progression';
 import { readQuest, writeQuest } from './questSave';
 import { newState, SAVE_VERSION, type RpgState } from './state';
@@ -249,7 +250,10 @@ export function deserialize(json: string | null): RpgState | null {
       marks: num(raw.uncollected.marks, 0),
     };
   }
-  if (raw.v === 2) migrateOpening(s, raw.quests?.active);
+  if (raw.v === 2) {
+    migrateOpening(s, raw.quests?.active);
+    migrateVoyage(s, raw.quests?.active);
+  }
   reconcileCrown(s, raw.v === 2 ? raw.quests?.active : undefined);
   return s;
 }
@@ -295,5 +299,46 @@ function migrateOpening(state: RpgState, active: RpgState['quests']['active'] | 
   if (state.quests.completed.includes('mq02')) {
     state.flags.first_road_drawn = 1;
     state.flags.first_road_passenger = 1;
+  }
+}
+
+function migrateVoyage(state: RpgState, active: RpgState['quests']['active'] | undefined): void {
+  const { flags, quests, unlocks } = state;
+  const prior = (id: string) => Array.isArray(active) ? active.find((q) => q?.id === id) : undefined;
+  const done = (id: string) => quests.completed.includes(id);
+  const root = prior('mq05');
+  for (let i = 0; i < 3; i++) {
+    const id = `rootvault_g${i + 1}`;
+    if (done('mq05') || flags[id] || (root?.step ?? -1) > 2 || (root?.step === 2 && root.progress?.[i] > 0)) {
+      flags[id] = 1;
+      flags[`rootvault_air_${i + 1}`] = 1;
+    }
+  }
+  if (done('mq05')) flags.rootvault_lift_open = 1;
+  if (done('mq07') || unlocks.includes('cinder_gull')) {
+    flags.kitewick_launch_ready = 1;
+    flags.kitewick_launched = 1;
+  }
+  const heights = prior('mq08');
+  const passedShrines = done('mq08') || flags.stormwall_thinned || unlocks.includes('cinder_gull') || (heights?.step ?? -1) > 2;
+  let rank = 0;
+  for (let i = 0; i < HEIGHTS_SHRINES.length; i++) {
+    const shrine = HEIGHTS_SHRINES[i];
+    if (passedShrines || (heights?.step === 2 && heights.progress?.[i] > 0)) {
+      flags[`shrine_order:${shrine}`] = ++rank;
+      flags[`shrine_${shrine}_ready`] = 1;
+    }
+  }
+  if (passedShrines) {
+    flags.heights_shrines_lit = 1;
+    flags.kitewick_broadside = 1;
+  }
+  const gull = prior('mq09');
+  if (done('mq09') || (gull?.step ?? -1) > 0 || flags.gull_rigging) flags.gull_yard = 1;
+  if (done('mq09') || (gull?.step ?? -1) > 3 || flags['boss_defeated:grask']) flags.gull_louvers = 1;
+  if (done('mq10')) {
+    flags.kitewick_home = 1;
+    flags.oda_ride_ready = 1;
+    flags.oda_last_ride = 1;
   }
 }

@@ -21,7 +21,7 @@ import { clamp } from './math';
 import { integrate } from './physics';
 import { ProjectileSystem } from './projectiles';
 import { Sim } from './sim';
-import type { Combat, GroupRt, Slot } from './types';
+import type { ArenaAction, Combat, GroupRt, Slot } from './types';
 import type { Mob } from './types';
 
 export const ACTIVATE_DIST = 110;
@@ -548,6 +548,52 @@ export function createCombat(deps: CombatDeps): Combat {
     return false;
   }
 
+  function arenaActor(action: ArenaAction, point: Vector3): Mob | undefined {
+    return sim.mobs.find((m) => {
+      if (!m.boss || !m.alive || !m.engaged || m.untargetable || !m.grounded) return false;
+      if (action === 'rootvault_turn_wind') return m.kind === 'keelwarden' && (m.state === 'windup' || m.state === 'attack');
+      if (action === 'gull_louvers') return m.kind === 'grask' && m.attackId === 'anchor' && m.pos.distanceToSquared(point) < 9 * 9;
+      return m.kind === 'vane' && m.boss.phase === 3 && (m.attackId === 'gust' || m.attackId === 'whirl');
+    });
+  }
+
+  function useArenaAction(action: ArenaAction, point: Vector3): boolean {
+    const m = arenaActor(action, point);
+    if (!m) return false;
+    sim.clearThreats(m);
+    sim.releaseToken(m);
+    m.atk = null;
+    m.committed = m.kinematic = false;
+    m.mv.set(0, 0, 0);
+    m.fx.beam = m.fx.reach = m.fx.dash = 0;
+    m.fx.poise = 0;
+    m.boss!.poise = 0;
+    sim.setState(m, 'stagger', action === 'crown_gale_vane' ? 6 : 4, action);
+    return true;
+  }
+
+  function pulseBelfryBell(point: Vector3): number {
+    let touched = 0;
+    for (const m of sim.mobs) {
+      if (m.kind !== 'gloomwing' || !m.spawnId.startsWith('sunken_belfry') || !m.engaged || !sim.targetable(m)) continue;
+      if (m.pos.distanceToSquared(point) > 8 * 8) continue;
+      const hs = sim.playerHitSpec(m, 0.45, sim.stats.meleePower);
+      const dx = m.pos.x - point.x, dz = m.pos.z - point.z;
+      const d = Math.hypot(dx, dz) || 1;
+      hs.dx = dx / d;
+      hs.dz = dz / d;
+      hs.knock = 1.6;
+      hs.big = true;
+      hs.tag = 'belfry_bell';
+      hs.px = m.pos.x;
+      hs.py = m.pos.y;
+      hs.pz = m.pos.z;
+      sim.damageEnemy(m, hs);
+      touched++;
+    }
+    return touched;
+  }
+
   return {
     get enemies() {
       return sim.mobs as readonly Enemy[];
@@ -565,6 +611,11 @@ export function createCombat(deps: CombatDeps): Combat {
     setCrownCheckpoint(checkpoint) {
       sim.crownCheckpoint = { ...checkpoint };
     },
+    canUseArenaAction(action, point) {
+      return arenaActor(action, point) !== undefined;
+    },
+    useArenaAction,
+    pulseBelfryBell,
     groupAlive,
     spawnOne(defId: string, pos: Vector3, level: number, opts?: { spawnId?: string; platform?: Platform | null; engaged?: boolean }) {
       return sim.spawnMob(defId, pos, level, {

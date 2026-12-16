@@ -70,6 +70,9 @@ export class DialogEngine {
     if (npcId === 'tam' && board && this.quests.currentStep(board)?.id !== 'tam' && !this.core.flag('board_patch')) {
       for (const patch of BOARD_PATCHES) out.push({ id: `patch:${patch.id}`, label: patch.label, kind: 'more' });
     }
+    if (npcId === 'maren' && this.core.flag('boss_defeated:vane') && !this.core.flag('kitewick_home') && !this.core.flag('kitewick_maren_home')) {
+      out.push({ id: 'maren_home', label: 'Take us home, Maren', kind: 'more' });
+    }
     for (const q of this.quests.offersFor(npcId)) {
       if (q.id === exclude) continue;
       out.push({ id: `offer:${q.id}`, label: q.title, kind: 'more' });
@@ -178,6 +181,9 @@ export class DialogEngine {
         const spoken = this.quests.talk(npcId).flatMap((s) => s.lines);
         return this.set(this.make(npcId, [patch.line, ...spoken], this.menuChoices(npcId)));
       }
+      case 'maren_home':
+        this.core.setFlag('kitewick_maren_home');
+        return this.set(null);
       case 'offer':
         return this.set(this.offerView(npcId, arg!));
       case 'accept': {

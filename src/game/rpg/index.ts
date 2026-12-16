@@ -12,7 +12,10 @@ import type { Vector3 } from 'three';
 import type { Emitter, GameEvents } from '../../core/events';
 import type { Enemy, WeaponClass } from '../contracts';
 import { ITEMS, type EquipSlot } from '../data/items';
-import { BOARD_PATCHES, STARTER_RAM_FLAG, STARTER_RAM_XP, WINDGLASS_LINES, WINDGLASS_NEED, type BoardPatch } from '../data/journey';
+import {
+  BOARD_PATCHES, HEIGHTS_SHRINES, STARTER_RAM_FLAG, STARTER_RAM_XP,
+  WINDGLASS_LINES, WINDGLASS_NEED, type BoardPatch, type HeightsShrine,
+} from '../data/journey';
 import { ALL_CROWN_LOCKS, crownCheckpoint, type CrownCheckpoint } from '../data/crown';
 import { COLLECTIBLES, type CollectibleDef } from '../data/quests';
 import { BountyBoard } from './bounties';
@@ -134,6 +137,11 @@ export class Rpg {
       if (WINDGLASS_LINES.some((id) => id === p.id) && this.milestone(`found:${p.id}`)) {
         this.core.inventory.add('windglass');
       }
+      const heights = this.quests.progress('mq08');
+      if (heights && this.quests.currentStep(heights)?.id === 'shrines') {
+        const shrine = HEIGHTS_SHRINES.find((name) => p.id === `shrine_${name}`);
+        if (shrine && !this.flag(`shrine_order:${shrine}`)) this.core.setFlag(`shrine_order:${shrine}`, this.shrineOrder.length + 1);
+      }
       this.quests.onInteract(p.id);
       this.happenings.onInteract(p.id);
       if (p.id === 'windheart' && this.flag('chimes_set')) {
@@ -144,6 +152,7 @@ export class Rpg {
     on('questFlag', (p) => this.flagEvent(p.flag, p.count ?? 1));
     on('encounterCleared', (p) => {
       this.core.setFlag(`encounter:${p.id}`);
+      if (p.id === 'ember_tow_defense') this.milestone('shrine_ember_ready');
       this.quests.onEncounterCleared(p.id);
     });
     on('playerFell', () => this.vitals.onCloudCatch());
@@ -187,7 +196,7 @@ export class Rpg {
     return crownCheckpoint(this.flags);
   }
 
-  private ensureCrownTool(): void {
+  ensureCrownTool(): void {
     const inventory = this.core.inventory;
     if (this.core.state.equipped.ranged) return;
     const available = this.core.state.slots.find((s) => ITEMS[s.itemId].slot === 'ranged' && ITEMS[s.itemId].level <= this.level);
@@ -387,7 +396,9 @@ export class Rpg {
   }
   /** Encounters active quest steps are waiting on (re-request after loading). */
   get pendingEncounters(): string[] {
-    return this.quests.pendingEncounters();
+    const pending = this.quests.pendingEncounters();
+    if (this.flag('shrine_ember_tow_started') && !this.flag('shrine_ember_ready')) pending.push('ember_tow_defense');
+    return pending;
   }
 
   // ───────────────────────── flags & unlocks ─────────────────────────
@@ -403,6 +414,11 @@ export class Rpg {
 
   get boardPatch(): BoardPatch | null {
     return BOARD_PATCHES[this.flag('board_patch') - 1]?.id ?? null;
+  }
+
+  get shrineOrder(): readonly HeightsShrine[] {
+    return HEIGHTS_SHRINES.filter((name) => this.flag(`shrine_order:${name}`) > 0)
+      .sort((a, b) => this.flag(`shrine_order:${a}`) - this.flag(`shrine_order:${b}`));
   }
 
   chooseBoardPatch(patch: BoardPatch): boolean {
