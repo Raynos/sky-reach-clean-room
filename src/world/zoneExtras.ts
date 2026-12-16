@@ -9,6 +9,8 @@ import { P } from '../fx/particles';
 import { Rng } from '../util/rng';
 import type { Vehicle } from '../player/player';
 import { C, type Kit } from './kit';
+import { envelope } from './kitewick/envelope';
+import { makeEastFerry } from './kitewick/ferry';
 import { TAU, V, type Zone } from './zone';
 
 const _p = new Vector3();
@@ -21,19 +23,6 @@ export function buildExtras(z: Zone): void {
 }
 
 // ───────────────────────── the ferry ─────────────────────────
-
-function envelope(k: Kit, y: number, rx: number, ry: number, rz: number, c1: number, c2: number): void {
-  const b = k.b;
-  b.blob(rx, ry, rz, 3, { color: [c1, 0xfff0d8], ao: [0.75, 1], sss: 0.4 }, 0, y, 0);
-  // gores: stripes of the second colour hugging the bag
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI;
-    b.push().translate(0, y, 0).rotateZ(a);
-    b.blob(rx * 1.012, ry * 0.16, rz * 1.012, 2, { color: [c2, c2], ao: [0.8, 1] });
-    b.pop();
-  }
-  b.cyl(rx * 0.22, rx * 0.3, ry * 0.3, 10, { color: C.timber }, 0, y - ry * 1.08, 0);
-}
 
 function ferry(z: Zone): void {
   const kd = z.h.sites.get('kitewick_ferry');
@@ -48,44 +37,7 @@ function ferry(z: Zone): void {
   const yaw = Math.atan2(B.x - A.x, B.z - A.z);
   z.site('eastgate_landing', V(edge.x - 9, edge.y + 0.3, edge.z), 0, -Math.PI / 2);
 
-  const L = 8.3; // half length
-  const W = 4.2; // half beam
-  const { node, plat } = z.mover('ferry', (k) => {
-    const b = k.b;
-    // a broad double-ended barge
-    b.box(W * 2, 1.6, L * 2, { color: [0x2f8a86, 0x6ac0b0], ao: [0.7, 1], jitter: 0.04 }, 0, -0.85, 0);
-    b.box(W * 2 - 1.2, 1.2, L * 2 - 1.6, { color: [0x2a6a70, 0x3f9a94] }, 0, -2.2, 0);
-    b.box(W * 2 + 0.3, 0.3, L * 2 + 0.2, { color: [0xf0d8a8, 0xfff0d0] }, 0, -0.2, 0);
-    b.box(W * 2 - 0.3, 0.12, L * 2 - 0.3, { color: [0x9a6c50, 0xc49870], jitter: 0.05 }, 0, -0.06, 0);
-    k.walk.box(W * 2, 1.6, L * 2, { color: 0 }, 0, -0.8, 0);
-    for (let x = -W + 0.9; x < W; x += 0.9) b.box(0.04, 0.02, L * 2 - 0.4, { color: 0x6a4838 }, x, 0.005, 0);
-    // rails down both sides, open at the ends for boarding
-    for (const s of [-1, 1]) {
-      b.box(0.16, 0.12, L * 2 - 1, { color: C.timber }, s * (W - 0.15), 1.05, 0);
-      for (let i = 0; i <= 8; i++) b.box(0.14, 1.05, 0.14, { color: [C.timberDark, C.timber] }, s * (W - 0.15), 0.52, -L + 0.5 + i * ((L * 2 - 1) / 8));
-      for (let i = 0; i < 8; i++) b.box(0.05, 0.5, (L * 2 - 1) / 8 - 0.2, { color: [0xf0d8a8, 0xfff0d0] }, s * (W - 0.15), 0.55, -L + 0.5 + (i + 0.5) * ((L * 2 - 1) / 8));
-      k.walk.box(0.3, 1.1, L * 2 - 1, { color: 0 }, s * (W - 0.15), 0.55, 0);
-      // lift fans
-      b.push().translate(s * (W + 1.3), -0.6, -L + 2.5);
-      b.cyl(1.0, 1.0, 0.3, 12, { color: [0xd8a23a, 0xffe090], kind: 7 });
-      b.cyl(0.8, 0.8, 0.34, 12, { color: [0x7ae8ff, 0xd0fbff], kind: 4, emissive: 1.6 });
-      b.pop();
-      b.beam(V(s * W, -0.6, -L + 2.5), V(s * (W + 0.6), -0.6, -L + 2.5), 0.3, { color: C.timber });
-    }
-    // benches, cargo, a wheelhouse post with the bell
-    for (const s of [-1, 1]) b.box(0.6, 0.12, 4, { color: [0x9a6c50, 0xc49870] }, s * (W - 0.8), 0.5, 1).box(0.5, 0.5, 0.2, { color: C.timber }, s * (W - 0.8), 0.25, -0.6).box(0.5, 0.5, 0.2, { color: C.timber }, s * (W - 0.8), 0.25, 2.6);
-    k.at(-1.6, 0, -4.8, 0.3).crate(0.9).crate(0.7, 1.0, 0, 0.2, 0.3).barrel(0.2, 0, 1.2);
-    k.at(0, 0, 0, 0);
-    // the bag that carries her, on four stays
-    envelope(k, 11.5, 4.6, 3.6, 8.6, 0xe8a23a, 0xc8482a);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.beam(V(sx * (W - 0.2), 1.1, sz * (L - 1.2)), V(sx * 2.6, 9.2, sz * 5.6), 0.07, { color: C.rope });
-    for (const sz of [-1, 1]) {
-      b.cyl(0.07, 0.09, 3.2, 5, { color: C.timber }, W - 0.4, 0, sz * (L - 0.6));
-      k.lantern(W - 0.4, 3.1, sz * (L - 0.6) + 0.3, 1.4);
-    }
-    k.bunting(V(-W + 0.2, 1.2, -L + 1), V(-2.6, 9.2, -5.6), 6, 0.6);
-    k.bunting(V(-W + 0.2, 1.2, L - 1), V(-2.6, 9.2, 5.6), 6, 0.6);
-  }, 'wood');
+  const { node, plat } = makeEastFerry(z);
   z.h.sites.set('ferry_deck', V(0, 0, 0), { radius: 9, halfHeight: 6, anchor: node, platform: plat });
   const home = { place: 'kitewick', pier: kd.pos, center: A, yaw };
   const east = { place: 'eastgate', pier: z.h.sites.pos('eastgate_landing')!, center: B, yaw };
