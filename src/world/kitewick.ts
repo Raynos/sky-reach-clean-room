@@ -10,6 +10,7 @@ import { lattice, roofRun, fountain, fairleads } from './kitewick/hull';
 import { fanwright, hands, stalls, tower } from './kitewick/market';
 import { canopy } from './kitewick/sail';
 import { oldWharf } from './kitewick/wharf';
+import { inn, postOffice, loadingWall, galleries } from './kitewick/wards';
 
 export function buildKitewick(z: Zone): KitewickRig {
   oldWharf(z);
@@ -28,13 +29,16 @@ export function buildKitewick(z: Zone): KitewickRig {
   const flow = fountain(close, k, node);
   bowl();
   const work = tam(close, k);
-  house(k, 15, -10.37, 0, 7, 3.12, 5.54, P.plum, 1.96);
+  house(k, 15, -10.37, 0, 7, 3.12, 5.54, P.plum, 1.96, 'cross');
   house(k, -15, 8.42, PI, 6.45, 5.95, 6.95, P.red, 2.97);
-  house(k, 16.54, 6.14, PI, 4.1, 4.45, 4.1, 0xc25e33, 1.82);
-  house(k, -6.76, 11.92, PI, 5.71, 5.13, 3.76, P.amber, 2.27);
-  house(k, 6.48, 11.8, PI, 5.79, 5.04, 6.61, P.brick, 2.69);
+  inn(k);
+  loadingWall(k);
+  galleries(k);
+  postOffice(k);
+  house(k, -6.76, 11.92, PI, 5.71, 5.13, 3.76, P.amber, 2.27, 'shed');
+  house(k, 6.48, 11.8, PI, 5.79, 5.04, 6.21, P.brick, 2.19, 'cross');
   house(k, -6.79, -11.92, 0, 5.77, 5.23, 6.03, P.brick, 2.29);
-  house(k, 6.43, -11.97, 0, 5.54, 5.16, 3.51, P.cedar, 1.66);
+  house(k, 6.43, -11.97, 0, 5.54, 5.16, 3.51, P.cedar, 1.66, 'shed');
   const fans = detail(k.b, 'near');
   fanwright(k);
   fans();

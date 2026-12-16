@@ -88,7 +88,32 @@ function roof(k: Kit, w: number, d: number, h: number, rise: number, color: numb
   }
 }
 
-export function house(k: Kit, x: number, z: number, yaw: number, w: number, d: number, h: number, color: number, rise: number): void {
+/** One wide plane on the drying loft, its high wall toward the evening sun. */
+function lean(k: Kit, w: number, d: number, h: number, rise: number, color: number, yaw: number): void {
+  const b = k.b, grade = -Math.atan2(rise, w), length = Math.hypot(w, rise);
+  for (const s of SIDES) {
+    const z = s * (d / 2 - 0.06);
+    b.tri(V(-w / 2, h + rise, z), V(-w / 2, h, z), V(w / 2, h, z), { color: [P.chalk, P.amber] }, true);
+    b.boxOn(0.19, rise, 0.19, beam, -w / 2 + 0.07, h, z);
+    b.boxOn(0.14, rise / 2, 0.16, redwood, 0, h, z);
+  }
+  b.boxOn(0.16, rise, d, { color: [P.chalk, P.sail] }, -w / 2 + 0.084, h, 0);
+  b.push().translate(0, h + rise / 2, 0).rotateZ(grade);
+  b.push().translate(-length / 2 - 0.49, 0, 0);
+  tiles(b, length + 1.08, d + 1, color, 337);
+  b.pop();
+  for (const s of SIDES) {
+    b.box(length + 1.42, 0.27, 0.24, beam, 0, -0.06, s * (d / 2 + 0.5));
+    b.box(length + 1.5, 0.064, 0.257, brass, 0, 0.076, s * (d / 2 + 0.5));
+    b.box(0.16, 0.3, d + 1.32, beam, s * (length / 2 + 0.53), -0.052, 0);
+  }
+  b.pop();
+  const p = k.world(0, h + rise / 2 - 0.05, 0);
+  k.solids.push({ x: p.x, y: p.y, z: p.z, hx: length / 2 + 0.52, hy: 0.12, hz: d / 2 + 0.47, yaw, roll: grade, surface: 'wood' });
+}
+
+export function house(k: Kit, x: number, z: number, yaw: number, w: number, d: number, h: number, color: number, rise: number,
+  shape: 'gable' | 'cross' | 'shed' = 'gable'): void {
   k.at(x, 0, z, yaw);
   const b = k.b;
   b.boxOn(w - 0.23, h, d - 0.23, { color: [0xd39168, P.chalk], ao: [0.72, 1] });
@@ -137,10 +162,15 @@ export function house(k: Kit, x: number, z: number, yaw: number, w: number, d: n
     }
     b.pop();
   }
-  roof(k, w, d, h, rise, color, yaw);
   const lamp = detail(b, 'near');
   k.lantern(-0.32, 2.24, d / 2 + 0.44, 1.23);
+  b.beam(V(-0.32, 2.58, d / 2 - 0.07), V(-0.32, 2.58, d / 2 + 0.54), 0.062, beam);
   lamp();
+  if (shape === 'cross') {
+    k.at(x, 0, z, yaw + PI / 2);
+    roof(k, d, w, h, rise, color, yaw + PI / 2);
+  } else if (shape === 'shed') lean(k, w, d, h, rise, color, yaw);
+  else roof(k, w, d, h, rise, color, yaw);
 }
 
 function glyph(b: MeshBuilder, letter: 'T' | 'A' | 'M'): void {

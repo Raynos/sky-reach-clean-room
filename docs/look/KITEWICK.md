@@ -64,3 +64,9 @@ Use §1.4's shared indexed batches. Mark contiguous groups by camera distance an
 With the hull 72 m up, framed from (−23, 35, 63), (−26, 39, 77) and (−52, 78, 152) looking at (0, 11, 0), moving town meshes account for 81,058, 39,644 and 15,140 triangles respectively. The forced narrow 16° far camera reported 125 / 141 / 12 calls and 626,259 / 606,494 / 24 triangles. The matching portrait crop at 30° reported 123 / 125 / 12 and 630,909 / 571,684 / 24. These counts cover the zone; the architecture itself uses nine draws nearby and four farther away. The projected silhouette in a narrow field is a stress case.
 
 A 51-stage sweep of the animated vertices through the compound solids caught the trailing hem crossing a two-storey roof. The stern point now lifts higher and pays out after the vertical motion. The sweep no longer intersects the houses. There is intentional contact at Tam's shade support.
+
+## The long sides
+
+The inn's projecting bay now turns the corner toward the orchard. Above the balcony are two pots fed by a single chimney. A red mail loft faces the other boarding edge, with seven sorting cabinets, round windows and a copper crown. Ilse's and the opposite ridge run across the street, and the two low workhouses have single slopes. The back of Tam's shop has a delivery hatch and hoist. The flight clearance sweep still misses the new roof supports.
+
+From the masthead camera at (−30, 12, −49) facing (0, 11, 0), 53°, scene / shadow / post reported 191 / 144 / 12 calls and 949,834 / 689,328 / 24 triangles. Portrait 67° reported 126 / 131 / 12 and 738,824 / 652,080 / 24. Totals on the moving village itself are 88,972 / 43,042 / 15,964 triangles at the three camera distances. Next checks should include balcony laundry movement, service queues, the handoff at Ilse's and the long view past the west stair.
