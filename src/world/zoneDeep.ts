@@ -3,6 +3,7 @@
  * Underglow (Fisher's Cove, the Sunken Belfry and the Great Updraft,
  * Smugglers' Hollow) with the low winds that tie them together.
  */
+import { mosaic } from './rootvault/mosaic';
 import { chimeNode } from './rootvault/chimes';
 import { Vector3 } from 'three';
 import { GREAT_UPDRAFT } from './layout';
@@ -23,22 +24,11 @@ export function buildDeep(z: Zone): void {
 // ───────────────────────── the Rootvault ─────────────────────────
 
 /** A hanging stone floor: rune rings, lamp pods round the edge, roots tying it to the wall. */
-function vaultFloor(k: Kit, r: number, wallR: number, rng: Zone['rng'], warm: boolean, pools: Zone['pools']): void {
+function vaultFloor(k: Kit, r: number, wallR: number, rng: Zone['rng'], stage: number, pools: Zone['pools']): void {
   const b = k.b;
-  b.cyl(r, r - 1.2, 1.6, 28, { color: C.stoneCool, kind: 2, ao: [0.5, 1], jitter: 0.05 }, 0, -1.6, 0);
-  b.cyl(r - 0.3, r - 0.3, 0.06, 28, { color: [0x9a7c80, 0xb89a98], kind: 6, jitter: 0.05 }, 0, -0.02, 0);
-  const glow = warm ? 0xffb860 : 0x4ad8f0;
-  b.ring(r - 1.4, 0.16, 5, 40, { color: glow, kind: 4, emissive: 0.9 }, 0, 0.0, 0);
-  b.ring(r * 0.5, 0.13, 5, 30, { color: glow, kind: 4, emissive: 0.8 }, 0, 0.0, 0);
-  b.cyl(1.5, 1.5, 0.05, 14, { color: [0x6a5068, 0x8a6c80], kind: 2 }, 0, 0.03, 0);
-  b.ring(1.5, 0.1, 5, 18, { color: glow, kind: 4, emissive: 0.9 }, 0, 0.03, 0);
+  mosaic(b, r, stage);
+  const glow = [0x4ad8f0, 0xffb860, 0xeb8a61][stage];
   pools.push({ pos: k.world(0, 0.1, 0), r: r * 0.95, color: glow, power: 0.3 });
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * TAU;
-    b.push().translate(Math.cos(a) * r * 0.75, 0.06, Math.sin(a) * r * 0.75).rotateY(-a);
-    b.box(r * 0.42, 0.05, 0.12, { color: glow, kind: 4, emissive: 0.8 });
-    b.pop();
-  }
   // lamp pods and stubs of old pillars round the rim
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * TAU + 0.2;
@@ -81,7 +71,6 @@ function rootvault(z: Zone): void {
   const levels = [top - 26, top - 26 - step, top - 26 - step * 2];
   const cx = d.x;
   const cz = d.z;
-  const k = z.kit('rootvault');
 
   // the way in: a vent on the lip, just inside the old gatehouse
   const lip = z.pt(id, 0, d.hole! + 3.2);
@@ -93,8 +82,9 @@ function rootvault(z: Zone): void {
   z.pools.push({ pos: V(cx, heartY + 0.1, cz), r: 16, color: 0x8af0ff, power: 0.2 });
   const names = ['rootvault_g1', 'rootvault_g2', 'rootvault_g3'];
   levels.forEach((y, i) => {
+    const k = z.kit(names[i]);
     k.at(cx, y, cz, i * 1.1);
-    vaultFloor(k, R, minR, rng, i === 1, z.pools);
+    vaultFloor(k, R, minR, rng, i, z.pools);
     wallRing(z, k, cx, y, cz, (a) => isl.rimR(a) * (d.hole! / d.r), i);
     z.h.physics.addCylinder(cx, y - 1.6, cz, R, 1.6);
     z.site(names[i], V(cx, y, cz), R, 0, 7);
@@ -128,13 +118,13 @@ function rootvault(z: Zone): void {
   });
 
   // the heart: a great disc hanging in open air under the keel
+  const k = z.kit('rootvault_heart');
   k.at(cx, heartY, cz, 0.4);
   const b = k.b;
   const HR = 17;
-  b.cyl(HR, HR - 2.5, 2.4, 32, { color: C.stoneDark, kind: 2, ao: [0.45, 1], jitter: 0.05 }, 0, -2.4, 0);
-  b.cyl(HR - 0.4, HR - 0.4, 0.06, 32, { color: [0x7e6470, 0x9e8088], kind: 6, jitter: 0.05 }, 0, -0.02, 0);
+  mosaic(b, HR, 3);
   // the keel under it: a ragged cluster of hanging rock
-  const rock = { color: [0x7a5a64, 0xc09a8c] as [number, number], kind: 2 as const, ao: [0.45, 0.95] as [number, number], lump: [0.22, 0.35] as [number, number], jitter: 0.08 };
+  const rock = { color: [0x7a5a64, 0xc09a8c] as [number, number], kind: 2 as const, ao: [0.45, 0.95] as [number, number], lump: [0.052, 0.35] as [number, number], jitter: 0.08 };
   b.push().translate(0, -2.4, 0).rotateX(Math.PI);
   b.cone(HR - 2.6, 15, 14, rock);
   for (let i = 0; i < 9; i++) {
@@ -148,13 +138,6 @@ function rootvault(z: Zone): void {
     const a = (i / 6) * TAU + 0.8;
     b.push().translate(Math.cos(a) * (HR - 4), -3.2, Math.sin(a) * (HR - 4)).rotateX(Math.PI).rotateZ(0.3);
     b.cone(0.5, 3.4, 5, { color: [0xffffff, 0x7ae8ff], kind: 4, emissive: 2.2 });
-    b.pop();
-  }
-  for (const [rr, e] of [[HR - 1.6, 2.4], [HR * 0.62, 1.8], [HR * 0.3, 1.6]] as const) b.ring(rr, 0.2, 5, 44, { color: 0x4ad8f0, kind: 4, emissive: e * 0.5 }, 0, 0.0, 0);
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * TAU;
-    b.push().translate(Math.cos(a) * HR * 0.8, 0.06, Math.sin(a) * HR * 0.8).rotateY(-a);
-    b.box(HR * 0.34, 0.05, 0.2, { color: 0x4ad8f0, kind: 4, emissive: 0.9 });
     b.pop();
   }
   // great roots hold it up: from the rim up into the keel's mouth
