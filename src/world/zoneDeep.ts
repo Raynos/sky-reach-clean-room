@@ -3,10 +3,11 @@
  * Underglow (Fisher's Cove, the Sunken Belfry and the Great Updraft,
  * Smugglers' Hollow) with the low winds that tie them together.
  */
+import { basin, keel, rootFoot, currentGate } from './rootvault/heart';
 import { refuge } from './rootvault/shelter';
 import { hangGallery } from './rootvault/ceiling';
 import { wallRing } from './rootvault/alcoves';
-import { tieGallery, tieHeart } from './rootvault/roots';
+import { heartAngle, tieGallery, tieHeart } from './rootvault/roots';
 import { shaftProfile } from './rootvault/shaft';
 import { ventPlanks } from './rootvault/vent';
 import { galleryControls } from './rootvault/controls';
@@ -103,30 +104,15 @@ function rootvault(z: Zone): void {
   const b = k.b;
   const HR = 17;
   mosaic(b, HR, 3);
-  // the keel under it: a ragged cluster of hanging rock
-  const rock = { color: [0x7a5a64, 0xc09a8c] as [number, number], kind: 2 as const, ao: [0.45, 0.95] as [number, number], lump: [0.052, 0.35] as [number, number], jitter: 0.08 };
-  b.push().translate(0, -2.4, 0).rotateX(Math.PI);
-  b.cone(HR - 2.6, 15, 14, rock);
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * TAU + 0.3;
-    const rr = HR * (0.42 + (i % 3) * 0.14);
-    b.cone(3.2 + (i % 4) * 0.9, 6 + ((i * 7) % 5) * 2.2, 7, rock, Math.cos(a) * rr, 0, Math.sin(a) * rr);
-  }
-  b.pop();
-  // crystals of bound wind grow out of the underside
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * TAU + 0.8;
-    b.push().translate(Math.cos(a) * (HR - 4), -3.2, Math.sin(a) * (HR - 4)).rotateX(Math.PI).rotateZ(0.3);
-    b.cone(0.5, 3.4, 5, { color: [0xffffff, 0x7ae8ff], kind: 4, emissive: 2.2 });
-    b.pop();
-  }
+  keel(b);
   k.at(cx, heartY, cz);
   tieHeart(k, shaft, heartY, HR);
   k.at(cx, heartY, cz, 0.4);
   for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * TAU + 0.2;
-    // a standing stone at each root's foot
-    b.cyl(0.5, 0.7, 3 + (i % 3), 6, { color: C.stoneCool, kind: 2, ao: [0.5, 1] }, Math.cos(a) * (HR - 1.6), 0, Math.sin(a) * (HR - 1.6));
+    const a = heartAngle(i) + 0.4;
+    b.push().translate(Math.cos(a) * (HR - 1.6), 0, Math.sin(a) * (HR - 1.6)).rotateY(-Math.PI / 2 - a);
+    rootFoot(b, i);
+    b.pop();
     k.solid(Math.cos(a) * (HR - 1.6), 1.6, Math.sin(a) * (HR - 1.6), 0.6, 1.8, 0.6, 'stone');
   }
   z.h.physics.addCylinder(cx, heartY - 2.4, cz, HR, 2.4);
@@ -134,7 +120,7 @@ function rootvault(z: Zone): void {
   z.ways.addFloor('rootvault_heart', 'the Heart of the Keel', V(cx, heartY, cz), HR);
 
   // the Chime of Depths on its plinth
-  b.cyl(1.1, 1.4, 0.9, 10, { color: C.stone, kind: 2, ao: [0.6, 1] });
+  basin(b);
   k.solid(0, 0.45, 0, 1.0, 0.45, 1.0, 'stone');
   const chime = chimeNode(z, 0x8af4ff);
   chime.position.set(cx, heartY + 2.0, cz);
@@ -148,11 +134,7 @@ function rootvault(z: Zone): void {
   const land = z.rim('fisher_cove', cx, cz, 0.7);
   z.river('keel_current', [V(cx - HR + 2, heartY + 1.5, cz + 2), V(cx - HR - 6, heartY + 1, cz + 3), V((cx + fc.x) / 2, heartY - 4, (cz + fc.z) / 2 + 12), V(land.x + 14, land.y + 6, land.z), V(land.x - 2, land.y + 3, land.z)], 6.5, 26, true, { from: 'rootvault_heart', to: 'fisher_cove' });
   k.at(cx - HR + 1.2, heartY, cz + 2, -Math.PI / 2);
-  for (const s of [-1, 1]) {
-    k.b.cyl(0.12, 0.2, 5, 6, { color: C.stoneCool, kind: 2 }, s * 3, 0, 0);
-    k.banner(s * 2.5, 4.6, 0, 0.5, 2.2, C.glowCyan, 0xfff0d8, 0);
-    k.lantern(s * 3, 5.2, 0, 1.3, C.glowCyan);
-  }
+  currentGate(k);
 }
 
 export { chimeNode };

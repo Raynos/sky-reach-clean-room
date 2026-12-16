@@ -154,9 +154,15 @@ export function tieGallery(k: Kit, shaft: Shaft, y: number, r: number, stage: nu
   }
 }
 
+/** The west root is rooted in the north standard of the Keel Current.
+ * A perfectly regular octagon would run through its launch lane. */
+export function heartAngle(i: number): number {
+  return i * PI / 4 + (i === 4 ? 0.065 : -0.2);
+}
+
 export function tieHeart(k: Kit, shaft: Shaft, y: number, r: number): void {
   for (let i = 0; i < 8; i++) {
-    const a = i * PI / 4 - 0.2;
+    const a = heartAngle(i);
     bearer(k, shaft, y, 3, r, a, i % 2 ? -1 : 1, 11.921, 20.386 + 2.115 * (i % 3));
   }
 }
