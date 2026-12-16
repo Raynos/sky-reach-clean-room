@@ -306,17 +306,17 @@ function lanternPost(z: Zone, isl: string, lx: number, lz: number, id: string): 
   show();
   z.questObject(id, V(p.x, p.y + 1, p.z), 'Old Lamp', 'Light', {
     onUse: () => {
+      z.ctx?.rpg.flagEvent(`lit:${id}`);
       lit = true;
       show();
       z.ctx?.fx.burst(V(p.x + 0.6, p.y + 3, p.z), 16, [3, 2.2, 1.0], 3, 0.07, 0.6, -1);
     },
   });
-  // lamps stay lit once the lamplighter's quest is done
-  z.onBind.push((ctx) => {
-    if (ctx.rpg.quests.isComplete('sq_lanterns')) {
-      lit = true;
-      show();
-    }
+  z.ticks.push((_dt, { rpg }) => {
+    const next = rpg.flag(`lit:${id}`) > 0 || rpg.quests.isComplete('sq_lanterns');
+    if (next === lit) return;
+    lit = next;
+    show();
   });
 }
 
