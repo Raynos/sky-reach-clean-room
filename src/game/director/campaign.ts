@@ -1,6 +1,7 @@
 import { Vector3 } from 'three';
 import type { Emitter, GameEvents } from '../../core/events';
 import { WINDGLASS_LINES } from '../data/journey';
+import { FERRY_SALVAGE } from '../rpg/ferry';
 import type { Interactable } from '../../world/sites';
 import type { Spawner } from './spawner';
 import type { DirectorHost } from './types';
@@ -23,6 +24,8 @@ export class Campaign {
   private odaRide = false;
   private ringing = new Map<string, number>();
   private readonly openGround = new Vector3();
+  private ferryWarning = 75;
+  private ferryDefense = 0;
 
   constructor(
     private readonly host: DirectorHost,
@@ -33,6 +36,8 @@ export class Campaign {
   resetAttempt(): void {
     this.odaRide = false;
     this.ringing.clear();
+    this.ferryWarning = 75;
+    this.ferryDefense = 0;
   }
 
   private step(quest: string, step: string): boolean {
@@ -68,6 +73,7 @@ export class Campaign {
     const { rpg, combat, sites } = this.host;
     const id = it.id;
     if (WINDGLASS_LINES.some((line) => id === line)) return !rpg.flag(`found:${id}`);
+    if (FERRY_SALVAGE.some((parcel) => id === parcel)) return rpg.ferry.status === 'lost' && !rpg.flag(id);
     if (SHRINE_CONTROL[id] && sites.interactable(SHRINE_CONTROL[id])) return rpg.flag(`${id}_ready`) > 0;
     switch (id) {
       case 'windfall_raider_sail': return this.step('mq04', 'raid');
@@ -89,12 +95,14 @@ export class Campaign {
       case 'crown_gale_vane': return !rpg.flag('crown_gale_turned') && combat.canUseArenaAction(id, it.pos);
       case 'crown_practice': return this.step('mq10', 'vane') && !rpg.equipped.ranged;
       case 'oda_ride_start': return this.step('mq10', 'last_ride') && !rpg.flag('oda_last_ride');
+      case 'ferry_cargo': return rpg.ferry.engaged && this.ferryDefense > 14 && this.ferryAtLanding();
       default: return true;
     }
   }
 
   use(it: Interactable): void {
     const { combat, rpg } = this.host;
+    if (FERRY_SALVAGE.some((parcel) => it.id === parcel)) rpg.ferry.salvage(it.id);
     switch (it.id) {
       case 'windfall_raider_sail': this.divert(it.id, 'windfall_raid', 54); break;
       case 'mossback_approach_line': this.divert(it.id, 'mossback_boarding', 150); break;
@@ -120,10 +128,52 @@ export class Campaign {
         if (combat.useArenaAction(it.id, it.pos)) rpg.flagEvent('crown_gale_turned');
         break;
       case 'crown_practice': rpg.ensureCrownTool(); break;
+      case 'ferry_cargo':
+        rpg.ferry.finish(true);
+        rpg.happenings.secureFerryCargo();
+        this.spawner.divertEncounter('ferry_escort');
+        break;
       case 'oda_ride_start':
         this.odaRide = true;
         this.bus.emit('odaRideStarted', {});
         break;
+    }
+  }
+
+  private ferryAtLanding(): boolean {
+    const deck = this.host.sites.pos('ferry_deck');
+    if (!deck) return false;
+    return ['kitewick_ferry', 'anchorhold_landing', 'eastgate_landing'].some((id) => {
+      const berth = this.host.sites.pos(id);
+      return !!berth && berth.distanceToSquared(deck) < 21 * 21;
+    });
+  }
+
+  startFerryWarning(): boolean {
+    const { sites, player, rpg } = this.host;
+    const deck = sites.pos('ferry_deck');
+    if (!deck || deck.distanceToSquared(player.pos) > 180 * 180 || !rpg.ferry.warn()) return false;
+    this.ferryWarning = 75;
+    return true;
+  }
+
+  private updateFerry(dt: number, canStart: boolean): void {
+    const { rpg, sites, player } = this.host;
+    if (rpg.ferry.engaged) {
+      this.ferryDefense += dt;
+      return;
+    }
+    const deck = sites.pos('ferry_deck');
+    const reached = !!deck && deck.distanceToSquared(player.pos) < 14 * 14;
+    if (canStart && reached && this.step('sq_ferry', 'escort')) this.startFerryWarning();
+    if (rpg.ferry.status !== 'at_risk') return;
+    if (canStart && reached && rpg.happenings.start('kite_raid')) {
+      rpg.ferry.join();
+      this.ferryDefense = 0;
+      this.spawner.arm('ferry_escort');
+    } else {
+      this.ferryWarning -= dt;
+      if (this.ferryWarning <= 0) rpg.ferry.finish(false);
     }
   }
 
@@ -152,8 +202,9 @@ export class Campaign {
       Math.hypot(player.x - site.pos.x, player.z - site.pos.z) <= site.radius;
   }
 
-  update(dt: number): void {
+  update(dt: number, canStartHappening: boolean): void {
     const { rpg, combat, player, sites } = this.host;
+    this.updateFerry(dt, canStartHappening);
     for (const [id, age] of this.ringing) {
       const point = sites.pos(id);
       if (!point || age <= dt || combat.pulseBelfryBell(point) > 0) this.ringing.delete(id);

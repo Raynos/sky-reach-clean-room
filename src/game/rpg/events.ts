@@ -2,6 +2,7 @@
 import type { Vector3 } from 'three';
 import type { Rarity } from '../contracts';
 import type { EquipSlot } from '../data/items';
+import type { FerryCargoStatus } from './ferry';
 
 export interface LootEntry {
   itemId: string;
@@ -60,6 +61,7 @@ declare module '../../core/events' {
     happeningStarted: { id: string; title: string; description: string; duration: number };
     happeningUpdated: { id: string; have: number; need: number; timeLeft: number };
     happeningEnded: { id: string; success: boolean; tier: number };
+    ferryCargoChanged: { status: FerryCargoStatus };
     bountiesChanged: {};
     collectibleFound: { kind: CollectKind; id: string; have: number; total: number };
     shrineUnlocked: { id: string };

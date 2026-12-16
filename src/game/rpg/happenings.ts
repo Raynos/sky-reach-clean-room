@@ -113,7 +113,7 @@ export class Happenings {
   onKill(e: KillLike): void {
     this.each((r) => {
       const o = r.def.objective;
-      if (o.type === 'kill' && killMatches(o, e)) this.progress(r, 1);
+      if (o.type === 'kill' && (!o.area || e.spawnId?.startsWith(o.area)) && killMatches(o, e)) this.progress(r, 1);
     });
   }
   onFlag(flag: string, n: number): void {
@@ -134,6 +134,14 @@ export class Happenings {
       if (have < 1 && def.objective.type === 'reach' && def.objective.location === id) return true;
     }
     return false;
+  }
+
+  secureFerryCargo(): void {
+    const raid = this.running.get('kite_raid');
+    if (!raid) return;
+    const silver = raid.def.tiers[1].at;
+    this.progress(raid, Math.max(0, silver - raid.have));
+    this.end(raid, true);
   }
   onInteract(id: string): void {
     this.each((r) => {

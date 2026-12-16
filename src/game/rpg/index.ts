@@ -23,6 +23,7 @@ import { RpgCore, type Rng } from './core';
 import { DialogEngine } from './dialog';
 import type { CollectKind } from './events';
 import { Happenings } from './happenings';
+import { FerryShipment } from './ferry';
 import { EQUIP_SLOTS, itemView, type InvSlotView, type ItemView, type Result } from './inventory';
 import { LootManager, rollCache, rollLoot } from './loot';
 import {
@@ -95,6 +96,7 @@ export class Rpg {
   readonly quests: QuestEngine;
   readonly bounties: BountyBoard;
   readonly happenings: Happenings;
+  readonly ferry: FerryShipment;
   readonly shop: Shops;
   readonly dialog: DialogEngine;
   private storage: StorageLike;
@@ -114,8 +116,9 @@ export class Rpg {
     this.quests = new QuestEngine(this.core);
     this.bounties = new BountyBoard(this.core);
     this.happenings = new Happenings(this.core);
+    this.ferry = new FerryShipment(this.core);
     this.shop = new Shops(this.core, this.quests, this.happenings);
-    this.dialog = new DialogEngine(this.core, this.quests, this.bounties, this.shop, (patch) => this.chooseBoardPatch(patch));
+    this.dialog = new DialogEngine(this.core, this.quests, this.bounties, this.shop, this.ferry, (patch) => this.chooseBoardPatch(patch));
     this.subscribe();
     if (opts.autoload === false || !this.load()) this.newGame();
   }
@@ -154,6 +157,9 @@ export class Rpg {
       this.core.setFlag(`encounter:${p.id}`);
       if (p.id === 'ember_tow_defense') this.milestone('shrine_ember_ready');
       this.quests.onEncounterCleared(p.id);
+    });
+    on('happeningEnded', (p) => {
+      if (p.id === 'kite_raid') this.ferry.finish(p.tier === 2);
     });
     on('playerFell', () => this.vitals.onCloudCatch());
     on('itemAdded', () => this.quests.onInventory());
@@ -397,6 +403,7 @@ export class Rpg {
   /** Encounters active quest steps are waiting on (re-request after loading). */
   get pendingEncounters(): string[] {
     const pending = this.quests.pendingEncounters();
+    if (this.happenings.isActive('kite_raid') && !pending.includes('ferry_escort')) pending.push('ferry_escort');
     if (this.flag('shrine_ember_tow_started') && !this.flag('shrine_ember_ready')) pending.push('ember_tow_defense');
     return pending;
   }
@@ -517,6 +524,7 @@ export class Rpg {
     this.loot.update(dt);
     this.quests.update(dt);
     this.happenings.update(dt);
+    this.ferry.update(dt);
     if (this.core.dirty) {
       this.saveTimer += dt;
       if (this.saveTimer >= this.autosaveDelay) this.save();
@@ -569,6 +577,7 @@ export class Rpg {
     this.core.invalidateStats();
     this.loot.clear();
     this.happenings.clear();
+    this.ferry.restore();
     this.vitals.respawn();
     this.core.state.hp = Math.min(this.core.state.hp, this.vitals.maxHp);
     this.grantStarterKit();
@@ -587,6 +596,7 @@ export class Rpg {
     this.core.resetState();
     this.loot.clear();
     this.happenings.clear();
+    this.ferry.restore();
     this.vitals.respawn();
     this.grantStarterKit();
     this.core.inventory.add('tonic_minor', 2, { silent: true });

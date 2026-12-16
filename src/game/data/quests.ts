@@ -926,7 +926,7 @@ export const BOUNTIES: readonly BountyDef[] = [
 // ───────────────────────── happenings ─────────────────────────
 
 export type HappeningObjective =
-  | { type: 'kill'; defIds?: string[]; kinds?: EnemyKind[]; count: number }
+  | { type: 'kill'; defIds?: string[]; kinds?: EnemyKind[]; count: number; area?: string }
   | { type: 'flag'; flag: string; count: number }
   | { type: 'reach'; location: string }
   | { type: 'interact'; id: string };
@@ -961,14 +961,14 @@ export interface HappeningDef {
 export const HAPPENINGS: Readonly<Record<string, HappeningDef>> = {
   kite_raid: {
     id: 'kite_raid', title: 'Kite Raid!',
-    description: 'A flock of red kites is coming in low over an isle. Knock the raiders out of the sky before they strip it bare.',
+    description: 'Red kites are bearing down on the Anchorhold ferry. Guard the crew and keep the sailcloth aboard.',
     duration: 120,
-    objective: { type: 'kill', kinds: ['kiteRaider', 'deckhand', 'gunner', 'bombardier'], count: 12 },
-    objectiveText: 'Defeat raiders',
+    objective: { type: 'kill', kinds: ['kiteRaider'], count: 8, area: 'ferry_escort' },
+    objectiveText: 'Drive off ferry raiders or secure the sailcloth',
     tiers: [
-      { at: 4, name: 'Bronze', xpKills: 4, marks: 30 },
-      { at: 8, name: 'Silver', xpKills: 8, marks: 60, items: [{ item: 'kite_silk', count: 3 }] },
-      { at: 12, name: 'Gold', xpKills: 14, marks: 100, gear: true },
+      { at: 3, name: 'Bronze', xpKills: 3, marks: 25 },
+      { at: 5, name: 'Silver', xpKills: 6, marks: 45, items: [{ item: 'kite_silk', count: 2 }] },
+      { at: 8, name: 'Gold', xpKills: 10, marks: 75, gear: true },
     ],
   },
   starfall: {

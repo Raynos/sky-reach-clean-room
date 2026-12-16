@@ -127,8 +127,9 @@ describe('happenings', () => {
     const { rpg } = h;
     expect(rpg.happenings.start('kite_raid')).toBe(true);
     expect(rpg.happenings.start('kite_raid')).toBe(false);
-    for (let i = 0; i < 5; i++) h.kill('kite_raider', 'kiteRaider', 4);
-    expect(rpg.happenings.active[0]).toMatchObject({ have: 5, need: 12, tier: 0 });
+    h.kill('kite_raider', 'kiteRaider', 4, { spawnId: 'windfall_raid' });
+    for (let i = 0; i < 4; i++) h.kill('kite_raider', 'kiteRaider', 4, { spawnId: 'ferry_escort' });
+    expect(rpg.happenings.active[0]).toMatchObject({ have: 4, need: 8, tier: 0 });
     const marks = rpg.marks;
     for (let i = 0; i < 130 * 4; i++) rpg.update(0.25);
     expect(rpg.happenings.active.length).toBe(0);

@@ -86,28 +86,51 @@ function ferry(z: Zone): void {
     k.bunting(V(-W + 0.2, 1.2, -L + 1), V(-2.6, 9.2, -5.6), 6, 0.6);
     k.bunting(V(-W + 0.2, 1.2, L - 1), V(-2.6, 9.2, 5.6), 6, 0.6);
   }, 'wood');
-  node.rotation.y = yaw;
   z.h.sites.set('ferry_deck', V(0, 0, 0), { radius: 9, halfHeight: 6, anchor: node, platform: plat });
-  // there and back between the two berths, over Anchorhold's ruins
-  const over = A.clone().lerp(B, 0.5);
-  over.y += 36;
-  z.ways.add({ id: 'ferry:kitewick-eastgate', kind: 'ferry', from: { place: 'kitewick', pos: kd.pos }, to: { place: 'eastgate', pos: z.h.sites.get('eastgate_landing')!.pos }, path: [A, over, B], speed: 4 });
+  const home = { place: 'kitewick', pier: kd.pos, center: A, yaw };
+  const east = { place: 'eastgate', pier: z.h.sites.pos('eastgate_landing')!, center: B, yaw };
+  const anchor = z.h.sites.get('anchorhold_landing');
+  const inward = anchor ? V(Math.sin(anchor.yaw), 0, Math.cos(anchor.yaw)) : null;
+  const anchorPier = anchor && inward ? anchor.pos.clone().addScaledVector(inward, -7.5) : null;
+  const cargo = anchorPier && inward && anchor ? {
+    place: 'anchorhold', pier: anchorPier, center: anchorPier.clone().addScaledVector(inward, -8.6), yaw: anchor.yaw,
+  } : null;
+  const stops = cargo ? [home, cargo, east, cargo] : [home, east];
+  const arc = (a: Vector3, b: Vector3, raise: number) => [a, a.clone().lerp(b, 0.5).add(V(0, raise, 0)), b];
+  z.ways.add({
+    id: 'ferry:kitewick-eastgate', kind: 'ferry', from: { place: home.place, pos: home.pier }, to: { place: east.place, pos: east.pier },
+    path: cargo ? [...arc(A, cargo.center, 14), ...arc(cargo.center, B, 38).slice(1)] : arc(A, B, 36), speed: 3.6,
+  });
+  if (cargo) {
+    z.ways.add({ id: 'ferry:kitewick-anchorhold', kind: 'ferry', from: { place: home.place, pos: home.pier },
+      to: { place: cargo.place, pos: cargo.pier }, path: arc(A, cargo.center, 14), speed: 3.4 });
+    z.ways.add({ id: 'ferry:anchorhold-eastgate', kind: 'ferry', from: { place: cargo.place, pos: cargo.pier },
+      to: { place: east.place, pos: east.pier }, path: arc(cargo.center, B, 38), speed: 4 });
+  }
 
-  // there and back, with a rest at each berth
-  const dist = A.distanceTo(B);
-  const TRIP = dist / 7.5;
   const REST = 16;
+  const legs = stops.map((from, i) => {
+    const to = stops[(i + 1) % stops.length];
+    const trip = Math.max(9, from.center.distanceTo(to.center) / 7.5);
+    const lift = from === east || to === east ? 38 : 14;
+    return { from, to, trip, lift };
+  });
+  const period = legs.reduce((s, leg) => s + REST + leg.trip, 0);
   const place = (t: number) => {
-    const cyc = t % ((TRIP + REST) * 2);
-    let s = 0;
-    if (cyc < REST) s = 0;
-    else if (cyc < REST + TRIP) s = (cyc - REST) / TRIP;
-    else if (cyc < REST * 2 + TRIP) s = 1;
-    else s = 1 - (cyc - REST * 2 - TRIP) / TRIP;
-    const e = s * s * (3 - 2 * s);
-    // up and over Anchorhold's ruins, down again to the far pier
-    const lift = Math.pow(Math.sin(Math.PI * e), 0.8) * 36;
-    node.position.set(A.x + (B.x - A.x) * e, A.y + (B.y - A.y) * e + lift + Math.sin(t * 0.9) * 0.06, A.z + (B.z - A.z) * e);
+    let time = t % period;
+    for (const leg of legs) {
+      if (time > REST + leg.trip) {
+        time -= REST + leg.trip;
+        continue;
+      }
+      const s = Math.max(0, (time - REST) / leg.trip);
+      const e = s * s * (3 - 2 * s);
+      const turn = Math.atan2(Math.sin(leg.to.yaw - leg.from.yaw), Math.cos(leg.to.yaw - leg.from.yaw));
+      node.rotation.y = leg.from.yaw + turn * e;
+      node.position.lerpVectors(leg.from.center, leg.to.center, e);
+      node.position.y += Math.pow(Math.sin(Math.PI * e), 0.8) * leg.lift + Math.sin(t * 0.9) * 0.06;
+      return;
+    }
   };
   place(0);
   plat.sync(1 / 60, false);
@@ -315,7 +338,7 @@ const SKIFF_SEAT = 0.3;
 const _sk = new Vector3();
 
 /** A one-seat sky boat under a kite sail, carried on two cyan lift fans. Bow is +z. */
-function skiffMesh(k: Kit): void {
+export function skiffMesh(k: Kit): void {
   const b = k.b;
   const paint = { color: [0x1f7a80, 0x58c0b4] as [number, number], ao: [0.75, 1] as [number, number] };
   const cream = { color: [0xf0d8a8, 0xfff0d0] as [number, number] };

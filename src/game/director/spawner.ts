@@ -7,7 +7,7 @@ import { Vector3 } from 'three';
 import type { Emitter, GameEvents } from '../../core/events';
 import type { SpawnGroup } from '../contracts';
 import {
-  BOSSES, DEFAULT_RARE_CHANCE, DEFAULT_RESPAWN, ELITE_RESPAWN, ENCOUNTERS, GALLERIES, HAPPENING_RAID, SITE_AMBIENT,
+  BOSSES, DEFAULT_RARE_CHANCE, DEFAULT_RESPAWN, ELITE_RESPAWN, ENCOUNTERS, GALLERIES, SITE_AMBIENT,
   type AmbientSpawn, type BossSpawn, type EncounterSpawn, type GallerySpawn, type SiteGroupSpec,
 } from '../data/spawns';
 import type { DirectorHost, DirectorIsland } from './types';
@@ -49,12 +49,6 @@ export interface EncounterRt {
   waiting: boolean;
   /** Seconds the player has been far from the site while running. */
   awayT: number;
-}
-
-export interface RaidRt {
-  recs: GroupRec[];
-  next: number;
-  t: number;
 }
 
 const tmp = new Vector3();
@@ -105,7 +99,6 @@ export class Spawner {
   readonly all: GroupRec[] = [];
   /** Recs anchored to a site (refreshed per frame while added). */
   private anchored: GroupRec[] = [];
-  raid: RaidRt | null = null;
   private time = 0;
 
   constructor(private host: DirectorHost, private bus: Emitter<GameEvents>, ambient: readonly AmbientSpawn[]) {
@@ -446,67 +439,6 @@ export class Spawner {
     }
   }
 
-  // ───────────────────────── happening raid ─────────────────────────
-
-  /** Start a kite raid on the road-tier island nearest the player. Returns false if none is close. */
-  startRaid(level: number): boolean {
-    this.stopRaid();
-    const pp = this.host.player.pos;
-    let best: DirectorIsland | null = null;
-    let bd = 170;
-    for (const id of HAPPENING_RAID.islands) {
-      const isl = this.host.islands.get(id);
-      if (!isl) continue;
-      const d = Math.hypot(isl.def.x - pp.x, isl.def.z - pp.z) - isl.def.r;
-      if (d < bd && Math.abs(isl.def.y - pp.y) < 60) {
-        bd = d;
-        best = isl;
-      }
-    }
-    if (!best) return false;
-    const lvl = Math.max(HAPPENING_RAID.levelMin, Math.min(HAPPENING_RAID.levelMax, level));
-    const recs: GroupRec[] = [];
-    HAPPENING_RAID.waves.forEach((w, i) => {
-      const a = i * 2.1;
-      const c = new Vector3();
-      if (!islandPoint(best!, Math.cos(a) * 0.35, Math.sin(a) * 0.35, c)) c.set(best!.def.x, best!.def.y, best!.def.z);
-      const g: SpawnGroup = {
-        id: `happening_kite_raid_${i}`, defId: w.defId, center: c, radius: 10, count: w.count, level: lvl,
-        respawn: 0, rareChance: DEFAULT_RARE_CHANCE, dormant: true,
-        arriveFrom: new Vector3(-Math.cos(a) * 36, 16, -Math.sin(a) * 36),
-      };
-      const rec: GroupRec = { g, site: null, off: new Vector3(), added: true, removeAt: -1 };
-      this.host.combat.addSpawnGroup(g);
-      recs.push(rec);
-    });
-    this.raid = { recs, next: 0, t: HAPPENING_RAID.every };
-    return true;
-  }
-
-  updateRaid(dt: number): void {
-    const r = this.raid;
-    if (!r) return;
-    r.t += dt;
-    if (r.next < r.recs.length && r.t >= HAPPENING_RAID.every) {
-      r.t = 0;
-      this.host.combat.activateGroup(r.recs[r.next++].g.id);
-    }
-    let any = false;
-    for (const rec of r.recs) {
-      if (rec.removeAt >= 0 && this.time >= rec.removeAt) this.remove(rec);
-      if (rec.added) any = true;
-    }
-    if (!any) this.raid = null;
-  }
-
-  /** End the raid: groups leave after their death animations. */
-  stopRaid(): void {
-    const r = this.raid;
-    if (!r) return;
-    for (const rec of r.recs) this.removeSoon(rec);
-    r.next = r.recs.length;
-  }
-
   /** Drop everything scripted (load / reset); ambient groups stay. */
   clearScripted(): void {
     for (const e of this.encounters.values()) {
@@ -520,10 +452,6 @@ export class Spawner {
     }
     for (const b of this.bosses) this.remove(b.rec);
     this.spentBosses.clear();
-    if (this.raid) {
-      for (const rec of this.raid.recs) this.remove(rec);
-      this.raid = null;
-    }
   }
 
   dispose(): void {

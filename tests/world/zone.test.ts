@@ -22,7 +22,7 @@ import { DIALOG } from '../../src/game/data/dialog';
 import { NPCS } from '../../src/game/data/npcs';
 import { BOUNTIES, COLLECTIBLES, HAPPENINGS, QUEST_LIST } from '../../src/game/data/quests';
 import { SHOPS } from '../../src/game/data/shops';
-import { AMBIENT_SPAWNS, BOSSES, ENCOUNTERS, GALLERIES, HAPPENING_RAID, HELD_BY, SITE_AMBIENT } from '../../src/game/data/spawns';
+import { AMBIENT_SPAWNS, BOSSES, ENCOUNTERS, GALLERIES, HELD_BY, SITE_AMBIENT } from '../../src/game/data/spawns';
 import type { SpawnGroup } from '../../src/game/contracts';
 import type { Interactable, Site, Sites } from '../../src/world/sites';
 import type { World } from '../../src/world/world';
@@ -118,7 +118,6 @@ function siteRefs(sites: Sites): { strict: Refs; place: Refs } {
   for (const s of SITE_AMBIENT) ref(strict, s.site, `SITE_AMBIENT ${s.id}`);
   for (const e of ENCOUNTERS) ref(strict, e.site, `ENCOUNTERS ${e.id}`);
   for (const a of AMBIENT_SPAWNS) ref(strict, a.island, `AMBIENT_SPAWNS ${a.id} island`);
-  for (const id of HAPPENING_RAID.islands) ref(strict, id, 'HAPPENING_RAID island');
   for (const n of Object.values(NPCS)) ref(place, n.location, `NPCS ${n.id}.location`);
   // the director
   ref(strict, 'westgate', 'director respawn fallback');

@@ -41,7 +41,7 @@ import {
 } from '../../src/game/data/quests';
 import { SHOPS } from '../../src/game/data/shops';
 import {
-  AMBIENT_SPAWNS, BOSSES, DEFAULT_RESPAWN, ENCOUNTERS, GALLERIES, HAPPENING_RAID, HELD_BY, SITE_AMBIENT,
+  AMBIENT_SPAWNS, BOSSES, DEFAULT_RESPAWN, ENCOUNTERS, GALLERIES, HELD_BY, SITE_AMBIENT,
 } from '../../src/game/data/spawns';
 import { createDirector, RESPAWN_SECONDS, type Director } from '../../src/game/director';
 import { createRpg, type Rpg } from '../../src/game/rpg';
@@ -646,7 +646,6 @@ function spawnableDefs(B: BuiltWorld): Map<string, string[]> {
   for (const b of BOSSES) add(b.defId, b.id, false);
   for (const e of ENCOUNTERS) e.waves.forEach((w, wi) => w.groups.forEach((s, gi) => add(s.defId, `${e.id}_w${wi + 1}_${gi}`)));
   for (const s of SITE_AMBIENT) add(s.defId, s.id);
-  for (const w of HAPPENING_RAID.waves) add(w.defId, 'happening_kite_raid');
   if (out.has('boss_vane')) add('boss_zephra', 'storm_crown:zephra (Vane spawns her)', false);
   return out;
 }

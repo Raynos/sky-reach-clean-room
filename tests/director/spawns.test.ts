@@ -5,7 +5,7 @@ import { Island } from '../../src/world/island';
 import { ENEMY_DEFS } from '../../src/game/data/enemies';
 import { BOUNTIES, QUEST_LIST } from '../../src/game/data/quests';
 import {
-  AMBIENT_SPAWNS, BOSSES, ENCOUNTERS, GALLERIES, HAPPENING_RAID, HELD_BY, SITE_AMBIENT,
+  AMBIENT_SPAWNS, BOSSES, ENCOUNTERS, GALLERIES, HELD_BY, SITE_AMBIENT,
 } from '../../src/game/data/spawns';
 import { islandPoint } from '../../src/game/director/spawner';
 
@@ -36,7 +36,6 @@ describe('spawn tables', () => {
       if (d.rank === 'normal') expect(g.level, `${g.id} ${g.defId}`).toBeLessThanOrEqual(d.levelMax);
       if (d.rank !== 'normal') expect(g.level, g.id).toBe(d.levelMin);
     }
-    for (const w of HAPPENING_RAID.waves) expect(ENEMY_DEFS[w.defId]).toBeTruthy();
   });
 
   it('ids are unique and no ambient id is taken for an encounter kill', () => {

@@ -173,9 +173,9 @@ export class Director {
   get orbs(): readonly LootOrb[] {
     return this.loot.orbs;
   }
-  /** Where the running kite raid is landing (null when none). */
+  /** The moving ferry attracting the warning kites. */
   get raidCenter(): Vector3 | null {
-    return this.spawner.raid ? this.spawner.raid.recs[0].g.center : null;
+    return this.host.rpg.ferry.status === 'at_risk' ? this.host.sites.pos('ferry_deck') : null;
   }
   /** Starfall shard pool (skip inactive entries). */
   get shards(): readonly StarShard[] {
@@ -224,12 +224,11 @@ export class Director {
       }
     });
     on('happeningStarted', (p) => {
-      if (p.id === 'kite_raid' && !this.spawner.raid) this.spawner.startRaid(this.host.rpg.level);
       if (p.id === 'starfall') this.starfall.start();
       this.reemitPending = true; // reach-type happenings count zones you already stand in
     });
     on('happeningEnded', (p) => {
-      if (p.id === 'kite_raid') this.spawner.stopRaid();
+      if (p.id === 'kite_raid' && this.host.rpg.ferry.status === 'lost' && !this.host.rpg.quests.isActive('sq_ferry')) this.spawner.disarm('ferry_escort');
       if (p.id === 'starfall') this.starfall.stop();
     });
   }
@@ -260,7 +259,7 @@ export class Director {
     if (live) {
       this.updateZones();
       this.updateShrineArrival(dt);
-      this.campaign.update(dt);
+      this.campaign.update(dt, this.canStartHappening());
     }
     if (this.stepDirty) {
       this.stepDirty = false;
@@ -290,7 +289,6 @@ export class Director {
       this.tickT = 0;
       this.updateScripted(step, live);
     }
-    this.spawner.updateRaid(dt);
     this.loot.update(dt, live);
     this.starfall.update(dt, live);
 
@@ -1189,13 +1187,15 @@ export class Director {
   /** Start a happening now (scheduler / dev). Returns false if it cannot run here. */
   startHappening(id: string): boolean {
     const rpg = this.host.rpg;
-    if (rpg.happenings.isActive(id)) return false;
-    if (id === 'kite_raid' && !this.spawner.startRaid(rpg.level)) return false;
-    if (!rpg.happenings.start(id)) {
-      if (id === 'kite_raid') this.spawner.stopRaid();
-      return false;
-    }
-    return true;
+    if (!this.canStartHappening() || rpg.happenings.isActive(id)) return false;
+    return id === 'kite_raid' ? this.campaign.startFerryWarning() : rpg.happenings.start(id);
+  }
+
+  private canStartHappening(): boolean {
+    const { combat, rpg, player } = this.host;
+    if (this.resp.active || !player.alive || rpg.dead) return false;
+    return !combat.enemies.some((e) => e.alive && e.engaged && (e.rank === 'boss' || e.rank === 'elite') &&
+      e.pos.distanceToSquared(player.pos) < 80 * 80);
   }
 
   /** The merchant balloon (and Bartleby) can be used only while its happening runs. */
@@ -1216,6 +1216,7 @@ export class Director {
     if (this.time < this.nextHappening) return;
     this.nextHappening = this.time + 30; // retry soon when nothing fits
     for (const id of HAPPENING_IDS) if (rpg.happenings.isActive(id)) return;
+    if (rpg.ferry.status === 'at_risk') return;
     if (this.resp.active || rpg.dead || rpg.inCombat || rpg.level < 2) return;
     const y = this.host.player.pos.y;
     const tier = y < 212 ? 'low' : y < 292 ? 'road' : 'high';

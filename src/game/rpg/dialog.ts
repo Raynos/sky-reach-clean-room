@@ -9,6 +9,7 @@ import type { RpgCore } from './core';
 import type { DialogChoice, DialogView } from './events';
 import type { QuestEngine } from './quests';
 import type { Shops } from './shops';
+import { FERRY_SALVAGE, type FerryShipment } from './ferry';
 
 export class DialogEngine {
   current: DialogView | null = null;
@@ -20,6 +21,7 @@ export class DialogEngine {
     private quests: QuestEngine,
     private bounties: BountyBoard,
     private shops: Shops,
+    private ferry: FerryShipment,
     private choosePatch: (patch: BoardPatch) => boolean,
   ) {}
 
@@ -72,6 +74,9 @@ export class DialogEngine {
     }
     if (npcId === 'maren' && this.core.flag('boss_defeated:vane') && !this.core.flag('kitewick_home') && !this.core.flag('kitewick_maren_home')) {
       out.push({ id: 'maren_home', label: 'Take us home, Maren', kind: 'more' });
+    }
+    if (npcId === 'ilse' && this.ferry.status === 'lost' && this.ferry.salvageCount === FERRY_SALVAGE.length) {
+      out.push({ id: 'ferry_salvage', label: 'Return the ferry’s sailcloth', kind: 'turnin' });
     }
     for (const q of this.quests.offersFor(npcId)) {
       if (q.id === exclude) continue;
@@ -184,6 +189,10 @@ export class DialogEngine {
       case 'maren_home':
         this.core.setFlag('kitewick_maren_home');
         return this.set(null);
+      case 'ferry_salvage': {
+        if (!this.ferry.deliver()) return cur;
+        return this.set(this.make(npcId, ['You found all three. I’ll leave the seam where everyone can see it.'], this.menuChoices(npcId)));
+      }
       case 'offer':
         return this.set(this.offerView(npcId, arg!));
       case 'accept': {

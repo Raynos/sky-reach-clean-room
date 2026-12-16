@@ -258,18 +258,3 @@ export const ENCOUNTERS: readonly EncounterSpawn[] = [
   },
 ];
 
-/** The 'kite_raid' happening: waves land on the road-tier island nearest the player. */
-export const HAPPENING_RAID = {
-  islands: ['windfall', 'harrowmere', 'eastmarch', 'millstone', 'goatfell', 'lanternwood', 'brackenfold', 'eastwatch', 'thornlea', 'sunnock', 'hollin', 'gullsrest', 'kitewick', 'anchorhold'] as readonly string[],
-  /** Seconds between waves. */
-  every: 22,
-  waves: [
-    { defId: 'kite_raider', count: 4 },
-    { defId: 'deckhand', count: 3 },
-    { defId: 'kite_raider', count: 3 },
-    { defId: 'gunner', count: 2 },
-    { defId: 'kite_raider', count: 3 },
-  ] as readonly { defId: string; count: number }[],
-  levelMin: 3,
-  levelMax: 6,
-};

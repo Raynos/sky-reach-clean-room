@@ -76,6 +76,10 @@ export function installCampaignHooks(zone: Zone): Site[] {
   onIsland('storm_crown', 4.5, -27, { id: 'crown_practice', name: 'Corwin’s Practice Kit', verb: 'Take' });
   onIsland('westgate', 5.5, 3.5, { id: 'oda_ride_start', name: 'Oda’s Kite', verb: 'Fly with' });
   fixed.push(sites.set('oda_ride_finish', shoulder.clone().add(new Vector3(8, 0, 2)), { radius: 9, halfHeight: 7 }));
+  beside('ferry_deck', -1.4, -3.4, { id: 'ferry_cargo', name: 'Ferry Sailcloth', verb: 'Secure' });
+  onIsland('orchard1', 2, 3.4, { id: 'ferry_salvage_1', name: 'Sailcloth Parcel', verb: 'Salvage' });
+  onIsland('orchard2', -1, -2.2, { id: 'ferry_salvage_2', name: 'Sailcloth Parcel', verb: 'Salvage' });
+  onIsland('kitewick', -42, -17, { id: 'ferry_salvage_3', name: 'Sailcloth Parcel', verb: 'Salvage' });
   return fixed;
 }
 
