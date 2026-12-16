@@ -206,6 +206,7 @@ export class Director {
       this.gateDirty = true;
     });
     on('interacted', () => (this.gateDirty = true));
+    on('playerGust', (event) => this.campaign.practiceGust(event));
     on('shrineUnlocked', () => this.saveSoon(0.5));
     on('levelUp', () => this.saveSoon(1));
     on('lootDropped', (p) => void this.loot.spawn(p.dropId, p.pos, p.drops));
@@ -807,7 +808,7 @@ export class Director {
 
   private readonly killWanted = (defId: string): boolean =>
     this.wantedKills.has(defId) && !this.host.rpg.flag(`boss_defeated:${ENEMY_DEFS[defId]?.kind}`);
-  private readonly flagWanted = (flag: string): boolean => this.wantedFlags.has(flag) && !this.campaign.galleryControl(flag);
+  private readonly flagWanted = (flag: string): boolean => this.wantedFlags.has(flag) && this.campaign.galleryReadyToFight(flag);
   private liveNow = false;
   private readonly insideNow = (site: string): boolean => this.liveNow && this.inZone(site);
 
@@ -817,7 +818,7 @@ export class Director {
     this.liveNow = live;
     this.spawner.updateGalleries(dt, this.flagWanted, this.insideNow, cleared);
     for (const id of cleared) {
-      this.bus.emit('questFlag', { flag: id });
+      this.campaign.galleryCleared(id);
       this.saveSoon(1);
     }
     const done = this.done;

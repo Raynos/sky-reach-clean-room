@@ -20,8 +20,8 @@ async function rescueWorld() {
   const world = await buildRealWorld();
   const { physics, zone, sites } = world;
   const rpg = createRpg({ storage: memoryStorage(), autoload: false });
-  const input = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, scheme: 'keyboard', interact: false, jump: false,
-    pressed(action: string) { return action === 'interact' ? this.interact : action === 'jump' && this.jump; }, held() { return false; } };
+  const input = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, scheme: 'keyboard', interact: false, jump: false, skill: false,
+    pressed(action: string) { return action === 'interact' ? this.interact : action === 'jump' ? this.jump : action === 'skill' && this.skill; }, held() { return false; } };
   const rig = { yaw: 0, pitch: 0, ads: 0, adsTarget: 0, fp: 0,
     position: new Vector3(), camera: { fov: 60, aspect: 1 },
     look() {}, shake() {}, dip() {}, recoil() {}, snapBehind(yaw: number) { this.yaw = yaw; } };
@@ -212,6 +212,101 @@ describe('Brisa and Corwin', () => {
 });
 
 describe('Route rewards', () => {
+  it('practices Gust on Ilse’s moving deck with the stronger weapons already equipped', async () => {
+    const { zone, sites, physics, player, rpg, director, input, run } = await rescueWorld();
+    const gusts: Vector3[] = [];
+    const off = bus.on('ilseGustLesson', ({ at }) => gusts.push(at));
+    try {
+      for (const id of MAIN_QUEST_IDS.slice(0, 3)) rpg.dev.completeQuest(id);
+      rpg.dev.completeStep('mq04');
+      rpg.dev.setLevel(5);
+      rpg.dev.give('fan_lantern');
+      rpg.dev.give('xbow_dock');
+      expect(rpg.equip('fan_lantern').ok).toBe(true);
+      expect(rpg.equipped.ranged?.itemId).toBe('xbow_dock');
+      rpg.dialog.open('ilse');
+      rpg.dialog.close();
+      expect(rpg.unlocked('gust')).toBe(true);
+      expect(rpg.has('fan_gale')).toBe(true);
+      expect(rpg.equipped.melee?.itemId).toBe('fan_lantern');
+      expect(rpg.trackedQuest?.stepTitle).toBe("The dockmaster's gift");
+
+      zone.kitewick!.restore({ phase: 'berth' });
+      run(0.5);
+      const mark = sites.pos('ilse_gust_mark')!;
+      const ribbon = sites.pos('ilse_gust_ribbon')!;
+      expect(physics.isOpenGround(mark)).toBe(true);
+      const aim = Math.atan2(ribbon.x - mark.x, ribbon.z - mark.z);
+      const gust = () => {
+        input.skill = true;
+        run(DT);
+        input.skill = false;
+        run(0.8);
+      };
+      player.resetRide(mark, aim + Math.PI);
+      run(0.4);
+      expect(director.prompt?.id).toBe('ilse_gust_mark');
+      gust();
+      expect(gusts).toHaveLength(0);
+      run(3.8);
+      player.resetRide(mark, aim);
+      run(0.3);
+      gust();
+      expect(gusts).toHaveLength(1);
+      expect(gusts[0].distanceTo(ribbon)).toBeLessThan(0.8);
+      expect(rpg.flag('ilse_gust_practiced')).toBe(1);
+
+      rpg.dialog.open('corwin');
+      expect(rpg.has('xbow_bellows')).toBe(true);
+      expect(rpg.equipped.ranged?.itemId).toBe('xbow_dock');
+      expect(rpg.trackedQuest?.stepTitle).toBe('Target practice');
+    } finally {
+      off();
+      director.dispose();
+      rpg.dispose();
+    }
+  }, WORLD_TEST_TIMEOUT);
+
+  it('rides the Keel Chime lift through all three wet floors and walks out above Anchorhold', async () => {
+    const { sites, physics, player, rpg, director, input, rig, run } = await rescueWorld();
+    const cage = sites.get('rootvault_lift_car')!;
+    const gangway = sites.pos('rootvault_lift_gangway')!;
+    const exit = sites.pos('rootvault_lift_exit')!;
+    try {
+      for (const id of MAIN_QUEST_IDS.slice(0, 5)) rpg.dev.completeQuest(id);
+      player.resetRide(cage.pos.clone().add(new Vector3(0, 0.15, 0)), 0);
+      run(0.35);
+      expect(rpg.flag('rootvault_lift_open')).toBe(1);
+      expect(director.prompt?.id).toBe('rootvault_lift');
+      expect(player.platform?.id).toBe('rootvault_lift_car');
+      const startY = player.pos.y;
+      input.interact = true;
+      run(DT);
+      input.interact = false;
+      run(5);
+      expect(player.pos.y).toBeGreaterThan(startY + 25);
+      expect(player.pos.y).toBeLessThan(startY + 90);
+
+      let foul = false;
+      run(13, () => {
+        if (physics.embeddedSpot(player.pos) || player.platform !== cage.platform) foul = true;
+        return Math.abs(cage.pos.y - gangway.y) < 0.01;
+      });
+      expect(foul).toBe(false);
+      expect(cage.pos.y).toBeCloseTo(gangway.y, 1);
+      expect(player.platform?.id).toBe('rootvault_lift_car');
+      rig.yaw = Math.atan2(exit.x - player.pos.x, exit.z - player.pos.z);
+      input.move.y = 1;
+      run(3, () => player.grounded && !player.platform && player.pos.distanceTo(exit) < 3);
+      expect(player.grounded).toBe(true);
+      expect(player.platform).toBeNull();
+      expect(player.pos.distanceTo(exit)).toBeLessThan(3);
+    } finally {
+      director.dispose();
+      rpg.dispose();
+    }
+  }, WORLD_TEST_TIMEOUT);
+
   it('listens quietly at the real Mossback shrine while his deck carries the player', async () => {
     const { sites, player, rpg, director, input, run } = await rescueWorld();
     const spot = sites.pos('mossback_listen')!;

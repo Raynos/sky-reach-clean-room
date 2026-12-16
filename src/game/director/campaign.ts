@@ -1,4 +1,3 @@
-import { Vector3 } from 'three';
 import type { Emitter, GameEvents } from '../../core/events';
 import { SIDE_ENDINGS, WINDGLASS_LINES } from '../data/journey';
 import { FERRY_SALVAGE } from '../rpg/ferry';
@@ -25,10 +24,10 @@ export class Campaign {
   private odaPassedOrchard = false;
   private homewardRide = false;
   private ringing = new Map<string, number>();
-  private readonly openGround = new Vector3();
   private ferryWarning = 75;
   private ferryDefense = 0;
   private listening: { id: 'mossback_listen' | 'crew_song_pipe'; seconds: number } | null = null;
+  private lanternProgress = 0;
 
   constructor(
     private readonly host: DirectorHost,
@@ -44,6 +43,7 @@ export class Campaign {
     this.ferryWarning = 75;
     this.ferryDefense = 0;
     this.listening = null;
+    this.lanternProgress = 0;
   }
 
   private step(quest: string, step: string): boolean {
@@ -52,9 +52,38 @@ export class Campaign {
     return !!progress && quests.currentStep(progress)?.id === step;
   }
 
+  practiceGust({ origin, dir, air }: GameEvents['playerGust']): void {
+    const { rpg, sites } = this.host;
+    const target = sites.pos('ilse_gust_ribbon');
+    if (!target || air || !rpg.unlocked('gust') || rpg.flag('ilse_gust_practiced')) return;
+    const x = target.x - origin.x, z = target.z - origin.z;
+    const distance = Math.hypot(x, z);
+    if (distance > 9 || Math.abs(target.y - origin.y) > 2 || (x * dir.x + z * dir.z) < distance * 0.74) return;
+    rpg.flagEvent('ilse_gust_practiced');
+    this.bus.emit('ilseGustLesson', { at: target.clone() });
+    rpg.core.toast('The ribbon snaps. Ilse calls, “There it is!”', 'discovery');
+  }
+
   galleryControl(gallery: string): string | null {
     const control = GALLERY_CONTROLS[gallery];
-    return control && this.host.sites.interactable(control) && !this.host.rpg.flag(control) ? control : null;
+    const { rpg, sites } = this.host;
+    if (!control || !sites.interactable(control) || rpg.flag(control)) return null;
+    if (gallery === 'rootvault_g2' && rpg.flag('rootvault_shutter_turned')) return 'rootvault_worker_safe';
+    if (gallery === 'rootvault_g3' && rpg.flag('rootvault_keel_pressure') && sites.interactable('rootvault_keel_latch')) return 'rootvault_keel_latch';
+    return control;
+  }
+
+  galleryReadyToFight(gallery: string): boolean {
+    return !this.galleryControl(gallery) || (gallery === 'rootvault_g3' && !!this.host.rpg.flag('rootvault_keel_pressure'));
+  }
+
+  galleryCleared(gallery: string): void {
+    const { sites, rpg } = this.host;
+    if (gallery === 'rootvault_g3' && sites.interactable('rootvault_keel_latch') && !rpg.flag('rootvault_air_3')) {
+      rpg.flagEvent('rootvault_keel_room_clear');
+    } else {
+      this.bus.emit('questFlag', { flag: gallery });
+    }
   }
 
   interactionTarget(id: string): string {
@@ -106,12 +135,14 @@ export class Campaign {
     if (SHRINE_CONTROL[id] && sites.interactable(SHRINE_CONTROL[id])) return rpg.flag(`${id}_ready`) > 0;
     switch (id) {
       case 'windfall_raider_sail': return this.step('mq04', 'raid');
+      case 'ilse_gust_mark': return rpg.unlocked('gust') && !rpg.flag('ilse_gust_practiced');
       case 'butterhorn_cache': return !!rpg.flag('butterhorn_fence_broken') && !rpg.flag('butterhorn_cache_open');
       case 'rootvault_air_1':
-      case 'rootvault_air_2':
-      case 'rootvault_air_3': return this.step('mq05', 'galleries') && !rpg.flag(id);
+        return this.step('mq05', 'galleries') && !rpg.flag(id);
+      case 'rootvault_air_2': return this.step('mq05', 'galleries') && !rpg.flag(id) && !rpg.flag('rootvault_shutter_turned');
+      case 'rootvault_air_3': return this.step('mq05', 'galleries') && !rpg.flag(id) && !rpg.flag('rootvault_keel_pressure');
+      case 'rootvault_keel_latch': return this.step('mq05', 'galleries') && !!rpg.flag('rootvault_keel_pressure') && !rpg.flag('rootvault_air_3');
       case 'rootvault_turn_wind': return combat.canUseArenaAction(id, it.pos);
-      case 'rootvault_lift': return rpg.flag('rootvault_lift_open') > 0;
       case 'belfry_lure_bell_1':
       case 'belfry_lure_bell_2': return this.step('mq06', 'gloomwings') && !this.ringing.has(id);
       case 'mossback_approach_line': return this.step('mq07', 'boarding');
@@ -141,6 +172,7 @@ export class Campaign {
     if (FERRY_SALVAGE.some((parcel) => it.id === parcel)) rpg.ferry.salvage(it.id);
     switch (it.id) {
       case 'windfall_raider_sail': this.divert(it.id, 'windfall_raid', 54); break;
+      case 'ilse_gust_mark': rpg.core.toast('Equip a fan, face the red ribbon and snap it open with Gust.', 'info'); break;
       case 'butterhorn_cache':
         rpg.flagEvent('butterhorn_cache_open');
         rpg.loot.spawn(it.pos, { marks: 32, drops: [{ itemId: 'goat_horn', count: 2, rarity: 'common' },
@@ -148,11 +180,18 @@ export class Campaign {
         break;
       case 'mossback_approach_line': this.divert(it.id, 'mossback_boarding', 150); break;
       case 'rootvault_air_1':
-      case 'rootvault_air_2':
-      case 'rootvault_air_3':
       case 'gull_yard': rpg.flagEvent(it.id); break;
+      case 'rootvault_air_2':
+        rpg.flagEvent(this.host.sites.get('rootvault_worker') ? 'rootvault_shutter_turned' : it.id);
+        break;
+      case 'rootvault_air_3':
+        rpg.flagEvent(this.host.sites.interactable('rootvault_keel_latch') ? 'rootvault_keel_pressure' : it.id);
+        break;
+      case 'rootvault_keel_latch':
+        rpg.flagEvent('rootvault_air_3');
+        if (rpg.flag('rootvault_keel_room_clear')) this.bus.emit('questFlag', { flag: 'rootvault_g3' });
+        break;
       case 'rootvault_turn_wind': combat.useArenaAction(it.id, it.pos); break;
-      case 'rootvault_lift': this.takeLift(); break;
       case 'gull_louvers':
         if (rpg.flag('boss_defeated:grask') || combat.useArenaAction(it.id, it.pos)) rpg.flagEvent(it.id);
         break;
@@ -279,17 +318,6 @@ export class Campaign {
     this.host.rpg.core.addXp(xp, 'quest');
   }
 
-  private takeLift(): void {
-    const { sites, ground, player } = this.host;
-    const exit = sites.get('rootvault_lift_exit');
-    if (!exit) return;
-    const safe = this.openGround.copy(exit.pos);
-    if (ground && !ground.isOpenGround(safe) && !ground.findOpenGround(exit.pos, safe, 9)) return;
-    const from = player.pos.clone();
-    player.teleport(safe, exit.yaw);
-    this.bus.emit('campaignTransit', { id: 'rootvault_lift', from, to: safe.clone() });
-  }
-
   private at(id: string): boolean {
     const site = this.host.sites.get(id);
     if (!site) return false;
@@ -298,11 +326,27 @@ export class Campaign {
       Math.hypot(player.x - site.pos.x, player.z - site.pos.z) <= site.radius;
   }
 
+  private updateLanternWorker(dt: number): void {
+    const { rpg, sites } = this.host;
+    const worker = sites.pos('rootvault_worker');
+    const start = sites.pos('rootvault_worker_start');
+    const safe = sites.pos('rootvault_worker_safe');
+    if (!worker || !start || !safe) return;
+    if (rpg.flag('rootvault_air_2')) {
+      worker.copy(safe);
+      return;
+    }
+    if (rpg.flag('rootvault_shutter_turned') && this.at('rootvault_g2')) this.lanternProgress = Math.min(1, this.lanternProgress + dt / 3.8);
+    worker.lerpVectors(start, safe, this.lanternProgress);
+    if (this.lanternProgress === 1) rpg.flagEvent('rootvault_air_2');
+  }
+
   update(dt: number, canStartHappening: boolean): void {
     const { rpg, combat, player, sites } = this.host;
     combat.setGraskAnchorRing(this.step('mq09', 'grask') && !rpg.flag('gull_louvers') ? sites.pos('gull_louvers') : null);
     this.updateFerry(dt, canStartHappening);
     this.updateListening(dt);
+    this.updateLanternWorker(dt);
     for (const [id, age] of this.ringing) {
       const point = sites.pos(id);
       if (!point || age <= dt || combat.pulseBelfryBell(point) > 0) this.ringing.delete(id);
@@ -318,7 +362,8 @@ export class Campaign {
       if (this.odaPassedOrchard && this.at('oda_ride_finish')) {
         const repeat = this.odaRide === 'repeat';
         this.odaRide = null;
-        rpg.flagEvent(repeat ? 'oda_repeat_ride' : 'oda_last_ride');
+        if (repeat) rpg.flagEvent('oda_repeat_ride');
+        else rpg.flagEvent('oda_last_ride');
         this.bus.emit('odaRideFinished', { repeat, sideEndings: Object.values(SIDE_ENDINGS).filter((id) => rpg.flag(id) > 0) });
       }
     }

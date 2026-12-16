@@ -120,7 +120,10 @@ function rootvault(z: Zone): void {
     const to = V(cx + ox * (nr - 2.5) * (i < 2 ? 0.2 : 0.3) + ox * 4.2, nextY + 0.3, cz + oz * (nr - 2.5) * (i < 2 ? 0.2 : 0.3) + oz * 4.2);
     k.at(vp.x, vp.y, vp.z, 0);
     const next = i < 2 ? names[i + 1] : 'rootvault_heart';
-    z.ventAt(k, vp, to, 5, i < 2 ? 2.5 : 3.2, { from: names[i], to: next, id: `vent:${names[i]}-${next}` });
+    z.ventAt(k, vp, to, 5, i < 2 ? 2.5 : 3.2, {
+      from: names[i], to: next, id: `vent:${names[i]}-${next}`,
+      open: () => !z.ctx?.rpg.quests.isActive('mq05') || !!z.ctx.rpg.flag(names[i]),
+    });
   });
 
   // the heart: a great disc hanging in open air under the keel

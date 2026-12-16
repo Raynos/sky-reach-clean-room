@@ -361,7 +361,12 @@ export class KitewickJourney {
     const approach = returnTo.clone().add(v(4.2, 2.5, 0));
     const mid = lip.clone().lerp(approach, 0.48);
     mid.y += 2.9;
-    const river = this.zone.h.flows.addRiver(`${id}:return`, [lip, mid, approach, returnTo.clone().add(v(-0.9, 1.1, 0))], 5.8, 17, false, { exitSpeed: 8.5 });
+    const returnPath = voyage === 'mail'
+      ? [lip, returnTo.clone().add(v(2, -21, -2)), returnTo.clone().add(v(14, -15, -1)),
+        returnTo.clone().add(v(16, 0, 0)), returnTo.clone().add(v(10, 5, 0)),
+        returnTo.clone().add(v(0, 4, 0)), returnTo.clone().add(v(-7.5, 2.2, 0))]
+      : [lip, mid, approach, returnTo.clone().add(v(-0.9, 1.1, 0))];
+    const river = this.zone.h.flows.addRiver(`${id}:return`, returnPath, 5.8, 17, false, { exitSpeed: 8.5 });
     this.crewWinds.set(voyage, river);
     this.zone.h.world.clearFlyingRocks(river.pts, 4.5);
     const from = { place: 'kitewick_deck', pos: edge.pos };

@@ -1204,6 +1204,23 @@ function doObjective(questId: string, at: number, o: Objective, i: number, wp: W
       if (GALLERIES.some((g) => g.id === o.flag)) {
         const control = o.flag.startsWith('rootvault_g') ? `rootvault_air_${o.flag.at(-1)}` : o.flag === 'gull_rigging' ? 'gull_yard' : null;
         if (control && !rpg.flag(control)) useIt(control, step);
+        if (o.flag === 'rootvault_g2') {
+          expect(rpg.flag('rootvault_air_2')).toBe(0);
+          idle(4);
+          expect(B.sites.pos('rootvault_worker')?.distanceTo(B.sites.pos('rootvault_worker_safe')!)).toBeLessThan(0.01);
+        }
+        if (o.flag === 'rootvault_g3') {
+          expect(B.flows.river('rootvault_keel_draft')?.active).toBe(true);
+          const start = remember();
+          idle(0.7);
+          killWhile((e) => e.spawnId.startsWith(`${o.flag}_`), () => !!rpg.flag('rootvault_keel_room_clear'), 15);
+          expect(rpg.flag('rootvault_keel_room_clear')).toBe(1);
+          expect(rpg.flag('rootvault_g3')).toBe(0);
+          goBack(start);
+          useIt('rootvault_keel_latch', step);
+          expect(rpg.flag('rootvault_g3')).toBe(1);
+          return;
+        }
         toWp(6, () => combat.enemies.some((e) => e.alive && e.spawnId.startsWith(`${o.flag}_`) && e.pos.distanceTo(player.pos) < 14));
         const back = remember();
         clearGallery(o.flag);
@@ -1414,7 +1431,8 @@ describe('the main quest, travelled by the real player (headless)', () => {
       const way = W.ways.find((route) => route.id === id)!;
       expect(way.open(), id).toBe(true);
       takeWay({ kind: way.kind, wayId: way.id, pos: way.from.pos, exit: way.to.pos, label: id }, 'postgame/mail');
-      expect(legs.at(-1), id).toMatchObject({ ok: true });
+      const leg = legs.at(-1);
+      expect(leg?.ok, `${id}: ${leg?.why}`).toBe(true);
     };
     expect(rpg.quests.isComplete('mq10')).toBe(true);
     if (here() !== 'kitewick_deck') follow('kitewick:gangway_west');

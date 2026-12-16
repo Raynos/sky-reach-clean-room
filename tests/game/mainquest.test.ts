@@ -453,7 +453,13 @@ function doFlag(questId: string, i: number, flag: string, hint: string | undefin
   }
   if (GALLERIES.some((g) => g.id === flag)) {
     const control = flag.startsWith('rootvault_g') ? `rootvault_air_${flag.at(-1)}` : flag === 'gull_rigging' ? 'gull_yard' : null;
-    if (control && !W.rpg.flag(control)) use(control);
+    if (flag === 'rootvault_g2') {
+      if (!W.rpg.flag('rootvault_shutter_turned') && !W.rpg.flag('rootvault_air_2')) use('rootvault_air_2');
+      run(4);
+    } else if (flag === 'rootvault_g3') {
+      if (!W.rpg.flag('rootvault_keel_pressure') && !W.rpg.flag('rootvault_air_3')) use('rootvault_air_3');
+      if (!W.rpg.flag('rootvault_air_3')) use('rootvault_keel_latch');
+    } else if (control && !W.rpg.flag(control)) use(control);
     return clearGallery(flag);
   }
   // what the player controller needs before it can do these (src/player/player.ts)

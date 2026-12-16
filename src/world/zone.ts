@@ -65,6 +65,8 @@ export interface WayOpts {
   id?: string;
   /** Label noun when the kind's own does not fit. */
   noun?: string;
+  /** Physical and route availability for a story vent. */
+  open?: () => boolean;
 }
 
 interface Vent {
@@ -73,6 +75,7 @@ interface Vent {
   h: number;
   dur: number;
   cool: number;
+  open?: () => boolean;
 }
 
 interface Target {
@@ -461,7 +464,9 @@ export class Zone {
       k.banner(Math.cos(a) * 1.5, 2.2, Math.sin(a) * 1.5, 0.3, 1.2, [C.glowCyan, 0xfff0d8, C.sky][i], 0xfff0d8, -a);
     }
     k.light(0, 0.6, 0, 2.2, C.glowCyan);
-    updraftVisual(this.h.scene, p.x, p.z, p.y + 0.2, p.y + 7, 1.25, 9, this.vents.length + 3);
+    const air = updraftVisual(this.h.scene, p.x, p.z, p.y + 0.2, p.y + 7, 1.25, 9, this.vents.length + 3);
+    const gate = o.open;
+    if (gate) this.ticks.push(() => { air.mesh.visible = gate(); });
     this.recoveryVent(p, to, height, dur, o);
   }
 
@@ -470,9 +475,10 @@ export class Zone {
     mid.y = Math.max(p.y, to.y) + height;
     this.ways.add({
       id: o.id ?? `vent:${o.from ?? 'v'}:${this.vents.length}`, kind: 'vent', oneWay: true, noun: o.noun,
-      from: { place: o.from, pos: p.clone() }, to: { place: o.to, pos: to.clone() }, path: [p.clone(), mid, to.clone()], speed: p.distanceTo(to) / dur,
+      from: { place: o.from, pos: p.clone() }, to: { place: o.to, pos: to.clone() }, path: [p.clone(), mid, to.clone()],
+      speed: p.distanceTo(to) / dur, open: o.open,
     });
-    this.vents.push({ pos: p, to, h: height, dur, cool: 0 });
+    this.vents.push({ pos: p, to, h: height, dur, cool: 0, open: o.open });
   }
 
   /** A paper kite to shoot for practice; pops and comes back. */
@@ -548,7 +554,7 @@ export class Zone {
     // gust vents
     for (const v of this.vents) {
       v.cool = Math.max(0, v.cool - dt);
-      if (v.cool > 0 || p.launched) continue;
+      if (v.cool > 0 || p.launched || v.open?.() === false) continue;
       const dx = p.pos.x - v.pos.x;
       const dz = p.pos.z - v.pos.z;
       if (dx * dx + dz * dz < 1.5 * 1.5 && Math.abs(p.pos.y - v.pos.y) < 2.2 && (p.mode === 'foot' || p.mode === 'board')) {

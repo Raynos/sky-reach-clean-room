@@ -39,7 +39,7 @@ export type Objective =
   | (ObjBase & { type: 'encounter'; id: string; kills?: number });
 
 export type QuestAction =
-  | { do: 'giveItem'; item: string; count?: number; equip?: boolean }
+  | { do: 'giveItem'; item: string; count?: number; equip?: boolean | 'upgrade' }
   | { do: 'takeItem'; item: string; count?: number }
   | { do: 'giveMarks'; amount: number }
   | { do: 'giveXp'; amount: number }
@@ -242,18 +242,18 @@ const MAIN: QuestDef[] = [
           lines: [
             'Put it on the bench. Gently. Oh. Oh, no. Who taught you to hold a fan? A goat?',
             'Reed ribs. Reed! Against pirate cutlasses. Give me a moment and some dignity.',
-            'Gull-bone ribs, galecloth, and a fold my grandmother taught me. Snap it open hard and it will Gust: everything in front of you goes for a walk. Off an edge, ideally.',
+            'Gull-bone ribs, galecloth, and a fold my grandmother taught me. Snap a fan open hard and it will Gust. Try it on the red ribbon outside my workshop.',
           ],
         }],
         onComplete: [
-          { do: 'giveItem', item: 'fan_gale', equip: true },
+          { do: 'giveItem', item: 'fan_gale', equip: 'upgrade' },
           { do: 'unlock', id: 'gust' },
           { do: 'toast', text: 'Gust unlocked! Shove foes off edges, or soften your own fall.', kind: 'reward' },
         ],
       },
       {
         id: 'corwin', title: 'The dockmaster\'s gift', hint: 'kitewick_dock',
-        objectives: [{
+        objectives: [{ type: 'flag', flag: 'ilse_gust_practiced', optional: true, remember: true, text: 'Send a Gust through Ilse’s red ribbon' }, {
           type: 'talk', npc: 'corwin', text: 'See Dockmaster Corwin at the sky dock',
           lines: [
             'HO, warden! Heard you sent a raider swimming in cloud. Fine work. Fine work!',
@@ -261,7 +261,7 @@ const MAIN: QuestDef[] = [
             'Aim at the brass fasteners on the kites. They drift and turn, so draw from steady ground. Pop three and I’ll call you a dockhand.',
           ],
         }],
-        onComplete: [{ do: 'giveItem', item: 'xbow_bellows', equip: true }],
+        onComplete: [{ do: 'giveItem', item: 'xbow_bellows', equip: 'upgrade' }],
       },
       {
         id: 'kites', title: 'Target practice', hint: 'kitewick_dock',
@@ -300,8 +300,8 @@ const MAIN: QuestDef[] = [
         id: 'galleries', title: 'The three galleries', hint: 'rootvault_g1',
         objectives: [
           { type: 'flag', flag: 'rootvault_g1', remember: true, text: 'Open the vane and clear the Root Gallery' },
-          { type: 'flag', flag: 'rootvault_g2', remember: true, text: 'Rescue the trapped worker in the Lantern Gallery' },
-          { type: 'flag', flag: 'rootvault_g3', remember: true, text: 'Fill the lift and clear the Keel Gallery' },
+          { type: 'flag', flag: 'rootvault_g2', remember: true, text: 'Redirect the shutter and guide the worker to shelter' },
+          { type: 'flag', flag: 'rootvault_g3', remember: true, text: 'Open the intake, lock the lift and clear the Keel Gallery' },
         ],
       },
       {

@@ -3,6 +3,7 @@ import type { Physics } from '../../core/physics';
 import type { Site, Sites } from '../../world/sites';
 import type { Zone } from '../../world/zone';
 import { installBrisaRescue } from './brisaRescue';
+import { installRootvaultLift } from './rootvaultLift';
 import { installSideRoutes } from './sideRoutes';
 
 interface Hook {
@@ -47,19 +48,34 @@ export function installCampaignHooks(zone: Zone): Site[] {
   onIsland('goatfell', -23, -5.8, { id: 'butterhorn_cache', name: 'Shepherd’s Cache', verb: 'Open' });
   installButterhornFence(zone);
   beside('windfall_lookout', 9, 1, { id: 'windfall_raider_sail', name: 'Raider Sail', verb: 'Turn' });
+  const fanmaker = sites.get('kitewick_fanmaker');
+  if (fanmaker?.local && fanmaker.anchor && fanmaker.platform) {
+    const support = { anchor: fanmaker.anchor, platform: fanmaker.platform };
+    sites.set('ilse_gust_ribbon', fanmaker.local.clone().add(new Vector3(1.9, 1.25, 5)), support);
+    beside('kitewick_fanmaker', -2, 5, { id: 'ilse_gust_mark', name: 'Ilse’s Gust Mark', verb: 'Read' });
+  }
 
   beside('rootvault_g1', 5, 2, { id: 'rootvault_air_1', name: 'Root Gallery Vane', verb: 'Open' });
-  beside('rootvault_g2', -5, -1, { id: 'rootvault_air_2', name: 'Lantern Gallery Shutter', verb: 'Free the worker at' });
-  beside('rootvault_g3', 5, -2, { id: 'rootvault_air_3', name: 'Keel Gallery Lift', verb: 'Fill' });
+  beside('rootvault_g2', -5, -1, { id: 'rootvault_air_2', name: 'Lantern Gallery Shutter', verb: 'Redirect the wind at' });
+  beside('rootvault_g3', 5, -2, { id: 'rootvault_air_3', name: 'Keel Lift Intake', verb: 'Open' });
+  beside('rootvault_g3', -7, 3, { id: 'rootvault_keel_latch', name: 'Keel Lift Latch', verb: 'Lock' });
+  const lantern = sites.pos('rootvault_g2');
+  if (lantern) {
+    const shelter = lantern.clone().add(new Vector3(-2, 0.05, 7));
+    const start = lantern.clone().add(new Vector3(-7, 0.05, -3));
+    sites.set('rootvault_worker_start', start);
+    sites.set('rootvault_worker_safe', shelter);
+    sites.set('rootvault_worker', start);
+  }
+  const keel = sites.pos('rootvault_g3');
+  if (keel) {
+    const points = [[4, 0.65, -1], [5, 0.9, 3.5], [1, 0.65, 6], [-4, 0.65, 5.5], [-7, 0.55, 3.2]];
+    zone.river('rootvault_keel_draft', points.map(([x, y, z]) => keel.clone().add(new Vector3(x, y, z))),
+      2.2, 12, false, { from: 'rootvault_g3', to: 'rootvault_g3' });
+    zone.ticks.push((_dt, { rpg }) => { zone.setWind('rootvault_keel_draft', !!rpg.flag('rootvault_keel_pressure') && !rpg.flag('rootvault_air_3')); });
+  }
   beside('rootvault_heart', -9, -1, { id: 'rootvault_turn_wind', name: 'Keel Vane', verb: 'Reverse' });
-  beside('rootvault_heart', 7, 5, { id: 'rootvault_lift', name: 'Rootvault Return Lift', verb: 'Ride' });
-  const liftExit = sites.set('rootvault_lift_exit', zone.pt('anchorhold', -26, 4, 0.05));
-  fixed.push(liftExit);
-  zone.ways.add({
-    id: 'rootvault_return_lift', kind: 'mover', noun: 'Return lift', oneWay: true,
-    from: { place: 'rootvault_heart', pos: sites.pos('rootvault_lift')! },
-    to: { place: 'anchorhold', pos: liftExit.pos }, open: () => !!zone.ctx?.rpg.flag('rootvault_lift_open'),
-  });
+  installRootvaultLift(zone);
   onIsland('sunken_belfry', -11, -10, { id: 'belfry_lure_bell_1', name: 'Lower Bell', verb: 'Swing' });
   onIsland('sunken_belfry', 11, 10, { id: 'belfry_lure_bell_2', name: 'Hanging Bell', verb: 'Swing' });
   beside('mossback_shrine', 4.7, -3, { id: 'mossback_approach_line', name: 'Boarding Line', verb: 'Cut' });

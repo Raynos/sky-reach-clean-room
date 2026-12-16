@@ -400,9 +400,14 @@ export class QuestEngine {
   runActions(actions: QuestAction[]): void {
     for (const a of actions) {
       switch (a.do) {
-        case 'giveItem':
-          this.core.inventory.add(a.item, a.count ?? 1, { equip: a.equip, required: true });
+        case 'giveItem': {
+          const reward = ITEMS[a.item];
+          const equipped = reward?.slot ? this.core.state.equipped[reward.slot] : null;
+          const current = equipped ? ITEMS[equipped] : null;
+          const equip = a.equip === 'upgrade' ? !current || (current.weaponClass === reward.weaponClass && current.level < reward.level) : a.equip;
+          this.core.inventory.add(a.item, a.count ?? 1, { equip, required: true });
           break;
+        }
         case 'takeItem': {
           const want = a.count ?? 1;
           const got = this.core.inventory.remove(a.item, want);

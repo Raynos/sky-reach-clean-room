@@ -24,6 +24,7 @@ declare module '../../core/events' {
     campaignTransit: { id: string; from: Vector3; to: Vector3 };
     odaRideStarted: { repeat: boolean };
     odaRideFinished: { repeat: boolean; sideEndings: string[] };
+    ilseGustLesson: { at: Vector3 };
     /** A boss fight started: show the boss bar for `enemy`. */
     bossEngaged: { enemy: Enemy };
     /** The boss died. */
