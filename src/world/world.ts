@@ -7,6 +7,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { Island, type Biome, type IslandDef } from './island';
 import { buildLayout, ZONE, type ZoneLayout } from './layout';
 import { makeTerrainMaterial, propMaterial } from '../render/materials';
+import { growLeaves } from '../render/canopy';
 import { LAYER_SHADOW } from '../render/engine';
 import { underworks } from './underworks';
 import { gardens } from './hangingGardens';
@@ -106,6 +107,7 @@ export class World {
         b.reset();
         gardens(b,isl);
         underworks(b,isl);
+        growLeaves(b,this.group,this);
         if (!b.isEmpty()) {
           props = new Mesh(b.build(), propMaterial());
           stageIslandArt(this, def.id, b, props.geometry);
@@ -222,6 +224,7 @@ export class World {
       this.group.add(mesh);
       for (const g of bk.geos) g.dispose();
       const pb = propB.get(key);
+      if (pb) growLeaves(pb,this.group,this);
       if (pb && !pb.isEmpty()) {
         const pm = new Mesh(pb.build(), propMaterial());
         pm.layers.enable(LAYER_SHADOW);

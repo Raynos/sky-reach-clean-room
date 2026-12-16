@@ -6,6 +6,7 @@ import { Vector3 } from 'three';
 import { KIND, MeshBuilder } from '../util/meshBuilder';
 import type { Rng } from '../util/rng';
 import type { Biome, Island } from './island';
+import { broadTree, fir, season, tuft } from './crownGrowth';
 import { noise2 } from '../util/noise';
 
 export interface TrunkCollider {
@@ -48,55 +49,29 @@ const LEAF: Record<string, LeafPal> = {
 const BARK = { lo: 0x5e3f34, hi: 0x9a6c4e };
 const BARK_PALE = { lo: 0x8a7468, hi: 0xd2bca4 };
 
-/** A plump storybook tree: bent trunk, canopy of lumpy clouds of leaf. */
+/** Orchard and road trees keep the scatter seed and old solid trunk
+ * dimensions. Paint and secondary branching have their own spatial seed. */
 export function roundTree(b: MeshBuilder, rng: Rng, x: number, y: number, z: number, s: number, leaf: LeafPal, bark = BARK): TrunkCollider {
   const lean = rng.range(0, Math.PI * 2);
   const bend = rng.range(0.15, 0.55) * s;
   const h = rng.range(3.2, 4.8) * s;
-  const p0 = V(x, y - 0.3, z);
-  const p1 = V(x + Math.cos(lean) * bend * 0.4, y + h * 0.45, z + Math.sin(lean) * bend * 0.4);
-  const p2 = V(x + Math.cos(lean) * bend, y + h, z + Math.sin(lean) * bend);
-  const r0 = 0.3 * s;
-  b.reset();
-  b.pole(p0, p1, r0, 7, { color: [bark.lo, bark.hi], ao: [0.6, 0.9] }, r0 * 0.72);
-  b.pole(p1, p2, r0 * 0.72, 7, { color: bark.hi, ao: 0.8, sway: 0.03 }, r0 * 0.5);
-  // root flare
-  b.cone(r0 * 1.9, 0.9 * s, 7, { color: bark.lo, ao: 0.6 }, x, y - 0.25, z);
-  // a couple of boughs
-  const boughs = rng.int(1, 2);
-  for (let i = 0; i < boughs; i++) {
-    const a = lean + rng.range(1.2, 5);
-    const e = V(p1.x + Math.cos(a) * 1.3 * s, p1.y + rng.range(0.8, 1.6) * s, p1.z + Math.sin(a) * 1.3 * s);
-    b.pole(p1.clone().lerp(p2, rng.range(0.1, 0.5)), e, r0 * 0.42, 5, { color: bark.hi, ao: 0.75, sway: 0.05 }, r0 * 0.2);
-  }
+  const tip = V(x + Math.cos(lean) * bend, y + h, z + Math.sin(lean) * bend);
+  const forks = rng.int(1,2);
+  for(let i=0;i<forks*3;i++)rng.next();
   const R = rng.range(1.7, 2.4) * s;
-  const n = rng.int(3, 5);
-  const paint = (ao0: number) => ({ color: [leaf.lo, leaf.hi] as [number, number], kind: KIND.foliage, sway: 0.34, sss: 0.6, ao: [ao0, 1] as [number, number], lump: [0.2, 1.25] as [number, number], jitter: 0.05 });
-  b.blob(R, R * 0.82, R, 2, paint(0.5), p2.x, p2.y + R * 0.35, p2.z);
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + rng.range(-0.4, 0.4);
-    const d = R * rng.range(0.55, 0.95);
-    const rr = R * rng.range(0.5, 0.75);
-    b.blob(rr, rr * 0.85, rr, 1, paint(0.55), p2.x + Math.cos(a) * d, p2.y + R * rng.range(-0.15, 0.55), p2.z + Math.sin(a) * d);
-  }
-  return { x, y, z, r: r0 * 1.1, h: h * 0.9 };
+  const lobes=rng.int(3,5);
+  for(let i=0;i<lobes*4;i++)rng.next();
+  b.reset();
+  broadTree(b,x,y,z,s,h,tip,R,leaf,bark,'round');
+  return {x,y,z,r:.3*s*1.1,h:h*.9};
 }
 
 /** Tall layered conifer. */
 export function pineTree(b: MeshBuilder, rng: Rng, x: number, y: number, z: number, s: number, leaf: LeafPal): TrunkCollider {
   const h = rng.range(6, 9.5) * s;
   b.reset();
-  b.cyl(0.12 * s, 0.3 * s, h * 0.55, 6, { color: [BARK.lo, BARK.hi], ao: [0.6, 0.85] }, x, y - 0.3, z);
-  const tiers = 4;
-  for (let i = 0; i < tiers; i++) {
-    const t = i / (tiers - 1);
-    const r = (2.0 - t * 1.25) * s;
-    const ch = (2.6 - t * 0.6) * s;
-    const cy = y + h * (0.22 + t * 0.56);
-    b.push().translate(x + rng.range(-0.08, 0.08) * s, cy, z + rng.range(-0.08, 0.08) * s).rotateY(rng.range(0, 3));
-    b.cone(r, ch, 8, { color: [leaf.lo, leaf.hi], kind: KIND.foliage, sway: 0.16 + t * 0.2, sss: 0.45, ao: [0.5, 1], jitter: 0.06 });
-    b.pop();
-  }
+  for(let i=0;i<12;i++)rng.next();
+  fir(b,x,y,z,s,h,leaf);
   return { x, y, z, r: 0.34 * s, h: h * 0.5 };
 }
 
@@ -104,22 +79,12 @@ export function pineTree(b: MeshBuilder, rng: Rng, x: number, y: number, z: numb
 export function windTree(b: MeshBuilder, rng: Rng, x: number, y: number, z: number, s: number, leaf: LeafPal, windX: number, windZ: number): TrunkCollider {
   const h = rng.range(2.4, 3.8) * s;
   const reach = rng.range(1.6, 2.8) * s;
-  const p0 = V(x, y - 0.3, z);
-  const p1 = V(x + windX * reach * 0.25, y + h * 0.6, z + windZ * reach * 0.25);
   const p2 = V(x + windX * reach, y + h, z + windZ * reach);
   const r0 = 0.26 * s;
   b.reset();
-  b.pole(p0, p1, r0, 6, { color: [BARK.lo, BARK.hi], ao: [0.6, 0.9] }, r0 * 0.7);
-  b.pole(p1, p2, r0 * 0.7, 6, { color: BARK.hi, ao: 0.85, sway: 0.04 }, r0 * 0.4);
   const pads = rng.int(3, 5);
-  for (let i = 0; i < pads; i++) {
-    const t = i / pads;
-    const px = p1.x + (p2.x - p1.x) * (0.5 + t * 0.9) + rng.range(-0.5, 0.5) * s;
-    const pz = p1.z + (p2.z - p1.z) * (0.5 + t * 0.9) + rng.range(-0.5, 0.5) * s;
-    const py = p2.y + rng.range(-0.5, 0.5) * s;
-    const rr = rng.range(1.0, 1.7) * s;
-    b.blob(rr * 1.25, rr * 0.42, rr, 1, { color: [leaf.lo, leaf.hi], kind: KIND.foliage, sway: 0.42, sss: 0.6, ao: [0.55, 1], lump: [0.16, 1.4], jitter: 0.05 }, px, py, pz);
-  }
+  for(let i=0;i<pads*4;i++)rng.next();
+  broadTree(b,x,y,z,s,h,p2,1.89*s,leaf,BARK,'running');
   return { x, y, z, r: r0, h: h * 0.7 };
 }
 
@@ -127,18 +92,8 @@ export function windTree(b: MeshBuilder, rng: Rng, x: number, y: number, z: numb
 export function willowTree(b: MeshBuilder, rng: Rng, x: number, y: number, z: number, s: number, leaf: LeafPal): TrunkCollider {
   const h = rng.range(4, 5.5) * s;
   b.reset();
-  b.cyl(0.2 * s, 0.38 * s, h, 7, { color: [BARK.lo, BARK.hi], ao: [0.6, 0.9] }, x, y - 0.3, z);
-  const R = 2.5 * s;
-  b.blob(R, R * 0.6, R, 2, { color: [leaf.lo, leaf.hi], kind: KIND.foliage, sway: 0.3, sss: 0.6, ao: [0.5, 1], lump: [0.2, 1.1] }, x, y + h + R * 0.1, z);
-  const strands = 11;
-  for (let i = 0; i < strands; i++) {
-    const a = (i / strands) * Math.PI * 2 + rng.range(-0.2, 0.2);
-    const d = R * rng.range(0.7, 0.98);
-    const len = rng.range(2.2, 3.8) * s;
-    b.push().translate(x + Math.cos(a) * d, y + h + R * 0.05, z + Math.sin(a) * d).rotateX(Math.PI);
-    b.cone(0.42 * s, len, 5, { color: [leaf.hi, leaf.lo], kind: KIND.foliage, sway: 0.8, sss: 0.7, ao: [1, 0.6] });
-    b.pop();
-  }
+  for(let i=0;i<33;i++)rng.next();
+  broadTree(b,x,y,z,s,h,V(x,y+h,z),2.44*s,leaf,BARK,'willow');
   return { x, y, z, r: 0.4 * s, h: h * 0.9 };
 }
 
@@ -199,7 +154,8 @@ export function bush(b: MeshBuilder, rng: Rng, x: number, y: number, z: number, 
   const n = rng.int(2, 3);
   for (let i = 0; i < n; i++) {
     const r = rng.range(0.5, 0.9) * s;
-    b.blob(r * 1.15, r * 0.8, r, 1, { color: [leaf.lo, leaf.hi], kind: KIND.foliage, sway: 0.22, sss: 0.5, ao: [0.5, 1], lump: [0.18, 1.6] }, x + rng.range(-0.5, 0.5) * s, y + r * 0.45, z + rng.range(-0.5, 0.5) * s);
+    const p=V(x+rng.range(-.5,.5)*s,y+r*.36,z+rng.range(-.5,.5)*s);
+    tuft(b,season(p.x,p.y,p.z),p,r*1.04,leaf,12,.89,.29);
   }
 }
 

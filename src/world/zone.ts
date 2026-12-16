@@ -4,6 +4,7 @@
  * so flora keeps clear of what stands here.
  */
 import { Group, Mesh, Vector3, type BufferGeometry, type Object3D, type Scene } from 'three';
+import { growLeaves } from '../render/canopy';
 import { bus } from '../core/events';
 import type { Combat } from '../game/combat';
 import { QUESTS } from '../game/data/quests';
@@ -371,6 +372,7 @@ export class Zone {
     k.at(0, 0, 0, 0);
     build(k);
     const g = new Group();
+    growLeaves(k.b,g,this.h.world,true);
     if (!k.b.isEmpty()) {
       const m = new Mesh(padBounds(k.b.build()), propMaterial());
       if (shadow) m.layers.enable(LAYER_SHADOW);

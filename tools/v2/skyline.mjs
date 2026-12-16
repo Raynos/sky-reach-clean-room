@@ -40,13 +40,25 @@ const cameras=[
   ['rootfall',[-56,51,198],[-18,65,147],55],
   ['fall',[-55,211,-10],[8,254,-70],64],
   ['pines',[-225,251.94,.92],[-215,255.8,7],62],
+  ['fir',[-226,252,2],[-224,254,9],59],
+  ['apple',[-194,255,-2],[-189,254,3],62],
+  ['bough',[-196,252,3],[-188,256,2],64],
+  ['homeyard',[-237,253,-2],[-205,253,7],55],
+  ['green',[-106,255.6,51],[-96,259,46],66],
+  ['down',[-119,274,57],[-119,251,48],46],
+  ['lantern',[-95,252,139],[-86,251,120],64],
+  ['roses',[-151,251,143],[-159,251,161],63],
+  ['foliage',[-105,261,59],[-126,255,42],51],
+  ['roofline',[-243,253,-3],[-190,253,4],56],
   ['hills',[-222,263,7],[-161,257,7],53],
 ];
 const start=()=>{
   const g=__dbg.game,e=g.engine,c=e.camera,hero=g.player;
   __media.freeze();
   g.hud.root.style.display='none';
-  hero.resetRide(hero.pos.clone().set(-232,251,.2),.5);
+  const start=hero.pos.clone().set(-232,251,.2);
+  if(hero.resetRide)hero.resetRide(start,.5);
+  else hero.teleport(start,.5);
   for(let i=0;i<5;i++)g.frame(1/30);
   hero.root.visible=false;
   window.renderView=(a,b,f)=>{
