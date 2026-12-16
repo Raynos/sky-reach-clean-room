@@ -333,7 +333,7 @@ export class Game {
       if (!p.firstPerson) this.rig.mode = 'boss';
       this.rig.focus = boss.pos;
       this.rig.focusWeight = p.firstPerson ? 0 : this.bossT < 1.4 ? 1.6 : this.rig.idleLook > 1.1 ? 0.5 : 0;
-      if (this.bossT < 1.4) this.rig.pitch = damp(this.rig.pitch, -0.12, 4, real);
+      if (!p.firstPerson && this.bossT < 1.4) this.rig.pitch = damp(this.rig.pitch, -0.12, 4, real);
       else if (this.rig.focusWeight > 0) this.rig.pitch = damp(this.rig.pitch, -0.12, 1.2, real);
     } else if (this.bossT > 0 && this.slowT > 0) {
       // hold the framing through the boss's last slow-motion moment
