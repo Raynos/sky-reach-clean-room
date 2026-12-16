@@ -10,6 +10,7 @@ import type { Combat } from '../game/combat';
 import { QUESTS } from '../game/data/quests';
 import type { Rpg } from '../game/rpg';
 import { COL, type Fx } from '../fx/fx';
+import { fitVent } from './rootvault/vent';
 import { gustDrop } from '../player/gustDrop';
 import type { Player } from '../player/player';
 import type { MovingPlatform, Physics } from '../core/physics';
@@ -458,22 +459,14 @@ export class Zone {
 
   /** A gust vent anywhere: `k` must already be placed at `p`. */
   ventAt(k: Kit, p: Vector3, to: Vector3, height: number, dur = 2.1, o: WayOpts = {}): void {
-    const b = k.b;
-    for (let i = 0; i < 7; i++) {
-      const a = (i / 7) * TAU;
-      b.blob(0.42, 0.3, 0.36, 1, { color: C.stoneCool, kind: 2, ao: [0.6, 1], lump: [0.1, 1] }, Math.cos(a) * 1.45, 0.12, Math.sin(a) * 1.45);
-    }
-    b.cyl(1.2, 1.2, 0.06, 16, { color: [0x7ae8ff, 0xd0fbff], kind: 4, emissive: 2.4 }, 0, 0.05, 0);
-    b.ring(1.3, 0.07, 6, 20, { color: C.glowCyan, kind: 4, emissive: 3 }, 0, 0.12, 0);
-    for (let i = 0; i < 3; i++) {
-      const a = (i / 3) * TAU + 0.4;
-      b.cyl(0.035, 0.05, 2.2, 5, { color: C.timber }, Math.cos(a) * 1.5, 0, Math.sin(a) * 1.5);
-      k.banner(Math.cos(a) * 1.5, 2.2, Math.sin(a) * 1.5, 0.3, 1.2, [C.glowCyan, 0xfff0d8, C.sky][i], 0xfff0d8, -a);
-    }
-    k.light(0, 0.6, 0, 2.2, C.glowCyan);
+    const spin = fitVent(this, k, p, to, o);
     const air = updraftVisual(this.h.scene, p.x, p.z, p.y + 0.2, p.y + 7, 1.25, 9, this.vents.length + 3);
     const gate = o.open;
-    if (gate) this.ticks.push(() => { air.mesh.visible = gate(); });
+    this.ticks.push(dt => {
+      const flowing = gate?.() ?? true;
+      if (gate) air.mesh.visible = flowing;
+      spin(dt, flowing);
+    });
     this.recoveryVent(p, to, height, dur, o);
   }
 

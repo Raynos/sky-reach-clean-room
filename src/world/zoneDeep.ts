@@ -3,6 +3,7 @@
  * Underglow (Fisher's Cove, the Sunken Belfry and the Great Updraft,
  * Smugglers' Hollow) with the low winds that tie them together.
  */
+import { ventPlanks } from './rootvault/vent';
 import { galleryControls } from './rootvault/controls';
 import { mosaic } from './rootvault/mosaic';
 import { chimeNode } from './rootvault/chimes';
@@ -103,8 +104,7 @@ function rootvault(z: Zone): void {
     const oz = Math.sin(a);
     const yaw = Math.atan2(ox, oz);
     k.at(cx + ox * (R - 0.6), y, cz + oz * (R - 0.6), yaw);
-    k.b.box(2.6, 0.35, 3.6, { color: C.plank, ao: 0.9, jitter: 0.06 }, 0, -0.18, 1.5);
-    k.b.box(2.9, 0.3, 0.3, { color: C.timber }, 0, -0.4, 0.2).box(0.3, 0.3, 3.4, { color: C.timber }, -1.1, -0.45, 1.5).box(0.3, 0.3, 3.4, { color: C.timber }, 1.1, -0.45, 1.5);
+    ventPlanks(k);
     z.h.physics.addBox(cx + ox * (R + 0.9), y - 0.18, cz + oz * (R + 0.9), 1.3, 0.18, 1.8, yaw, { surface: 'wood' });
     const vp = V(cx + ox * (R + 1.5), y, cz + oz * (R + 1.5));
     const nextY = i < 2 ? levels[i + 1] : heartY;
