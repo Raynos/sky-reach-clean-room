@@ -56,6 +56,20 @@ const SAMPLE = `(() => {
   const place = g.zone.ways.placeOf(p.pos, p.platform?.id ?? null);
   const walking = place && q?.id === 'mq01' && q.stepIndex >= 2
     ? g.zone.ways.route(place, ['kitewick_deck'], { board: false, origin: p.pos })?.[0] : null;
+  const draft = g.zone.windRoads.active;
+  const goatfellReturn = g.zone.ways.ways.find((way) => way.id === 'vent:goatfell-kitewick')?.from.pos.toArray() ?? null;
+  const line = draft?.flows[0];
+  let next = null;
+  if (line) {
+    let best = Infinity, index = 0;
+    for (let i = 0; i < line.pts.length; i++) {
+      const distance = line.pts[i].distanceToSquared(p.pos);
+      if (distance >= best) continue;
+      best = distance;
+      index = i;
+    }
+    next = line.pts[Math.min(line.pts.length - 1, index + 4)].toArray();
+  }
   const nearby = g.combat.enemies.filter((e) => e.alive && e.pos.distanceToSquared(p.pos) < 42 ** 2)
     .map((e) => ({ id: e.id, group: e.spawnId, kind: e.kind, def: e.defId, x: e.pos.x, y: e.pos.y, z: e.pos.z, hp: e.hp,
       engaged: e.engaged, attack: e.attack?.id ?? '', rank: e.rank }));
@@ -70,6 +84,7 @@ const SAMPLE = `(() => {
       exit: (route.exit ?? route.pos).toArray(), onWay: route.onWay, name: route.label, final: route.finalLabel } : null,
     walking: walking?.kind === 'rope' ? { id: walking.way.id, kind: 'rope', pos: walking.from.pos.toArray(), exit: walking.to.pos.toArray(),
       goal: route?.target?.toArray() ?? walking.to.pos.toArray() } : null,
+    drawing: line && next ? { id: line.id, next, end: draft.definition.end.toArray(), progress: draft.progress } : null, goatfellReturn,
     actors: nearby, actions, firstRoad: g.rpg.flag('first_road_drawn') > 0, firstPassenger: g.rpg.flag('first_road_passenger') > 0,
     slivers: g.rpg.inventory.count('windglass'), patch: g.rpg.boardPatch,
     pins: ['oda', 'maren', 'tam', 'windglass_line_1', 'windglass_line_2', 'kite_run_pennant', 'kitewick_helm'].map(get),
@@ -207,6 +222,20 @@ async function move(state) {
   if (state.hp < state.maxHp * 0.38 && state.time - lastHeal > 4) {
     if (await tap('.actions .b-use')) lastHeal = state.time;
   }
+  if (state.drawing) {
+    if (state.mode === 'foot') {
+      await face(state, state.drawing.next);
+      await tap('.actions .b-board');
+      return 'mount-at-pennant';
+    }
+    if (state.river === state.drawing.id) await wait(440);
+    else await stick(state, state.drawing.next, 330, 0.8);
+    return 'draw-wind-road';
+  }
+  if (state.step === 'mq02/4' && state.firstRoad && !state.firstPassenger) {
+    await wait(380);
+    return 'wait-for-first-passenger';
+  }
   const bridge = !state.place && onBridge && bridgeExit ? { id: onBridge, kind: 'rope', pos: bridgeEntry,
     exit: bridgeExit, goal: bridgeExit, onWay: true } : null;
   const route = state.walking ?? bridge ?? state.marker;
@@ -223,6 +252,12 @@ async function move(state) {
   }
 
   const openingRam = state.step === 'mq01/1' && state.position[0] < -202;
+  const vent = state.goatfellReturn;
+  if (state.step === 'mq02/2' && state.place === 'goatfell' && state.slivers >= 2 && vent &&
+      state.position[2] > vent[2] - 4 && state.position[0] > vent[0] - 1.1) {
+    await stick(state, [Math.max(state.position[0], vent[0] + 4.6), state.position[1], vent[2] - 5.5], 560);
+    return 'go-around-return-vent';
+  }
   const walkingIntro = state.step === 'mq01/2' || state.step === 'mq01/3';
   const fight = state.actors.filter((enemy) => Math.abs(enemy.y - state.position[1]) < 6 &&
       (openingRam ? enemy.group === 'westgate_road' : !walkingIntro && enemy.engaged && (state.step !== 'mq01/1' || enemy.group === 'westgate_duel')))
@@ -283,6 +318,23 @@ async function move(state) {
   }
 
   let target = route.pos;
+  const tam = state.pins[2];
+  if (state.support === 'kitewick_deck' && tam && state.step.startsWith('mq02/') && horizontal(route.goal, tam) < 1.4) {
+    // Use the open front apron when the straight marker crosses the workshop wall.
+    const dx = state.position[0] - tam[0];
+    const apron = tam[2] + 4.15;
+    if (Math.abs(dx) > 1.18) {
+      target = state.position[2] < apron - 0.75
+        ? [state.position[0] + Math.sign(dx) * 0.55, state.position[1], apron]
+        : [tam[0], state.position[1], apron];
+    }
+  }
+  const glass = state.pins[3];
+  if (state.step === 'mq02/2' && state.place === 'goatfell' && glass && horizontal(route.goal, glass) < 1 &&
+      state.position[2] > glass[2] + 0.2 && state.position[0] > glass[0] + 1.3) {
+    // Approach the first broken line on the clear side of the return vent.
+    target = [Math.max(state.position[0], glass[0] + 4.4), glass[1], glass[2] - 0.4];
+  }
   if (route.kind === 'rope' && (distance < 2.4 || route.onWay) && onBridge !== route.id) {
     onBridge = route.id;
     bridgeEntry = route.pos;
