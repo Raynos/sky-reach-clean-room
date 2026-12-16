@@ -1,5 +1,6 @@
 import { type Vector3 } from 'three';
-import { Rng } from '../../util/rng';
+import { aqueduct, millRace, scoop } from './millRace';
+import { detail } from '../artDistance';
 import type { Kit } from '../kit';
 import type { Zone } from '../zone';
 import { PI, TAU, SIDES, V, P, beam, brass, redwood, hemp, stay, bell } from './craft';
@@ -111,6 +112,7 @@ function orchardWheel(z: Zone): void {
       mb.box(0.13, 1.16, 1.74, redwood);
       mb.box(0.19, 0.22, 1.79, { color: j % 3 === 0 ? P.red : P.sail }, 0, 0.48, 0);
       mb.box(0.47, 0.11, 1.7, beam, -0.17, -0.53, 0);
+      scoop(mb);
       mb.pop().pop();
     }
   });
@@ -130,29 +132,39 @@ function orchardWheel(z: Zone): void {
     b.beam(V(0, -0.4, s * 1.92), V(0.85, -5.98, s * 1.92), 0.15, beam);
     b.box(0.41, 0.37, 4.1, beam, 3.33 * s, -7.01, 0);
   }
-  // A trough caught between the limbs of the wheel, spilling into cloud.
-  b.box(7.78, 0.39, 3.55, beam, 0, -6.67, 0);
-  b.box(7.09, 0.17, 3.15, { color: 0x94ccb8, kind: 5 }, 0, -6.46, 0);
-  for (const s of SIDES) b.box(7.81, 0.58, 0.22, redwood, 0, -6.39, s * 1.62);
-  const rng = new Rng(7204);
-  for (let j = 0; j < 14; j++) {
-    const dz = rng.range(-1.3, 1.3), reach = rng.range(0.29, 1.13);
-    const drop = rng.range(1.98, 6.86);
-    const p = (u: number, v: number) => V(3.54 + u * reach, -6.4 - u * u * drop, dz + v);
-    for (let i = 0; i < 6; i++) {
-      const s = i / 6, t = (i + 1) / 6;
-      k.cloth.quad(p(s, 0), p(s, (1 - s) * 0.19), p(t, (1 - t) * 0.19), p(t, 0),
-        { color: [0xffefd5, 0x93cbbb], sss: 0.5, sway: s * 0.67 });
-    }
-    for (let i = 0; i < 4; i++) {
-      const pos = p(1.01 + i * 0.055, 0);
-      b.blob(0.067, 0.144 - i * 0.022, 0.052, 0,
-        { color: 0xd7e9cf, sway: 0.6 + 0.09 * i, sss: 0.32 }, pos.x, pos.y, pos.z);
+  aqueduct(b);
+  millRace(z, wheel);
+  // The lowest scoop travels 27 cm below the surface. The gutter and
+  // the open end of the tank discharge at opposite ends of this race.
+  b.box(7.78, 0.39, 3.55, beam, 0, -5.992, 0);
+  b.box(7.771, 0.43, 3.13, { color: 0x77c6bf, kind: 5 }, 0, -5.354, 0);
+  b.box(0.185, 0.913, 3.31, redwood, -3.767, -5.524, 0);
+  b.box(0.186, 0.711, 3.304, redwood, 3.752, -5.552, 0);
+  for (const s of SIDES) {
+    b.box(7.81, 0.869, 0.22, redwood, 0, -5.513, s * 1.62);
+    b.box(7.866, 0.078, 0.259, brass, 0, -5.068, s * 1.622);
+    for (const t of SIDES) {
+      b.box(0.339, 0.791, 0.296, redwood, s * 3.351, -6.519, t * 1.82);
+      b.beam(V(s * 3.36, -6.95, t * 1.797), V(s * 2.455, -6.062, t * 1.65), 0.133, redwood);
     }
   }
+  const trim = detail(b, 'throughMid');
+  for (let i = -4; i <= 4; i++) {
+    b.box(0.12, 0.113, 3.699, brass, i * 0.872, -6.195, 0);
+    for (const s of SIDES) {
+      b.box(0.12, 1.057, 0.136, beam, i * 0.872, -5.636, s * 1.743);
+      b.box(0.146, 0.132, 0.223, brass, i * 0.872, -5.216, s * 1.74);
+    }
+  }
+  trim();
+  const axleFoot = k.world(0, -6.981, 1.89);
+  const outerFoot = k.world(0, -6.981, -1.89);
   k.at(0, 0, 0);
   for (const s of SIDES) {
-    const heel = V(-174.2 + s * 1.9, 242, 0.34);
+    const heel = s > 0 ? outerFoot : axleFoot;
+    const tie = V(s > 0 ? -175.42 : -178.98, 241.9, s > 0 ? 2.77 : 0.33);
+    b.beam(heel, tie, 0.331, beam);
+    b.beam(heel, tie.clone().add(V(0, 1.681, 0)), 0.19, redwood);
     stay(b, z.pt('orchard1', 5.3, -2.08, 0.17), heel, 0.47, 0.115);
     stay(b, heel, z.pt('kitewick', -50, -18, 0.19), 0.56, 0.115);
   }
