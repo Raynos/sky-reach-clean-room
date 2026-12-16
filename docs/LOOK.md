@@ -18,6 +18,12 @@
 | §3.1–4 | skyHaze and applyFog, high cloud, rolling banks | Clear nearest 12 m. Limit optical coverage to 86%. Mipmapped billows with two thickness samples at 0.03 and 0.085. Lobe bases at 0.05, 0.105 and 0.2. |
 | §3.5, §10.2–6 | bright pass, shafts, final composite | Use partial peak-channel mapping at strength 0.55. Try exposure 0.91 and 0.88 on this game's sun, threshold 1.15, bloom 0.22, shafts 0.19. Retain warm coloured toe. |
 | §1.5, §10.8–9, §10.14 | boot, comparison and play | Match ignition to the first rendered world frame. Switch whole looks at the same instant. Reserve the central 30–70% by 22–75% of the phone for play. |
+| §4.1–2 | Blended normals and stratified stone | Keep 85% smooth up normal and reduce harsh seams, place the breaks in the mesh. |
+| §4.3–5 | Filtered packed material field, ground grit, exposed plates | 512² in linear channels, cover 2.7 m and 8 m. Fade small grit to 60 m and avoid glossy dry stone. |
+| §4.9–10 | Wood, moving grain and amber glass | Decode axis bytes 4, 8, 12 on the rest pose. Preserve joints and wear while the whole town moves. Keep lamp colour close to 3:2:1. |
+| §4.12 | Specular AA and cloth, steel, polished wood | Start dry roughness 0.8 and worn metal at 0.32. Vary with the normal footprint. Check a tilted moving hull. |
+
+The first full flight and the launch comparison use the same collision deck. See the [private journal](https://wildshard-sky-reach-v2.raynos.chatgpt.site) and the [whole-cast brief](V2-FULL-REMAKE-PLAN.md#7-one-art-direction-from-loading-to-landing). Preserve the sparse V1 look in its own revision. The remake targets materially rich original models across the entire zone.
 
 ## References measured before lighting
 

@@ -283,6 +283,10 @@ Third person for movement and melee. Drawing ranged enters first person, right c
 
 ## 7. One art direction from loading to landing
 
+**16 December art brief.** Use *Final Fantasy VII Rebirth* as the finish benchmark at conversation distance, from behind the rider and across a whole valley. [Square Enix’s art and lighting leads describe rebuilding the world for a more convincing setting](https://www.square-enix-games.com/en_US/news/final-fantasy-vii-rebirth-developer-comments). Keep every design original to the Reach. The first [flight study](https://wildshard-sky-reach-v2.raynos.chatgpt.site) shows the moving deck and the wing. Its plain faces, repeated cliffs, undecorated walls and flat ground are unfinished.
+
+Cover the whole cast and world. Give each enemy family anatomy and a recognisable wind-up, and its boss a distinct silhouette, movement and breakable parts. Give every face a profile, cheek planes, gaze, layered hair and a job. Carry the Warden's detail into boots, first-person hands, gear changes and the board. Rebuild trees, rocks, roots, clouds and grass at the scale a rider can pass them. Break up long views with silhouettes at several distances. At every doorstep show timber, glass, plaster and iron changing in light. Follow one material system from Westgate to Zephra, including interiors, dungeons, machinery and the undersides of ships. Both Astra artists own this work. Sol handles the systems that support it, including streaming and gameplay.
+
 Recover **Gilded Air**, the earlier Sky Reach name for this painted evening. Keep the sun low and still, gold through grass, warm plum in shade, peach cloud, wind-bent trees, a red scarf against the sky and cyan reserved for the wind and glass. Keep the brightest point deliberate. Every close object should tell you something about how these people live in air.
 
 **Rebuild the silhouettes before dressing them.** Replace repeated island cones with a linked family of shapes. Hanging gardens have roots stretched taut by winches. Inhabited islands have cut stone shoulders threaded with timber ribs. The Gull looks like a broken red wing. Kitewick at rest looks like a familiar sloping street. Aloft, it becomes a luminous diamond with a tiny inhabited edge. Put these shapes in the same view at the moment of boarding.
@@ -329,7 +333,7 @@ Jake's execution instructions for the full remake, 16 December 2026, supersede t
 
 ### First playable comparison session
 
-**Jake's first build should open on the best idea in the game.** One local link, a phone-sized launcher and **Fly Kitewick** already selected. Start at Tam's bench with the Gull behind the roofline. Step through the door, take the wind, bank the town and get back to the shop. Skip straight to the middle of the story. No save setup or replay of the opening. This is a proposed build brief. No preview is live yet.
+**Jake's first build should open on the best idea in the game.** One local link, a phone-sized launcher and **Fly Kitewick** already selected. Start at Tam's bench with the Gull behind the roofline. Step through the door, take the wind, bank the town and get back to the shop. Skip straight to the middle of the story. No save setup or replay of the opening. The [private journal](https://wildshard-sky-reach-v2.raynos.chatgpt.site) carries current captures. Use the development entry `?studio=launch` for the interactive work in progress.
 
 #### What to put in Jake's hands during the first few hours
 
