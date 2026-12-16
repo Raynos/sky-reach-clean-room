@@ -1679,7 +1679,7 @@ export class Player implements PlayerPort {
       weaving = _flow.id.startsWith('line:');
       draft = weaving || _flow.id.startsWith('kitewick_gull_wake') || _flow.id.startsWith('kitewick_crown_return')
         || _flow.id.startsWith('kitewick_voyage_') || _flow.id.startsWith('gull_departure')
-        || _flow.id === 'kitewick_brisa_recovery'
+        || _flow.id === 'kitewick_brisa_recovery' || _flow.id === 'kitewick_echo_return'
         || (_flow.id === 'great_updraft' && _flow.kind === 'river');
       orchard = _flow.id.startsWith('orchard_');
       if (tune && _flow.kind === 'river' && _flow.strength > 0.02) {

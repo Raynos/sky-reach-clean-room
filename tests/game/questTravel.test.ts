@@ -439,7 +439,7 @@ function walkTo(target: () => Vector3, within: number, budget: number, done?: ()
       if (pl.i >= pl.pts.length - 1 && hdist(player.pos, aim) < 0.6) {
         // the path ran out short of the target: close the rest straight
         aim = tgt;
-        if (d < within + 1.5 && Math.abs(player.pos.y - tgt.y) < 4.5) return { ok: true, why: '' };
+        if (within > 0 && d < within + 1.5 && Math.abs(player.pos.y - tgt.y) < 4.5) return { ok: true, why: '' };
       }
     }
     look(aim);
@@ -510,7 +510,8 @@ function landOn(dest: string, budget: number, avoid?: string, goal?: Vector3): W
       if (player.grounded && on) return { ok: true, why: '' };
       if (player.grounded && !on) {
         // set down short of it: walk on (a pier, a ledge) if it is near, else fail
-        const w = walkTo(destPos, 6, 60, () => here() === dest && nearGoal());
+        const reach = W.place(dest)?.kind === 'mover' ? 0 : 6;
+        const w = walkTo(destPos, reach, 60, () => here() === dest && nearGoal());
         return w.ok ? w : { ok: false, why: `landed off ${dest} at ${fmt(player.pos)} (${w.why})` };
       }
       // falling: steer at it

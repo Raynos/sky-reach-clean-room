@@ -286,12 +286,17 @@ export class KitewickJourney {
         from: { place: 'kitewick_deck', pos: edge.pos }, to: { place: 'shrine_echo', pos: lip }, open: () => this.state.phase === 'berth' && !this.state.voyage,
       });
       const approach = KITEWICK_BERTH.clone().add(LAND_AT);
-      const pts = [lip, lip.clone().lerp(approach, 0.4).add(new Vector3(0, 4.7, 0)), approach.clone().add(new Vector3(5, 2.1, 0)), approach.clone().add(new Vector3(-1, 1, 0))];
-      const river = this.zone.h.flows.addRiver('kitewick_echo_return', pts, 4.9, 17, this.state.phase === 'berth');
+      const entry = this.zone.rim('shrine_echo', KITEWICK_BERTH.x, KITEWICK_BERTH.z, 0.70);
+      entry.y += 0.45;
+      const pickup = lip.clone().lerp(approach, 0.28).setY(lip.y + 1.3);
+      // Start over walkable rock so the current has the board before the climb.
+      const pts = [entry, lip, pickup, approach.clone().add(v(5, 2.4, 0)), approach.clone().add(v(-7, 0.75, 0))];
+      const river = this.zone.h.flows.addRiver('kitewick_echo_return', pts, 5.8, 17, this.state.phase === 'berth', { draft: true, exitSpeed: 8.5 });
       this.echoReturn = river;
+      this.zone.h.world.clearFlyingRocks(river.pts, 4.5);
       this.zone.ways.add({
         id: river.id, kind: 'river', needs: 'board', oneWay: true, noun: 'Return current',
-        from: { place: 'shrine_echo', pos: lip }, to: { place: 'kitewick_deck', pos: edge.pos }, path: river.pts,
+        from: { place: 'shrine_echo', pos: entry }, to: { place: 'kitewick_deck', pos: edge.pos }, path: river.pts,
         width: river.radius, speed: river.speed, open: () => river.active,
       });
     }

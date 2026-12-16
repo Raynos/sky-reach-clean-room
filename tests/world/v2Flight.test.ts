@@ -275,6 +275,35 @@ describe('Kitewick in flight', () => {
     expect(player.platform?.id, player.pos.toArray().join(', ')).toBe(town.platform.id);
   });
 
+  it('lands on Kitewick from Echo with a neutral board as the berth bobs', async () => {
+    const { player, pad, run, town, flows, physics } = await flightWorld();
+    town.restore({ phase: 'berth', variant: 'handoff' });
+    const wind = flows.river('kitewick_echo_return')!;
+    const dir = wind.curve.getTangentAt(0);
+    for (const offset of [0, -0.7, 0.7]) {
+      const lip = wind.pts[0].clone().add(new Vector3(dir.z * offset, 0, -dir.x * offset));
+      lip.y = physics.groundY(lip.x, lip.z, lip.y + 2, 8)! + 0.06;
+      player.resetRide(lip, Math.atan2(dir.x, dir.z));
+      run(0.2);
+      expect(player.grounded).toBe(true);
+      player.toggleBoard();
+      pad.move.y = 1;
+      run(0.4);
+      pad.move.y = 0;
+      const trace: string[] = [];
+      let frames = 0;
+      run(10, () => {
+        if (++frames % 20 === 0) trace.push(`${player.currentRiver || 'air'} at ${player.pos.toArray().map((n) => n.toFixed(1)).join(', ')}`);
+        return player.platform === town.platform;
+      });
+      expect(player.platform?.id, `entry ${offset}, rider ${player.pos.toArray()}\n${trace.join('\n')}`).toBe(town.platform.id);
+      player.toggleBoard();
+      run(1);
+      expect(player.grounded).toBe(true);
+      expect(player.platform?.id).toBe(town.platform.id);
+    }
+  });
+
   it('gives a live victory a breath before opening the home current', async () => {
     const { town, flows, run } = await flightWorld();
     town.restore({ phase: 'broadside', side: 'port' });
