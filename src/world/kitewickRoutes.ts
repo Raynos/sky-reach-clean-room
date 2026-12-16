@@ -8,17 +8,20 @@ export const KITEWICK_BERTH = v(-128, 429, 79);
 export const KITEWICK_BROADSIDE = v(-107, 451, -21);
 export const GULL_BROADSIDE_U = 0.5;
 
+// Lift east of Mossback's swept hull. The routes separate only after clearing the moorings.
+const departure = [KITEWICK_HOME, v(-107, 270, 18), v(-100, 286, 12)];
 const high = new CatmullRomCurve3([
-  KITEWICK_HOME, v(-110, 281, 20), v(-118, 326, 25), v(-126, 373, 40), v(-133, 413, 59), KITEWICK_BERTH,
+  ...departure, v(-98, 323, 14), v(-108, 365, 34), v(-133, 413, 59), KITEWICK_BERTH,
 ]);
 const low = new CatmullRomCurve3([
-  KITEWICK_HOME, v(-111, 282, 20), v(-122, 328, -7), v(-133, 367, -12), v(-137, 406, 29), KITEWICK_BERTH,
+  ...departure, v(-99, 322, -10), v(-118, 367, -16), v(-137, 406, 29), KITEWICK_BERTH,
 ]);
 const broadside = new CatmullRomCurve3([
   KITEWICK_BERTH, v(-130, 442, 51), v(-124, 449, 20), v(-112, 451, -8), KITEWICK_BROADSIDE,
 ]);
 const homeward = new CatmullRomCurve3([
-  KITEWICK_BROADSIDE, v(-126, 447, -36), v(-153, 424, -27), v(-158, 366, 10), v(-138, 302, 33), v(-111, 279, 21), KITEWICK_HOME,
+  KITEWICK_BROADSIDE, v(-126, 447, -36), v(-137, 424, -27), v(-107, 364, 16), v(-94, 329, 14),
+  v(-98, 293, 10), v(-106, 272, 17), KITEWICK_HOME,
 ]);
 
 export const KITEWICK_PATHS = { high, low, broadside, homeward } as const;

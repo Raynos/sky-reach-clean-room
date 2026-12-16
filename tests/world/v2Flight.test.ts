@@ -1,12 +1,15 @@
 import { Vector3 } from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Input } from '../../src/core/input';
+import type { MovingPlatform } from '../../src/core/physics';
 import { createCombat } from '../../src/game/combat';
 import { createRpg, type Rpg } from '../../src/game/rpg';
 import { memoryStorage } from '../../src/game/rpg/save';
 import type { CameraRig } from '../../src/player/camera';
 import { Player } from '../../src/player/player';
+import { KITEWICK_PATHS } from '../../src/world/kitewickRoutes';
 import type { ZoneCtx } from '../../src/world/zone';
+import { swimPath } from '../../src/world/zoneMovers';
 import { seeded } from '../combat/helpers';
 import { buildRealWorld } from './harness';
 
@@ -48,6 +51,30 @@ async function flightWorld() {
 }
 
 describe('Kitewick in flight', () => {
+  it('keeps the market and roofs out of Mossback’s route throughout both ascents and the descent', async () => {
+    const { sites } = await buildRealWorld();
+    const whale = sites.get('mossback')!.platform as MovingPlatform;
+    const vertices = whale.body.collider(0).vertices()!;
+    const center = new Vector3(), forward = new Vector3();
+    const towns = Object.values(KITEWICK_PATHS).flatMap((path) => path.getSpacedPoints(Math.ceil(path.getLength() / 2.4)));
+    const low = towns.filter((p) => p.y < 365 && p.y > 263);
+    let overlap = 0;
+    for (let i = 0; i < 180; i++) {
+      const u = i / 180;
+      swimPath(u, center);
+      swimPath(u + 0.004, forward);
+      const yaw = Math.atan2(forward.x - center.x, forward.z - center.z);
+      const c = Math.cos(yaw), s = Math.sin(yaw);
+      for (let j = 0; j < vertices.length; j += 3) {
+        const x = center.x + vertices[j] * c + vertices[j + 2] * s;
+        const y = center.y + vertices[j + 1];
+        const z = center.z - vertices[j] * s + vertices[j + 2] * c;
+        if (low.some((p) => Math.abs(x - p.x) < 31 && Math.abs(z - p.z) < 26 && y > p.y - 9 && y < p.y + 22)) overlap++;
+      }
+    }
+    expect(overlap).toBe(0);
+  });
+
   it('carries a customer and Tam’s prompt through the whole ascent and a jump', async () => {
     const { player, pad, run, town, sites, zone } = await flightWorld();
     const shop = sites.get('kitewick_boardwright')!;
@@ -154,6 +181,39 @@ describe('Kitewick in flight', () => {
     });
     expect(player.platform?.id).toBe(town.platform.id);
   });
+
+  it('rides the recovery skiff from the fixed wharf onto the town at the Heights berth', async () => {
+    const { player, run, town, sites, scene } = await flightWorld();
+    town.restore({ phase: 'berth' });
+    player.resetRide(sites.pos('kitewick_return')!, Math.PI / 2);
+    const call = sites.interactable('kitewick_skiff')!;
+    expect(call.canUse?.()).toBe(true);
+    call.onUse?.();
+    run(2);
+    expect(player.ridingSkiff).toBe(true);
+    const skiff = scene.getObjectByName('Kitewick return skiff')!;
+    expect(skiff.visible).toBe(true);
+    expect(skiff.position.distanceTo(player.pos)).toBeLessThan(0.4);
+    run(11);
+    expect(player.ridingSkiff).toBe(false);
+    expect(player.grounded).toBe(true);
+    expect(player.platform?.id).toBe(town.platform.id);
+  });
+});
+
+it('takes the Orchard underpass when the rider leans into the dive at the lip', async () => {
+  const { rig, player, pad, run, zone } = await flightWorld();
+  zone.orchardRun.reset(player);
+  pad.move.y = 0.83;
+  rig.pitch = -0.65;
+  let below = false;
+  run(5, () => {
+    if (player.pos.x > -179 && player.pos.x < -173 && player.pos.y < 248.8) below = true;
+    if (player.pos.x > -131) pad.move.y = -1;
+    return player.platform?.id === 'kitewick_deck';
+  });
+  expect(below).toBe(true);
+  expect(player.platform?.id).toBe('kitewick_deck');
 });
 
 describe('wind roads', () => {

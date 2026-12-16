@@ -886,6 +886,7 @@ export class Director {
         board: this.host.rpg.unlocked('board'),
         shrines: this.host.rpg.shrines,
         inCombat: this.host.rpg.inCombat,
+        origin: p,
       }) : null;
       leg = route?.[0] ?? null;
       legs = route?.length ?? 0;

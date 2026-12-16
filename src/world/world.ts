@@ -71,6 +71,13 @@ export class World {
     list.push({ x, z, r });
   }
 
+  /** Reserve an authored flight lane before the drifting rocks are built. */
+  clearFlyingRocks(points: readonly Vector3[], clearance: number): void {
+    this.layout.rocks = this.layout.rocks.filter((rock) => !points.some((p) =>
+      Math.hypot(p.x - rock.x, p.y - (rock.y - rock.r), p.z - rock.z) < clearance + rock.r * 1.9,
+    ));
+  }
+
   /** Create meshes. Call after structures have registered their clearings. */
   dress(): void {
     for (const isl of this.islands) {

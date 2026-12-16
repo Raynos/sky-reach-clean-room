@@ -149,6 +149,8 @@ export class WindRoads {
     const kiteRun = this.zone.h.flows.river('kite_run');
     if (kiteRun) {
       const pts = kiteRun.curve.points.map((p) => p.clone());
+      // The woven line takes a carrier over the pennant's mooring hardware.
+      pts[1].y += 2.1;
       const start = pts[0], end = pts[pts.length - 1];
       this.add({
         id: 'practice', name: 'The Kite Run', pennant: 'kite_run_pennant', from: 'kitewick', to: 'windfall', start, end,
@@ -169,6 +171,7 @@ export class WindRoads {
 
   private add(definition: RoadDefinition): void {
     this.definitions.set(definition.id, definition);
+    for (const lane of definition.lanes) this.zone.h.world.clearFlyingRocks(lane.line, lane.radius * 0.66);
     const { start, pennant, name, id } = definition;
     this.zone.site(pennant, start, 0, 0);
     this.zone.h.sites.addInteractable({

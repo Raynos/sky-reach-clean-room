@@ -197,7 +197,7 @@ describe('the ways across (real world, headless)', () => {
 
   it('needs the board for glow bridges and winds: Kitewick to the Windfall has no route on foot', () => {
     expect(W.route('kitewick', ['windfall'], { board: false })).toBe(null);
-    expect(W.route('kitewick', ['anchorhold'], { board: false })).toBe(null);
+    expect(W.route('kitewick', ['anchorhold'], { board: false })?.map((l) => l.way.id)).toEqual(['ferry:kitewick-anchorhold']);
     expect(W.route('kitewick', ['goatfell'], { board: false })!.map((l) => l.way.id)).toEqual(['vent:kitewick-goatfell']);
     expect(W.route('kitewick', ['windfall'], { board: true })!.map((l) => l.way.id)).toEqual(['kite_run']);
     // a glide is the board's too, and only ever downhill
@@ -209,7 +209,7 @@ describe('the ways across (real world, headless)', () => {
   });
 
   it('the waypoint names the first rope bridge while she is on Westgate, and the objective once across', () => {
-    // mq01: talk to Oda, clear the goats; then "Cross the rope bridges to Kitewick"
+    // Help Oda and turn the ram, then choose a crossing.
     rpg.dev.completeStep('mq01');
     rpg.dev.completeStep('mq01');
     rpg.quests.track('mq01');
@@ -218,23 +218,29 @@ describe('the ways across (real world, headless)', () => {
     const first = W.ways.find((w) => w.id === 'rope:westgate-orchard1')!;
     let wp = director.waypoint!;
     expect(wp.label).toBe('Rope bridge to Orchard Steps');
-    expect(wp.finalLabel).toBe('Cross the rope bridges to Kitewick');
+    expect(wp.finalLabel).toBe('Fly to Kitewick or take the rope bridges');
     expect(wp.kind).toBe('rope');
     expect(wp.wayId).toBe(first.id);
     expect(wp.pos.distanceTo(first.from.pos)).toBeLessThan(0.01);
     expect(wp.exit!.distanceTo(first.to.pos)).toBeLessThan(0.01);
     expect(wp.legs).toBe(2);
     expect(wp.target!.distanceTo(B.sites.get('kitewick')!.pos)).toBeLessThan(0.01);
-    // on Orchard Steps: the next bridge
+    // On Orchard Steps the planted board offers a current and the rope bridge still works on foot.
     standOn('orchard1');
     run(0.3);
-    expect(director.waypoint!.label).toBe('Rope bridge to Kitewick');
+    expect(director.waypoint!.label).toBe('Wind river to Kitewick');
+    expect(W.route('orchard1', ['kitewick'], { board: false })?.[0].kind).toBe('rope');
     expect(director.waypoint!.legs).toBe(1);
-    // across: the step's reach fires on Kitewick and the next one points at the Reeve herself
+    // Across: the Reeve's waypoint first leads up from the wharf to the deck.
     standOn('kitewick');
     run(0.5);
     wp = director.waypoint!;
     expect(rpg.quests.progress('mq01')?.step).toBe(3);
+    expect(wp.kind).toBe('mover');
+    expect(wp.finalLabel).toBe('Speak with Reeve Maren in Kitewick');
+    standOn('kitewick_deck');
+    run(0.3);
+    wp = director.waypoint!;
     expect(wp.kind ?? null).toBe(null);
     expect(wp.label).toBe('Speak with Reeve Maren in Kitewick');
     expect(wp.pos.distanceTo(B.sites.interactable('maren')!.pos)).toBeLessThan(0.01);
@@ -321,27 +327,44 @@ describe('the ways across (real world, headless)', () => {
     expect(W.onSpan(glide, glide.from.pos, { mode: 'board' })).toBe(true);
   });
 
+  it('uses the closest gangway to the timber town and keeps its objective on deck', () => {
+    const west = B.zone.pt('kitewick', -40, 0);
+    const east = B.zone.pt('kitewick', 40, 0);
+    const westbound = W.route('kitewick', ['kitewick_deck'], { board: false, origin: west });
+    const eastbound = W.route('kitewick', ['kitewick_deck'], { board: false, origin: east });
+    expect(westbound?.[0].way.id).toBe('kitewick:gangway_west');
+    expect(eastbound?.[0].way.id).toBe('kitewick:gangway');
+    expect(W.targetPlaces(B.sites.interactable('maren')!.pos)).toEqual(['kitewick_deck']);
+    expect(W.targetPlaces(B.zone.pt('kitewick', 0, 0))).toEqual(['kitewick']);
+  });
+
   it('respects the board: without it the Windfall is only a wind ride from the map away from Kitewick, with it the Kite Return', () => {
     // standing on the Windfall with the Reeve to see in Kitewick
-    standOn('windfall');
-    run(0.3);
-    expect(rpg.unlocked('board')).toBe(false);
-    expect(director.waypoint!.kind).toBe('shrine');
-    expect(director.waypoint!.label).toBe('Ride the wind to Westgate Rest (from the map)');
-    // no attuned shrine either: nothing open joins them, so the waypoint points straight at the Reeve as before
+    const unlocks = rpg.core.state.unlocks;
+    const original = [...unlocks];
+    expect(rpg.unlocked('board')).toBe(true);
     const attuned = [...rpg.core.state.shrines];
-    rpg.core.state.shrines.length = 0;
-    run(0.3);
-    expect(director.waypoint!.kind ?? null).toBe(null);
-    expect(director.waypoint!.label).toBe('Speak with Reeve Maren in Kitewick');
-    rpg.core.state.shrines.push(...attuned);
+    try {
+      unlocks.splice(unlocks.indexOf('board'), 1);
+      standOn('windfall');
+      run(0.3);
+      expect(rpg.unlocked('board')).toBe(false);
+      expect(director.waypoint!.kind).toBe('shrine');
+      expect(director.waypoint!.label).toBe('Ride the wind to Westgate Rest (from the map)');
+      // With neither board nor attuned shrine, the waypoint points straight to the objective.
+      rpg.core.state.shrines.length = 0;
+      run(0.3);
+      expect(director.waypoint!.kind ?? null).toBe(null);
+      expect(director.waypoint!.label).toBe('Speak with Reeve Maren in Kitewick');
+    } finally {
+      unlocks.splice(0, unlocks.length, ...original);
+      rpg.core.state.shrines.splice(0, rpg.core.state.shrines.length, ...attuned);
+    }
     // with the board the wind river home
-    rpg.core.state.unlocks.push('board');
     run(0.3);
     expect(director.waypoint!.label).toBe('Wind river to Kitewick');
     expect(director.waypoint!.wayId).toBe('kite_return');
-    rpg.core.state.unlocks.splice(rpg.core.state.unlocks.indexOf('board'), 1);
-    expect(rpg.unlocked('board')).toBe(false);
+    expect(rpg.unlocked('board')).toBe(true);
   });
 
   it('every main-quest objective has an open route from where the step before left her, with the unlocks held then', () => {
@@ -364,7 +387,7 @@ describe('the ways across (real world, headless)', () => {
           if (key !== 'mq02/mount') fails.push(`${key}: no waypoint`);
         } else {
           const to = W.targetPlaces(wp.target ?? wp.pos);
-          const route = to.length ? W.route(at, to, { board: rpg.unlocked('board') }) : null;
+          const route = to.length ? W.route(at, to, { board: rpg.unlocked('board'), origin: player.pos }) : null;
           story.push({ key, from: at, to, route });
           if (!to.length) fails.push(`${key}: objective at ${fmt(wp.target ?? wp.pos)} is on no place`);
           else if (!route) fails.push(`${key}: no open route from ${at} to ${to.join('/')}`);
@@ -384,6 +407,10 @@ describe('the ways across (real world, headless)', () => {
           }
         }
         rpg.dev.completeStep(id);
+        if (key === 'mq08/launch') B.zone.kitewick?.restore({ phase: 'berth' });
+        if (key === 'mq08/report') B.zone.kitewick?.restore({ phase: 'broadside' });
+        if (key === 'mq10/vane') rpg.flagEvent('boss_defeated:vane');
+        if (key === 'mq10/homeward') B.zone.kitewick?.restore({ phase: 'moored' });
         // story gates open on the zone's own hooks and ticks (the Gale Road re-checks every 64 frames)
         run(1.5);
       }
@@ -410,13 +437,12 @@ describe('the ways across (real world, headless)', () => {
     expect(gates.find((x) => x.key === 'mq06/bell')!.open).toEqual([]);
   });
 
-  it('only the way off the Cinder Gull and the way home from the Storm Crown lack a built way (a board glide does it)', () => {
-    // a finding, held here so it is seen if it changes: after the hold fight there is no built way off the
-    // Gull to the Shrine of Gales (the Gale Road's mouth), and none down from the Crown to Westgate
+  it('uses the Heights berth glide and takes the homeward current back from the Crown', () => {
     const derived = story.filter((s) => s.route?.some((l) => l.kind === 'glide' || l.kind === 'shrine'));
     expect(derived.map((s) => `${s.key}: ${s.route!.filter((l) => l.kind === 'glide' || l.kind === 'shrine').map((l) => l.way.id).join(', ')}`)).toEqual([
+      'mq08/hesk: kitewick:echo',
       'mq10/crown: glide:cinder_gull>shrine_gale',
-      'mq10/epilogue: glide:storm_crown>westgate',
     ]);
+    expect(story.find((s) => s.key === 'mq10/homeward')?.route?.map((l) => l.way.id)).toEqual(['kitewick_crown_return']);
   });
 });

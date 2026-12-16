@@ -12,17 +12,21 @@ export class OrchardRun {
 
   constructor(zone: Zone) {
     this.start = zone.pt('orchard1', 4, 3, 0.06);
+    const roof = [
+      new Vector3(-138, 265.65, 12), new Vector3(-131, 264.9, 12.6), this.landing.clone().add(new Vector3(0, 0.7, 0)),
+    ];
     this.low = [
-      new Vector3(-181, 248.25, 8.9), new Vector3(-176, 247.25, 7.0), new Vector3(-173.5, 247.45, 8.2),
+      new Vector3(-184, 251.8, 6), new Vector3(-184.2, 251.45, 3.4), new Vector3(-182.7, 250.25, 2.25),
+      new Vector3(-180.7, 248.35, 2.7), new Vector3(-178, 247.4, 4.4),
+      new Vector3(-176, 247.25, 7.0), new Vector3(-173.5, 247.45, 8.2),
       new Vector3(-172, 248.3, 11.4), new Vector3(-169.5, 251.7, 13.25), new Vector3(-165, 255.8, 14.15),
-      new Vector3(-153, 260.8, 13), new Vector3(-138, 265.65, 12), new Vector3(-131, 264.9, 12.6),
-      this.landing.clone().add(new Vector3(0, 0.7, 0)),
+      new Vector3(-153, 260.8, 13), ...roof,
     ];
     this.easy = [
       new Vector3(-184, 253, 7.8), new Vector3(-176, 253.5, 11), new Vector3(-166, 255.4, 13),
-      new Vector3(-153, 259.6, 12.5), ...this.low.slice(7),
+      new Vector3(-153, 259.6, 12.5), ...roof,
     ];
-    const under = zone.h.flows.addRiver('orchard_underpass', [...this.low], 2.8, 17.5, true, { exitSpeed: 8.5 });
+    const under = zone.h.flows.addRiver('orchard_underpass', [...this.low], 2.8, 17.5, true, { exitSpeed: 8.5, secondaryMouth: true });
     const over = zone.h.flows.addRiver('orchard_overpass', [...this.easy], 4.2, 19, true, { exitSpeed: 8.5 });
     for (const run of [under, over]) zone.ways.add({
       id: run.id, kind: 'river', oneWay: true, needs: 'board',

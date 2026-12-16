@@ -500,24 +500,28 @@ export class Player implements PlayerPort {
     this.pendingOk = true;
   }
 
-  private arc: { a: Vector3; b: Vector3; h: number; t: number; dur: number } | null = null;
+  private arc: { a: Vector3; b: Vector3; h: number; t: number; dur: number; skiff: boolean } | null = null;
 
   /** A gust throws you: carried along an arc to `to`, peaking `height` above the straight line. */
-  rideGust(to: Vector3, height: number, dur: number): void {
+  rideGust(to: Vector3, height: number, dur: number, skiff = false): void {
     if (this.mode === 'dead' || this.mode === 'vehicle') return;
     if (this.mode === 'dive') this.setMode('foot');
-    this.arc = { a: this.pos.clone(), b: to.clone(), h: height, t: 0, dur };
+    this.arc = { a: this.pos.clone(), b: to.clone(), h: height, t: 0, dur, skiff };
     this.platform = null;
     this.launchVelocity.set(0, 0, 0);
     this.launchDeck = null;
     this.grounded = false;
     this.swing = null;
-    audio.play('gust');
+    if (!skiff) audio.play('gust');
     bus.emit('playerJump', { air: true, board: this.mode === 'board' });
   }
 
   get launched(): boolean {
     return this.arc !== null;
+  }
+
+  get ridingSkiff(): boolean {
+    return this.arc?.skiff === true;
   }
 
   private updateArc(dt: number): void {
@@ -690,7 +694,10 @@ export class Player implements PlayerPort {
     // (a jump pressed this frame, for the no-progress watch: a jump that rises nowhere means a trap)
     const jumped = live && (this.mode === 'foot' || this.mode === 'mount') && inp.pressed('jump');
     if (live && inp.pressed('swap')) this.swapWeapon();
-    if (live && inp.pressed('board')) this.toggleBoard();
+    if (live && inp.pressed('board')) {
+      if (this.ridingSkiff) this.arc = null;
+      this.toggleBoard();
+    }
     // the wind catches you: fall into a wind river or an updraft and the board is under your feet
     this.noCatchT = Math.max(0, this.noCatchT - dt);
     if (live && !this.arc && this.noCatchT <= 0 && this.flow && this.canBoard && !this.grounded && ((this.mode === 'foot' && this.airTime > 0.3) || this.mode === 'dive')) {
@@ -1203,7 +1210,8 @@ export class Player implements PlayerPort {
   /** The wind where she is. An updraft does not blow through a deck or the leviathan's back under her. */
   private wind(): void {
     if (!this.flow) return;
-    this.flow.sample(this.pos, _flow);
+    const diving = this.mode === 'board' && this.rig.pitch < -0.48 && this.input.move.y > 0.45;
+    this.flow.sample(this.pos, _flow, diving ? 'orchard_underpass' : undefined);
     if (_flow.kind !== 'updraft' || _flow.strength <= 0) return;
     // (nor lift her into the belly of one passing overhead: she waits under it until it has gone by)
     _brink.set(this.pos.x, this.pos.y + 0.5, this.pos.z);
@@ -1516,6 +1524,8 @@ export class Player implements PlayerPort {
     const st = this.rpg.combatStats();
     const bs = st.boardSpeed || 1;
     const tune = this.boardHandling === 'classic' ? null : BOARD_TUNES[this.boardHandling];
+    const quickTurn = this.rpg.boardFitting === 'quick_turn';
+    const pivotSpeed = (tune?.pivotSpeed ?? 2.5) * (quickTurn ? 1.24 : 1);
     const lastDeck = this.platform;
     const useBoost = live && (inp.pressed('dodge') || inp.pressed('sprint'));
     const jump = live && inp.pressed('jump');
@@ -1534,14 +1544,16 @@ export class Player implements PlayerPort {
     const steer = angleDelta(this.boardYaw, wantYaw);
     const back = mag > 0.3 && Math.abs(steer) > 2.4;
     if (tune) {
-      this.boardBraking = back && (this.boardBraking || this.boardSpeed > tune.pivotSpeed);
+      this.boardBraking = back && (this.boardBraking || this.boardSpeed > pivotSpeed);
       if (this.boardBraking) this.boostT = 0;
     } else {
       this.boardBraking = false;
     }
     let turn = 0;
-    if (mag > 0.12 && (!this.boardBraking || (tune && this.boardSpeed <= tune.pivotSpeed))) {
-      const rate = lerp(tune?.turnSlow ?? 4.2, tune?.turnFast ?? 2.3, clamp(this.boardSpeed / 24, 0, 1));
+    if (mag > 0.12 && (!this.boardBraking || this.boardSpeed <= pivotSpeed)) {
+      const slowTurn = (tune?.turnSlow ?? 4.2) * (quickTurn ? 1.24 : 1);
+      const fastTurn = (tune?.turnFast ?? 2.3) * (quickTurn ? 1.1 : 1);
+      const rate = lerp(slowTurn, fastTurn, clamp(this.boardSpeed / 24, 0, 1));
       turn = clamp(steer * 3.2, -rate, rate);
       this.boardYaw += turn * dt;
     }
@@ -1596,19 +1608,22 @@ export class Player implements PlayerPort {
     let escape = 0;
     let lift = false;
     let draft = false;
+    let weaving = false;
     let orchard = false;
     this.releaseT = Math.max(0, this.releaseT - dt);
     if (this.flow) {
       this.wind();
       lift = _flow.id.startsWith('kitewick_pilot_');
-      draft = _flow.id.startsWith('line:') || _flow.id === 'kitewick_gull_wake' || _flow.id === 'kitewick_crown_return';
+      weaving = _flow.id.startsWith('line:');
+      draft = weaving || _flow.id === 'kitewick_gull_wake' || _flow.id === 'kitewick_crown_return';
       orchard = _flow.id.startsWith('orchard_');
       if (tune && _flow.kind === 'river' && _flow.strength > 0.02) {
         _v2.copy(this.pos).sub(_flow.center).setY(0);
         const away = _v2.lengthSq() > 0.25 ? _v2.normalize().dot(_move) : 0;
         const across = Math.abs(_flow.vel.x * _move.z - _flow.vel.z * _move.x) / Math.max(1, Math.hypot(_flow.vel.x, _flow.vel.z));
         const side = Math.abs(inp.move.x);
-        const deliberate = lift ? side > 0.83 && away > 0.7 && this.pos.y > 300 : draft || orchard ? side > 0.78 : true;
+        const deliberate = lift ? side > 0.83 && away > 0.7 && this.pos.y > 300
+          : weaving ? side > 0.78 && _flow.strength < 0.38 : draft || orchard ? side > 0.78 : true;
         const peeling = deliberate && mag > 0.65 && (away > 0.44 || (across > 0.75 && away > -0.15));
         this.carveT = peeling ? this.carveT + dt : 0;
         if (this.carveT >= (lift ? 0.48 : tune.riverRelease) || (this.boardBraking && !lift)) {
@@ -1649,21 +1664,25 @@ export class Player implements PlayerPort {
       // A steep lift uses the path's horizontal component and the stick's lateral input.
       // Forward or neutral rides up, while a deliberate bank can steer between the signals.
       const guided = draft || orchard;
-      const grip = lift ? 1.3 : guided ? lerp(1.12, tune?.riverPull ?? 1, Math.abs(side)) : tune?.riverPull ?? 1;
+      const cuttingUnder = _flow.id === 'orchard_underpass';
+      const grip = lift || cuttingUnder ? 1.3 : guided ? lerp(1.12, tune?.riverPull ?? 1, Math.abs(side)) : tune?.riverPull ?? 1;
       const k = Math.min(1, _flow.strength * grip * (1 - escape * 0.65));
-      const taxi = lift ? Math.max(0.64, k) : guided ? k * 0.93 : k * 0.85;
-      const carry = lift ? 0 : guided ? 0.16 : 0.35;
+      const taxi = cuttingUnder ? Math.max(0.84, k) : lift ? Math.max(0.64, k) : guided ? k * 0.93 : k * 0.85;
+      const carry = lift || cuttingUnder ? 0 : guided ? 0.16 : 0.35;
       vx = lerp(vx, _flow.vel.x + fx * this.boardSpeed * carry, taxi);
       vz = lerp(vz, _flow.vel.z + fz * this.boardSpeed * carry, taxi);
-      const wantVy = _flow.vel.y + clamp(toC.y * 2.2, -9, 9);
-      this.vel.y = damp(this.vel.y, wantVy, (lift ? 12 : guided ? 8 : 5) * k, dt);
+      const pitch = this.rig.pitch;
+      const carveUp = weaving && live ? (smoothstep(0.28, 0.85, pitch) * 5 - smoothstep(0.32, 0.87, -pitch) * 6) * Math.max(0, inp.move.y) : 0;
+      const wantVy = _flow.vel.y + clamp(toC.y * 2.2, -9, 9) + carveUp;
+      this.vel.y = damp(this.vel.y, wantVy, (lift || cuttingUnder ? 12 : guided ? 8 : 5) * k, dt);
       const hold = Math.min(1, k * 2.5);
       const centerPull = lift ? 3.7 : draft ? 1.75 : 1.8;
       vx += clamp(toC.x * centerPull, -15, 15) * hold;
       vz += clamp(toC.z * centerPull, -15, 15) * hold;
-      if (lift) {
-        vx -= Math.cos(this.rig.yaw) * side * 7;
-        vz += Math.sin(this.rig.yaw) * side * 7;
+      if (lift || weaving) {
+        const bank = lift ? 7 : 5.5;
+        vx -= Math.cos(this.rig.yaw) * side * bank;
+        vz += Math.sin(this.rig.yaw) * side * bank;
       }
       this.boardYaw = dampAngle(this.boardYaw, Math.atan2(_flow.vel.x, _flow.vel.z), 3.2 * hold * (1 - escape), dt);
       const carrySpeed = Math.min(BOARD_BOOST, Math.hypot(_flow.vel.x, _flow.vel.z) * 0.8);
@@ -1700,7 +1719,8 @@ export class Player implements PlayerPort {
       // gliding: the faster you go the flatter you fall
       // Look down and lean forward to exchange altitude for speed. A gentle pitch keeps the flat glide.
       const dive = tune && live ? smoothstep(0.3, 0.88, -this.rig.pitch) * Math.max(0, inp.move.y) : 0;
-      const sink = lerp(8.5, 1.7, clamp((this.boardSpeed - 4) / 12, 0, 1)) + 13 * dive;
+      const glide = this.rpg.boardFitting === 'long_glide' ? 0.76 : 1;
+      const sink = lerp(8.5, 1.7, clamp((this.boardSpeed - 4) / 12, 0, 1)) * glide + 13 * dive;
       if (dive > 0 && tune) this.boardSpeed = Math.min(tune.catchMax, this.boardSpeed + Math.max(0, -this.vel.y) * tune.catchFall * dive * dt);
       const g = this.vel.y > -sink ? 15 : 0;
       this.vel.y -= g * dt;
@@ -1861,9 +1881,9 @@ export class Player implements PlayerPort {
     const hs = Math.hypot(this.vel.x, this.vel.z);
     this.speed01 = clamp(Math.hypot(hs, this.vel.y) / 40, 0, 1);
     a.speed = this.mode === 'foot' ? hs : 0;
-    a.grounded = this.grounded || this.mode === 'board' || this.mode === 'vehicle';
+    a.grounded = this.grounded || this.mode === 'board' || this.mode === 'vehicle' || this.ridingSkiff;
     a.vy = this.vel.y;
-    a.mode = this.mode === 'board' ? 'board' : this.mode === 'dive' ? 'dive' : this.mode === 'dead' ? 'dead' : this.mode === 'vehicle' ? 'pilot' : 'foot';
+    a.mode = this.mode === 'board' ? 'board' : this.mode === 'dive' ? 'dive' : this.mode === 'dead' ? 'dead' : this.mode === 'vehicle' || this.ridingSkiff ? 'pilot' : 'foot';
     a.hurt = this.hurtT;
     a.guard = this.guardT > 0 && this.weaponOut === 'melee' ? 1 : 0;
     a.wind = 0.35 + this.speed01 * 1.5;

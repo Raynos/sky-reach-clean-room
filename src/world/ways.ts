@@ -87,6 +87,8 @@ export interface RouteOpts {
   shrines?: readonly string[];
   /** In a fight: the wind will not carry you from the map. */
   inCombat?: boolean;
+  /** The rider's current point on the starting place, for a choice of departures. */
+  origin?: Vector3;
 }
 
 /** The slice of an island the ways need (the real Island satisfies it). */
@@ -127,6 +129,8 @@ interface PlaceRt extends Place {
   present(): boolean;
   /** Movers: live points you set off from on a board (a ship's rail each side); none = its centre. */
   readonly off?: readonly Vector3[];
+  /** Precise local deck test for moving objectives over a fixed floor. */
+  readonly contains?: (p: Vector3) => boolean;
 }
 
 interface ShrineRec {
@@ -228,8 +232,9 @@ export class Ways {
     site: { pos: Vector3; radius: number; halfHeight: number },
     present: () => boolean = ALWAYS,
     off: readonly Vector3[] = [],
+    contains?: (p: Vector3) => boolean,
   ): void {
-    const p: PlaceRt = { id, kind: 'mover', name, pos: site.pos, r: site.radius, halfHeight: site.halfHeight, island: null, present, off };
+    const p: PlaceRt = { id, kind: 'mover', name, pos: site.pos, r: site.radius, halfHeight: site.halfHeight, island: null, present, off, contains };
     this.places.set(id, p);
     this.moverPlaces.push(p);
   }
@@ -333,11 +338,15 @@ export class Ways {
    * within 30 m of a way's end belongs to the place that end joins.
    */
   nearestPlace(p: Vector3, movers: boolean): string | null {
+    if (movers) {
+      const deck = this.moverPlaces.find((m) => m.present() && m.contains?.(p));
+      if (deck) return deck.id;
+    }
     const strict = this.placeOf(p);
     if (strict) return strict;
     if (movers) {
       for (const m of this.moverPlaces) {
-        if (!m.present()) continue;
+        if (!m.present() || m.contains) continue;
         if (Math.hypot(p.x - m.pos.x, p.z - m.pos.z) <= m.r && Math.abs(p.y - m.pos.y) <= m.halfHeight) return m.id;
       }
       // a point in the air by a way's end (the top of an updraft, a river's mouth) is where that end joins
@@ -501,7 +510,7 @@ export class Ways {
    */
   route(from: string, to: readonly string[], o: RouteOpts): Leg[] | null {
     if (to.includes(from)) return [];
-    return this.search(new Map([[from, 0]]), to, o)?.legs ?? null;
+    return this.search(new Map([[from, 0]]), to, o, from)?.legs ?? null;
   }
 
   /**
@@ -530,7 +539,7 @@ export class Ways {
   }
 
   /** Cheapest open route from any of `seeds` (place, head start in seconds) to any of `to`, and the seed it leaves. */
-  private search(seeds: Map<string, number>, to: readonly string[], o: RouteOpts): { from: string; legs: Leg[] } | null {
+  private search(seeds: Map<string, number>, to: readonly string[], o: RouteOpts, origin?: string): { from: string; legs: Leg[] } | null {
     const dist = new Map(seeds);
     const via = new Map<string, Leg>();
     const done = new Set<string>();
@@ -557,7 +566,10 @@ export class Ways {
       for (const l of this.legsFrom(u, o)) {
         const v = l.to.place!;
         if (done.has(v)) continue;
-        const nd = ud + l.cost;
+        const approach = u === origin && o.origin && l.kind !== 'shrine'
+          ? Math.hypot(l.from.pos.x - o.origin.x, l.from.pos.z - o.origin.z) / (o.board ? 9 : 6)
+          : 0;
+        const nd = ud + l.cost + approach;
         if (nd < (dist.get(v) ?? Infinity)) {
           dist.set(v, nd);
           via.set(v, l);
