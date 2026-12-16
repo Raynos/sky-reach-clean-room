@@ -1,6 +1,7 @@
 import { BufferAttribute, BufferGeometry } from 'three';
 import { C, type Kit } from '../kit';
 import { V } from '../kitewick/craft';
+import { yardCatch } from './yard';
 import type { Zone } from '../zone';
 
 const HULL: [number, number] = [0x4c3246, 0x9a5c50];
@@ -589,6 +590,8 @@ export function buildGull(z: Zone) {
     // two gangways down from the kite deck to the main deck, one each side
     ramp(k, -5.2, 2.4, 20, RIG_Y, -3, MAIN_Y);
     ramp(k, 5.2, 2.4, 20, RIG_Y, -3, MAIN_Y);
+
+    yardCatch(k);
 
     // the jump stages, one each side of the main deck
     for (const s of [-1, 1]) jumpStage(k, s);

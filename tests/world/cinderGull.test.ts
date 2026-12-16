@@ -112,6 +112,23 @@ describe('the marker on her decks with the Storm Crown to reach (mq10)', () => {
     expect(B.zone.ways.ways.find((w) => w.id === 'gale_road')!.open()).toBe(true);
   }, 120_000);
 
+  it('lowers a third real gangway into the stairs when the lower yard turns', () => {
+    const hull = gull.object;
+    const deckY = (z: number) => 13 * (z + 3) / 23;
+    function stair(z: number) {
+      const origin = hull.localToWorld(new Vector3(-2.57, deckY(z) + 0.49, z));
+      return B.physics.cast(origin, new Vector3(0, -1, 0), 1, G.PLATFORM);
+    }
+    S.rpg.core.setFlag('gull_yard', 0);
+    S.run(1.5);
+    B.physics.step(1 / 60);
+    expect(stair(17)).toBeLessThan(0);
+    S.rpg.core.setFlag('gull_yard');
+    S.run(1.5);
+    B.physics.step(1 / 60);
+    for (let i = 0; i < 60; i++) expect(stair(-2.96 + i * 0.388)).toBeCloseTo(0.49, 2);
+  });
+
   it('in the hold: the stairs up to the gun deck (gull_hold_way)', () => {
     standAt('gull_hold');
     const wp = S.director!.waypoint!;
@@ -142,5 +159,5 @@ describe('the marker on her decks with the Storm Crown to reach (mq10)', () => {
       S.run(50);
     }
     expect([...sides].sort()).toEqual(['port', 'starboard']);
-  });
+  }, 30_000); // Full 18,000-step circuit, including every zone and campaign update.
 });

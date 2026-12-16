@@ -6,6 +6,7 @@
 import { AdditiveBlending, CylinderGeometry, DoubleSide, Mesh, ShaderMaterial, Vector3 } from 'three';
 import { GLSL_NOISE, GLSL_UNIFORMS, withShared } from '../render/shared';
 import { C } from './kit';
+import { installGullGear } from './gull/machinery';
 import { buildGull, HOLD_Y, GUN_Y, MAIN_Y, RIG_Y, STAGE_Z0, STAGE_Z1, STAGE_TOP, STAGE_OUT } from './gull/ship';
 import { bus } from '../core/events';
 import { galeRoad, gullPath } from './layout';
@@ -31,6 +32,7 @@ export function buildCrown(z: Zone): void {
 function cinderGull(z: Zone): void {
   const { node, plat } = buildGull(z);
   node.rotation.order = 'YXZ';
+  const gear = installGullGear(z, node);
 
   // forge light spilling over the hold, warm pools under the lanterns
   const glow = softLights(z.h.scene, [
@@ -125,11 +127,13 @@ function cinderGull(z: Zone): void {
   place(0);
   node.visible = false;
   plat.sync(1 / 60, false);
+  gear(0);
   const reveal = (open: boolean) => {
     shown = open;
     place(z.time);
     plat.sync(1 / 60, false);
     node.visible = open || wasMeeting;
+    gear(0);
     z.setWind('ember_wake', open);
     z.setWind('wake_rise', open);
   };
@@ -144,6 +148,7 @@ function cinderGull(z: Zone): void {
   z.ticks.push((dt, ctx) => {
     place(z.time, dt);
     plat.sync(Math.max(dt, 1e-3));
+    gear(dt);
     if (!shown && !wasMeeting) return;
     // forge smoke from her stack, cinders off the pods
     smoke -= dt;
