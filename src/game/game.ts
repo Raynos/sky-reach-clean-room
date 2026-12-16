@@ -136,8 +136,9 @@ export class Game {
           snapshot: () => ({ roads: this.zone.windRoads.export(), voyage: this.zone.kitewick?.export() }),
           restore: ({ roads, voyage }) => {
             this.zone.windRoads.restore(roads);
-            const migrated = this.rpg.flag('kitewick_launched') && !this.rpg.flag('kitewick_home');
-            this.zone.kitewick?.restore(voyage ?? (migrated ? { phase: 'berth' } : null));
+            const phase = this.rpg.flag('kitewick_home') ? 'moored' : this.rpg.flag('kitewick_broadside') ? 'broadside'
+              : this.rpg.flag('kitewick_launched') ? 'berth' : 'moored';
+            this.zone.kitewick?.restore(voyage ?? { phase });
           },
         },
       },
