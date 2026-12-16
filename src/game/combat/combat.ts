@@ -482,6 +482,7 @@ export function createCombat(deps: CombatDeps): Combat {
     fz /= fl;
     const half = (sweep.arcDeg * Math.PI) / 360;
     let count = 0;
+    if (sweep.tag === 'fan' || sweep.isGust) count += proj.reversePuffs(sweep);
     // snapshot the length: adds summoned by a boss mid-swing must not be hit by it
     const mobs = sim.mobs;
     const n = mobs.length;
@@ -585,7 +586,7 @@ export function createCombat(deps: CombatDeps): Combat {
       hs.px = m.pos.x;
       hs.py = m.pos.y;
       hs.pz = m.pos.z;
-      sim.damageEnemy(m, hs);
+      if (!sim.damageEnemy(m, hs)) sim.dropToOpening(m, 1.8);
       touched++;
     }
     return touched;

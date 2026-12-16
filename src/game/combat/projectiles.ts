@@ -5,7 +5,7 @@
  */
 import { Vector3 } from 'three';
 import { bus } from '../../core/events';
-import type { HitKind, PlayerShot, Projectile, ProjectileKind } from '../contracts';
+import type { HitKind, MeleeSweep, PlayerShot, Projectile, ProjectileKind } from '../contracts';
 import type { AttackDef } from '../data/enemies';
 import { ZEPHRA_LOCK_R, damageLock, zephraLockPos } from './bosses';
 import { clamp, pointSegDistSq, segOut, segSegDistSq } from './math';
@@ -60,6 +60,7 @@ const tmpDir = new Vector3();
 const tmpHit = new Vector3();
 const tmpN = new Vector3();
 const tmpA = new Vector3();
+const sweepForward = new Vector3();
 
 export class ProjectileSystem {
   readonly active: Proj[] = [];
@@ -192,6 +193,48 @@ export class ProjectileSystem {
     }
     this.announce(p);
     return p;
+  }
+
+  reversePuffs(sweep: MeleeSweep): number {
+    const sim = this.sim;
+    const origin = sweep.origin;
+    const range = Math.min(3.4, sweep.range);
+    const halfArc = (sweep.arcDeg * Math.PI) / 360;
+    const forward = sweepForward.set(sweep.dir.x, 0, sweep.dir.z);
+    if (forward.lengthSq() < 1e-8) return 0;
+    forward.normalize();
+    let count = 0;
+    for (const p of this.active) {
+      if (p.kind !== 'enemyPuff' || p.fromPlayer || !p.alive) continue;
+      const dx = p.pos.x - origin.x, dy = p.pos.y - origin.y, dz = p.pos.z - origin.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > range + p.radius || Math.abs(dy) > Math.min(sweep.height, 1.25) + p.radius) continue;
+      if (dist > 0.01 && Math.acos(clamp((dx * forward.x + dz * forward.z) / dist, -1, 1)) > halfArc) continue;
+      if (dx * p.vel.x + dy * p.vel.y + dz * p.vel.z > 0) continue;
+      if (!sim.world.lineOfSight(origin, p.pos)) continue;
+
+      const source = p.owner;
+      const target = sim.nearest(p.pos, 15, { dir: forward, cos: Math.cos(Math.PI / 6) }, true);
+      if (target && target.kind !== 'zephra') {
+        sim.aimPoint(target, p.pos, tmpA);
+        p.vel.copy(tmpA).sub(p.pos).setLength(15);
+      } else {
+        p.vel.copy(forward).multiplyScalar(15);
+      }
+      p.pos.addScaledVector(forward, 0.1);
+      p.fromPlayer = true;
+      p.owner = null;
+      p.mul = 2;
+      p.knock = 8 * sim.stats.knockPower;
+      p.lift = 1.1;
+      p.splash = 3.6;
+      p.life = p.age + 1.2;
+      p.fx.reversed = 1;
+      if (source) sim.releaseEffect(source);
+      bus.emit('puffReversed', { p, source, origin: origin.clone(), direction: p.vel.clone().normalize() });
+      count++;
+    }
+    return count;
   }
 
   private dive(p: Proj, forced: boolean): void {
@@ -368,6 +411,7 @@ export class ProjectileSystem {
       for (const m of sim.mobs) {
         if (!sim.targetable(m)) continue;
         if (m.kind === 'zephra') {
+          if (p.kind === 'enemyPuff') continue;
           const i = m.fx.openLock;
           if (i >= 0) {
             zephraLockPos(m, i, tmpA);
@@ -467,19 +511,21 @@ export class ProjectileSystem {
 
   private applyPlayerShot(p: Proj, m: Mob, mul: number, knock: number, lift: number, dx: number, dz: number, big: boolean): void {
     const sim = this.sim;
-    const hs = sim.playerHitSpec(m, mul, sim.stats.rangedPower);
+    const reversed = p.kind === 'enemyPuff';
+    const hs = sim.playerHitSpec(m, mul, reversed ? sim.stats.meleePower : sim.stats.rangedPower);
     hs.dx = dx;
     hs.dz = dz;
     hs.knock = knock;
     hs.lift = lift;
     hs.big = big;
     hs.stagger = big ? 0.6 : 0;
-    hs.tag = p.kind;
+    hs.tag = reversed ? 'puff_reversal' : p.kind;
     hs.poise = p.poise;
     hs.px = tmpHit.x;
     hs.py = tmpHit.y;
     hs.pz = tmpHit.z;
-    sim.damageEnemy(m, hs);
+    const killed = sim.damageEnemy(m, hs);
+    if (reversed && !killed && m.kind === 'wisp') sim.dropToOpening(m, 1.55);
   }
 
   private explode(p: Proj): void {

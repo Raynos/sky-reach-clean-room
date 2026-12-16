@@ -303,6 +303,10 @@ export class Sim {
     if (m.flying) {
       if (hs.big && def.canBeKnockedOff) {
         m.tumble = true;
+        m.landingOpening = 0;
+        m.groundOpeningUntil = 0;
+        m.fx.groundedOpening = 0;
+        m.grounded = false;
         m.kinematic = false;
         m.leftGroundY = m.pos.y;
         m.airPeakY = m.pos.y;
@@ -322,6 +326,25 @@ export class Sim {
       this.setState(m, 'stagger', 0.3 + hs.stagger + (hs.big ? 0.5 : 0));
     }
     return false;
+  }
+
+  /** Deflate into a grounded opening, measured from touchdown. */
+  dropToOpening(m: Mob, duration: number): void {
+    if (!m.flying || !m.alive) return;
+    if (m.grounded) {
+      m.groundOpeningUntil = Math.max(m.groundOpeningUntil, this.time + duration);
+      m.fx.groundedOpening = 1;
+      return;
+    }
+    const g = this.world.groundY(m.pos.x, m.pos.z, m.pos.y + 0.5, 6);
+    if (g === null) return;
+    m.landingOpening = duration;
+    m.tumble = true;
+    m.kinematic = false;
+    m.leftGroundY = m.airPeakY = m.pos.y;
+    m.kv.set(0, 0, 0);
+    m.vel.set(0, -3, 0);
+    m.fx.groundedOpening = 0;
   }
 
   /** Pop a grounded enemy into the air (keeps it on the island unless shoved off). */
@@ -346,6 +369,8 @@ export class Sim {
     m.kinematic = false;
     m.committed = false;
     m.fx.kite = 0;
+    m.fx.groundedOpening = 0;
+    m.landingOpening = 0;
     const by = byPlayer || m.engaged || this.time - m.lastPlayerHit < 15;
     this.setState(m, 'dying', knockedOff ? 1.6 : m.boss ? 2.5 : 0.9);
     if (m.flying && !m.boss) {

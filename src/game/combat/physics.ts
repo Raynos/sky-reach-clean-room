@@ -21,7 +21,11 @@ const STEP_DOWN = 1.2;
 
 export function integrate(sim: Sim, m: Mob, dt: number): void {
   if (m.kinematic || m.removed) return;
-  if (m.flying && !m.tumble) flyStep(sim, m, dt);
+  if (m.flying && m.grounded && m.groundOpeningUntil <= sim.time) {
+    m.grounded = false;
+    m.fx.groundedOpening = 0;
+  }
+  if (m.flying && !m.grounded && !m.tumble) flyStep(sim, m, dt);
   else if (m.grounded) groundStep(sim, m, dt);
   else airStep(sim, m, dt);
 }
@@ -100,6 +104,7 @@ function groundStep(sim: Sim, m: Mob, dt: number): void {
       m.kv.set(0, 0, 0);
       m.leftGroundY = y;
       m.airPeakY = y;
+      if (m.flying) m.tumble = true;
       const offIsland = g === null || g < y - 6;
       if (m.alive) {
         if (offIsland) {
@@ -134,7 +139,7 @@ function groundStep(sim: Sim, m: Mob, dt: number): void {
 function airStep(sim: Sim, m: Mob, dt: number): void {
   const world = sim.world;
   const ballistic = m.state === 'airborne' || m.state === 'dying' || m.tumble;
-  if (ballistic) {
+  if (ballistic && m.landingOpening === 0) {
     world.windAt(m.pos, tmpW);
     m.vel.x += tmpW.x * 0.6 * dt;
     m.vel.z += tmpW.z * 0.6 * dt;
@@ -194,6 +199,14 @@ function land(sim: Sim, m: Mob, g: number): void {
   const wasTumble = m.tumble;
   m.tumble = false;
   if (!m.alive) return;
+  if (m.landingOpening > 0) {
+    const duration = m.landingOpening;
+    m.landingOpening = 0;
+    m.groundOpeningUntil = sim.time + duration;
+    m.fx.groundedOpening = 1;
+    sim.setState(m, m.state === 'recover' ? 'recover' : 'stagger', duration, m.attackId);
+    return;
+  }
   if (fall > 6) {
     const hs = sim.hs;
     hs.amount = m.maxHp * 0.06 * (fall - 6);

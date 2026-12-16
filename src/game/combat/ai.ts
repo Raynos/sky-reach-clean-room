@@ -37,11 +37,12 @@ export function think(sim: Sim, m: Mob, dt: number): void {
       activeStep(sim, m, dt);
       break;
     case 'recover':
-      if (m.flying) hoverInPlace(sim, m);
-      if (m.stateTime >= m.stateDur) endRecover(sim, m);
+      if (m.landingOpening > 0) break;
+      if (m.flying && !m.grounded) hoverInPlace(sim, m);
+      if (m.stateTime >= m.stateDur && sim.time >= m.groundOpeningUntil) endRecover(sim, m);
       break;
     case 'stagger':
-      if (m.stateTime >= m.stateDur) toCombat(sim, m);
+      if (m.stateTime >= m.stateDur && m.landingOpening === 0 && sim.time >= m.groundOpeningUntil) toCombat(sim, m);
       break;
     case 'airborne':
       if (m.tumble && m.stateTime >= m.stateDur && m.alive) {
@@ -197,6 +198,10 @@ function attackReachable(sim: Sim, m: Mob, a: AttackDef, d: number, dy: number):
   if (!a.airOk && sim.playerAir()) return false;
   const melee = a.shape === 'arc' || a.shape === 'charge' || a.shape === 'hop' || a.shape === 'circle';
   if (melee && !m.flying && (dy > 2.5 || dy < -2.5)) return false;
+  if (a.id === 'puff') {
+    const ground = wispPerchY(sim, m.pos.x, m.pos.z);
+    if (ground === null || m.pos.y - ground > 3.3) return false;
+  }
   return true;
 }
 
@@ -276,11 +281,23 @@ function flyCombat(sim: Sim, m: Mob, d: number, dt: number, waiting: boolean): v
     sp = def.runSpeed;
   } else if (m.kind === 'wisp') {
     const r = Math.min(def.keepMax, Math.max(def.keepMin, d));
-    const a = Math.atan2(oz, ox) + 0.25 * m.strafeDir;
-    tx = p.x + Math.cos(a) * r;
-    tz = p.z + Math.sin(a) * r;
-    ty = p.y + def.hover;
-    sp = def.walkSpeed;
+    const a = Math.atan2(oz, ox);
+    let found = false;
+    tx = m.home.x;
+    ty = m.home.y;
+    tz = m.home.z;
+    for (const bank of WISP_BANKS) {
+      const angle = a + bank * m.strafeDir;
+      const x = p.x + Math.cos(angle) * r, z = p.z + Math.sin(angle) * r;
+      const ground = wispPerchY(sim, x, z);
+      if (ground === null) continue;
+      tx = x;
+      ty = ground + def.hover;
+      tz = z;
+      found = true;
+      break;
+    }
+    sp = found ? def.walkSpeed : def.runSpeed;
   } else {
     // skyray / stormcrow orbit
     const r = (def.keepMin + def.keepMax) * 0.5;
@@ -297,6 +314,20 @@ function flyCombat(sim: Sim, m: Mob, d: number, dt: number, waiting: boolean): v
   flyToward(m, tx, ty, tz, sp);
   facePlayer(sim, m, dt, 1.5);
 }
+
+const WISP_BANKS = [0.22, -0.22, 0.75, -0.75, 1.4, -1.4, Math.PI];
+
+function wispPerchY(sim: Sim, x: number, z: number): number | null {
+  const y = sim.player.pos.y;
+  const g = sim.world.groundY(x, z, y + 2, 4);
+  if (g === null) return null;
+  for (const [dx, dz] of WISP_FOOTING) {
+    if (sim.world.groundY(x + dx, z + dz, g + 0.7, 1.6) === null) return null;
+  }
+  return g;
+}
+
+const WISP_FOOTING = [[0.65, 0], [-0.65, 0], [0, 0.65], [0, -0.65]];
 
 // ───────────────────────── flee / home ─────────────────────────
 

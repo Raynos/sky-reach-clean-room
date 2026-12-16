@@ -222,6 +222,9 @@ export class Mob implements Enemy {
   wallHit = false;
   /** Flyer knocked into a ballistic tumble. */
   tumble = false;
+  /** Seconds of exposure once this flyer finishes a controlled drop. */
+  landingOpening = 0;
+  groundOpeningUntil = 0;
   leftGroundY = 0;
   airPeakY = 0;
   /** Dying fall that ignores ground (Vane's finishing knock-off). */

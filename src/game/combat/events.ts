@@ -55,6 +55,8 @@ declare module '../../core/events' {
     /** All damage from this tell has been resolved, cancelled or expired. Time is the combat clock. */
     enemyThreatEnded: { enemy: Enemy; attackId: string; time: number };
     aoeTelegraph: AoeTelegraph;
+    /** A starter fan or Gust caught an incoming puff. Use direction for the returned trail. */
+    puffReversed: { p: Projectile; source: Enemy | null; origin: Vector3; direction: Vector3 };
     projectileSpawned: { p: Projectile };
     projectileHit: { p: Projectile; pos: Vector3; normal: Vector3; enemy: Enemy | null; hitPlayer: boolean };
     projectileRemoved: { p: Projectile };

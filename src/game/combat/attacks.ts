@@ -64,6 +64,7 @@ export function beginWindup(sim: Sim, m: Mob, atk: AttackDef): boolean {
   sim.setState(m, 'windup', Math.max(MIN_WINDUP, atk.windup * m.tempo), atk.id);
   m.fx.aim = 0;
   if (locksAtWindup(atk)) faceInstant(sim, m);
+  if (atk.id === 'puff') m.vel.set(0, 0, 0);
   chest(sim, m.lock);
   windupStart(sim, m, atk);
   sim.emitAttack(m, 'windup');
@@ -169,8 +170,8 @@ export function windupStep(sim: Sim, m: Mob, dt: number): void {
   if (atk.shape === 'projectile') {
     const u = m.stateDur > 0 ? m.stateTime / m.stateDur : 1;
     if (atk.telegraph === 'aim') m.fx.aim = clamp(u, 0, 1);
-    // aim tracks until 80 % of the windup, then locks (dodge window)
-    if (u < 0.8) chest(sim, m.lock);
+    // Puffs commit earlier so a new player can sidestep while they inflate.
+    if (u < (atk.id === 'puff' ? 0.55 : 0.8)) chest(sim, m.lock);
     if (atk.telegraph === 'aim') {
       // where the sight line ends, for the view
       m.fx.ax = m.lock.x;
@@ -472,6 +473,7 @@ export function endActive(sim: Sim, m: Mob): void {
   }
   if (m.kind === 'zephra') m.kinematic = true;
   sim.setState(m, 'recover', atk.recover * m.tempo, atk.id);
+  if (atk.id === 'puff') sim.dropToOpening(m, atk.recover);
 }
 
 function spawnShockwaves(sim: Sim, m: Mob, atk: AttackDef, cx: number, cy: number, cz: number, fx: number, fz: number): void {
