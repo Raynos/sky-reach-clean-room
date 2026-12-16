@@ -3,6 +3,8 @@
  * Underglow (Fisher's Cove, the Sunken Belfry and the Great Updraft,
  * Smugglers' Hollow) with the low winds that tie them together.
  */
+import { tieGallery, tieHeart } from './rootvault/roots';
+import { shaftProfile } from './rootvault/shaft';
 import { ventPlanks } from './rootvault/vent';
 import { galleryControls } from './rootvault/controls';
 import { mosaic } from './rootvault/mosaic';
@@ -26,7 +28,7 @@ export function buildDeep(z: Zone): void {
 // ───────────────────────── the Rootvault ─────────────────────────
 
 /** A hanging stone floor: rune rings, lamp pods round the edge, roots tying it to the wall. */
-function vaultFloor(k: Kit, r: number, wallR: number, rng: Zone['rng'], stage: number, pools: Zone['pools']): void {
+function vaultFloor(k: Kit, r: number, rng: Zone['rng'], stage: number, pools: Zone['pools']): void {
   const b = k.b;
   mosaic(b, r, stage);
   const glow = [0x4ad8f0, 0xffb860, 0xeb8a61][stage];
@@ -45,23 +47,12 @@ function vaultFloor(k: Kit, r: number, wallR: number, rng: Zone['rng'], stage: n
       pools.push({ pos: k.world(x, 0.09, zz), r: 5.5, color: glow, power: 0.5 });
     }
   }
-  // roots: thick, twisting, from the floor's underside up into the wall
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * TAU + rng.range(-0.3, 0.3);
-    const p0 = V(Math.cos(a) * (r - 1), -1.0, Math.sin(a) * (r - 1));
-    const p1 = V(Math.cos(a + 0.2) * (wallR - 1), 2.5 + rng.range(0, 2), Math.sin(a + 0.2) * (wallR - 1));
-    const p2 = V(Math.cos(a + 0.35) * (wallR + 2.5), 9 + rng.range(0, 5), Math.sin(a + 0.35) * (wallR + 2.5));
-    b.pole(p0, p1, 0.5, 6, { color: ROOT, ao: [0.6, 1], lump: [0.12, 0.8] }, 0.42);
-    b.pole(p1, p2, 0.42, 6, { color: ROOT, ao: [0.7, 1], lump: [0.12, 0.8] }, 0.26);
-    // glowing sap beads on the roots
-    const m = p0.clone().lerp(p1, 0.6);
-    b.sphere(0.2, 6, 5, { color: glow, kind: 4, emissive: 2.4 }, m.x, m.y + 0.5, m.z);
-  }
 }
 
 function rootvault(z: Zone): void {
   const id = 'anchorhold';
   const isl = z.isl(id);
+  const shaft = shaftProfile(isl);
   const d = isl.def;
   const rng = z.rng;
   let minR = Infinity;
@@ -86,8 +77,10 @@ function rootvault(z: Zone): void {
   levels.forEach((y, i) => {
     const k = z.kit(names[i]);
     k.at(cx, y, cz, i * 1.1);
-    vaultFloor(k, R, minR, rng, i, z.pools);
-    wallRing(z, k, cx, y, cz, (a) => isl.rimR(a) * (d.hole! / d.r), i);
+    vaultFloor(k, R, rng, i, z.pools);
+    k.at(cx, y, cz);
+    tieGallery(k, shaft, y, R, i, rng);
+    wallRing(z, k, cx, y, cz, (a) => shaft.radius(a, y + 3), i);
     galleryControls(z, k, cx, y, cz, i);
     z.h.physics.addCylinder(cx, y - 1.6, cz, R, 1.6);
     z.site(names[i], V(cx, y, cz), R, 0, 7);
@@ -145,17 +138,11 @@ function rootvault(z: Zone): void {
     b.cone(0.5, 3.4, 5, { color: [0xffffff, 0x7ae8ff], kind: 4, emissive: 2.2 });
     b.pop();
   }
-  // great roots hold it up: from the rim up into the keel's mouth
+  k.at(cx, heartY, cz);
+  tieHeart(k, shaft, heartY, HR);
+  k.at(cx, heartY, cz, 0.4);
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * TAU + 0.2;
-    const p0 = V(Math.cos(a) * (HR - 0.6), -1, Math.sin(a) * (HR - 0.6));
-    const p1 = V(Math.cos(a + 0.25) * (HR + 3), 9, Math.sin(a + 0.25) * (HR + 3));
-    const p2 = V(Math.cos(a + 0.5) * (minR + 4), 22, Math.sin(a + 0.5) * (minR + 4));
-    b.pole(p0, p1, 0.75, 7, { color: ROOT, ao: [0.55, 1], lump: [0.16, 0.6] }, 0.6);
-    b.pole(p1, p2, 0.6, 7, { color: ROOT, ao: [0.7, 1], lump: [0.16, 0.6] }, 0.4);
-    const m = p0.clone().lerp(p1, 0.5);
-    b.blob(0.4, 0.5, 0.4, 1, { color: [0xffc870, 0xfff4c0], kind: 4, emissive: 2.8 }, m.x, m.y - 0.9, m.z);
-    k.light(m.x, m.y - 0.9, m.z, 3, 0xffc870);
     // a standing stone at each root's foot
     b.cyl(0.5, 0.7, 3 + (i % 3), 6, { color: C.stoneCool, kind: 2, ao: [0.5, 1] }, Math.cos(a) * (HR - 1.6), 0, Math.sin(a) * (HR - 1.6));
     k.solid(Math.cos(a) * (HR - 1.6), 1.6, Math.sin(a) * (HR - 1.6), 0.6, 1.8, 0.6, 'stone');
