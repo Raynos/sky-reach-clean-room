@@ -8,6 +8,7 @@ import { createRpg, type Rpg } from '../../src/game/rpg';
 import { memoryStorage } from '../../src/game/rpg/save';
 import type { CameraRig } from '../../src/player/camera';
 import { Player } from '../../src/player/player';
+import { RUN_TO_PIER } from '../../src/world/kitewickJourney';
 import { CREW_VOYAGES, KITEWICK_PATHS } from '../../src/world/kitewickRoutes';
 import { GREAT_UPDRAFT } from '../../src/world/layout';
 import type { ZoneCtx } from '../../src/world/zone';
@@ -117,6 +118,38 @@ describe('Kitewick in flight', () => {
     town.restore(snapshot);
     expect(town.state.phase).toBe('berth');
     expect(shop.pos.y).toBeGreaterThan(425);
+  });
+
+  it('runs from Tam to the pier, takes the load and comes back to the moving street on a neutral stick', async () => {
+    const { player, pad, run, town, sites } = await flightWorld();
+    const start = sites.get('kitewick_helm')!;
+    expect(start.pos.distanceTo(sites.get('kitewick_boardwright')!.pos)).toBeLessThan(2);
+    player.resetRide(start.pos.clone(), RUN_TO_PIER);
+    run(.1);
+    expect(town.launch()).toBe(true);
+    pad.move.y = 1;
+    run(7, () => town.node.worldToLocal(player.pos.clone()).x > 15);
+    expect(player.platform?.id).toBe(town.platform.id);
+    pad.jump = true;
+    run(.2);
+    pad.jump = false;
+    player.toggleBoard();
+    run(1.4, () => town.state.leading);
+    expect(town.state.leading).toBe(true);
+    pad.move.y = 0;
+    run(21);
+    expect(town.state.phase).toBe('berth');
+    expect(player.platform?.id).toBe(town.platform.id);
+    expect(player.boardHold).toBe(true);
+    const p = town.node.worldToLocal(player.pos.clone());
+    expect(p.x).toBeGreaterThan(15);
+    expect(Math.abs(p.z)).toBeLessThan(3);
+    expect(sites.interactable('kitewick_helm')!.pos.distanceTo(player.pos)).toBeLessThan(3.5);
+    run(5);
+    expect(town.node.worldToLocal(player.pos.clone()).distanceTo(p)).toBeLessThan(.16);
+    pad.move.y = 1;
+    run(.1);
+    expect(player.boardHold).toBe(false);
   });
 
   it('holds the pilot launch at the wharf until a board takes the line', async () => {
