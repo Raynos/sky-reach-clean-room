@@ -26,7 +26,12 @@ window.BOT = function (opts) {
     var dlg = document.querySelector('#hud .dialog');
     if (dlg && !dlg.classList.contains('hidden')) {
       __dbg.move(0, 0);
-      if (tick % 3 === 0) { var cs = dlg.querySelectorAll('.choice'); if (cs.length) cs[cs.length - 1].click(); else dlg.click(); }
+      if (tick % 3 === 0) {
+        var cs = dlg.querySelectorAll('.choice');
+        var patch = g.rpg.dialog.current?.choices.findIndex(function (c) { return c.id.startsWith('patch:'); }) ?? -1;
+        if (cs.length) (cs[patch] ?? cs[cs.length - 1]).click();
+        else dlg.click();
+      }
       return;
     }
     if (p.mode === 'dead' || p.frozen) { __dbg.move(0, 0); return; }
