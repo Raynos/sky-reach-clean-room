@@ -36,7 +36,7 @@ const prepare=()=>{
     current.visible=true;
     man.rig.mesh.visible=true;
     man.rig.ghost=0;
-    man.anim.talking=false;
+    man.anim.talking=false;man.work=0;man.stroke=0;
     man.anim.lookPitch=man.anim.lookYaw=0;
     man.anim.action='';
     man.anim.mode='foot';

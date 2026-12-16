@@ -173,7 +173,7 @@ export function stalls(k: Kit): void {
 
 /** Ilse draws her shears across the cloth before lifting them back to
  * the near corner. Ora leans her pestle against the inside of a mortar. */
-export function hands(parent: Group, k: Kit): Pose {
+export function hands(parent: Group, k: Kit, clock:(name:string,t:number)=>number=(_,t)=>t): Pose {
   const b = k.at(0, 0, 0).b;
   const x = -5.84, z = 5.65;
   b.lathe([[0.005, 0], [0.12, 0.004], [0.14, 0.05], [0.18, 0.11], [0.21, 0.22],
@@ -198,8 +198,9 @@ export function hands(parent: Group, k: Kit): Pose {
   b.box(1.17, 0.016, 0.092, { color: P.red }, 13.18, 0.99, -7.36);
   const shears = bake(parent, scissors, 'Ilse • shears', false);
   return (t, f) => {
-    pestleGrip(t, f, pestle.position);
+    pestleGrip(clock('ora',t), f, pestle.position);
     pestle.rotation.set((pestle.position.z - z) * 3.91, 0, (x - pestle.position.x) * 3.91);
+    t=clock('ilse',t);
     shearsGrip(t, f, shears.position);
     shears.rotation.y = 0.166 * Math.sin(5.63 * t);
     shears.rotation.z = -0.087 * Math.abs(Math.sin(7.07 * t));

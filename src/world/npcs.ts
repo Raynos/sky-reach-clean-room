@@ -6,7 +6,11 @@ import { Object3D, Vector3, type Scene } from 'three';
 import { Humanoid, type HumanLook } from '../entities/humanoid';
 import { NPCS } from '../game/data/npcs';
 import { LAYER_SHADOW } from '../render/engine';
-import { damp } from '../util/noise';
+import { takeHold } from '../entities/people/reach';
+import { planeGrip, pestleGrip, shearsGrip } from './kitewick/tools';
+import type { KitewickJourney } from './kitewickJourney';
+import type { Rpg } from '../game/rpg';
+import { angleDelta, clamp, damp, dampAngle, smoothstep } from '../util/noise';
 import type { Interactable, Sites } from './sites';
 
 export const NPC_LOOKS: Record<string, HumanLook> = {
@@ -37,9 +41,15 @@ interface Actor {
   home: number;
   seen: boolean;
   wave: number;
+  bench: boolean;
+  pause: number;
+  stopped: number;
+  follow: number;
 }
 
 const _p = new Vector3();
+const right=new Vector3(),left=new Vector3();
+const service=new Set(['tam','ilse','ora']);
 
 export class NpcActors {
   readonly actors = new Map<string, Actor>();
@@ -47,7 +57,17 @@ export class NpcActors {
   constructor(
     private scene: Scene,
     private sites: Sites,
+    private journey:()=>KitewickJourney|null=()=>null,
+    private story:()=>Rpg|undefined=()=>undefined,
   ) {}
+
+  /** A talk freezes only this resident's stroke, even if the town sails. */
+  workTime(id:string,t:number):number{
+    const a=this.actors.get(id);
+    if(!a)return t;
+    if(t<a.pause+a.stopped) { a.pause=0; a.stopped=0; }
+    return a.stopped>0?a.stopped:t-a.pause;
+  }
 
   /**
    * Stand an NPC at `pos` (world, or local to `anchor`) facing `yaw`.
@@ -64,7 +84,7 @@ export class NpcActors {
     (anchor ?? this.scene).add(node);
     man.anim.wind = 0.25;
     const it = this.sites.addInteractable({ id, kind: 'npc', pos, name: def?.name ?? id, verb: 'Talk', radius: 3.0, markerY: 2.25 * (man.scale || 1), anchor: anchor ?? null });
-    const a: Actor = { id, man, node, it, yaw, home: yaw, seen: false, wave: 0 };
+    const a: Actor = { id, man, node, it, yaw, home: yaw, seen: false, wave: 0, bench:service.has(id), pause:0, stopped:0, follow:0 };
     this.actors.set(id, a);
     return a;
   }
@@ -74,43 +94,80 @@ export class NpcActors {
   }
 
   update(dt: number, player: Vector3, cam: Vector3, talkingTo: string | null): void {
-    for (const a of this.actors.values()) {
+    const deck=this.journey();
+    const age=deck?.time??0,unfurl=deck?.state.unfurl??0;
+    const rpg=this.story();
+    for(const a of this.actors.values()){
+      const talking=talkingTo===a.id;
+      const job=a.bench&&deck&&a.node.parent===deck.node;
+      if(job){
+        if(talking) {
+          if(!a.stopped)a.stopped=Math.max(.00001,age-a.pause);
+        }else if(a.stopped>0){
+          a.pause=Math.max(0,age-a.stopped);
+          a.stopped=0;
+        }
+      }
       a.node.getWorldPosition(_p);
-      const camD = _p.distanceTo(cam);
-      const visible = camD < 90 && a.it.enabled;
-      a.node.visible = visible;
-      if (!visible) continue;
-      const dx = player.x - _p.x;
-      const dz = player.z - _p.z;
-      const d = Math.hypot(dx, dz);
-      const near = d < 7 && Math.abs(player.y - _p.y) < 4;
-      // turn toward the player when close, back home otherwise
-      let want = a.home;
-      if (near) {
-        want = Math.atan2(dx, dz) - (a.node.parent && a.node.parent !== this.scene ? a.node.parent.rotation.y : 0);
+      const camD=_p.distanceTo(cam);
+      a.node.visible=camD<90&&a.it.enabled;
+      if(!a.node.visible)continue;
+      const dx=player.x-_p.x,dz=player.z-_p.z,dy=player.y-_p.y;
+      const d=Math.hypot(dx,dz);
+      const near=d<6.5&&Math.abs(dy)<4;
+      const waiting=rpg?.reach.waitingAt(a.id);
+      const own=job?(1-smoothstep(a.id==='tam'?.28:.57,a.id==='tam'?.48:.93,unfurl)):0;
+      const idle=!talking&&!waiting;
+      const work=idle?own:0;
+      const foreman=a.id==='maren';
+      const m=a.man;
+      const anim=m.anim;
+      const gaze=Math.atan2(dx,dz)-(a.node.parent&&a.node.parent!==this.scene?a.node.parent.rotation.y:0);
+      const want=near&&(!job||talking||waiting)?gaze:a.home;
+      a.yaw=dampAngle(a.yaw,want,talking?5.7:3.25,dt);
+      a.node.rotation.y=a.yaw;
+      anim.talking=talking;
+      const glance=near&&(d<3.8||talking||!job);
+      anim.lookYaw=damp(anim.lookYaw,glance?clamp(angleDelta(a.yaw,gaze),-.69,.69):0,8,dt);
+      anim.lookPitch=damp(anim.lookPitch,glance?clamp(Math.atan2(dy+1.61-1.61*m.scale,Math.max(.66,d)),-.53,.53):0,6,dt);
+      anim.wind=.24+.54*unfurl+.08*Math.sin(age*2.51+a.home*3);
+      m.work=damp(m.work,foreman?.76:work,talking||own<.5?14:8,dt);
+      if(camD<60&&job&&m.work>.0001){
+        const t=this.workTime(a.id,age);
+        if(a.id==='tam'){
+          planeGrip(t,unfurl,right);
+          m.stroke=clamp((right.x+15.12)/.351,-1,1);
+          left.copy(right);left.x+=.258;left.y-=.023;
+        }else if(a.id==='ilse'){
+          shearsGrip(t,unfurl,right);
+          m.stroke=(right.x-13)*2.48;
+          left.set(13.445+.026*m.stroke,1.027,-7.28);
+        }else{
+          pestleGrip(t,unfurl,left);
+          m.stroke=(left.x+5.84)/.095;
+          right.set(-6.041,1.17,5.589+.023*m.stroke);
+        }
+        deck.node.updateWorldMatrix(true,false);
+        right.applyMatrix4(deck.node.matrixWorld);
+        left.applyMatrix4(deck.node.matrixWorld);
+      } else m.stroke=foreman?-.23:0;
+      if(near&&!a.seen){
+        a.seen=true;
+        if(!talking&&!job&&!foreman)a.wave=1.1;
       }
-      let diff = want - a.yaw;
-      while (diff > Math.PI) diff -= Math.PI * 2;
-      while (diff < -Math.PI) diff += Math.PI * 2;
-      a.yaw += diff * Math.min(1, dt * 4);
-      a.node.rotation.y = a.yaw;
-      const anim = a.man.anim;
-      anim.talking = talkingTo === a.id;
-      anim.lookYaw = damp(anim.lookYaw, near ? Math.max(-0.7, Math.min(0.7, diff)) : 0, 6, dt);
-      // a wave the first time you come by
-      if (near && !a.seen) {
-        a.seen = true;
-        a.wave = 1.1;
+      if(!near&&d>16)a.seen=false;
+      if(a.wave>0){
+        a.wave=talking?0:a.wave-dt;
+        anim.action=a.wave<=0?'':'wave';
+        anim.actionT=1-Math.max(0,a.wave)/1.1;
       }
-      if (!near && d > 16) a.seen = false;
-      if (a.wave > 0) {
-        a.wave -= dt;
-        anim.action = 'wave';
-        anim.actionT = 1 - Math.max(0, a.wave) / 1.1;
-        if (a.wave <= 0) anim.action = '';
+      if(camD>60)continue;
+      m.setDetail(camD<11);
+      m.update(dt);
+      if(job){
+        takeHold(m.rig,false,right,m.work);
+        takeHold(m.rig,true,left,m.work);
       }
-      a.man.setDetail(camD < 11);
-      if (camD < 60) a.man.update(dt);
     }
   }
 }

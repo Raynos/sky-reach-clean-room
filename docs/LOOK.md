@@ -59,3 +59,7 @@ The first inspection found a fan turning sideways through the chest and trouser 
 ## Resolved contact shade
 
 §2, §10. On high, use 16 screen-space depth samples and a seven-step sun contact trace for nearby surfaces. Mid has nine samples. The last governor tier and low skip the effect. Reconstruct view metres using the projection of the current frame, so the portrait and landscape lenses both put a shadow where glass meets a frame. Confirmed with the Warden against the workshop, Tam's leather apron, the outdoor market and the launch on emulated touch. The 18-second [portrait study](https://wildshard-sky-reach-v2.raynos.chatgpt.site/#cast) records the in-game geometry and lighting. The camera orbits a temporary lineup in the square.
+
+## At Tam's bench
+
+§8.3–5. The plane, shears and pestle use the grip curves in `world/kitewick/tools.ts`. Each artisan pauses their own tool during speech. The wrist follows the tool in two links, with the elbow constrained outwards. On the first run Ilse missed her shears by 61 mm and Ora reached the pestle only through the inner half of its turn. Moving their feet brought maximum primary grip separation below 8 mm across a rotating, pitching deck. Run `pnpm exec vitest run tests/render/crew.test.ts` to check grip, conversation state and skin influences.

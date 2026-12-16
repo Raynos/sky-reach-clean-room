@@ -364,6 +364,9 @@ export class Humanoid {
   readonly back = new Object3D();
   readonly hip = new Object3D();
   readonly anim = defaultAnim();
+  /** Weight toward a craft pose and the lateral position of the stroke. */
+  work = 0;
+  stroke = 0;
   readonly look: HumanLook;
   private base: Pose;
   private act: Pose;
@@ -648,6 +651,24 @@ export class Humanoid {
       const k = Math.sin((a.hurt / 0.3) * Math.PI) * 0.5;
       p.add(B.SPINE, -0.3 * k, 0.15 * k, 0);
       p.add(B.HEAD, 0.35 * k, 0, 0.15 * k);
+    }
+    if (this.work > .0005) {
+      const work=this.work;
+      const shop=this.look.id;
+      const push=this.stroke;
+      const lean=shop==='ilse'?.49:shop==='tam'?.33:shop==='maren'?.16:.14;
+      const shift=shop==='ilse'?.051:shop==='tam'?.033:.024;
+      p.off.x+=push*work*shift;
+      p.off.y-=.023*work*(1+Math.abs(push));
+      p.off.z+=work*(shop==='ora'?.052:shop==='maren'?.007:.031);
+      p.add(B.HIPS,.16*lean*work,.079*work*push,-.022*push*work);
+      p.add(B.LEGL,-.27*lean*work,0,.077*work);
+      p.add(B.LEGR,-.19*lean*work,0,-.101*work);
+      p.add(B.SHINL,.32*lean*work);
+      p.add(B.SHINR,.22*lean*work);
+      p.add(B.SPINE,work*lean*.47,.043*work*push,-.084*push*work);
+      p.add(B.CHEST,work*lean*.51,work*(.144+.064*push),-.112*push*work);
+      p.add(B.HEAD,work*(shop==='maren'?-.14:shop==='ora'?.14:.21),work*(-.18+push*.22),.063*work*push);
     }
     // head look
     p.add(B.HEAD, -a.lookPitch * 0.6, a.lookYaw, 0);

@@ -46,7 +46,7 @@ export function buildKitewick(z: Zone): KitewickRig {
   k.at(11.96, 0, 9.18, PI).noticeBoard();
   const mast = tower(node, k);
   const tools = detail(k.b, 'near');
-  const craft = hands(close, k);
+  const craft = hands(close, k, (name,t)=>z.npcs.workTime(name,t));
   tools();
   const sail = canopy(node, () => z.ctx?.rpg.boardPatch ?? null, levels);
   bake(node, k, 'Kitewick • streets', true, levels);
@@ -69,7 +69,7 @@ export function buildKitewick(z: Zone): KitewickRig {
     node, solids: k.solids,
     animate(t: number, f: number, wind = 1) {
       flow(t, f, wind);
-      work(t, f, wind);
+      work(z.npcs.workTime('tam',t), f, wind);
       craft(t, f, wind);
       mast(t, f, wind);
       sail(t, f, wind);
@@ -93,9 +93,9 @@ export function crew(z: Zone, journey: KitewickJourney): void {
   site('bounty', 11.96, 8, 4);
   site('launch', 20, 0, 0);
   z.npcs.add('maren', V(2.6, 0, 3.4), -2.24, anchor);
-  z.npcs.add('tam', V(-15, 0, -6.32), 0, anchor);
-  z.npcs.add('ilse', V(13, 0, -8), 0, anchor);
+  z.npcs.add('tam', V(-15, 0, -6.248), 0, anchor);
+  z.npcs.add('ilse', V(13.10, 0, -7.847), 0, anchor);
   z.npcs.add('wick', V(14, 0, 9), -2.42, anchor);
-  z.npcs.add('ora', V(-6, 0, 5), PI, anchor);
+  z.npcs.add('ora', V(-6, 0, 5.18), 0, anchor);
   sites.addInteractable({ id: 'bounty_board', kind: 'object', pos: V(11.96, 1.32, 9.08), name: 'Bounty Board', verb: 'Read', radius: 2.6, anchor });
 }

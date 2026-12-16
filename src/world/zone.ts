@@ -129,7 +129,7 @@ export class Zone {
   time = 0;
 
   constructor(readonly h: ZoneHost) {
-    this.npcs = new NpcActors(h.scene, h.sites);
+    this.npcs = new NpcActors(h.scene, h.sites, () => this.kitewick, () => this.ctx?.rpg);
     this.ways = new Ways(h.world.islands);
   }
 
