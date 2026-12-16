@@ -30,7 +30,7 @@ try {
      g.frame(1/30);
      return new Promise(ok=>__media.raf(()=>__media.raf(()=>ok(1))));
    };
-   window.readTake=()=>({ ...__dbg.stats(), url:location.search, scheme:g.input.scheme, layout:g.hud.layout, deck:g.player.platform?.id, j:g.zone.kitewick.state, road:g.zone.windRoads.active?.progress, done:!!g.zone.windRoads.get('millstone'), flow:g.player.inFlow, hud:document.querySelector('.st-head')?.innerText, saves:Object.keys(localStorage), overflow:document.documentElement.scrollWidth-innerWidth });
+   window.readTake=()=>({ ...__dbg.stats(),enemy:g.combat.enemies.filter(e=>e.spawnId==='studio_goatfell'&&e.state!=='dead').map(e=>({state:e.state,atk:e.attackId,k:e.stateTime,dur:e.stateDur,xyz:e.pos.toArray(),alive:e.alive,hp:e.hp})),health:g.rpg.hp,held:g.holdCombat,takeTime:g.time,actions:document.querySelector('.st-help').textContent,broken:g.rpg.flag('butterhorn_fence_broken'), url:location.search, scheme:g.input.scheme, layout:g.hud.layout, deck:g.player.platform?.id, j:g.zone.kitewick.state, road:g.zone.windRoads.active?.progress, done:!!g.zone.windRoads.get('millstone'), flow:g.player.inFlow, hud:document.querySelector('.st-head')?.innerText, saves:Object.keys(localStorage), overflow:document.documentElement.scrollWidth-innerWidth });
   })()`);
   let i=0,capture=false,frame=0;
   const feed=join(out,view+'-film');
@@ -44,6 +44,21 @@ try {
    const code=act.slice(1);
    if(act==='rec'){fs.mkdirSync(feed,{recursive:true});capture=true;continue}
    if(act==='cut'){capture=false;continue}
+   if(['hit','evade','use'].includes(act)){
+    const what={hit:'attack',evade:'dodge',use:'interact'}[act];
+    if(view==='d'&&act==='hit'){
+     for(const type of ['keyDown','keyUp'])await p.send('Input.dispatchKeyEvent',{type,key:'k',code:'KeyK'});
+    }else if(view==='d'){
+     for(const type of ['keyDown','keyUp'])await p.send('Input.dispatchKeyEvent',{type,key:act==='evade'?'Shift':'f',code:act==='evade'?'ShiftLeft':'KeyF'});
+    }else{
+     const xy=await p.eval(`(()=>{const n=document.querySelector('.actions .b-${what}')||document.querySelector('.prompt');if(!n||!n.offsetWidth)return null;const r=n.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()`);
+     if(!xy)throw Error('No '+what+' button');
+     await p.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...xy,id:3}]});
+     await p.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    }
+    if(capture)await record(1);else await p.eval('stepGame(1)');
+    continue;
+   }
    if(act.startsWith('^')){
     if(view==='d')throw Error('A swipe requires a touch layout');
     const swipe=(type,j)=>p.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:Math.round(w*.72),y:Math.round(h*.37+Number(code)*j/5),id:2}]});
@@ -55,10 +70,10 @@ try {
    }
    if(act.startsWith('+')||act.startsWith('-')){
     const key=code.length===1?'Key'+code:code;
-    if(view==='d'||(key!=='KeyW'&&key!=='KeyS')) await p.send('Input.dispatchKeyEvent',{type:act[0]==='+'?'keyDown':'keyUp',key:code.toLowerCase(),code:key});
+    if(view==='d'||!['KeyW','KeyS','KeyA','KeyD'].includes(key)) await p.send('Input.dispatchKeyEvent',{type:act[0]==='+'?'keyDown':'keyUp',key:code.toLowerCase(),code:key});
     else {
       const touch=(type,x,y)=>p.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y,id:1}]});
-      if(act[0]==='+'){await touch('touchStart',92,h-123);await touch('touchMove',92,h-(key==='KeyW'?201:49))}else await touch('touchEnd');
+      if(act[0]==='+'){await touch('touchStart',92,h-123);await touch('touchMove',key==='KeyA'?18:key==='KeyD'?166:92,h-(key==='KeyW'?201:key==='KeyS'?49:123))}else await touch('touchEnd');
     }
     continue;
    }

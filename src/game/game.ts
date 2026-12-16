@@ -79,6 +79,8 @@ export class Game {
   private settleT = 0;
   private last = performance.now();
   private acc = 0;
+  /** Let the studio show an opponent in its idle pose until the first input. */
+  holdCombat = false;
   readonly onUpdate: ((dt: number) => void)[] = [];
   readonly onLate: ((dt: number) => void)[] = [];
   /** The stamp of the solid world, taken once after it is built and before any save is read (docs/SAVES.md). */
@@ -248,7 +250,7 @@ export class Game {
       this.physics.step(dt);
       this.player.update(dt);
       this.sites.update();
-      this.combat.update(dt);
+      if (!this.holdCombat) this.combat.update(dt);
       this.rpg.update(dt);
       this.director.update(dt);
       this.zone.update(dt);

@@ -5,10 +5,11 @@ import { BOARD_HANDLING, type BoardHandling } from '../player/boardHandling';
 import { LIGHT_NAMES, lightFromQuery, setLight, type Light } from '../render/look';
 import type { LaunchVariant } from '../world/kitewickJourney';
 import type { RoadMode } from '../world/windRoads';
+import { Meadow, meadowTakes, type MeadowTake } from './meadow';
 import './studio.css';
 
 const scenes = {
-  launch: 'Fly Kitewick', whale: 'Mossback', orchard: 'Orchard Run', millstone: 'Millstone', light: 'Light', world: 'Westgate',
+  launch: 'Fly Kitewick', meadow:'Goatfell', whale: 'Mossback', orchard: 'Orchard Run', millstone: 'Millstone', light: 'Light', world: 'Westgate',
 };
 type Scene = keyof typeof scenes;
 const launches = { passenger: 'Passenger', pilot: 'Pilot', handoff: 'Handoff' };
@@ -31,6 +32,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
   document.body.append(bar);
   const requested = params.get('studio') ?? '';
   let wh: keyof typeof whaleTakes = params.get('variant')==='camp'?'camp':params.get('variant')==='wake'?'wake':'alongside';
+  let trial:MeadowTake=params.get('variant')==='puff'?'puff':params.get('variant')==='fence'?'fence':'ram';
   let swimTime = 0;
   let stage: Scene = isScene(requested) ? requested : 'launch';
   let launch: LaunchVariant = params.get('variant') === 'pilot' ? 'pilot' : params.get('variant') === 'handoff' ? 'handoff' : 'passenger';
@@ -70,6 +72,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
     element('help').style.opacity = text ? '1' : '0';
     elapsed = seconds;
   };
+  const meadow=new Meadow(game,cue,()=>paintActions());
   function menu(show:boolean){
     open = show;
     element('list').hidden = !open;
@@ -84,20 +87,23 @@ export function openStudio(game: Game, params: URLSearchParams) {
   }
   function options():[string,string][]{
     if(stage==='launch')return Object.entries(launches);
+    if(stage==='meadow')return Object.entries(meadowTakes);
     if(stage==='whale')return Object.entries(whaleTakes);
     if(stage==='orchard')return (['easy-catch','deep-carve','classic'] as const).map(key=>[key,BOARD_HANDLING[key]]);
     if(stage==='millstone')return Object.entries(roadNames);
     if(stage==='light')return Object.entries(LIGHT_NAMES).filter(([k])=>k!=='old');
     return [];
   }
-  const active=()=>stage==='whale'?wh:stage==='launch'?launch:stage==='orchard'?tune:stage==='millstone'?mode:light;
+  const active=()=>stage==='meadow'?trial:stage==='whale'?wh:stage==='launch'?launch:stage==='orchard'?tune:stage==='millstone'?mode:light;
   function paintBar(){
     element('nav').textContent=scenes[stage]+' ⌄';
     const opts=options();
     element('choices').innerHTML=opts.map(([key,name],i)=>
       '<button data-take="'+key+'" aria-label="'+name+'" title="'+name+'" aria-pressed="'+(active()===key)+'"><b>'+String.fromCharCode(i+65)+'</b><span>'+name+'</span></button>').join('');
     for(const el of bar.querySelectorAll<HTMLElement>('[data-scene]'))el.setAttribute('aria-pressed',String(stage===el.dataset.scene));
-    hud.root.classList.toggle('st-play',stage!=='world');
+    hud.root.classList.toggle('st-play',stage!=='world'&&stage!=='meadow');
+    hud.root.classList.toggle('st-meadow',stage==='meadow');
+    bar.classList.toggle('st-meadow',stage==='meadow');
     bar.classList.toggle('st-world',stage==='world');
     paintActions();
   }
@@ -105,10 +111,10 @@ export function openStudio(game: Game, params: URLSearchParams) {
     const phase=town.state.phase;
     const action=(id:string,name:string)=>'<button data-do="'+id+'">'+name+'</button>';
     const next=phase==='moored'?'Launch':phase==='berth'?'Meet the Gull':phase==='broadside'?'Sail home':'';
-    const take=stage==='launch' ? (next ? action('sail',next) : '')+
+    const take=stage==='meadow'?(meadow.ready?action('begin','Start'):meadow.finished?action('round','Next encounter'):''):stage==='launch' ? (next ? action('sail',next) : '')+
       action('outside',outside?'With rider':'See outside') : stage==='light' ? action('next',stops[stop]+' &nbsp;›') :
       stage==='millstone' && roads.get('millstone') ? action('send','Send again') : '';
-    const sun = stage!=='light' && stage!=='world' ? action('sun',light==='paper'?'☀ Paper':'☀ Plum') : '';
+    const sun = stage!=='meadow'&&stage!=='light' && stage!=='world' ? action('sun',light==='paper'?'☀ Paper':'☀ Plum') : '';
     const name=options().find(([key])=>key===active())?.[1]??'';
     const html=(name?'<strong>'+name+'</strong>':'')+take+sun;
     if(ticket!==html){
@@ -156,6 +162,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
     outside=locked=armed=false;
     hud.root.classList.remove('st-outside');
     rig.cine=rig.cineTarget=0;
+    meadow.leave();
     game.newGame();
     game.time=game.engine.time=0;
     game.timeScale=1;
@@ -170,6 +177,8 @@ export function openStudio(game: Game, params: URLSearchParams) {
       cue(launch==='pilot'?'Launch and ride straight off the pier into the rising current.':
         launch==='handoff'?'Launch on foot. When the village rises, jump and call the board.':
         touch?'Tap Launch. Walk across the square as the wing opens.':'Launch with G. Walk with WASD. V takes you outside.',9);
+    }else if(stage==='meadow'){
+      meadow.start(trial);
     }else if(stage==='whale'){
       swimTime=0;
       const p=whale.localToWorld(cursor.set(1.08,.36,-15.8));
@@ -213,7 +222,8 @@ export function openStudio(game: Game, params: URLSearchParams) {
       cue('');paintBar();remember();
       return;
     }
-    if(stage==='launch')launch=key as LaunchVariant;
+    if(stage==='meadow')trial=key as MeadowTake;
+    else if(stage==='launch')launch=key as LaunchVariant;
     else if(stage==='orchard')tune=key as BoardHandling;
     else if(stage==='millstone')mode=key as RoadMode;
     else return;
@@ -225,6 +235,8 @@ export function openStudio(game: Game, params: URLSearchParams) {
     if(open)menu(false);
     switch(name){
       case 'again':restart();return;
+      case 'begin':meadow.release();return;
+      case 'round':if(stage==='meadow')choose(meadow.next);return;
       case 'sun':light=light==='plum'?'paper':'plum';setLight(game.engine,light);remember();break;
       case 'next':if(stage==='light'){stop=(stop+1)%stops.length;restart();}return;
       case 'sail':
@@ -259,7 +271,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
   });
   addEventListener('keydown',(e)=>{
     if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;
-    const keys: Record<string,string>={KeyZ:'again',KeyH:'hide',KeyG:'sail',KeyV:stage==='light'?'next':'outside',KeyT:'nav'};
+    const keys: Record<string,string>={KeyZ:'again',KeyH:'hide',KeyG:stage==='meadow'?meadow.finished?'round':'begin':'sail',KeyV:stage==='light'?'next':'outside',KeyT:'nav'};
     if(open&&e.code==='Escape')keys.Escape='nav';
     if(e.code==='BracketLeft'||e.code==='BracketRight'){
       const opts=options();
@@ -277,6 +289,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
     if(status==='arrived')cue('Delivered. Send another load or try the other fork.',6);
   });
   game.onUpdate.push((dt)=>{
+    meadow.update();
     const moving=Math.hypot(input.move.x,input.move.y)>.11;
     const riding=stage==='orchard' && !player.boardHold && player.mode==='board' && player.vel.lengthSq()>20;
     bar.classList.toggle('st-riding',riding && !open);
@@ -297,7 +310,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
     if(elapsed>0 && (elapsed-=dt)<=0)element('help').style.opacity='0';
     if(locked!==!!document.pointerLockElement){
       locked=!!document.pointerLockElement;
-      if(locked&&stage!=='world')cue('T scenes · [ ] take · Z restart · H hide · G launch · V view',4);
+      if(locked&&stage!=='world'&&stage!=='meadow')cue('T scenes · [ ] take · Z restart · H hide · G launch · V view',4);
     }
     if(stage==='launch'&&lastPhase!==town.state.phase){lastPhase=town.state.phase;paintActions()}
     if(stage==='millstone'&&delivered!==!!roads.get('millstone')){delivered=!delivered;paintActions()}

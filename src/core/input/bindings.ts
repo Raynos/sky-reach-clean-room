@@ -16,6 +16,7 @@ function kb(action: Action, bit: number = SRC.KEY): KeyBinding {
 /** Key code -> action. Shift is special (tap = dodge, hold = sprint), see TAP_HOLD_KEYS. */
 export const KEY_ACTIONS: ReadonlyMap<string, KeyBinding> = new Map([
   ['Space', kb('jump')],
+  ['KeyK', kb('attack')],
   ['KeyQ', kb('skill')],
   ['KeyE', kb('skill2')],
   ['KeyF', kb('interact')],
