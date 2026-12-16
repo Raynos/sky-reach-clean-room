@@ -108,3 +108,12 @@ The [field guide](https://wildshard-sky-reach-v2.raynos.chatgpt.site/#wildlife) 
 
 Initial checks found an orb occluding Meg, a too-regular fur collar, stray shadow geometry in the overhead arch view and a first lip on Mother Gloom that read as a second muzzle. All four were revised before capture. The next distance check belongs on the riding line under Sunscale and in the actual Echo and Rootvault fights.
 
+
+## A sparring field, a kite and the delivery
+
+- §6.4, §8.1–4 | Shepherd's rails, split planks and fan contacts | One crossing in Goatfell, 4.5 m along X. Old Butterhorn exposes the cache at his actual impact. In the workshop, Start and K or the fan can return a charge or a puff. The third take rewards a late sidestep. See the [sparring comparison](https://wildshard-sky-reach-v2.raynos.chatgpt.site/?trial=meadow#compare).
+- §9.4–7 | Brush, three folds and a moving deck | From Tam at local (−14.9, 0.08, −3.9) a paper dispatch kite leads a gold thread past the fountain. Take the board in the air. Only engagement with a pilot current pulls the town. Let go to settle at the brass inlay. Steering, manual look and walking aboard are available through the climb. Handoff, gold against plum, Deep Carve and the fitted road are Jake's choices.
+- §7.1–2, §8.1–4 | ReachTravel, takeHold and the two working hands | Keep the actor, prompt, job and talk view on one person. A resident walks at 4.2 m/s, a courier flies at 24. Brisa takes the first connection herself. Subsequent deliveries use the teal post jacket. One teal bolt goes from Corwin to Ilse, to Tam and out with Brisa. The carrier leans into the pass. At a workbench, set the bolt down clear of the tool.
+
+For the crossing, a hold forward, jump and mount from Tam's reached a supported stop in all three layouts of the browser build. The 60 Hz physics case is in [v2Flight](../tests/world/v2Flight.test.ts). The two touch runs used a virtual phone and overlapping touches. [The parcel observer](../tools/v2/parcel.mjs) seeds a successful ferry, advances the actual delivery at 30 Hz, samples the hands and checks world positions throughout. In this run the largest gap between an actor and its talk point was below 0.001 m. Separate from this staged study, the [campaign record](look/CAMPAIGN-HOOKS.md) includes both rescued and repaired shipments.
+
