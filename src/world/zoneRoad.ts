@@ -161,7 +161,9 @@ export function buildRoadTier(z: Zone): void {
     z.put(id, 29, -19.5, 0, 4.4).lookoutTower(8, 2.2);
     z.site('windfall_lookout', z.pt(id, 24.5, -14), 9, 0, 9);
     z.npc('pim', id, 24.5, -13, 2.5);
-    z.put(id, 21.5, -17.5, 0.8, 1).signpost(2);
+    z.put(id, 21.5, -17.5, 0, 1).signpost([
+      ['LOOKOUT', 7.5, -2, 0x774047], ['SHRINE', -45.5, 9.5, 0x34666e],
+    ]);
     z.put(id, 27, -10.5, 0.3).lampPost();
     const sp = z.put(id, 22, -11, 0.4, 1.2);
     sp.crate(0.7).barrel(0.9, 0, -0.2);

@@ -90,7 +90,9 @@ export function oldWharf(z: Zone): void {
   const cargo = z.put(id, 47, 8.5, 0.3, 2.4);
   cargo.crate(0.9).crate(0.7, 1, 0, 0.3, 0.4).crate(0.6, 0.15, 0.9, 0.1, 0.2).barrel(-1.1, 0, 0.5).barrel(-1.5, 0, -0.4, 0.85).sack(0.6, 0, -0.9);
   z.put(id, 41, 6.5, 2.4).lampPost(3.6);
-  z.put(id, 48.5, -1.2, 0.4).signpost(2);
+  z.put(id, 48.5, -1.2, 0).signpost([
+    ['FERRY', 24, 4.2, 0x96502f], ['KITEWICK', -48.5, 1.2, 0x923b35],
+  ]);
   z.site('kitewick_dock', V(dock.x - 3, dock.y + 0.3, dock.z), 13, PI / 2, 10);
   z.site('kitewick_ferry', V(dock.x + 17.5, dock.y + 0.25, dock.z), 0);
   z.npc('corwin', id, 45.2, 1.2, z.face(45.2, 1.2, 30, 2));

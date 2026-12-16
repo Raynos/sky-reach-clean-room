@@ -17,7 +17,11 @@ export function buildWestgate(z: Zone): void {
   const c = z.put(id, 3.58, -3.92, 0, 1.91);
   c.crate(0.8).crate(0.6, 0.85, 0, 0.1, 0.5).barrel(-0.9, 0, 0.3);
   installOdaKite(z);
-  z.put(id, 9.1, 5.3, 1.9, 0.8).signpost(3);
+  z.put(id, 9.1, 5.3, 0, 0.8).signpost([
+    ['ORCHARD', 29.9, -2.3, 0xaa4030],
+    ['SHRINE', -17.6, 0.2, 0x34666e],
+    ['OFFICE', -15.1, -13.8, 0x774047],
+  ]);
   z.put(id, -13, 5.1, 0).lampPost();
   z.put(id, -13, -5.1, Math.PI).lampPost();
   z.put(id, 13, 5.5, 0).lampPost();

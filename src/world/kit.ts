@@ -7,6 +7,7 @@ import { Vector3 } from 'three';
 import { KIND, MeshBuilder, type Paint } from '../util/meshBuilder';
 import { buildCottage, type CottageOptions, type WindowStyle } from './kitewick/cottage';
 import { cargoCase, cask, cookFire, hayCart, lampPost, lantern, sack } from './kitewick/fittings';
+import { waymarks, type Waymark } from './kitewick/waymarks';
 import { gatehouse } from './kitewick/gatehouse';
 import type { Rng } from '../util/rng';
 
@@ -197,16 +198,8 @@ export class Kit {
     return this;
   }
 
-  signpost(labels = 2): this {
-    const b = this.b;
-    b.cyl(0.07, 0.1, 2.6, 6, { color: [C.timberDark, C.timber] });
-    for (let i = 0; i < labels; i++) {
-      b.push().translate(0, 2.25 - i * 0.42, 0).rotateY(i * 2.2 + 0.4);
-      b.box(1.1, 0.26, 0.06, { color: C.woodPale }, 0.5, 0, 0);
-      b.cone(0.16, 0.26, 4, { color: C.woodPale }, 1.13, -0.13, 0);
-      b.pop();
-    }
-    this.solid(0, 1.3, 0, 0.1, 1.3, 0.1);
+  signpost(signs: readonly Waymark[]): this {
+    waymarks(this, signs);
     return this;
   }
 
