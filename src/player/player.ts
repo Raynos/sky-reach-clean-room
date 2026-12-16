@@ -16,6 +16,7 @@ import { HERO_AT, NEAR_FADE } from '../render/materials';
 import { LAYER_SHADOW } from '../render/engine';
 import { angleDelta, clamp, damp, dampAngle, lerp, smoothstep } from '../util/noise';
 import type { CameraRig } from './camera';
+import { BOARD_TUNES, type BoardHandling } from './boardHandling';
 import type { FlowField, FlowSample } from '../world/flow';
 import { StuckWatch, type StuckReason } from './unstuck';
 import { NO_PROGRESS, NoProgressWatch } from '../core/unstuck-shared';
@@ -217,7 +218,9 @@ export class Player implements PlayerPort {
   private reloadT = 0;
 
   // board
+  boardHandling: BoardHandling = 'easy-catch';
   private boardYaw = 0;
+  private boardHeading = 0;
   private boardSpeed = 0;
   private boardLean = 0;
   private boardPitch = 0;
@@ -231,6 +234,11 @@ export class Player implements PlayerPort {
   private inFlow = '';
   private flowT = 0;
   private onGlow = false;
+  private boardBraking = false;
+  private boardSupported = false;
+  private releasedRiver = '';
+  private releaseT = 0;
+  private carveT = 0;
 
   // dive
   private diveT = 0;
@@ -403,8 +411,11 @@ export class Player implements PlayerPort {
     this.platform = this.leftDeck = null;
     if (yaw !== undefined) {
       this.yaw = yaw;
-      this.boardYaw = yaw;
+      this.boardHeading = this.boardYaw = yaw;
     }
+    this.boardSpeed = 0;
+    this.boardBraking = this.boardSupported = false;
+    this.releaseT = this.carveT = 0;
     if (this.mode !== 'cutscene') this.settle();
     this.root.position.copy(this.pos);
     this.stuck?.reset();
@@ -523,9 +534,12 @@ export class Player implements PlayerPort {
     }
     if (m === 'board') {
       this.boardYaw = Math.hypot(this.vel.x, this.vel.z) > 2 ? Math.atan2(this.vel.x, this.vel.z) : this.yaw;
+      this.boardHeading = this.boardYaw;
       this.boardSpeed = Math.max(Math.hypot(this.vel.x, this.vel.z), 6);
       this.mountT = 0.3;
       this.boardAir = 0;
+      this.boardBraking = this.boardSupported = false;
+      this.releaseT = this.carveT = 0;
     }
     if (m === 'dive') this.diveT = 0;
     bus.emit('playerMode', { mode: m, prev });
@@ -614,6 +628,7 @@ export class Player implements PlayerPort {
       const dy = this.platform.carry(this.pos);
       this.yaw += dy;
       this.boardYaw += dy;
+      this.boardHeading += dy;
       rig.yaw += dy;
     }
 
@@ -1163,16 +1178,17 @@ export class Player implements PlayerPort {
     }
     if (this.mode === 'dive') {
       // the catch: the board takes the fall and turns it into flight
-      const fall = -this.vel.y;
+      const tune = this.boardHandling === 'classic' ? null : BOARD_TUNES[this.boardHandling];
+      const fall = Math.max(0, -this.vel.y);
       const fwd = Math.hypot(this.vel.x, this.vel.z);
       const dirYaw = fwd > 3 ? Math.atan2(this.vel.x, this.vel.z) : this.rig.yaw;
-      const sp = clamp(fwd + fall * 0.62, 12, 30);
+      const sp = clamp(fwd + fall * (tune?.catchFall ?? 0.62), 12, tune?.catchMax ?? 30);
       this.vel.x = Math.sin(dirYaw) * sp;
       this.vel.z = Math.cos(dirYaw) * sp;
-      this.vel.y = -fall * 0.42;
+      this.vel.y = -fall * (tune?.catchSink ?? 0.42);
       this.setMode('board');
       this.boardSpeed = sp;
-      this.boardYaw = dirYaw;
+      this.boardHeading = this.boardYaw = dirYaw;
       this.boostT = 0.8;
       audio.play('catch', { power: clamp(fall / 45, 0.3, 1) });
       this.rig.shake(0.35);
@@ -1450,30 +1466,40 @@ export class Player implements PlayerPort {
     const inp = this.input;
     const st = this.rpg.combatStats();
     const bs = st.boardSpeed || 1;
+    const tune = this.boardHandling === 'classic' ? null : BOARD_TUNES[this.boardHandling];
     this.mountT = Math.max(0, this.mountT - dt);
     if (this.actionAnim) {
       this.actionT += dt / this.actionDur;
       if (this.actionT >= 1) this.actionAnim = '';
     }
 
-    // steer: the board turns toward where the stick points
+    // Back-stick brakes in the current direction. A slow board can pivot in place.
+    const wantYaw = mag > 0.12 ? Math.atan2(_move.x, _move.z) : this.boardYaw;
+    const steer = angleDelta(this.boardYaw, wantYaw);
+    const back = mag > 0.3 && Math.abs(steer) > 2.4;
+    if (tune) {
+      this.boardBraking = back && (this.boardBraking || this.boardSpeed > tune.pivotSpeed);
+      if (this.boardBraking) this.boostT = 0;
+    } else {
+      this.boardBraking = false;
+    }
     let turn = 0;
-    if (mag > 0.12) {
-      const want = Math.atan2(_move.x, _move.z);
-      const d = angleDelta(this.boardYaw, want);
-      const rate = lerp(4.2, 2.3, clamp(this.boardSpeed / 24, 0, 1));
-      turn = clamp(d * 3.2, -rate, rate);
+    if (mag > 0.12 && (!this.boardBraking || (tune && this.boardSpeed <= tune.pivotSpeed))) {
+      const rate = lerp(tune?.turnSlow ?? 4.2, tune?.turnFast ?? 2.3, clamp(this.boardSpeed / 24, 0, 1));
+      turn = clamp(steer * 3.2, -rate, rate);
       this.boardYaw += turn * dt;
     }
     this.boardLean = damp(this.boardLean, clamp(-turn / 2.6, -1, 1), 7, dt);
 
-    // throttle
-    const back = mag > 0.3 && Math.abs(angleDelta(this.boardYaw, Math.atan2(_move.x, _move.z))) > 2.4;
-    let target = mag > 0.12 ? BOARD_CRUISE * bs * lerp(0.55, 1, mag) : 5.5;
-    if (back) target = 2.5;
+    let target = mag > 0.12 ? BOARD_CRUISE * bs * lerp(tune ? 0.3 : 0.55, 1, mag) : tune?.coast ?? 5.5;
+    if (tune) {
+      if (this.boardBraking) target = 0;
+      else if (back) target = 1;
+      else target = Math.max(0, target - Math.abs(turn) * tune.speedLoss * clamp(this.boardSpeed / 24, 0, 1));
+    } else if (mag > 0.3 && Math.abs(angleDelta(this.boardYaw, wantYaw)) > 2.4) target = 2.5;
     if (this.boostT > 0) target = Math.max(target, BOARD_BOOST * bs);
     if (this.onGlow) target *= 1.18;
-    if (live && (inp.pressed('dodge') || inp.pressed('sprint')) && this.boosts > 0) {
+    if (live && !this.boardBraking && (inp.pressed('dodge') || inp.pressed('sprint')) && this.boosts > 0) {
       this.boosts--;
       this.boostRegen = 0;
       this.boostT = 1.25;
@@ -1482,7 +1508,7 @@ export class Player implements PlayerPort {
       this.rig.shake(0.2);
       bus.emit('playerBoost', {});
     }
-    const acc = this.boardSpeed < target ? 11 : this.boostT > 0 ? 2 : 4.5;
+    const acc = this.boardBraking && tune ? tune.brake : this.boardSpeed < target ? 11 : this.boostT > 0 ? 2 : tune ? (mag > 0.12 ? 3.2 : 7) : 4.5;
     this.boardSpeed += clamp(target - this.boardSpeed, -acc * dt, acc * dt);
 
     // ground under the board?
@@ -1490,7 +1516,7 @@ export class Player implements PlayerPort {
     _v.set(this.pos.x, this.pos.y + 0.6, this.pos.z);
     const gd = this.physics.cast(_v, _down, 5.5, mask, _n);
     const groundDist = gd >= 0 ? gd - 0.6 : Infinity;
-    const hovering = groundDist < HOVER + 1.0 && this.boardAir <= 0;
+    const hovering = groundDist < (tune?.hoverReach ?? HOVER + 1) && this.boardAir <= 0 && (!tune || _n.y >= 0.59);
     this.boardAir = Math.max(0, this.boardAir - dt);
     const handle = gd >= 0 ? this.physics.lastHandle : -1;
     const wasGlow = this.onGlow;
@@ -1502,9 +1528,25 @@ export class Player implements PlayerPort {
 
     // flows: wind rivers carry the board, updrafts throw it
     let flowed = false;
+    let escape = 0;
+    this.releaseT = Math.max(0, this.releaseT - dt);
     if (this.flow) {
       this.wind();
-      if (_flow.strength > 0.02) {
+      if (tune && _flow.kind === 'river' && _flow.strength > 0.02) {
+        _v2.copy(this.pos).sub(_flow.center).setY(0);
+        const away = _v2.lengthSq() > 0.25 ? _v2.normalize().dot(_move) : 0;
+        const across = Math.abs(_flow.vel.x * _move.z - _flow.vel.z * _move.x) / Math.max(1, Math.hypot(_flow.vel.x, _flow.vel.z));
+        const peeling = mag > 0.65 && (away > 0.44 || (across > 0.75 && away > -0.15));
+        this.carveT = peeling ? this.carveT + dt : 0;
+        if (this.carveT >= tune.riverRelease || this.boardBraking) {
+          this.releasedRiver = _flow.id;
+          this.releaseT = 0.65;
+        }
+        escape = this.carveT / tune.riverRelease;
+      } else {
+        this.carveT = 0;
+      }
+      if (_flow.strength > 0.02 && !(this.releaseT > 0 && this.releasedRiver === _flow.id)) {
         flowed = true;
         const id = _flow.id;
         if (this.inFlow !== id) {
@@ -1522,14 +1564,15 @@ export class Player implements PlayerPort {
       this.inFlow = '';
     }
 
-    const fx = Math.sin(this.boardYaw);
-    const fz = Math.cos(this.boardYaw);
+    this.boardHeading = tune ? dampAngle(this.boardHeading, this.boardYaw, tune.steeringGrip, dt) : this.boardYaw;
+    const fx = Math.sin(this.boardHeading);
+    const fz = Math.cos(this.boardHeading);
     let vx = fx * this.boardSpeed;
     let vz = fz * this.boardSpeed;
 
     if (flowed && _flow.kind === 'river') {
       // ride the river: its current adds to your own speed, and it holds you in the stream
-      const k = _flow.strength;
+      const k = Math.min(1, _flow.strength * (tune?.riverPull ?? 1) * (1 - escape * 0.65));
       vx = lerp(vx, _flow.vel.x + fx * this.boardSpeed * 0.35, k * 0.85);
       vz = lerp(vz, _flow.vel.z + fz * this.boardSpeed * 0.35, k * 0.85);
       const toC = _v2.copy(_flow.center).sub(this.pos);
@@ -1539,8 +1582,9 @@ export class Player implements PlayerPort {
       const hold = Math.min(1, k * 2.5);
       vx += clamp(toC.x * 1.8, -12, 12) * hold;
       vz += clamp(toC.z * 1.8, -12, 12) * hold;
-      this.boardYaw = dampAngle(this.boardYaw, Math.atan2(_flow.vel.x, _flow.vel.z), 3.2 * hold, dt);
-      this.boardSpeed = Math.max(this.boardSpeed, Math.min(BOARD_BOOST, Math.hypot(_flow.vel.x, _flow.vel.z) * 0.8));
+      this.boardYaw = dampAngle(this.boardYaw, Math.atan2(_flow.vel.x, _flow.vel.z), 3.2 * hold * (1 - escape), dt);
+      const carrySpeed = Math.min(BOARD_BOOST, Math.hypot(_flow.vel.x, _flow.vel.z) * 0.8);
+      this.boardSpeed = tune ? Math.max(this.boardSpeed, damp(this.boardSpeed, carrySpeed, k * 7, dt)) : Math.max(this.boardSpeed, carrySpeed);
     } else if (flowed && _flow.kind === 'updraft') {
       this.vel.y = Math.min(_flow.vel.y, this.vel.y + 55 * _flow.strength * dt);
       this.boardAir = 0.3;
@@ -1561,7 +1605,7 @@ export class Player implements PlayerPort {
       // spring to hover height; follow the slope
       const err = HOVER - groundDist;
       const want = clamp(err * 16, -9, 14);
-      this.vel.y = damp(this.vel.y, want, 16, dt);
+      this.vel.y = damp(this.vel.y, want, tune?.hoverResponse ?? 16, dt);
       if (live && inp.pressed('jump')) {
         this.vel.y = 8.8;
         this.boardAir = 0.35;
@@ -1571,7 +1615,10 @@ export class Player implements PlayerPort {
       this.airJumps = 1;
     } else {
       // gliding: the faster you go the flatter you fall
-      const sink = lerp(8.5, 1.7, clamp((this.boardSpeed - 4) / 12, 0, 1));
+      // Look down and lean forward to exchange altitude for speed. A gentle pitch keeps the flat glide.
+      const dive = tune && live ? smoothstep(0.3, 0.88, -this.rig.pitch) * Math.max(0, inp.move.y) : 0;
+      const sink = lerp(8.5, 1.7, clamp((this.boardSpeed - 4) / 12, 0, 1)) + 13 * dive;
+      if (dive > 0 && tune) this.boardSpeed = Math.min(tune.catchMax, this.boardSpeed + Math.max(0, -this.vel.y) * tune.catchFall * dive * dt);
       const g = this.vel.y > -sink ? 15 : 0;
       this.vel.y -= g * dt;
       if (this.vel.y < -sink) this.vel.y = damp(this.vel.y, -sink, 2.4, dt);
@@ -1588,6 +1635,7 @@ export class Player implements PlayerPort {
 
     this.vel.x = vx;
     this.vel.z = vz;
+    const fallSpeed = -this.vel.y;
     _delta.copy(this.vel).multiplyScalar(dt);
     const before = _v.copy(this.pos);
     const res = this.physics.movePlayer(this.pos, _delta, { glow: true, snap: false });
@@ -1601,6 +1649,13 @@ export class Player implements PlayerPort {
       }
       this.boardSpeed *= 0.55;
     }
+    const supported = (hovering && this.boardAir <= 0 && !(flowed && _flow.kind === 'updraft')) || res.grounded;
+    if (tune && supported && !this.boardSupported && fallSpeed > 4 && this.mountT <= 0) {
+      this.rig.dip(clamp(fallSpeed * 0.012, 0.05, 0.2));
+      audio.play(fallSpeed > 13 ? 'land_hard' : 'land', { power: clamp(fallSpeed / 16, 0.25, 1) });
+      bus.emit('playerLand', { speed: fallSpeed, hard: fallSpeed > 13 });
+    }
+    this.boardSupported = supported;
     if (res.grounded && this.vel.y < 0) this.vel.y = 0;
     this.grounded = false;
     this.platform = hovering && handle >= 0 ? this.physics.platformOf(handle) : null;
