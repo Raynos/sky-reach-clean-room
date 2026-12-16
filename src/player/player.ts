@@ -508,13 +508,19 @@ export class Player implements PlayerPort {
     this.pendingOk = true;
   }
 
-  private arc: { a: Vector3; b: Vector3; h: number; t: number; dur: number; skiff: boolean } | null = null;
+  private arc: { a: Vector3; b: Vector3; h: number; t: number; dur: number; skiff: boolean; frame?: MovingPlatform } | null = null;
 
-  /** A gust throws you: carried along an arc to `to`, peaking `height` above the straight line. */
-  rideGust(to: Vector3, height: number, dur: number, skiff = false): void {
+  /** Both ends are world positions. Pass a frame to keep the entire flight
+   * on the same moving deck, including a passage through a turning hatch. */
+  rideGust(to: Vector3, height: number, dur: number, skiff = false, frame?: MovingPlatform): void {
     if (this.mode === 'dead' || this.mode === 'vehicle') return;
     if (this.mode === 'dive') this.setMode('foot');
-    this.arc = { a: this.pos.clone(), b: to.clone(), h: height, t: 0, dur, skiff };
+    const a = this.pos.clone(), b = to.clone();
+    if (frame) {
+      frame.object.worldToLocal(a);
+      frame.object.worldToLocal(b);
+    }
+    this.arc = { a, b, h: height, t: 0, dur, skiff, frame };
     this.platform = null;
     this.launchVelocity.set(0, 0, 0);
     this.launchDeck = null;
@@ -540,6 +546,7 @@ export class Player implements PlayerPort {
     const prev = _delta.copy(this.pos);
     this.pos.lerpVectors(a.a, a.b, t);
     this.pos.y += a.h * 4 * t * (1 - t);
+    if (a.frame) a.frame.object.localToWorld(this.pos);
     this.vel.copy(this.pos).sub(prev).divideScalar(Math.max(dt, 1e-4));
     const hs = Math.hypot(this.vel.x, this.vel.z);
     if (hs > 0.5) {
