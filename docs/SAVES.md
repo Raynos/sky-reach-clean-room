@@ -82,6 +82,36 @@ The rule:
   The account of saved, lost or repaired cargo controls Ilse’s work and
   the merchant stock. One shipment can pay out once.
 
+### Release migration fixtures
+
+[The V2 save pairs](../tests/fixtures/v2-continue.json) were written by
+the historical `Director.save()` from `6453af1a360d15409636ba1642fbd2b4bdc03c15`
+on its built world. A fixture driver advanced earlier chapters and used
+their ordinary quest events for the recorded states. It filled the pack
+and left three slivers uncollected for the overflow case, then removed
+compatible ranged gear for the Crown cases. The future-version probe
+uses the same payloads with version `4`.
+
+| Fixture | Expected Continue result |
+|---|---|
+| `credited_road_ram` | One of the old four ram kills satisfies the new check. The board arrives and the crossing is next. |
+| `before_tam` | Tam’s introduction still waits in the square. The opening board is ready to use. |
+| `partial_windglass` | Two slivers stay in the pack. Tam’s hand-in still offers a patch and needs five. |
+| `full_bag_pending_glass` | All forty stacks survive. Three pending slivers and pending marks are paid once. Tam takes exactly five slivers after the patch is chosen. |
+| `moving_shrine` | The Warden wakes on Mossback’s live shrine and can claim Tides from Suli. Kitewick remains moored. |
+| `tides_ember_lit` | Ember stays lit and credit for Gale and Echo still waits. Kitewick is at the Heights berth. |
+| `gull_main_deck` | Kitewick is alongside the Gull and the cleared rigging stays cleared. The earned Galeheart Board remains equipped. |
+| `crown_before_locks` | The arena starts from Harrow’s opening. With zero broken collars V2 recorded no lasting phase transition. |
+| `crown_one_lock`, `crown_two_locks` | Zephra is active with the first one or two collars broken. Corwin’s practice kit is available. |
+| `crown_freed` | Zephra stays free and the final phase begins. |
+| `crown_won_before_oda` | The Crown is cleared and pending rewards are claimed once. Kitewick waits alongside the Gull for the homeward leg. |
+| `home_complete` | The Crown stays cleared, Kitewick is home and the Warden wakes at Westgate. Crew voyages are available. |
+| `future_pair` | A future version in either key hides Continue. Save and Reset leave both records untouched. |
+
+[The migration test](../tests/game/saveMigration.test.ts) uses the game’s
+world builder and journey adapter. It checks the chosen berth and open
+ground at arrival, then saves and loads again to check for repeated payouts.
+
 ## Every place she is put is checked
 
 `Director.shrinePoint` is the one door for a load, a respawn and a

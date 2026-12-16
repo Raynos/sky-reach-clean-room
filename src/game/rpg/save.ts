@@ -352,5 +352,6 @@ function migrateVoyage(state: RpgState, active: RpgState['quests']['active'] | u
     flags.kitewick_home = 1;
     flags.oda_ride_ready = 1;
     flags.oda_last_ride = 1;
+    state.lastShrine = 'westgate';
   }
 }
