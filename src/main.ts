@@ -13,7 +13,11 @@ export async function boot(step: (label:string) => void) {
   const t0 = performance.now();
   const params = new URLSearchParams(location.search);
   const studio = (import.meta.env.DEV || import.meta.env.MODE === 'studio') && params.has('studio');
-  if (studio || params.has('media') || import.meta.env.MODE === 'studio') useMemorySaveStorage();
+  // The private build also hosts the complete adventure at its bare URL.
+  // Only that entry can continue or replace an existing journey. Keep every
+  // workshop, capture and instant-start link isolated from its storage.
+  const shortcut = ['fresh', 'continue', 'play'].some(key => params.has(key));
+  if (studio || params.has('media') || (import.meta.env.MODE === 'studio' && shortcut)) useMemorySaveStorage();
   step('Raising the islands');
   const game = await Game.create(canvas, root);
   step('Opening the market');
