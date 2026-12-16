@@ -1,7 +1,8 @@
 import type { Group } from 'three';
 import type { MeshBuilder } from '../../util/meshBuilder';
 import { Kit } from '../kit';
-import { PI, TAU, P, SIDES, V, brass, beam, redwood, hemp, stay, bell, bake, ease, type Pose } from './craft';
+import { pestleGrip, shearsGrip } from './tools';
+import { PI, P, SIDES, V, brass, beam, redwood, hemp, stay, bell, bake, ease, type Pose } from './craft';
 
 /** The belfry forms the stepped sleeve of the topmast. */
 export function tower(parent: Group, k: Kit): Pose {
@@ -92,7 +93,7 @@ export function fanwright(k: Kit): void {
   }
   b.box(3.66, 0.114, 0.11, beam, 0, 2.83, 0.45);
   stay(b, V(-1.61, 2.8, 0.45), V(1.61, 2.8, 0.45), 0.21, 0.023);
-  b.push().translate(-0.94, 1, 0.26).rotateX(-1.4).scale(0.78);
+  b.push().translate(0.31, 1.38, 0.26).rotateX(-1.4).scale(0.78);
   fan(b, P.plum);
   b.pop();
   for (let i = 0; i < 3; i++) {
@@ -145,9 +146,45 @@ export function stalls(k: Kit): void {
     } else {
       for (let j = 0; j < 10; j++) {
         const x = (j - 4.5) * 0.39;
+        if (j === 3 || j === 2) continue;
         b.lathe([[0.12, 0], [0.14, 0.21], [0.072, 0.29], [0.065, 0.41]], 7, { color: [P.red, P.amber, P.plum][j % 3], ao: [0.65, 1], emissive: 0.23 }, x, 0.93, 0.14);
         b.cyl(0.08, 0.066, 0.091, 7, hemp, x, 1.33, 0.14);
       }
     }
   }
+}
+
+/** Ilse draws her shears across the cloth before lifting them back to
+ * the near corner. Ora leans her pestle against the inside of a mortar. */
+export function hands(parent: Group, k: Kit): Pose {
+  const b = k.at(0, 0, 0).b;
+  const x = -5.84, z = 5.65;
+  b.lathe([[0.005, 0], [0.12, 0.004], [0.14, 0.05], [0.18, 0.11], [0.21, 0.22],
+    [0.2, 0.25], [0.17, 0.25], [0.138, 0.13], [0.004, 0.08]], 13, { color: [P.brick, P.chalk], ao: [0.68, 1] }, x, 0.94, z);
+  b.ring(0.205, 0.019, 5, 13, brass, x, 1.165, z);
+  b.cyl(0.141, 0.137, 0.04, 10, { color: 0x869542 }, x, 1.068, z);
+  const mortar = new Kit();
+  mortar.b.lathe([[0.001, -0.286], [0.07, -0.27], [0.075, -0.24], [0.047, -0.17], [0.035, 0.056],
+    [0.057, 0.087], [0.05, 0.12], [0.003, 0.135]], 8, redwood);
+  mortar.b.ring(0.044, 0.009, 4, 8, brass, 0, 0.07, 0);
+  const pestle = bake(parent, mortar, 'Ora • pestle', false);
+
+  const scissors = new Kit();
+  // The thumb and finger loops ride the same low carriage.
+  for (const s of SIDES) {
+    scissors.b.ring(0.064, 0.016, 5, 11, brass, 0, 0, s * 0.077);
+    scissors.b.beam(V(0.045, 0, s * 0.078), V(0.166, 0, 0), 0.029, brass);
+    scissors.b.tri(V(0.166, 0, 0), V(0.167, 0, -s * 0.06), V(0.44, 0, -s * 0.087), { color: P.ivory, kind: 7 }, true);
+  }
+  scissors.b.cyl(0.035, 0.036, 0.04, 8, redwood, 0.166, -0.02, 0);
+  b.box(1.23, 0.038, 0.88, { color: P.sail }, 13.18, 0.964, -6.99);
+  b.box(1.17, 0.016, 0.092, { color: P.red }, 13.18, 0.99, -7.36);
+  const shears = bake(parent, scissors, 'Ilse • shears', false);
+  return (t, f) => {
+    pestleGrip(t, f, pestle.position);
+    pestle.rotation.set((pestle.position.z - z) * 3.91, 0, (x - pestle.position.x) * 3.91);
+    shearsGrip(t, f, shears.position);
+    shears.rotation.y = 0.166 * Math.sin(5.63 * t);
+    shears.rotation.z = -0.087 * Math.abs(Math.sin(7.07 * t));
+  };
 }

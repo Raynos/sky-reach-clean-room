@@ -6,7 +6,7 @@ import type { Zone } from './zone';
 import { V, PI, P, bake } from './kitewick/craft';
 import { house, tam } from './kitewick/buildings';
 import { lattice, roofRun, fountain } from './kitewick/hull';
-import { fanwright, stalls, tower } from './kitewick/market';
+import { fanwright, hands, stalls, tower } from './kitewick/market';
 import { canopy } from './kitewick/sail';
 import { oldWharf } from './kitewick/wharf';
 
@@ -31,6 +31,7 @@ export function buildKitewick(z: Zone): KitewickRig {
   stalls(k);
   k.at(11.96, 0, 9.18, PI).noticeBoard();
   const mast = tower(node, k);
+  const craft = hands(node, k);
   const sail = canopy(node);
   bake(node, k, 'Kitewick • streets');
   const rig = {
@@ -38,6 +39,7 @@ export function buildKitewick(z: Zone): KitewickRig {
     animate(t: number, f: number, wind = 1) {
       flow(t, f, wind);
       work(t, f, wind);
+      craft(t, f, wind);
       mast(t, f, wind);
       sail(t, f, wind);
     },

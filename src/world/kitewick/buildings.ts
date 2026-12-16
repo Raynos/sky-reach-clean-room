@@ -2,6 +2,7 @@ import type { Group } from 'three';
 import { type MeshBuilder } from '../../util/meshBuilder';
 import { Rng } from '../../util/rng';
 import { Kit } from '../kit';
+import { planeGrip } from './tools';
 import { PI, P, SIDES, V, brass, beam, redwood, hemp, boards, bell, bake, ease, type Pose } from './craft';
 
 /** A recessed window with a wide wooden sill, painted shutters and a lit
@@ -273,9 +274,9 @@ export function tam(parent: Group, k: Kit): Pose {
   const shopBell = bake(parent, bellKit, 'Tam • door chime');
   shopBell.position.set(-13.23, 3.41, -4);
   return (time, f, wind) => {
-    const slip = ease(0.34, 0.57, f);
-    const work = (Math.sin(3.7 * time) - 0.25 * Math.sin(7.4 * time)) * 0.32;
-    plane.position.set(-15 + work * (1 - slip) + slip * 0.56, 1.102 - 0.07 * slip - 0.97 * ease(0.53, 0.63, f), -6.41 + 0.98 * slip);
+    planeGrip(time, f, plane.position);
+    plane.position.x += 0.12;
+    plane.position.y -= 0.14;
     plane.rotation.z = PI * 2 * ease(0.52, 0.63, f);
     shopBell.rotation.z = wind * 0.075 * Math.sin(time * 3.42) + Math.sin(f * PI) * Math.sin(time * 8) * 0.58;
   };
