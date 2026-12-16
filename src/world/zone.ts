@@ -17,7 +17,9 @@ import { propMaterial, propMaterialDouble } from '../render/materials';
 import { Rng } from '../util/rng';
 import type { Flows } from './flow';
 import type { Island } from './island';
-import { C, Kit, ROOFS } from './kit';
+import { C, Kit } from './kit';
+import { stageIslandArt } from './artDistance';
+import { buildWestgate } from './kitewick/westgate';
 import { NpcActors } from './npcs';
 import type { Sites } from './sites';
 import { glowBridge, haloMesh, ropeBridge, updateWind, updraftVisual, windRiverVisual, type WindVisual, softLights } from './skyways';
@@ -295,7 +297,7 @@ export class Zone {
   // ───────────────────────── build ─────────────────────────
 
   build(): void {
-    this.westgate();
+    buildWestgate(this);
     this.orchards();
     this.orchardRun = new OrchardRun(this);
     buildRoadTier(this);
@@ -308,30 +310,6 @@ export class Zone {
     this.kitewick?.finishBuild();
     this.finish();
     this.ways.resolve();
-  }
-
-  private westgate(): void {
-    const id = 'westgate';
-    const rng = this.rng;
-    // the west road comes in through the great arch
-    this.put(id, -18.5, 0, Math.PI / 2, 6).gateArch(C.teal);
-    this.roadOut(id, this.rim(id, -400, this.isl(id).def.z, 0.9), -1, 0);
-
-    this.shrine(id, -8.5, 5.5, 'westgate', 26, 1.2, 'Westgate Shrine');
-    // the warden's post: a little guardhouse, a fire, crates off the last cart
-    this.put(id, -6, -8.5, 0, 5).cottage(rng, { w: 5.2, d: 4.4, floors: 1, roof: ROOFS[0], sign: C.teal });
-    this.put(id, 1.5, -6.5, 0.4, 1.5).cart();
-    this.put(id, 0.5, 5.5, 0, 1.4).campfire();
-    const c = this.put(id, 3.2, -3.6, 0, 1.2);
-    c.crate(0.8).crate(0.6, 0.85, 0, 0.1, 0.5).barrel(-0.9, 0, 0.3);
-    this.put(id, 5.5, 4.2, 1.9, 0.8).signpost(3);
-    this.put(id, -13, 3.2, 0).lampPost();
-    this.put(id, -13, -3.2, Math.PI).lampPost();
-    this.put(id, 13, 5.5, 0).lampPost();
-    this.npc('oda', id, -2.5, -3.2, 0.5);
-    // where a new warden first stands: just inside the arch, looking east
-    this.start.copy(this.pt(id, -14.5, 0, 0.05));
-    this.startYaw = Math.PI / 2;
   }
 
   private orchards(): void {
@@ -350,15 +328,17 @@ export class Zone {
   /** Turn the kits into meshes and colliders. */
   private finish(): void {
     const lights: { pos: Vector3; size: number; color: number }[] = [];
-    for (const k of this.kits.values()) {
+    for (const [id, k] of this.kits) {
       if (!k.b.isEmpty()) {
         const m = new Mesh(k.b.build(), propMaterial());
+        stageIslandArt(this.h.world, id, k.b, m.geometry);
         m.layers.enable(LAYER_SHADOW);
         m.matrixAutoUpdate = false;
         this.h.scene.add(m);
       }
       if (!k.cloth.isEmpty()) {
         const m = new Mesh(k.cloth.build(), propMaterialDouble());
+        stageIslandArt(this.h.world, id, k.cloth, m.geometry);
         m.layers.enable(LAYER_SHADOW);
         m.matrixAutoUpdate = false;
         this.h.scene.add(m);
