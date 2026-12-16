@@ -76,7 +76,10 @@ type Node = ReturnType<typeof clothPoint>;
 /** Interpolate in the three supporting corners. A crest line that
  * crosses a seam then meets it at exactly the same point on both
  * gores, including along the diagonal in a folded quad. */
-export function sail(b: MeshBuilder, cut: Cut): void {
+export function sail(b: MeshBuilder, cut: Cut): number {
+  // A frayed leech parts on the last pull. Keep expendable stitches
+  // together at the end of the index buffer for an in-place release.
+  const loose: number[] = [];
   const { shape } = cut;
   const tail = heels[shape];
   const n = tail.length - 1;
@@ -88,6 +91,13 @@ export function sail(b: MeshBuilder, cut: Cut): void {
   const field = cols.map((u, i) => lines.map(v => clothPoint(cut, u, v, tail[i])));
   function fill(edge: Point[], dye: number, a: Node, c: Node, d: Node) {
     const [pu, pv] = edge[0];
+    const u = (pu + edge[1][0] + edge[2][0]) / 3;
+    const v = (pv + edge[1][1] + edge[2][1]) / 3;
+    const torn = shape === 'main'
+      ? v > 0.653 + 0.528 * (u + 1) && u < -0.673 + (v - 0.714) * 0.559
+        || u > 0.816 && v > 0.421 + 0.17 * Math.sin(24.189 * u)
+        || u > 0.371 && u < 0.527 && v > 0.859 + 0.057 * Math.cos(39 * u)
+      : shape === 'aft' && (u < -0.739 && v > 0.346 || v > 0.857 - 0.369 * u && u > 0.29 * (1.087 - v));
     const ax = edge[1][0] - pu, ay = edge[1][1] - pv;
     const bx = edge[2][0] - pu, by = edge[2][1] - pv;
     const det = ax * by - ay * bx;
@@ -105,7 +115,10 @@ export function sail(b: MeshBuilder, cut: Cut): void {
         const ao = t * a.ao + q * c.ao + s * d.ao;
         b.rawVertex(p.x, p.y, p.z, norm.x, norm.y, norm.z, r, g, blue, ao, KIND.plain, weight, 0, 0.774, undefined, 16);
       }
-      for (let i = start + 2; i < b.vertexCount; i++) b.rawTri(start, i - 1, i);
+      for (let i = start + 2; i < b.vertexCount; i++) {
+        if (torn) loose.push(start, i - 1, i);
+        else b.rawTri(start, i - 1, i);
+      }
     }
   }
   const dyes = shape === 'fore' ? fore : damask;
@@ -120,4 +133,6 @@ export function sail(b: MeshBuilder, cut: Cut): void {
       fill([[u, v], [x, y], [x, v]], dye, field[i][j], field[i + 1][j + 1], field[i + 1][j]);
     }
   }
+  for (let i = 0; i < loose.length; i += 3) b.rawTri(loose[i], loose[i + 1], loose[i + 2]);
+  return loose.length;
 }

@@ -1,4 +1,4 @@
-import type { Group } from 'three';
+import type { Group, Mesh } from 'three';
 import { SIDES, V, brass, ease, hemp, stay } from '../kitewick/craft';
 import { detail } from '../artDistance';
 import type { Zone } from '../zone';
@@ -19,9 +19,10 @@ export const sails: Rig[] = [
 
 function yard(z: Zone, ship: Group, rig: Rig) {
   const { half, shape } = rig;
+  let release = 0;
   const node = z.piece((k) => {
     const b = k.b;
-    sail(k.cloth, rig);
+    release = sail(k.cloth, rig);
     for (const s of SIDES) {
       b.pole(V(0, 0, 0), V((half + 1.17) * s, 0, 0), 0.302, 8, chestnut, 0.144);
       const mid = detail(b, 'throughMid');
@@ -45,7 +46,9 @@ function yard(z: Zone, ship: Group, rig: Rig) {
   node.name = 'Gull • ' + shape + ' sail';
   ship.add(node);
   node.position.set(0, rig.top, rig.z);
-  return node;
+  const cloth = (node.children.at(-1) as Mesh).geometry;
+  const full = cloth.index!.count;
+  return { node, tear: (open: boolean) => cloth.setDrawRange(0, full - (open ? release : 0)) };
 }
 
 /** Spill each sail on a different tack as the crew abandons that
@@ -66,7 +69,7 @@ export function canvasPose(rig: Rig, node: Group, time: number, trim: number, st
 }
 
 export function rigCanvas(z: Zone, ship: Group) {
-  const gear = sails.map(rig => ({ rig, node: yard(z, ship, rig), trim: 0 }));
+  const gear = sails.map(rig => ({ rig, ...yard(z, ship, rig), trim: 0 }));
   let struck = 0;
   return (dt: number, bridge: number) => {
     const rpg = z.ctx?.rpg;
@@ -77,6 +80,7 @@ export function rigCanvas(z: Zone, ship: Group) {
       const shape = g.rig.shape;
       g.trim = shape === 'fore' ? bridge
         : advance(g.trim, !!rpg?.flag(shape === 'main' ? 'gull_deck' : 'gull_gundeck'), 2.39);
+      g.tear(shape === 'main' ? g.trim > 0.671 : shape === 'aft' && struck > 0.377);
       canvasPose(g.rig, g.node, z.time, ease(0, 1, g.trim), ease(0, 1, struck));
     }
   };

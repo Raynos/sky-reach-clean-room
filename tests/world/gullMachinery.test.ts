@@ -1,5 +1,5 @@
 import { beforeAll, expect, it } from 'vitest';
-import { Vector3 } from 'three';
+import { Vector3, type Mesh } from 'three';
 import type { Input } from '../../src/core/input';
 import type { MovingPlatform } from '../../src/core/physics';
 import { createCombat } from '../../src/game/combat';
@@ -104,6 +104,21 @@ it('lands on the moving compass after stepping off above the Gull', () => {
     expect(distance).toBeLessThan(0.62);
     expect(physics.embeddedSpot(player.pos)).toBe(false);
     expect(player.platform?.id).toBe(ship.id);
+
+    // Reapplying unlocks on Continue must restore both damaged yards
+    // immediately, without leaving the vessel in the pre-fight pose.
+    const canvas = (shape: string) =>
+      (ship.object.getObjectByName('Gull • ' + shape + ' sail')!.children.at(-1) as Mesh).geometry.drawRange.count;
+    const a = canvas('main'), b = canvas('aft');
+    rpg.flagEvent('gull_deck');
+    zone.onUnlock('cinder_gull');
+    expect(canvas('main')).toBeLessThan(a);
+    expect(canvas('aft')).toBe(b);
+    rpg.flagEvent('gull_gundeck');
+    rpg.flagEvent('boss_defeated:grask');
+    zone.onUnlock('cinder_gull');
+    expect(canvas('main')).toBeLessThan(a);
+    expect(canvas('aft')).toBeLessThan(b);
   } finally {
     rpg.dispose();
   }
