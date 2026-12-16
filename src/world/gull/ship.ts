@@ -1,6 +1,8 @@
 import { BufferAttribute, BufferGeometry } from 'three';
 import { C, type Kit } from '../kit';
 import { V } from '../kitewick/craft';
+import { castingRoom } from './casting';
+import { foundry } from './foundry';
 import { hatchFrame } from './louvers';
 import { louverRing } from './vent';
 import { yardCatch } from './yard';
@@ -272,17 +274,6 @@ function grating(k: Kit, x: number, y: number, zz: number, w: number, d: number)
 }
 
 /** A heap of plunder: coin, a chest, a few things that catch the light. */
-function plunder(k: Kit, x: number, y: number, zz: number, sc = 1): void {
-  const b = k.b;
-  const gold = { color: [0xb8700a, 0xffc030] as [number, number], kind: 7 as const, emissive: 0.5, lump: [0.12, 5] as [number, number] };
-  b.blob(1.5 * sc, 0.6 * sc, 1.3 * sc, 2, gold, x, y + 0.2 * sc, zz);
-  b.blob(0.8 * sc, 0.4 * sc, 0.9 * sc, 2, gold, x + 1.1 * sc, y + 0.12 * sc, zz + 0.5 * sc);
-  b.box(0.9 * sc, 0.55 * sc, 0.6 * sc, { color: [0x6a3c30, 0x9a5c40] }, x - 0.3 * sc, y + 0.75 * sc, zz - 0.1 * sc);
-  b.box(0.94 * sc, 0.1 * sc, 0.64 * sc, { color: [0xd8a23a, 0xffe090], kind: 7 }, x - 0.3 * sc, y + 1.04 * sc, zz - 0.1 * sc);
-  for (let i = 0; i < 5; i++) b.sphere(0.09 * sc, 6, 4, { color: [[0x6ae8ff, 0xff7a9a, 0x8aff8a][i % 3], 0xffffff], kind: 4, emissive: 2.4 }, x + Math.cos(i * 2.3) * 0.9 * sc, y + 0.55 * sc + (i % 2) * 0.12, zz + Math.sin(i * 2.3) * 0.8 * sc);
-}
-
-/** Everything that makes her a working pirate ship and not a stage. */
 function dressGull(k: Kit): void {
   const b = k.b;
   const wood: [number, number] = [0x6a4434, 0xa87850];
@@ -387,8 +378,10 @@ function dressGull(k: Kit): void {
 
   // ── gun deck ──
   for (const s of [-1, 1]) {
+    k.at(0, 0, 0, 0);
     for (const zz of [-23.8, -19.2, -14.8]) shot(k, s * 5.9, GUN_Y, zz);
     k.at(s * 11.2, GUN_Y, -27, s * 0.3).barrel().barrel(0.9, 0, 0.3).barrel(0.4, 0.95, 0.15, 0.85).crate(0.9, -0.3, 0, 1.4, 0.3);
+    k.at(0, 0, 0, 0);
     // powder kegs marked in red
     for (let i = 0; i < 3; i++) {
       b.cyl(0.3, 0.3, 0.6, 8, { color: [0x7a3030, 0xc85040] }, s * (8.6 - i * 0.1), GUN_Y, -10.2 - i * 0.7);
@@ -408,7 +401,6 @@ function dressGull(k: Kit): void {
     k.at(s * 11.5, HOLD_Y, -52.5, s * 0.5).crate(1.5).crate(1.2, 0.1, 1.5, 0.2, 0.7).sack(-1.2, 0, 0.4, 1.3).sack(-1.0, 0, -0.6, 1.1);
     k.at(0, 0, 0, 0);
     k.solid(s * 11.6, HOLD_Y + 1, -46, 1.4, 1.2, 8, 'wood');
-    plunder(k, s * 9.2, HOLD_Y, -58.6, 1.15);
     // an iron cage or two: the Gull takes prisoners (and goats)
     b.box(1.8, 0.14, 1.8, { color: C.iron, kind: 7 }, s * 11.6, HOLD_Y + 0.07, -34.4);
     b.box(1.8, 0.14, 1.8, { color: C.iron, kind: 7 }, s * 11.6, HOLD_Y + 2.0, -34.4);
@@ -419,23 +411,8 @@ function dressGull(k: Kit): void {
   }
   louverRing(k);
   hatchFrame(k);
-  // the forge: hood, anvil, bellows, quench trough, a rack of half-made blades
-  b.box(8.4, 0.5, 2.4, { color: [0x5a3c40, 0x8a5a50] }, 0, HOLD_Y + 5.6, -60.9);
-  for (const s of [-1, 1]) b.beam(V(s * 4, HOLD_Y + 5.4, -59.8), V(s * 4, HOLD_Y + 3.6, -61.6), 0.3, { color: [0x5a3c40, 0x8a5a50] });
-  b.box(1.5, 0.6, 0.7, { color: [0x4a3c48, 0x8a7480], kind: 7 }, -4.6, HOLD_Y + 0.9, -57.4);
-  b.box(0.7, 0.6, 0.5, { color: [0x4a3c48, 0x7a6470], kind: 7 }, -4.6, HOLD_Y + 0.3, -57.4);
-  b.cone(0.3, 0.9, 6, { color: [0x4a3c48, 0x8a7480], kind: 7 }, -5.6, HOLD_Y + 0.75, -57.4);
-  k.solid(-4.6, HOLD_Y + 0.6, -57.4, 0.8, 0.6, 0.5);
-  b.box(2.4, 0.7, 1.0, { color: dark }, 4.8, HOLD_Y + 0.35, -57.8);
-  b.box(2.1, 0.06, 0.7, { color: [0x3fb0c0, 0xa0f0ff], kind: 5 }, 4.8, HOLD_Y + 0.68, -57.8);
-  k.solid(4.8, HOLD_Y + 0.35, -57.8, 1.2, 0.4, 0.5);
-  b.blob(1.0, 0.7, 1.5, 2, { color: [0x8a5a40, 0xc89060] }, 7.2, HOLD_Y + 1.0, -60);
-  b.cone(0.3, 1.4, 6, { color: C.iron, kind: 7 }, 5.6, HOLD_Y + 1.0, -60.6);
-  for (let i = 0; i < 5; i++) {
-    b.box(0.12, 1.8, 0.05, { color: [0xff6a2a, 0xffd890], kind: 4, emissive: 1.2 + i * 0.3 }, -8 + i * 0.4, HOLD_Y + 1.3, -61.2);
-    b.box(0.4, 0.08, 0.1, { color: C.brass, kind: 7 }, -8 + i * 0.4, HOLD_Y + 0.5, -61.2);
-  }
-  b.box(2.4, 0.14, 0.3, { color: dark }, -7.2, HOLD_Y + 0.3, -61.2).box(2.4, 0.14, 0.3, { color: dark }, -7.2, HOLD_Y + 2.1, -61.2);
+  foundry(k);
+  castingRoom(k);
 
   // ── the stern castle's upper works: great cabin, balcony, tiled roof, the helm ──
   const cy = HOLD_Y + 15.5; // the castle's flat top
@@ -543,14 +520,8 @@ export function buildGull(z: Zone) {
     k.walk.box(22, 15, 10, { color: 0 }, 0, HOLD_Y + 7.5, -67);
     b.box(23.4, 0.6, 11.4, { color: PLANK }, 0, HOLD_Y + 15.2, -67);
     for (let i = -3; i <= 3; i++) {
-      b.box(1.5, 2.2, 0.3, { color: [0xff9a3a, 0xffe8a8], kind: 4, emissive: 2.4 }, i * 2.8, HOLD_Y + 9.5, -61.9);
-      b.box(1.9, 2.6, 0.2, { color: 0x6a4434 }, i * 2.8, HOLD_Y + 9.5, -61.95);
       b.box(1.5, 2.2, 0.3, { color: [0xff9a3a, 0xffe8a8], kind: 4, emissive: 2.4 }, i * 2.8, HOLD_Y + 6, -72.1);
     }
-    // the forge mouth, glowing behind where the bosun stands
-    b.box(6, 4.4, 0.6, { color: [0xff5a1a, 0xffc060], kind: 4, emissive: 2.6 }, 0, HOLD_Y + 2.4, -61.8);
-    b.box(7.2, 5.4, 0.5, { color: [0x5a3c40, 0x8a5a50] }, 0, HOLD_Y + 2.7, -61.95);
-    for (let i = -2; i <= 2; i++) b.box(0.3, 4.4, 0.3, { color: 0x5a3c40 }, i * 1.2, HOLD_Y + 2.4, -61.4);
     b.cyl(1.2, 1.5, 9, 8, { color: [0x6a4a48, 0x9a6a58] }, 6, HOLD_Y + 15, -67).cyl(1.5, 1.2, 0.8, 8, { color: 0x5a3c40 }, 6, HOLD_Y + 24, -67);
     // stern lanterns, big as a man
     for (const s of [-1, 0, 1]) {
@@ -624,8 +595,6 @@ export function buildGull(z: Zone) {
     k.bunting(V(0, GUN_Y + 30, -22.5), V(0, HOLD_Y + 24, -67), 12, 2.2, [C.red, 0x3a2a34, C.mustard]);
     k.banner(1.6, MAIN_Y + 33, 6, 3.4, 4.6, C.red, 0x3a2a34);
     dressGull(k);
-    // the Chime's plinth by the forge
-    b.cyl(1.0, 1.3, 1.0, 10, { color: [0x8a6a5a, 0xc8a078], kind: 7 }, 0, HOLD_Y, -57);
     k.solid(0, HOLD_Y + 0.5, -57, 0.9, 0.5, 0.9);
   }, 'wood');
 }

@@ -114,7 +114,7 @@ export function hayCart(k: Kit): void {
 
 /** A tongue has a pinned white root, a broad warm core and two bends.
  * Use the wind attribute for the strength of the curl at each ring. */
-function flame(b: MeshBuilder, x: number, y: number, z: number, height: number, radius: number, turn: number): void {
+export function flame(b: MeshBuilder, x: number, y: number, z: number, height: number, radius: number, turn: number): void {
   const profile = [
     [0, 0.32, 0, 0xffbb54, 1.4], [0.16, 0.96, 0.21, 0xffeca5, 3.7],
     [0.46, 0.7, -0.23, 0xffab34, 2.86], [0.74, 0.37, 0.23, 0xff7528, 2.12], [1, 0.013, 0.57, 0xffc366, 1.81],
