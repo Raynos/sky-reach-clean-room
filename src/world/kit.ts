@@ -11,6 +11,7 @@ import { contracts } from './kitewick/contracts';
 import { cargoCase, cask, cookFire, hayCart, lampPost, lantern, sack } from './kitewick/fittings';
 import { windShrine } from './kitewick/shrine';
 import { waymarks, type Waymark } from './kitewick/waymarks';
+import { archway, oldColumn } from './rootvault/stonework';
 import { gatehouse } from './kitewick/gatehouse';
 import type { Rng } from '../util/rng';
 
@@ -503,44 +504,13 @@ export class Kit {
 
   /** A broken stone arch of the old Reach-builders. */
   ruinArch(rng: Rng, h = 5, w = 3.4, whole = true): this {
-    const b = this.b;
-    const sp: Paint = { color: C.stoneCool, kind: KIND.rock, ao: [0.55, 1], jitter: 0.07 };
-    const hl = h;
-    const hr = whole ? h : h * rng.range(0.45, 0.75);
-    b.boxOn(1.0, hl, 1.0, sp, -w / 2, -0.4, 0);
-    b.boxOn(1.0, hr, 1.0, sp, w / 2, -0.4, 0);
-    b.boxOn(1.3, 0.4, 1.3, { color: C.stoneDark, kind: KIND.rock }, -w / 2, hl - 0.6, 0);
-    this.solid(-w / 2, hl / 2, 0, 0.5, hl / 2, 0.5, 'stone');
-    this.solid(w / 2, hr / 2, 0, 0.5, hr / 2, 0.5, 'stone');
-    const n = 7;
-    const upTo = whole ? n : rng.int(2, 4);
-    for (let i = 0; i <= upTo; i++) {
-      const a = Math.PI - (i / n) * Math.PI;
-      b.push().translate(Math.cos(a) * (w / 2), hl - 0.3 + Math.sin(a) * (w * 0.42), 0).rotateZ(a - Math.PI / 2);
-      b.box(0.95, 0.8, 0.95, sp);
-      b.pop();
-    }
-    // old glow runes
-    b.box(0.12, 1.2, 0.3, { color: C.glowCyan, kind: KIND.glow, emissive: 1.3 }, -w / 2 + 0.5, hl * 0.5, 0);
+    archway(this, rng, h, w, whole);
     return this;
   }
 
   /** A fallen or standing ruin pillar. */
   pillar(rng: Rng, h = 4, fallen = false): this {
-    const b = this.b;
-    const sp: Paint = { color: C.stoneCool, kind: KIND.rock, ao: [0.6, 1], jitter: 0.07 };
-    if (fallen) {
-      b.push().translate(0, 0.45, 0).rotateZ(Math.PI / 2 - 0.08).rotateX(rng.range(0, 3));
-      b.cyl(0.5, 0.55, h, 8, sp, 0, -h / 2, 0);
-      b.pop();
-      this.solid(0, 0.4, 0, h / 2, 0.45, 0.5, 'stone');
-    } else {
-      b.cyl(0.75, 0.85, 0.5, 8, { color: C.stoneDark, kind: KIND.rock }, 0, -0.3, 0);
-      b.cyl(0.5, 0.58, h, 8, sp, 0, 0.1, 0);
-      if (rng.chance(0.6)) b.cyl(0.78, 0.6, 0.45, 8, { color: C.stoneDark, kind: KIND.rock }, 0, h + 0.05, 0);
-      b.ring(0.56, 0.05, 5, 12, { color: C.glowCyan, kind: KIND.glow, emissive: 1.2 }, 0, h * 0.62, 0);
-      this.solid(0, h / 2, 0, 0.5, h / 2 + 0.2, 0.5, 'stone');
-    }
+    oldColumn(this, rng, h, fallen);
     return this;
   }
 

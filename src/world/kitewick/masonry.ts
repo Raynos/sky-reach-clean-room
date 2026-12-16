@@ -10,8 +10,8 @@ export const wash: Paint = { color: [0xa57261, 0xebc095], kind: KIND.rock, ao: [
 /** An elliptical span of tapered stones. Inner faces are visible from
  * below and the shoulders meet the abutments without a rectangular cap. */
 export function voussoirs(b: MeshBuilder, rx: number, ry: number, width: number, depth: number,
-  base: number, n: number, stone: Paint, key?: Paint): void {
-  for (let i = 0; i < n; i++) {
+  base: number, n: number, stone: Paint, key?: Paint, count = n): void {
+  for (let i = 0; i < count; i++) {
     const center = key && 2 * i + 1 === n;
     const angle = PI / n, bevel = 0.012 / rx;
     const a = (n - i) * angle - bevel, c = a - angle + 2 * bevel;
