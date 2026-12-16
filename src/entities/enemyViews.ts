@@ -424,7 +424,7 @@ function makeView(e: Enemy, fx: Fx, scene: Scene): EnemyView {
     case 'goat':
       return new CreatureView(e, new Goat(rare,e.rank==='elite'));
     case 'wisp':
-      return new CreatureView(e, new Wisp(rare));
+      return new CreatureView(e, new Wisp(rare,e.rank==='elite'));
     case 'skyray':
       return new CreatureView(e, new Skyray(rare));
     case 'gloomwing':

@@ -6,6 +6,7 @@ import { Object3D, Vector3 } from 'three';
 import type { Enemy } from '../game/contracts';
 import { KIND, type Paint } from '../util/meshBuilder';
 import { clamp, damp, smoothstep } from '../util/noise';
+import { zephyrling } from './bestiary/zephyrling';
 import { cragram } from './bestiary/cragram';
 import type { Builder } from './bestiary/form';
 import { Pose, Rig, kf, type BoneSpec } from './rig';
@@ -194,51 +195,29 @@ export class Goat extends Creature {
 const WISP: BoneSpec[] = [
   { name: 'root', parent: null, pos: [0, 0, 0] },
   { name: 'core', parent: 'root', pos: [0, 0.55, 0] },
-  { name: 'r1', parent: 'core', pos: [0, 0.55, 0] },
-  { name: 'r2', parent: 'core', pos: [0, 0.55, 0] },
-  { name: 'r3', parent: 'core', pos: [0, 0.55, 0] },
+  { name: 'r1', parent: 'core', pos: [0, 0.241, 0] },
+  { name: 'r2', parent: 'core', pos: [0, 0.241, 0] },
+  { name: 'r3', parent: 'core', pos: [0, 0.241, 0] },
   { name: 'tail', parent: 'core', pos: [0, 0.3, -0.1] },
+  {name:'mouth',parent:'core',pos:[0,.539,.32]},
+  {name:'eyeL',parent:'core',pos:[.101,.609,.307]},
+  {name:'eyeR',parent:'core',pos:[-.101,.609,.307]},
+  {name:'finL',parent:'core',pos:[.225,.57,0]},
+  {name:'finR',parent:'core',pos:[-.225,.57,0]},
 ];
 
 export class Wisp extends Creature {
   readonly modelHeight = 1.0;
   private swell = 1;
-  constructor(gleam = false) {
-    super(WISP, (b, bone) => {
-      const glow: Paint = { color: gleam ? [0xffe9a0, 0xfffbe0] : [0xa8f4ff, 0xf2feff], kind: KIND.glow, emissive: 1.5 };
-      const cloud: Paint = { color: [0xe9d8e6, 0xfffaf2], sss: 0.6, lump: [0.05, 4] };
-      bone('core');
-      b.blob(0.25, 0.27, 0.25, 2, glow, 0, 0.58, 0);
-      for (const s of [1, -1]) {
-        b.blob(0.045, 0.07, 0.03, 1, { color: PLUM }, 0.09 * s, 0.62, 0.22);
-        b.blob(0.2, 0.15, 0.2, 1, cloud, 0.2 * s, 0.4, -0.02);
-      }
-      b.blob(0.22, 0.15, 0.22, 1, cloud, 0, 0.38, 0.14);
-      b.blob(0.24, 0.16, 0.24, 1, cloud, 0, 0.4, -0.18);
-      // a curl of cloud on its head
-      b.push().translate(0, 0.86, 0).rotateZ(0.4).torus(0.1, 0.045, 6, 10, cloud, 0, 0, 0, 4.6).pop();
-      const puff = (r: number, a: number, y: number, s: number) => b.blob(s, s * 0.8, s, 1, cloud, Math.cos(a) * r, y, Math.sin(a) * r);
-      bone('r1');
-      puff(0.5, 0, 0.55, 0.12);
-      puff(0.52, 0.5, 0.6, 0.07);
-      puff(0.5, Math.PI, 0.5, 0.1);
-      bone('r2');
-      puff(0.62, 2, 0.75, 0.09);
-      puff(0.6, 2.4, 0.8, 0.05);
-      puff(0.62, 5, 0.35, 0.1);
-      bone('r3');
-      puff(0.38, 4, 0.95, 0.07);
-      puff(0.4, 1, 0.2, 0.08);
-      bone('tail');
-      b.push().translate(0, 0.3, -0.05).rotateX(Math.PI + 0.5).cone(0.17, 0.5, 7, cloud).pop();
-    }, gleam ? 'wisp_gleam' : 'wisp');
+  constructor(gleam = false, meg = false) {
+    super(WISP,zephyrling(gleam,meg),meg?'whistlingMeg':gleam?'wisp_gleam':'wisp',true);
   }
   protected animate(e: Enemy, dt: number): void {
     const p = this.pose;
     const t = this.t;
     p.off.y = Math.sin(t * 2.1) * 0.09;
     p.set(1, Math.sin(t * 1.3) * 0.08 - clamp(Math.hypot(e.vel.x, e.vel.z) * 0.05, 0, 0.4), 0, -this.turn * 0.08);
-    p.set(2, 0, t * 2.2, 0.15).set(3, 0.3, -t * 1.6, 0).set(4, -0.2, t * 3.1, 0.3);
+    p.set(2, 0, t * 2.2, .08).set(3, .11, -t * 1.6, 0).set(4, -.09, t * 3.1, .11);
     p.set(5, Math.sin(t * 3) * 0.3 + 0.2, Math.sin(t * 2.2) * 0.3, 0);
     let target = 1;
     if (e.state === 'windup') target = 1 + 0.55 * clamp(e.stateTime / Math.max(e.stateDur, 0.1), 0, 1);
@@ -246,8 +225,20 @@ export class Wisp extends Creature {
     else if (e.state === 'stagger') target = 0.85;
     this.swell = damp(this.swell, target, e.state === 'attack' ? 30 : 10, dt);
     const core = this.rig.bones[1];
+    const breath=e.state==='windup'?clamp(e.stateTime/Math.max(.1,e.stateDur),0,1):0;
+    const folded=e.fx.groundedOpening||e.state==='stagger';
+    const blink=1-.94*Math.max(0,Math.sin(t*2.9))**71;
+    this.rig.bones[6].scale.set(1+breath*.62,.39+breath*1.23,1);
+    this.rig.bones[7].scale.y=this.rig.bones[8].scale.y=blink*(folded?.15:1-.56*breath);
+    const sweep=folded?.87:.095*Math.sin(t*21)-breath*.57;
+    for(const s of [-1,1])p.set(s<0?10:9,.16*Math.cos(t*12),s*sweep,s*(-.063+sweep));
     const wob = 1 + Math.sin(t * 5) * 0.03;
     core.scale.set(this.swell * wob, this.swell / wob, this.swell * wob);
+    if(folded){
+      core.scale.y*=.62;core.scale.x*=1.13;
+      p.off.y=-.225+Math.abs(Math.sin(this.t*11.4))*.031;
+      p.add(1,0,0,-.18);
+    }
     if (e.state === 'dying') core.scale.multiplyScalar(1 + e.stateTime * 1.5);
     if (e.state === 'airborne') p.add(1, t * 9, 0, 0);
   }
