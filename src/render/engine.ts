@@ -328,6 +328,8 @@ export class Engine {
   baseFov = 58;
 
   constructor(canvas: HTMLCanvasElement, quality: Quality) {
+    // The scene root is fixed at the origin. Let each child mark its own transform dirty.
+    this.scene.matrixAutoUpdate = false;
     this.canvas = canvas;
     this.quality = quality;
     this.eff = quality;

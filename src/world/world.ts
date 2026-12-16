@@ -52,6 +52,8 @@ export class World {
   private grassThin = 1;
 
   constructor(scene: Scene, opts: { grassDensity?: number } = {}) {
+    // Island geometry is baked in world space and this group stays at the origin.
+    this.group.matrixAutoUpdate = false;
     this.grassDensity = opts.grassDensity ?? 1;
     this.layout = buildLayout();
     for (const def of this.layout.islands) {
