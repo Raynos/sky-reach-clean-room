@@ -5,6 +5,7 @@
  */
 import { Vector3 } from 'three';
 import { KIND, MeshBuilder, type Paint } from '../util/meshBuilder';
+import { buildCottage, type CottageOptions, type WindowStyle } from './kitewick/cottage';
 import { cargoCase, cask, cookFire, hayCart, lampPost, lantern, sack } from './kitewick/fittings';
 import { gatehouse } from './kitewick/gatehouse';
 import type { Rng } from '../util/rng';
@@ -240,133 +241,28 @@ export class Kit {
    * A timber-framed cottage. w along local x, d along local z, door on +z.
    * Returns the roof ridge height.
    */
-  cottage(rng: Rng, o: { w?: number; d?: number; floors?: number; roof?: [number, number]; plaster?: [number, number]; chimney?: boolean; sign?: number; porch?: boolean; thatch?: boolean } = {}): number {
-    const b = this.b;
+  cottage(rng: Rng, o: CottageOptions = {}): number {
+    // Consume the layout stream in the original order. Shingle wear, flowers
+    // and every other variable detail live on the house's own seed.
     const w = o.w ?? rng.range(5, 6.6);
     const d = o.d ?? rng.range(4.4, 5.6);
     const floors = o.floors ?? (rng.chance(0.4) ? 2 : 1);
     const roof = o.thatch ? C.thatch : (o.roof ?? rng.pick(ROOFS));
     const plaster = o.plaster ?? (rng.chance(0.3) ? C.plasterRose : C.plaster);
-    const h1 = 2.7;
-    const wallH = h1 * floors + (floors > 1 ? 0.1 : 0);
-    const jet = floors > 1 ? 0.28 : 0;
     const door = rng.pick(DOORS);
-
-    // footing
-    b.boxOn(w + 0.4, 0.9, d + 0.4, { color: C.stone, kind: KIND.rock, ao: [0.55, 0.9], jitter: 0.05 }, 0, -0.55, 0);
-    // ground floor
-    b.boxOn(w, h1, d, { color: plaster, ao: [0.72, 1] }, 0, 0.3, 0);
-    if (floors > 1) {
-      b.boxOn(w + jet * 2, h1, d + jet * 2, { color: plaster, ao: [0.8, 1] }, 0, 0.3 + h1, 0);
-      b.boxOn(w + jet * 2 + 0.1, 0.2, d + jet * 2 + 0.1, { color: C.timber }, 0, 0.3 + h1 - 0.1, 0);
-    }
-    const top = 0.3 + wallH;
-    const ww = w + jet * 2;
-    const dd = d + jet * 2;
-    // timber frame
-    const tp: Paint = { color: [C.timberDark, C.timber], ao: [0.75, 1] };
-    for (const sx of [-1, 1]) {
-      for (const sz of [-1, 1]) {
-        b.boxOn(0.24, h1, 0.24, tp, (sx * w) / 2, 0.3, (sz * d) / 2);
-        if (floors > 1) b.boxOn(0.22, h1, 0.22, tp, (sx * ww) / 2, 0.3 + h1, (sz * dd) / 2);
-      }
-    }
-    b.boxOn(ww + 0.16, 0.2, dd + 0.16, { color: C.timber }, 0, top - 0.12, 0);
-    // front braces
-    const zf = d / 2 + 0.02;
-    b.beam(V(-w / 2 + 0.1, 0.4, zf), V(-w / 2 + 1.0, h1 + 0.1, zf), 0.13, tp, 0.08);
-    b.beam(V(w / 2 - 0.1, 0.4, zf), V(w / 2 - 1.0, h1 + 0.1, zf), 0.13, tp, 0.08);
-
-    // roof: gable along x
-    const over = 0.55;
-    const rh = dd * 0.62;
-    const half = dd / 2 + over;
-    const slope = Math.hypot(half, rh * (half / (dd / 2)));
-    const ang = Math.atan2(rh * (half / (dd / 2)), half);
-    const rp: Paint = { color: roof, ao: [0.75, 1], jitter: 0.04 };
-    for (const s of [-1, 1]) {
-      b.push().translate(0, top + rh, 0).rotateX(s * ang);
-      b.box(ww + over * 2, 0.2, slope, rp, 0, -0.02, (s * slope) / 2);
-      // tile rows
-      for (let i = 1; i < 4; i++) b.box(ww + over * 2 + 0.06, 0.07, 0.12, { color: roof[0] }, 0, 0.1, (s * slope * i) / 4);
-      b.pop();
-    }
-    b.beam(V(-ww / 2 - over - 0.1, top + rh + 0.08, 0), V(ww / 2 + over + 0.1, top + rh + 0.08, 0), 0.22, { color: o.thatch ? 0xb8863c : C.timber });
-    // gables
-    for (const s of [-1, 1]) {
-      const x = (s * ww) / 2;
-      const a = V(x, top, -dd / 2);
-      const c = V(x, top, dd / 2);
-      const p = V(x, top + rh, 0);
-      if (s > 0) b.tri(a, p, c, { color: plaster, ao: 0.9 });
-      else b.tri(c, p, a, { color: plaster, ao: 0.9 });
-      b.beam(V(x + s * 0.02, top, 0), V(x + s * 0.02, top + rh - 0.2, 0), 0.14, tp, 0.06);
-      // attic window
-      b.box(0.08, 0.5, 0.5, { color: C.glowWarm, kind: KIND.glow, emissive: 1.5 }, x + s * 0.03, top + rh * 0.36, 0);
-    }
-    // chimney
-    if (o.chimney ?? true) {
-      const cx = (rng.chance(0.5) ? -1 : 1) * ww * 0.26;
-      b.boxOn(0.62, rh + 1.0, 0.62, { color: C.stone, kind: KIND.rock, ao: [0.7, 1], jitter: 0.06 }, cx, top + 0.1, -dd * 0.22);
-      b.boxOn(0.78, 0.16, 0.78, { color: C.stoneDark }, cx, top + rh + 1.0, -dd * 0.22);
-    }
-    // door
+    const chimney = (o.chimney ?? true) ? (rng.chance(0.5) ? -1 : 1) : 0;
     const dx = floors > 1 ? -w * 0.18 : rng.range(-0.2, 0.2) * w;
-    b.boxOn(1.0, 1.95, 0.12, { color: [door, door], ao: [0.7, 1] }, dx, 0.3, zf);
-    b.boxOn(1.22, 0.16, 0.2, { color: C.timber }, dx, 2.25, zf);
-    for (const s of [-1, 1]) b.boxOn(0.13, 1.98, 0.18, { color: C.timber }, dx + s * 0.56, 0.3, zf);
-    b.sphere(0.05, 6, 4, { color: C.brass, kind: KIND.metal }, dx + 0.32, 1.3, zf + 0.09);
-    b.boxOn(1.5, 0.3, 0.7, { color: C.stone, kind: KIND.rock }, dx, 0.0, zf + 0.35);
-    this.lantern(dx + 0.95, 2.2, zf + 0.25, 0.9);
-    b.beam(V(dx + 0.95, 2.5, zf), V(dx + 0.95, 2.5, zf + 0.25), 0.04, { color: C.iron });
-    // windows
-    const win = (lx: number, ly: number, lz: number, rotY: number, big = false) => {
-      b.push().translate(lx, ly, lz).rotateY(rotY);
-      const wx = big ? 1.1 : 0.8;
-      b.box(wx, 0.95, 0.1, { color: C.glowWarm, kind: KIND.glow, emissive: 1.7 });
-      b.box(wx + 0.16, 0.1, 0.16, { color: C.timber }, 0, 0.52, 0);
-      b.box(wx + 0.24, 0.12, 0.22, { color: C.timber }, 0, -0.53, 0.03);
-      b.box(0.06, 0.95, 0.13, { color: C.timber });
-      b.box(wx, 0.06, 0.13, { color: C.timber });
-      const sh = rng.pick(DOORS);
-      for (const s of [-1, 1]) b.box(0.3, 0.98, 0.06, { color: sh }, s * (wx / 2 + 0.17), 0, 0.02);
-      // flower box
-      if (rng.chance(0.7)) {
-        b.box(wx + 0.1, 0.18, 0.24, { color: C.wood }, 0, -0.68, 0.16);
-        const fc = rng.pick([0xff8a9a, 0xffd25a, 0xff7a5a, 0xf8f0ff]);
-        for (let i = 0; i < 4; i++) b.blob(0.13, 0.11, 0.12, 0, { color: i % 2 ? fc : 0x6aa84a, kind: KIND.foliage, sway: 0.2, ao: 1 }, -wx / 2 + 0.12 + (i * (wx - 0.2)) / 3, -0.52, 0.18);
-      }
-      b.pop();
-      const p = this.world(lx, ly, lz);
-      this.lights.push({ pos: p, size: 1.3, color: C.glowWarm });
-    };
-    const fx = dx > 0 ? -w * 0.26 : w * 0.26;
-    win(fx, 1.75, zf, 0, true);
-    win(-w / 2 - 0.02, 1.75, rng.range(-0.2, 0.2) * d, -Math.PI / 2);
-    win(w / 2 + 0.02, 1.75, rng.range(-0.2, 0.2) * d, Math.PI / 2);
-    if (floors > 1) {
-      win(-ww * 0.22, 0.3 + h1 + 1.45, dd / 2 + 0.02, 0);
-      win(ww * 0.22, 0.3 + h1 + 1.45, dd / 2 + 0.02, 0);
-      win(0, 0.3 + h1 + 1.45, -dd / 2 - 0.02, Math.PI);
-    } else win(rng.range(-0.2, 0.2) * w, 1.75, -d / 2 - 0.02, Math.PI);
-    // hanging shop sign
-    if (o.sign !== undefined) {
-      const sx = dx > 0 ? dx - 1.4 : dx + 1.4;
-      b.beam(V(sx, 2.75, zf), V(sx, 2.75, zf + 0.95), 0.07, { color: C.iron });
-      b.box(0.08, 0.62, 0.62, { color: o.sign }, sx, 2.32, zf + 0.6);
-      b.box(0.1, 0.72, 0.1, { color: C.brass, kind: KIND.metal }, sx, 2.32, zf + 0.93);
-    }
-    if (o.porch) {
-      // awning over the door
-      const col = rng.pick([C.red, C.teal, C.mustard]);
-      for (let i = 0; i < 5; i++) {
-        const x0 = dx - 1.5 + i * 0.6;
-        this.cloth.quad(V(x0, 2.7, zf), V(x0, 2.3, zf + 1.5), V(x0 + 0.6, 2.3, zf + 1.5), V(x0 + 0.6, 2.7, zf), { color: i % 2 ? col : 0xfff0d8, kind: KIND.foliage, sway: 0.05, sss: 0.5, ao: 1 }, true);
-      }
-      for (const s of [-1, 1]) b.boxOn(0.09, 2.3, 0.09, { color: C.timber }, dx + s * 1.5, 0, zf + 1.5);
-    }
-    this.solid(0, top / 2, 0, w / 2 + 0.05, top / 2 + 0.2, d / 2 + 0.05, 'wood');
-    return top + rh;
+    const window = (at: number): WindowStyle => ({
+      at, shutters: rng.pick(DOORS),
+      flowers: rng.chance(0.7) ? rng.pick([0xff8a9a, 0xffd25a, 0xff7a5a, 0xf8f0ff]) : 0,
+    });
+    const front = window((dx > 0 ? -1 : 1) * w * 0.26);
+    const sides = [window(rng.range(-0.2, 0.2) * d), window(rng.range(-0.2, 0.2) * d)];
+    const upper = floors > 1 ? [window(-0.22), window(0.22), window(0)] : [];
+    const back = floors > 1 ? undefined : window(rng.range(-0.2, 0.2) * w);
+    const canopy = o.porch ? rng.pick([C.red, C.teal, C.mustard]) : undefined;
+    return buildCottage(this, { w, d, floors, door, dx, front, sides, upper, back, canopy,
+      chimney, plaster, roof, sign: o.sign, thatch: o.thatch, office: o.office });
   }
 
   /** Market stall with a striped awning; counter faces +z. */

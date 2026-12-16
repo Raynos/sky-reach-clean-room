@@ -10,7 +10,7 @@ export function buildWestgate(z: Zone): void {
 
   z.shrine(id, -8.5, 5.5, 'westgate', 26, 1.2, 'Westgate Shrine');
   // the warden's post: a little guardhouse, a fire, crates off the last cart
-  z.put(id, -6, -8.5, 0, 5).cottage(rng, { w: 5.2, d: 4.4, floors: 1, roof: ROOFS[0], sign: C.teal });
+  z.put(id, -6, -8.5, 0, 5).cottage(rng, { w: 5.2, d: 4.4, floors: 1, roof: ROOFS[0], sign: C.teal, office: true });
   z.put(id, 1.5, -6.5, -0.29, 2.28).cart();
   z.put(id, 0.5, 5.5, 0, 2.15).campfire();
   const c = z.put(id, 3.58, -3.92, 0, 1.91);
