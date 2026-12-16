@@ -10,3 +10,27 @@
 ## Starting material
 
 [The remake plan](V2-FULL-REMAKE-PLAN.md) sets the world, first review and staffing. Preserve the [V1 golden album](media/golden/README.md). Keep the two light treatments switchable in the preview. Stage the same turn, clock and crew before comparing.
+
+| Guide | System | Starting values |
+|---|---|---|
+| §1.2, §1.8b–d | WebGLRenderer, selective shared shader chunks, meter per pass | Query tier before construction, mid on touch phones, full quality desktop. Keep 4 samples at mid and high. Compare draw counts and triangles separately for scene, shadow and post. 184 draws and 671k triangles on phone, 600 and 2.65M on desktop are provisional budgets. |
+| §2.5, §2.9, §2.10 | shadeToon, sky/ground bounce, thin fabric | Sun direction (1, 0.25, −0.2) normalized. Keep a pale key. Mix toward neutral 70% for leaf fill, wrap 0.38, lift 0.22. Keep the scarf visible in shade. |
+| §3.1–4 | skyHaze and applyFog, high cloud, rolling banks | Clear nearest 12 m. Limit optical coverage to 86%. Mipmapped billows with two thickness samples at 0.03 and 0.085. Lobe bases at 0.05, 0.105 and 0.2. |
+| §3.5, §10.2–6 | bright pass, shafts, final composite | Use partial peak-channel mapping at strength 0.55. Try exposure 0.91 and 0.88 on this game's sun, threshold 1.15, bloom 0.22, shafts 0.19. Retain warm coloured toe. |
+| §1.5, §10.8–9, §10.14 | boot, comparison and play | Match ignition to the first rendered world frame. Switch whole looks at the same instant. Reserve the central 30–70% by 22–75% of the phone for play. |
+
+## References measured before lighting
+
+These are composition and value studies using published game frames from [the developer's article on Chenyu Vale](https://blog.playstation.com/2024/01/19/genshin-impact-version-4-4-brings-new-friends-and-visual-enhancements-jan-31/). The art stays in its owner's publication. At 360 × 202, take display luma over three 9 × 9 patches and HSV saturation on the far patch. Ratios are approximate screen projections and the horizon is inferred behind the terrain. Sky is estimated by visible area.
+
+| Frame | Shadow / height | Horizon from top | Near / middle / far luma of 255 | Far saturation | Sky |
+|---|---:|---:|---|---:|---:|
+| [Party in meadow](https://live.staticflickr.com/65535/53469419755_2f3aa5732a_h.jpg) | ~0.55 | ~40% | 84 / 128 / 188 at (102,153), (121,128), (211,57) | 7% | ~11% |
+| [Stone arch](https://live.staticflickr.com/65535/53469419735_8af1ff8005_h.jpg) | ~0.48 | ~66% | 62 / 101 / 166 at (72,120), (63,68), (254,86) | 35% | ~2% |
+| [Sunlit court](https://live.staticflickr.com/65535/53468094677_d58d1a3bec_h.jpg) | ~0.35 | ~61% | 139 / 186 / 193 at (310,142), (267,96), (10,109) | 17% | ~20% |
+
+The contrast rises from a distinct dark shape to a light, less detailed background. Keep more sky and a longer shadow in the Reach. In V1 the shaded foreground, next island and distant ridge fade into a similar rose. Try **Sun through paper** with a bright linen fill and soft honey light, then **Gold against plum** with a clear canopy, stronger local contrast and muted violets under stone.
+
+## Renderer choice
+
+Baseline inventory is 18 hand-written ShaderMaterial construction sites with zero onBeforeCompile patches. No on-device reading is available. Follow §1.8b and §11.4 and keep WebGL on this pass. No failed WebGPU spike is implied. Preserve the same shader interfaces for materials and keep the V1 renderer accessible in the archived revision. See also [performance and atmosphere](reference/max-ladders.md) and [rendering APIs](reference/threejs-ecosystem.md).
