@@ -68,6 +68,10 @@ export class ProjectileSystem {
 
   constructor(private sim: Sim) {}
 
+  clearFrom(owner: Mob): void {
+    for (const p of this.active) if (p.owner === owner) this.kill(p, false);
+  }
+
   private spawn(kind: ProjectileKind, fromPlayer: boolean, owner: Mob | null, pos: Vector3): Proj {
     if (this.active.length >= MAX_ACTIVE) this.kill(this.active[0], false);
     const p = this.pool.pop() ?? new Proj();
@@ -360,8 +364,8 @@ export class ProjectileSystem {
       for (const m of sim.mobs) {
         if (!sim.targetable(m)) continue;
         if (m.kind === 'zephra') {
-          for (let i = 0; i < 3; i++) {
-            if (m.boss!.locks[i] <= 0) continue;
+          const i = m.fx.openLock;
+          if (i >= 0) {
             zephraLockPos(m, i, tmpA);
             const d2 = pointSegDistSq(tmpA.x, tmpA.y, tmpA.z, ax, ay, az, bx, by, bz);
             const rr = ZEPHRA_LOCK_R + p.radius;

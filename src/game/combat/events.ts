@@ -51,6 +51,7 @@ declare module '../../core/events' {
     projectileRemoved: { p: Projectile };
     /** Boss phase change. 0 = boss reset / disengaged, 1 = engaged … */
     bossPhase: { enemy: Enemy; phase: number };
+    zephraLockBroken: { enemy: Enemy; index: number };
     /** Something was launched off an island (knock-off flourish). */
     enemyLeftEdge: { enemy: Enemy };
   }

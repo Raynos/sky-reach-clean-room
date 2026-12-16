@@ -562,6 +562,9 @@ export function createCombat(deps: CombatDeps): Combat {
     removeSpawnGroup,
     activateGroup,
     resetGroup,
+    setCrownCheckpoint(checkpoint) {
+      sim.crownCheckpoint = { ...checkpoint };
+    },
     groupAlive,
     spawnOne(defId: string, pos: Vector3, level: number, opts?: { spawnId?: string; platform?: Platform | null; engaged?: boolean }) {
       return sim.spawnMob(defId, pos, level, {

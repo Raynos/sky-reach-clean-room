@@ -138,4 +138,19 @@ describe('save / load', () => {
     expect(writeSavePair(st, original, director)).toBe(false);
     expect(st.getItem(DIRECTOR_KEY)).toBe(newer);
   });
+
+  it('maps legacy aggregate Crown counts to the first locks and honours a finished encounter', () => {
+    const locks = deserialize(JSON.stringify({
+      v: 2,
+      quests: { active: [{ id: 'mq10', step: 2, progress: [0, 2] }] },
+    }));
+    expect(locks?.flags).toMatchObject({ crown_phase: 2, crown_locks: 0b011, zephra_lock: 2 });
+    const cleared = deserialize(JSON.stringify({
+      v: 2,
+      flags: { 'boss_defeated:vane': 1, zephra_lock: 1 },
+      quests: { active: [{ id: 'mq10', step: 2, progress: [0, 1] }] },
+    }));
+    expect(cleared?.flags).toMatchObject({ crown_phase: 3, crown_locks: 0b111, zephra_freed: 1, zephra_lock: 3 });
+    expect(cleared?.quests.active[0].progress[0]).toBe(1);
+  });
 });

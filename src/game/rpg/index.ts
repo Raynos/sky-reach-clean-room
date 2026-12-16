@@ -13,6 +13,7 @@ import type { Emitter, GameEvents } from '../../core/events';
 import type { Enemy, WeaponClass } from '../contracts';
 import { ITEMS, type EquipSlot } from '../data/items';
 import { BOARD_PATCHES, STARTER_RAM_FLAG, STARTER_RAM_XP, WINDGLASS_LINES, WINDGLASS_NEED, type BoardPatch } from '../data/journey';
+import { ALL_CROWN_LOCKS, crownCheckpoint, type CrownCheckpoint } from '../data/crown';
 import { COLLECTIBLES, type CollectibleDef } from '../data/quests';
 import { BountyBoard } from './bounties';
 import { RpgCore, type Rng } from './core';
@@ -135,6 +136,10 @@ export class Rpg {
       }
       this.quests.onInteract(p.id);
       this.happenings.onInteract(p.id);
+      if (p.id === 'windheart' && this.flag('chimes_set')) {
+        this.unlockShrine('storm_crown');
+        this.ensureCrownTool();
+      }
     });
     on('questFlag', (p) => this.flagEvent(p.flag, p.count ?? 1));
     on('encounterCleared', (p) => {
@@ -149,13 +154,45 @@ export class Rpg {
     const anyBus = bus as unknown as Emitter<{ enemyKilled: EnemyKilledPayload; bossPhase: BossPhasePayload }>;
     this.offs.push(anyBus.on('enemyKilled', (p) => this.onEnemyKilled(p)));
     this.offs.push(anyBus.on('bossPhase', (p) => this.onBossPhase(p)));
+    on('zephraLockBroken', (p) => this.onZephraLock(p.index));
   }
 
   /** Zephra is freed, never killed: combat signals it with bossPhase 3 on the zephra. */
   onBossPhase(p: BossPhasePayload): void {
-    if (p.enemy.kind !== 'zephra' || p.phase !== 3 || this.core.flag('zephra_freed')) return;
-    this.core.setFlag('zephra_freed');
-    this.flagEvent('zephra_lock', Math.max(1, 3 - this.core.flag('zephra_lock')));
+    if (p.enemy.kind === 'vane' && p.phase === 2) {
+      this.core.setFlag('crown_phase', 2);
+      this.ensureCrownTool();
+      this.quests.bump();
+    }
+    if (p.enemy.kind === 'zephra' && p.phase === 3) {
+      this.core.setFlag('crown_locks', ALL_CROWN_LOCKS);
+      this.core.setFlag('zephra_freed');
+      this.core.setFlag('crown_phase', 3);
+      const missing = 3 - this.flag('zephra_lock');
+      if (missing > 0) this.flagEvent('zephra_lock', missing);
+      this.quests.bump();
+    }
+  }
+
+  private onZephraLock(index: number): void {
+    if (!Number.isInteger(index) || index < 0 || index > 2 || this.flag('zephra_freed')) return;
+    const current = this.flag('crown_locks');
+    const broken = current | (1 << index);
+    if (broken === current) return;
+    this.core.setFlag('crown_locks', broken);
+    this.flagEvent('zephra_lock');
+  }
+
+  get crownCheckpoint(): CrownCheckpoint {
+    return crownCheckpoint(this.flags);
+  }
+
+  private ensureCrownTool(): void {
+    const inventory = this.core.inventory;
+    if (this.core.state.equipped.ranged) return;
+    const available = this.core.state.slots.find((s) => ITEMS[s.itemId].slot === 'ranged' && ITEMS[s.itemId].level <= this.level);
+    if (available) inventory.equip(available.itemId);
+    else inventory.add('xbow_practice', 1, { equip: true, required: true });
   }
 
   flagEvent(flag: string, n = 1): void {
@@ -186,7 +223,11 @@ export class Rpg {
     if (e.defId === 'boss_zephra') return;
     if (p.byPlayer && e.kind === 'goat' && e.spawnId?.startsWith('westgate_')) this.starterRam();
     // boss_defeated:<kind> (keelwarden, grask, vane) comes only from that boss's kill.
-    if (e.rank === 'boss') this.core.setFlag(`boss_defeated:${e.kind}`);
+    if (e.rank === 'boss') {
+      const defeated = `boss_defeated:${e.kind}`;
+      if (this.flag(defeated)) return;
+      this.core.setFlag(defeated);
+    }
     if (p.byPlayer || e.rank === 'boss') this.quests.onKill(e);
     if (!p.byPlayer && e.rank !== 'boss') return;
     this.bounties.onKill(e);
@@ -508,6 +549,7 @@ export class Rpg {
     this.core.state.hp = Math.min(this.core.state.hp, this.vitals.maxHp);
     this.grantStarterKit();
     this.loot.grant(uncollected.items, uncollected.marks);
+    if (this.crownCheckpoint.phase === 'locks') this.ensureCrownTool();
     this.quests.bump();
     this.quests.checkAutoStart();
     this.quests.settle();

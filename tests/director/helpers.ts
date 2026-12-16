@@ -67,6 +67,7 @@ const LOGGED: (keyof GameEvents)[] = [
   'encounterStarted', 'encounterWave', 'encounterReset', 'promptChanged', 'lootOrbSpawned', 'lootOrbCollected',
   'lootDropped', 'lootCollected', 'respawnBegin', 'playerRespawned', 'bossEngaged', 'bossCleared', 'bossDisengaged',
   'enemyKilled', 'questStepChanged', 'questCompleted', 'marksChanged', 'playerDied', 'dialogChanged',
+  'crownFallCaught', 'zephraLockBroken',
 ];
 
 export interface RigOptions {

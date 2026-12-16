@@ -94,6 +94,7 @@ export function bossInit(sim: Sim, m: Mob): void {
     b.lockMax = m.maxHp / 3;
     b.locks[0] = b.locks[1] = b.locks[2] = b.lockMax;
     for (const k of LOCK_KEYS) m.fx[k] = 1;
+    m.fx.openLock = 0;
     m.kinematic = true;
     m.grounded = false;
     m.engaged = true;
@@ -131,7 +132,21 @@ function playerInArena(sim: Sim, m: Mob, margin: number): boolean {
 
 function engageBoss(sim: Sim, m: Mob): void {
   m.engaged = true;
-  if (m.boss!.phase === 0) setPhase(m, 1);
+  if (m.boss!.phase === 0) {
+    const checkpoint = sim.crownCheckpoint;
+    if (m.kind === 'vane' && checkpoint.phase === 'locks') {
+      m.hp = m.maxHp * 0.5;
+      vaneWithdraw(sim, m);
+      return;
+    }
+    if (m.kind === 'vane' && checkpoint.phase === 'final') {
+      m.hp = m.maxHp * 0.5;
+      m.fx.galeTurned = checkpoint.galeTurned ? 1 : 0;
+      enterVaneFinal(sim, m);
+      return;
+    }
+    setPhase(m, 1);
+  }
   toChase(sim, m);
   m.stateDur = 1.2;
 }
@@ -141,6 +156,7 @@ function engageBoss(sim: Sim, m: Mob): void {
 export function bossBeforeDamage(sim: Sim, m: Mob, amount: number): number {
   const b = m.boss!;
   if (!m.engaged || b.phase === 0) engageBoss(sim, m);
+  if (m.untargetable) return 0;
   if (m.kind === 'vane' && b.phase === 1) {
     const floor = m.maxHp * 0.5;
     if (m.hp - amount < floor) return Math.max(0, m.hp - floor);
@@ -193,6 +209,7 @@ export function bossAfterDamage(sim: Sim, m: Mob): void {
 /** Returns true when the boss handles its own death. */
 export function bossOnKilled(sim: Sim, m: Mob, hs: HitSpec): boolean {
   if (m.kind !== 'vane') return false;
+  sim.clearThreats(m);
   // the finishing blow knocks her off the edge of the crumbling arena
   const b = m.boss!;
   let dx = hs.dx, dz = hs.dz;
@@ -351,6 +368,7 @@ function resetBoss(sim: Sim, m: Mob): void {
   const adds = `${m.spawnId}:adds`, zep = `${m.spawnId}:zephra`;
   for (const o of sim.mobs) if (o.spawnId === adds || o.spawnId === zep) sim.despawn(o);
   sim.releaseToken(m);
+  sim.clearThreats(m);
   m.hp = m.maxHp;
   b.seq = 0;
   b.poise = b.poiseMax;
@@ -398,20 +416,21 @@ function specialStep(sim: Sim, m: Mob): void {
           zb.r = b.r;
           zb.partner = m;
           b.partner = z;
+          const broken = sim.crownCheckpoint.broken;
+          for (let i = 0; i < LOCK_KEYS.length; i++) {
+            if ((broken & (1 << i)) === 0) continue;
+            zb.locks[i] = 0;
+            z.fx[LOCK_KEYS[i]] = 0;
+          }
+          z.fx.openLock = zb.locks.findIndex((hp) => hp > 0);
+          z.hp = zb.locks.reduce((hp, lock) => hp + lock, 0);
           zephraSyncFx(z);
           zephraBodyPos(z, 0, z.pos);
           setPhase(z, 2);
         }
         sim.setState(m, 'special', 0, 'perch');
       } else {
-        m.untargetable = false;
-        m.fx.untargetable = 0;
-        m.tempo = 0.75;
-        b.phase3At = sim.time;
-        m.fx.arenaR = b.r;
-        b.seq = 0;
-        setPhase(m, 3);
-        toChase(sim, m);
+        enterVaneFinal(sim, m);
       }
       return;
     }
@@ -428,7 +447,7 @@ function specialStep(sim: Sim, m: Mob): void {
 
 function vaneWithdraw(sim: Sim, m: Mob): void {
   const b = m.boss!;
-  setPhase(m, 2);
+  sim.clearThreats(m);
   special(sim, m, 'withdraw', 1.2);
   m.untargetable = true;
   m.fx.untargetable = 1;
@@ -440,6 +459,19 @@ function vaneWithdraw(sim: Sim, m: Mob): void {
   m.aux.copy(m.pos);
   m.lock.set(px, gy, pz);
   m.kinematic = true;
+  setPhase(m, 2);
+}
+
+function enterVaneFinal(sim: Sim, m: Mob): void {
+  const b = m.boss!;
+  m.untargetable = false;
+  m.fx.untargetable = 0;
+  m.tempo = 0.75;
+  b.phase3At = sim.time;
+  m.fx.arenaR = b.r;
+  b.seq = 0;
+  setPhase(m, 3);
+  toChase(sim, m);
 }
 
 function vaneReturn(sim: Sim, m: Mob): void {
@@ -501,7 +533,7 @@ function zephraThink(sim: Sim, m: Mob, dt: number): void {
 /** A player projectile hit chain-lock `i`. */
 export function damageLock(sim: Sim, z: Mob, i: number, amount: number, crit: boolean, pos: Vector3, dx: number, dz: number, tag: string): void {
   const b = z.boss!;
-  if (b.freed || b.locks[i] <= 0) return;
+  if (b.freed || i !== z.fx.openLock || b.locks[i] <= 0) return;
   // old iron: a lock gives way in three or four good bolts
   amount *= 2;
   b.locks[i] = Math.max(0, b.locks[i] - amount);
@@ -515,10 +547,11 @@ export function damageLock(sim: Sim, z: Mob, i: number, amount: number, crit: bo
     enemy: z, amount, crit, pos: pos.clone(), dir: new Vector3(dx, 0, dz), tag, killed: false, fromPlayer: true, shove: 0,
   });
   if (!broke) return;
-  // each lock counts on the quest tracker as it gives way (the last is counted when she is freed)
-  if (!all) (bus as unknown as { emit(e: 'questFlag', p: { flag: string }): void }).emit('questFlag', { flag: 'zephra_lock' });
+  z.fx.openLock = b.locks.findIndex((hp) => hp > 0);
+  bus.emit('zephraLockBroken', { enemy: z, index: i });
   if (all) {
     b.freed = true;
+    sim.clearThreats(z);
     setPhase(z, 3);
     special(sim, z, 'roar', 0);
     z.alive = false;

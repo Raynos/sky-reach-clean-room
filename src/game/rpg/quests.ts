@@ -3,6 +3,7 @@ import type { Enemy } from '../contracts';
 import { ENEMY_DEFS } from '../data/enemies';
 import { ITEMS } from '../data/items';
 import { QUESTS, QUEST_LIST, type Objective, type QuestAction, type QuestDef, type QuestStep } from '../data/quests';
+import { crownCheckpoint } from '../data/crown';
 import type { RpgCore } from './core';
 import type { QuestProgress } from './state';
 
@@ -22,6 +23,8 @@ export interface TrackedQuestView {
   stepIndex: number;
   stepCount: number;
   objectives: ObjectiveView[];
+  /** Which objective deserves the compact tracker during a staged encounter. */
+  focusObjective?: number;
   /** Location id to pin on the map / compass. */
   hint: string | null;
   /** Seconds left on a timed step (whole seconds), else null. */
@@ -224,6 +227,8 @@ export class QuestEngine {
     const def = QUESTS[qp.id];
     const step = def?.steps[qp.step];
     if (!def || !step) return null;
+    const focusObjective = qp.id === 'mq10' && step.id === 'vane'
+      ? (crownCheckpoint(this.core.state.flags).phase === 'locks' ? 1 : 0) : undefined;
     return {
       id: def.id,
       title: def.title,
@@ -241,6 +246,7 @@ export class QuestEngine {
           optional: !!o.optional,
         };
       }),
+      focusObjective,
       hint: step.hint ?? null,
       timeLeft: qp.timeLeft !== undefined ? Math.ceil(qp.timeLeft) : null,
     };

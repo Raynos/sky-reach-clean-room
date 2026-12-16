@@ -27,6 +27,7 @@ import { Hazard, Mob, makeHitSpec, type GroupRt, type HazardKind, type HitSpec }
 import { clamp, pointSegDistSq, segOut, segSegDistSq } from './math';
 import type { ProjectileSystem } from './projectiles';
 import { ZEPHRA_LOCK_R, bossAfterDamage, bossBeforeDamage, bossInit, bossOnKilled, zephraLockPos } from './bosses';
+import { crownCheckpoint } from '../data/crown';
 
 const AIR_MODES = new Set(['board', 'dive', 'vehicle']);
 
@@ -48,6 +49,7 @@ export class Sim {
   readonly hazards: Hazard[] = [];
   private hazardPool: Hazard[] = [];
   stats: PlayerCombatStats;
+  crownCheckpoint = crownCheckpoint({});
   /** Live token counts, index 1 melee, 2 ranged, 3 swarm. */
   readonly tokens = [0, 0, 0, 0];
   readonly tokenLimit = [0, 2, 2, 4];
@@ -518,7 +520,13 @@ export class Sim {
     m.removed = true;
     m.alive = false;
     this.releaseToken(m);
+    if (m.boss) this.clearThreats(m);
     m.state = 'dead';
+  }
+
+  clearThreats(m: Mob): void {
+    for (const h of this.hazards) if (h.source === m) h.alive = false;
+    this.proj.clearFrom(m);
   }
 
   // ───────────────────────── queries ─────────────────────────
@@ -527,18 +535,11 @@ export class Sim {
     return m.alive && !m.removed && !m.untargetable && !m.buried && !(m.kind === 'zephra' && m.boss!.freed);
   }
 
-  /** Aim point: chest, or Zephra's nearest unbroken lock. */
-  aimPoint(m: Mob, from: Vector3, out: Vector3): Vector3 {
+  /** Aim point: chest, or Zephra's exposed lock. */
+  aimPoint(m: Mob, _from: Vector3, out: Vector3): Vector3 {
     if (m.kind === 'zephra' && m.boss) {
-      let best = -1, bd = Infinity;
-      for (let i = 0; i < 3; i++) {
-        if (m.boss.locks[i] <= 0) continue;
-        zephraLockPos(m, i, tmpA);
-        const d = tmpA.distanceToSquared(from);
-        if (d < bd) { bd = d; best = i; }
-      }
-      if (best >= 0) return zephraLockPos(m, best, out);
-      return out.copy(m.pos);
+      const lock = m.fx.openLock;
+      return lock >= 0 ? zephraLockPos(m, lock, out) : out.copy(m.pos);
     }
     return out.set(m.pos.x, m.pos.y + m.height * 0.55, m.pos.z);
   }
@@ -570,8 +571,8 @@ export class Sim {
     for (const m of this.mobs) {
       if (!this.targetable(m)) continue;
       if (m.kind === 'zephra') {
-        for (let i = 0; i < 3; i++) {
-          if (m.boss!.locks[i] <= 0) continue;
+        const i = m.fx.openLock;
+        if (i >= 0) {
           zephraLockPos(m, i, tmpA);
           const d2 = pointSegDistSq(tmpA.x, tmpA.y, tmpA.z, origin.x, origin.y, origin.z, ex, ey, ez);
           const rr = ZEPHRA_LOCK_R + pad;

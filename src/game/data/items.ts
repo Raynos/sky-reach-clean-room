@@ -238,6 +238,8 @@ const LIST: ItemDef[] = [
     'Every slam rolls like distant weather.', { stats: { knock: 0.4, crit: 0.03 } }),
 
   // ── crossbows ──
+  weapon('xbow_practice', 'Corwin’s Practice Kit', 'common', 'crossbow', 1,
+    'A dock crossbow with brass-fastener sights. Corwin keeps it for wardens on the Crown.', { noDrop: true, sell: 0 }),
   weapon('xbow_reed', 'Reedstring Crossbow', 'common', 'crossbow', 2,
     'A child\'s bird-scarer with ambitions. Two pumps and a prayer.', { stats: { maxPumps: 2 } }),
   weapon('xbow_bellows', 'Bellows Crossbow', 'uncommon', 'crossbow', 3,

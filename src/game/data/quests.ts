@@ -501,7 +501,7 @@ const MAIN: QuestDef[] = [
         id: 'vane', title: 'The Gale-Thief', hint: 'storm_crown',
         objectives: [
           { type: 'kill', defIds: ['boss_vane'], count: 1, text: 'Defeat Captain Vane Harrow' },
-          { type: 'flag', flag: 'zephra_lock', count: 3, optional: true, text: 'Free Zephra: shoot the three chain-locks' },
+          { type: 'flag', flag: 'zephra_lock', count: 3, remember: true, text: 'Free Zephra by shooting the exposed collars' },
         ],
         onComplete: [
           { do: 'toast', text: 'Harrow falls into the clouds. The wind comes home.', kind: 'quest' },

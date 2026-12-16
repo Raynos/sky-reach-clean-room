@@ -13,6 +13,7 @@ import type {
   SpawnGroup,
 } from '../contracts';
 import type { AttackDef, EnemyDef } from '../data/enemies';
+import type { CrownCheckpoint } from '../data/crown';
 
 // ───────────────────────── public API ─────────────────────────
 
@@ -46,6 +47,7 @@ export interface Combat {
   removeSpawnGroup(id: string): void;
   activateGroup(id: string): void;
   resetGroup(id: string): void;
+  setCrownCheckpoint(checkpoint: CrownCheckpoint): void;
   groupAlive(id: string): number;
   spawnOne(
     defId: string,
@@ -64,7 +66,7 @@ export interface Combat {
   rayEnemies(origin: Vector3, dir: Vector3, maxDist: number, radiusPad: number, outPoint?: Vector3): Enemy | null;
   inCombat(): boolean;
   def(defId: string): EnemyDef;
-  /** Best point to aim at on an enemy (chest; Zephra: nearest unbroken lock to `from`). */
+  /** Best point to aim at on an enemy (chest; Zephra: exposed lock). */
   aimPoint(e: Enemy, from: Vector3, out: Vector3): Vector3;
 }
 

@@ -14,6 +14,7 @@
 import { Vector3 } from 'three';
 import { bus as globalBus, type Emitter, type GameEvents } from '../../core/events';
 import type { Enemy } from '../contracts';
+import { zephraLockPos } from '../combat/bosses';
 import type { Interactable, Site } from '../../world/sites';
 import type { Leg } from '../../world/ways';
 import '../../world/worldEvents';
@@ -107,7 +108,7 @@ export class Director {
   private collectibleCount = -1;
 
   private froze = false;
-  private resp = { active: false, reason: 'fell' as RespawnReason, t: 0, dur: 0 };
+  private resp = { active: false, reason: 'fell' as RespawnReason, t: 0, dur: 0, shrine: null as string | null };
 
   private stepDirty = true;
   private gateDirty = true;
@@ -157,6 +158,7 @@ export class Director {
     this.runHappenings = opts.happenings ?? true;
     this.journey = opts.journey;
     this.host.rpg.saveTogether = this.saveTogether;
+    this.host.combat.setCrownCheckpoint(this.host.rpg.crownCheckpoint);
     this.spawner = new Spawner(host, this.bus, opts.ambient ?? AMBIENT_SPAWNS);
     this.loot = new LootOrbs(host, this.bus, this.rng);
     this.starfall = new Starfall(host, this.bus, this.rng);
@@ -207,6 +209,10 @@ export class Director {
     on('playerFell', () => this.beginRespawn('fell'));
     on('playerDied', () => this.beginRespawn('died'));
     on('bossPhase', (p) => this.onBossPhase(p.enemy, p.phase));
+    on('zephraLockBroken', () => {
+      this.host.combat.setCrownCheckpoint(this.host.rpg.crownCheckpoint);
+      this.save();
+    });
     on('enemyKilled', (p) => this.onEnemyKilled(p.enemy));
     on('enemyRemoved', (p) => {
       if (this.boss === p.enemy) {
@@ -244,6 +250,7 @@ export class Director {
     this.time += dt;
     const pl = this.host.player;
     const live = pl.alive && !this.resp.active && !this.host.rpg.dead;
+    if (live) this.tryCrownCatch();
 
     this.spawner.update(dt);
     if (this.resp.active) this.updateRespawn(dt);
@@ -596,6 +603,7 @@ export class Director {
     r.reason = reason;
     r.t = 0;
     r.dur = RESPAWN_SECONDS[reason];
+    r.shrine = this.liveHarrow() ? 'storm_crown' : null;
     if (reason === 'died') this.host.player.die();
     this.host.rpg.dialog.close();
     this.bus.emit('respawnBegin', { reason, seconds: r.dur });
@@ -619,11 +627,29 @@ export class Director {
     r.t += dt;
     if (r.t < r.dur) return;
     const rpg = this.host.rpg;
-    const yaw = this.shrinePoint(_v);
+    const yaw = this.shrinePoint(_v, r.shrine ?? rpg.lastShrine);
     if (r.reason === 'died' || rpg.dead) rpg.respawn();
     this.host.player.revive(_v, yaw);
     r.active = false;
     this.bus.emit('playerRespawned', {});
+  }
+
+  private liveHarrow(): boolean {
+    return this.host.combat.enemies.some((e) => e.kind === 'vane' && e.alive && e.engaged);
+  }
+
+  private tryCrownCatch(): void {
+    const arena = this.host.sites.get('storm_crown_arena');
+    const shrine = this.host.sites.get('storm_crown');
+    if (!arena || !shrine) return;
+    const p = this.host.player.pos;
+    if (p.y >= arena.pos.y - 7 || Math.hypot(p.x - arena.pos.x, p.z - arena.pos.z) > arena.radius + 18) return;
+    if (!this.liveHarrow()) return;
+    const from = p.clone();
+    const yaw = this.shrinePoint(_v, 'storm_crown');
+    const to = _v.clone();
+    this.host.player.teleport(to, yaw);
+    this.bus.emit('crownFallCaught', { from, to });
   }
 
   /**
@@ -682,7 +708,17 @@ export class Director {
   // ───────────────────────── bosses ─────────────────────────
 
   private onBossPhase(enemy: Enemy, phase: number): void {
-    if (enemy.kind === 'zephra') return;
+    if ((enemy.kind === 'vane' && phase === 2) || (enemy.kind === 'zephra' && phase === 3)) {
+      this.host.combat.setCrownCheckpoint(this.host.rpg.crownCheckpoint);
+      this.save();
+    }
+    if (enemy.kind === 'zephra') {
+      if (phase === 2 && enemy.alive) {
+        this.boss = enemy;
+        this.bus.emit('bossEngaged', { enemy });
+      }
+      return;
+    }
     if (phase === 0) {
       if (this.boss === enemy) {
         this.boss = null;
@@ -701,7 +737,12 @@ export class Director {
     if (this.spawner.bossFor(enemy.spawnId)) this.spawner.spentBosses.add(enemy.spawnId);
     if (this.boss === enemy) this.boss = null;
     this.bus.emit('bossCleared', { defId: enemy.defId });
-    this.saveSoon(3);
+    if (enemy.kind === 'vane') {
+      this.host.combat.setCrownCheckpoint(this.host.rpg.crownCheckpoint);
+      this.save();
+    } else {
+      this.saveSoon(3);
+    }
   }
 
   // ───────────────────────── quest gates ─────────────────────────
@@ -733,7 +774,8 @@ export class Director {
     }
   }
 
-  private readonly killWanted = (defId: string): boolean => this.wantedKills.has(defId);
+  private readonly killWanted = (defId: string): boolean =>
+    this.wantedKills.has(defId) && !this.host.rpg.flag(`boss_defeated:${ENEMY_DEFS[defId]?.kind}`);
   private readonly flagWanted = (flag: string): boolean => this.wantedFlags.has(flag);
   private liveNow = false;
   private readonly insideNow = (site: string): boolean => this.liveNow && this.inZone(site);
@@ -778,6 +820,7 @@ export class Director {
     for (let pass = 0; pass < 2 && !any; pass++) {
       for (let i = 0; i < step.objectives.length; i++) {
         const o = step.objectives[i];
+        if (tq.focusObjective !== undefined && i !== tq.focusObjective) continue;
         if (!!o.optional !== (pass === 1) || tq.objectives[i]?.done) continue;
         any = true;
         if (!this.resolve(o, qp?.progress[i] ?? 0, hint, _w)) continue;
@@ -973,6 +1016,13 @@ export class Director {
         return (!!e && ((e.state === 'running' && this.foePos(e.waves[e.wave], out)) || this.placePos(e.def.site, out))) || this.placePos(hint, out);
       }
       case 'flag': {
+        if (o.flag === 'zephra_lock') {
+          const zephra = this.host.combat.enemies.find((e) => e.kind === 'zephra' && e.alive && e.fx.openLock >= 0);
+          if (zephra) {
+            zephraLockPos(zephra, zephra.fx.openLock, out);
+            return true;
+          }
+        }
         if (o.flag === 'board_mounted') return false;
         const h = this.host.sites.get(`hint_${o.flag}`);
         if (h) {
@@ -1270,6 +1320,7 @@ export class Director {
     const pair = readSavePair(this.storage);
     const rpg = this.host.rpg;
     const had = rpg.load(pair.rpg);
+    this.host.combat.setCrownCheckpoint(rpg.crownCheckpoint);
     const parsed = this.readSave(pair.director);
     const d = had ? parsed : null;
     this.journey?.restore(d?.journey ?? {});
@@ -1305,6 +1356,7 @@ export class Director {
   /** Wipe the save and start over at Westgate. */
   reset(): void {
     this.host.rpg.reset(false);
+    this.host.combat.setCrownCheckpoint(this.host.rpg.crownCheckpoint);
     this.journey?.restore({});
     this.host.sites.update();
     this.resetRuntime();

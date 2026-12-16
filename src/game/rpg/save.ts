@@ -1,6 +1,7 @@
 /** Versioned JSON save in localStorage (or any Storage-like object). See docs/SAVES.md. */
 import { ITEMS } from '../data/items';
 import { QUESTS } from '../data/quests';
+import { ALL_CROWN_LOCKS } from '../data/crown';
 import { levelForXp } from './progression';
 import { readQuest, writeQuest } from './questSave';
 import { newState, SAVE_VERSION, type RpgState } from './state';
@@ -249,7 +250,33 @@ export function deserialize(json: string | null): RpgState | null {
     };
   }
   if (raw.v === 2) migrateOpening(s, raw.quests?.active);
+  reconcileCrown(s, raw.v === 2 ? raw.quests?.active : undefined);
   return s;
+}
+
+function reconcileCrown(state: RpgState, legacyActive: RpgState['quests']['active'] | undefined): void {
+  const { flags, quests } = state;
+  const legacy = Array.isArray(legacyActive) ? legacyActive.find((q) => q?.id === 'mq10' && q.step === 2) : undefined;
+  const count = Math.max(flags.zephra_lock ?? 0, Number(legacy?.progress?.[1]) || 0);
+  if (quests.completed.includes('mq10')) flags['boss_defeated:vane'] = 1;
+  if (flags['boss_defeated:vane'] || flags.zephra_freed || count >= 3) {
+    flags.crown_locks = ALL_CROWN_LOCKS;
+    flags.zephra_freed = 1;
+    flags.crown_phase = 3;
+  } else if (count > 0 && !flags.crown_locks) {
+    flags.crown_locks = (1 << Math.min(2, Math.floor(count))) - 1;
+    flags.crown_phase = 2;
+  }
+  const mask = (flags.crown_locks ?? 0) & ALL_CROWN_LOCKS;
+  if (mask) flags.zephra_lock = (mask & 1) + ((mask >> 1) & 1) + ((mask >> 2) & 1);
+  if (mask === ALL_CROWN_LOCKS) flags.zephra_freed = 1;
+  if (flags['boss_defeated:vane']) {
+    const active = quests.active.find((q) => q.id === 'mq10' && QUESTS.mq10.steps[q.step]?.id === 'vane');
+    if (active) {
+      const kill = QUESTS.mq10.steps[active.step].objectives.findIndex((o) => o.type === 'kill' && o.defIds?.includes('boss_vane'));
+      if (kill >= 0) active.progress[kill] = 1;
+    }
+  }
 }
 
 function migrateOpening(state: RpgState, active: RpgState['quests']['active'] | undefined): void {
