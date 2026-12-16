@@ -42,6 +42,7 @@ import { KIND_DROPS } from '../../src/game/data/loot';
 import { MAIN_QUEST_IDS, QUESTS, type Objective } from '../../src/game/data/quests';
 import { BOSSES, DEFAULT_RESPAWN, ENCOUNTERS, GALLERIES, HELD_BY } from '../../src/game/data/spawns';
 import { createDirector, type Director, type Waypoint } from '../../src/game/director';
+import { createJourneySaveAdapter } from '../../src/game/director/journeySave';
 import { createRpg, type Rpg } from '../../src/game/rpg';
 import { killMatches } from '../../src/game/rpg/quests';
 import { memoryStorage } from '../../src/game/rpg/save';
@@ -1334,10 +1335,12 @@ function walkStep(id: string, at: number, key: string): void {
 
 describe('the main quest, travelled by the real player (headless)', () => {
   let walkMs = 0;
+  let earlyContinue = false;
   beforeAll(async () => {
     B = await buildRealWorld();
     W = B.zone.ways;
-    rpg = createRpg({ storage: memoryStorage(), rng: seeded(5), now: () => 0, autoload: false });
+    const storage = memoryStorage();
+    rpg = createRpg({ storage, rng: seeded(5), now: () => 0, autoload: false });
     player = new Player(B.physics, pad as unknown as Input, rig as unknown as CameraRig, rpg);
     player.flow = B.flows;
     player.teleport(B.zone.start.clone(), B.zone.startYaw);
@@ -1348,7 +1351,7 @@ describe('the main quest, travelled by the real player (headless)', () => {
     B.zone.bind({ player: player as unknown as ZoneCtx['player'], combat, rpg, fx: new Proxy({}, { get: () => noop }) as ZoneCtx['fx'] });
     director = createDirector(
       { rpg, combat, sites: B.sites, player, input: pad, islands: B.world.byId, world: B.physics, ways: W, ground: B.physics },
-      { storage: memoryStorage(), rng: seeded(28), happenings: false },
+      { storage, rng: seeded(28), happenings: false, worldStamp: B.physics.stamp(), journey: createJourneySaveAdapter(B.zone, rpg) },
     );
     offs.push(bus.on('playerFell', () => {
       if (!fellAt) fellAt = player.pos.clone();
@@ -1361,6 +1364,14 @@ describe('the main quest, travelled by the real player (headless)', () => {
     for (let guard = 0; guard < 200; guard++) {
       const s = mainStep();
       if (!s) break;
+      if (s.key === 'mq02/tam' && !earlyContinue) {
+        expect(director.save()).toBe(true);
+        expect(director.load()).toBe(true);
+        expect(B.physics.isOpenGround(player.pos)).toBe(true);
+        expect(rpg.equipped.board?.itemId).toBe('board_plank');
+        expect(mainStep()?.key).toBe(s.key);
+        earlyContinue = true;
+      }
       walkStep(s.id, s.at, s.key);
     }
     walkMs = performance.now() - t;
@@ -1383,7 +1394,8 @@ describe('the main quest, travelled by the real player (headless)', () => {
     rpg?.dispose();
   });
 
-  it('finishes the main quest', () => {
+  it('finishes the main quest after continuing an early save', () => {
+    expect(earlyContinue).toBe(true);
     for (const id of MAIN_QUEST_IDS) expect(rpg.quests.isComplete(id), id).toBe(true);
     expect(blockers).toEqual([]);
   });
@@ -1395,4 +1407,38 @@ describe('the main quest, travelled by the real player (headless)', () => {
   it('walks to every objective on the place she stands on', () => {
     expect(walkIssues).toEqual([]);
   });
+
+  it('uses the real controller to deliver a postgame parcel and continues at home', () => {
+    const town = B.zone.kitewick!;
+    const follow = (id: string) => {
+      const way = W.ways.find((route) => route.id === id)!;
+      expect(way.open(), id).toBe(true);
+      takeWay({ kind: way.kind, wayId: way.id, pos: way.from.pos, exit: way.to.pos, label: id }, 'postgame/mail');
+      expect(legs.at(-1), id).toMatchObject({ ok: true });
+    };
+    expect(rpg.quests.isComplete('mq10')).toBe(true);
+    if (here() !== 'kitewick_deck') follow('kitewick:gangway_west');
+    useIt('departure_bell', 'postgame/mail', true);
+    expect(rpg.dialog.current?.choices).toContainEqual(expect.objectContaining({ id: 'voyage:mail' }));
+    rpg.dialog.choose('voyage:mail');
+    rpg.dialog.close();
+    useIt('kitewick_helm', 'postgame/mail');
+    for (let t = 0; town.state.phase !== 'berth' && t < 60; t++) idle(1);
+    expect(town.state).toMatchObject({ phase: 'berth', voyage: 'mail' });
+    expect(here()).toBe('kitewick_deck');
+    follow('kitewick_voyage_mail');
+    useIt('crew_mail_post', 'postgame/mail');
+    expect(rpg.crewVoyageReady, blockers.at(-1)).toBe(true);
+    follow('kitewick_voyage_mail:return');
+    useIt('kitewick_helm', 'postgame/mail');
+    for (let t = 0; town.state.phase !== 'moored' && t < 60; t++) idle(1);
+    expect(town.state.phase).toBe('moored');
+    expect(rpg.flag('crew_home:mail')).toBe(1);
+    expect(director.save()).toBe(true);
+    expect(director.load()).toBe(true);
+    expect(rpg.flag('crew_home:mail')).toBe(1);
+    expect(rpg.crewVoyage).toBeNull();
+    expect(B.physics.isOpenGround(player.pos)).toBe(true);
+    expect(blockers).toEqual([]);
+  }, 60_000);
 });

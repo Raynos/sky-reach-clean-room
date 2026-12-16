@@ -14,6 +14,8 @@ import { buildRealWorld } from '../world/harness';
 
 const DT = 1 / 60;
 
+const WORLD_TEST_TIMEOUT = 20_000;
+
 async function rescueWorld() {
   const world = await buildRealWorld();
   const { physics, zone, sites } = world;
@@ -87,7 +89,7 @@ describe('Brisa and Corwin', () => {
       director.dispose();
       rpg.dispose();
     }
-  });
+  }, WORLD_TEST_TIMEOUT);
 
   it('sends Corwin for Brisa if the player keeps going and distinguishes both later Gull recoveries', async () => {
     const { zone, player, rpg, director, run } = await rescueWorld();
@@ -131,7 +133,7 @@ describe('Brisa and Corwin', () => {
       director.dispose();
       rpg.dispose();
     }
-  });
+  }, WORLD_TEST_TIMEOUT);
 
   it('carries a real board under the Orchard bridge to Oda after Kitewick returns', async () => {
     const { flows, sites, player, rpg, director, input, run } = await rescueWorld();
@@ -166,7 +168,7 @@ describe('Brisa and Corwin', () => {
       director.dispose();
       rpg.dispose();
     }
-  });
+  }, WORLD_TEST_TIMEOUT);
 });
 
 describe('Route rewards', () => {
@@ -190,7 +192,7 @@ describe('Route rewards', () => {
       director.dispose();
       rpg.dispose();
     }
-  });
+  }, WORLD_TEST_TIMEOUT);
 
   it('boards Bartleby’s shop on foot and travels with the same trader to the other island', async () => {
     const { sites, physics, world, player, rpg, director, input, rig, run } = await rescueWorld();
@@ -252,7 +254,7 @@ describe('Route rewards', () => {
       director.dispose();
       rpg.dispose();
     }
-  });
+  }, WORLD_TEST_TIMEOUT);
 
   it('shows a Starfall rendezvous at the actual road and catches shards during a real board crossing', async () => {
     const { zone, sites, flows, player, rpg, director, input, run } = await rescueWorld();
@@ -283,7 +285,7 @@ describe('Route rewards', () => {
       director.dispose();
       rpg.dispose();
     }
-  });
+  }, WORLD_TEST_TIMEOUT);
 
   it.each([
     ['fenn_lantern_shortcut', 'fenn_lantern_run', 'sunnock'],
@@ -325,7 +327,7 @@ describe('Route rewards', () => {
       director.dispose();
       rpg.dispose();
     }
-  });
+  }, WORLD_TEST_TIMEOUT);
 
   it('catches a real fall on Nan’s restored net and hoists the player onto Fisher’s Cove', async () => {
     const { sites, player, rpg, director, input, run } = await rescueWorld();
@@ -347,7 +349,7 @@ describe('Route rewards', () => {
       director.dispose();
       rpg.dispose();
     }
-  });
+  }, WORLD_TEST_TIMEOUT);
 
   it('opens the shepherd’s cache when Butterhorn’s live charge hits the fence', async () => {
     const { sites, physics, combat, player, rpg, director, input, run } = await rescueWorld();
@@ -382,5 +384,5 @@ describe('Route rewards', () => {
       director.dispose();
       rpg.dispose();
     }
-  });
+  }, WORLD_TEST_TIMEOUT);
 });

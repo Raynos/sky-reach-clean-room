@@ -41,7 +41,7 @@ import {
 } from '../../src/game/data/quests';
 import { SHOPS } from '../../src/game/data/shops';
 import {
-  AMBIENT_SPAWNS, BOSSES, DEFAULT_RESPAWN, ENCOUNTERS, GALLERIES, HELD_BY, SITE_AMBIENT,
+  AMBIENT_SPAWNS, BOSSES, DEFAULT_RARE_CHANCE, DEFAULT_RESPAWN, ENCOUNTERS, GALLERIES, HELD_BY, SITE_AMBIENT,
 } from '../../src/game/data/spawns';
 import { createDirector, RESPAWN_SECONDS, type Director } from '../../src/game/director';
 import { createJourneySaveAdapter } from '../../src/game/director/journeySave';
@@ -629,19 +629,21 @@ function flagEmitters(): { literal: Set<string>; patterns: RegExp[] } {
 /** Enemy defs that can actually appear (ambient on built islands, galleries, bosses, encounters, raids). */
 function spawnableDefs(B: BuiltWorld): Map<string, string[]> {
   const out = new Map<string, string[]>();
-  const add = (defId: string, where: string, rares = true) => {
+  const add = (defId: string, where: string, rareChance = DEFAULT_RARE_CHANCE) => {
     const l = out.get(defId) ?? [];
     l.push(where);
     out.set(defId, l);
     const rare = ENEMY_DEFS[defId]?.rareId;
-    if (rares && rare) add(rare, `${where} (rare)`, false);
+    if (rareChance > 0 && rare) add(rare, `${where} (rare)`, 0);
   };
-  for (const a of AMBIENT_SPAWNS) if (B.world.byId.has(a.island)) add(a.defId, a.id);
-  for (const g of GALLERIES) g.groups.forEach((s, i) => add(s.defId, `${g.id}_${i}`));
-  for (const b of BOSSES) add(b.defId, b.id, false);
-  for (const e of ENCOUNTERS) e.waves.forEach((w, wi) => w.groups.forEach((s, gi) => add(s.defId, `${e.id}_w${wi + 1}_${gi}`)));
-  for (const s of SITE_AMBIENT) add(s.defId, s.id);
-  if (out.has('boss_vane')) add('boss_zephra', 'storm_crown:zephra (Vane spawns her)', false);
+  for (const a of AMBIENT_SPAWNS) if (B.world.byId.has(a.island)) add(a.defId, a.id, a.rareChance);
+  for (const g of GALLERIES) if (B.sites.get(g.site)) g.groups.forEach((s, i) => add(s.defId, `${g.id}_${i}`, s.rareChance));
+  for (const b of BOSSES) if (B.sites.get(b.site)) add(b.defId, b.id, 0);
+  for (const e of ENCOUNTERS) if (B.sites.get(e.site)) e.waves.forEach((w, wi) => {
+    w.groups.forEach((s, gi) => add(s.defId, `${e.id}_w${wi + 1}_${gi}`, s.rareChance));
+  });
+  for (const s of SITE_AMBIENT) if (B.sites.get(s.site)) add(s.defId, s.id, s.rareChance);
+  if (out.has('boss_vane')) add('boss_zephra', 'storm_crown:zephra (Vane spawns her)', 0);
   return out;
 }
 
@@ -699,6 +701,10 @@ function staticProblems(B: BuiltWorld): string[] {
   const groups = spawnGroups();
   const items = itemSources(B);
   const sites = B.sites;
+
+  for (const id of Object.keys(ENEMY_DEFS)) {
+    if (!defs.has(id)) problems.push(`enemy '${id}' has no spawn or obtainable variant in the built world`);
+  }
 
   const killOk = (o: { defIds?: string[]; kinds?: string[]; area?: string }, where: string) => {
     for (const d of o.defIds ?? []) if (!ENEMY_DEFS[d]) problems.push(`${where}: unknown enemy def '${d}'`);

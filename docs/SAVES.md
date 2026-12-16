@@ -71,8 +71,9 @@ The rule:
 - Kitewick resumes at an authored berth for the saved campaign chapter.
   A completed journey begins at home. Midair trips recover at a stable
   end of their committed leg. Crew outing choices, completed shore jobs
-  and previous round trips persist. Local calls and the current courier
-  clock expire on Continue. Mute, record times and paid medals persist.
+  and previous round trips persist. Local replies and the current courier
+  clock expire on Continue. Pending work can issue a fresh call. Mute,
+  record times and paid medals persist.
 - The Crown catches an ordinary fall during a live fight on a checked rim
   and keeps HP and lock damage. Death and reload rebuild the last completed
   phase, with each already-broken collar preserved. Older aggregate lock
@@ -111,6 +112,10 @@ uses the same payloads with version `4`.
 [The migration test](../tests/game/saveMigration.test.ts) uses the game’s
 world builder and journey adapter. It checks the chosen berth and open
 ground at arrival, then saves and loads again to check for repeated payouts.
+[The controller test](../tests/game/questTravel.test.ts) continues a native
+save at the start of Tam’s chapter, travels the main route and makes
+Brisa’s postgame delivery before checking that the finished trip survives
+another Continue.
 
 ## Every place she is put is checked
 
