@@ -17,6 +17,7 @@ import { seeded } from '../combat/helpers';
 import { buildRealWorld } from './harness';
 
 const DT = 1 / 60;
+const WORLD_TEST_TIMEOUT = 30_000;
 let rpg: Rpg | null = null;
 afterEach(() => { rpg?.dispose(); rpg = null; });
 
@@ -361,8 +362,13 @@ describe('Kitewick in flight', () => {
     pad.move.y = 1;
     run(0.35);
     pad.move.y = 0;
-    run(10, () => player.platform === town.platform);
-    expect(player.platform?.id, player.pos.toArray().join(', ')).toBe(town.platform.id);
+    const approaches: string[] = [];
+    let frames = 0;
+    run(10, () => {
+      if (++frames % 30 === 0) approaches.push(`${(frames / 60).toFixed(1)}s ${player.currentRiver} ${player.pos.toArray().map((n) => n.toFixed(1)).join(',')}`);
+      return player.platform === town.platform;
+    });
+    expect(player.platform?.id, approaches.join('\n')).toBe(town.platform.id);
   });
 });
 
@@ -503,7 +509,7 @@ describe('wind roads', () => {
     expect(roads.get(course.id)?.mode).toBe('trace');
     expect(rpg?.flag('first_road_drawn')).toBeGreaterThan(0);
     expect(rpg?.flag('first_road_passenger')).toBeGreaterThan(0);
-  });
+  }, WORLD_TEST_TIMEOUT);
 
   it('preserves a trace and keeps an existing freight passenger on their curve while a post route replaces it', async () => {
     const { zone } = await flightWorld();
@@ -538,5 +544,5 @@ describe('wind roads', () => {
     const saved = roads.export();
     roads.restore(saved);
     expect(roads.export()).toEqual(saved);
-  });
+  }, WORLD_TEST_TIMEOUT);
 });

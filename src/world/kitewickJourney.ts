@@ -90,6 +90,7 @@ export class KitewickJourney {
   private crownReturn = new Map<BoardingSide, River>();
   private crewWinds = new Map<CrewVoyage, River>();
   private crewDepartures = new Map<CrewVoyage, River>();
+  private mailReturnClearance = 0;
   readonly pilotRoutes = KITEWICK_PILOT_ROUTES;
   get broadsideWake(): readonly Vector3[] { return WAKES[this.journey.side]; }
 
@@ -484,7 +485,8 @@ export class KitewickJourney {
     for (const [berth, river] of this.crownReturn) river.active = phase === 'broadside' && side === berth && cleared;
     for (const [leg, river] of this.crewWinds) river.active = phase === 'berth' && voyage === leg;
     for (const [leg, river] of this.crewDepartures) {
-      river.active = phase === 'berth' && voyage === leg && (leg !== 'mail' || !this.zone.ctx?.rpg.crewVoyageReady);
+      river.active = phase === 'berth' && voyage === leg && (leg !== 'mail' ||
+        (!this.zone.ctx?.rpg.crewVoyageReady && this.mailReturnClearance === 0));
     }
   }
 
@@ -521,7 +523,12 @@ export class KitewickJourney {
     const rpg = this.zone.ctx?.rpg;
     if (!rpg?.flag('boss_defeated:vane')) this.crownCurrentAt = null;
     else if (this.crownCurrentAt === null) this.crownCurrentAt = this.age + VICTORY_PAUSE;
-    if (state.phase === 'berth' && state.voyage === 'mail') this.linkWinds();
+    if (state.phase === 'berth' && state.voyage === 'mail') {
+      // The two lanes share the pier. Keep the departure wind slack until a returning board has landed.
+      const returning = player?.currentRiver === 'kitewick_voyage_mail:return';
+      this.mailReturnClearance = returning ? 2.6 : Math.max(0, this.mailReturnClearance - dt);
+      this.linkWinds();
+    } else this.mailReturnClearance = 0;
     if (state.phase === 'broadside') {
       this.linkWinds();
       if (player?.platform === this.platform && rpg && rpg.flag('kitewick_maren_home') > rpg.flag('kitewick_home')) this.sailHome();
