@@ -15,6 +15,9 @@ export interface Solid {
   hy: number;
   hz: number;
   yaw: number;
+  /** Local rotations for moving ramps and pitched landings, in YXZ order. */
+  pitch?: number;
+  roll?: number;
   surface: string;
 }
 
