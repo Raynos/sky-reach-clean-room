@@ -3,6 +3,7 @@ import { type MeshBuilder } from '../../util/meshBuilder';
 import { Rng } from '../../util/rng';
 import { Kit } from '../kit';
 import { planeGrip } from './tools';
+import { blockPlane, furnish, shoe, stock } from './atelier';
 import { PI, P, SIDES, V, brass, beam, redwood, hemp, boards, bell, bake, ease, type Pose } from './craft';
 
 /** A recessed window with a wide wooden sill, painted shutters and a lit
@@ -183,23 +184,25 @@ function workshop(k: Kit): void {
   const b = k.b;
   // The short and long legs pair up at the vice under the heavy end of the table.
   const z = 1.38;
+  furnish(k, z);
   b.box(3.68, 0.16, 0.98, redwood, 0, 0.84, z);
-  b.box(3.74, 0.09, 1.02, { color: 0xda9560 }, 0, 0.939, z);
+  b.box(3.74, 0.09, 1.02, { color: 0xda9560, grain: true }, 0, 0.939, z);
   for (const s of SIDES) {
     for (const d of SIDES) b.boxOn(0.17, 0.8, 0.17, beam, s * 1.55, 0, z + d * 0.34);
     b.box(3.23, 0.13, 0.12, redwood, 0, 0.24, z + s * 0.34);
     b.box(0.33, 0.26, 0.22, brass, s * 1.55, 0.85, z + 0.45);
   }
   k.solid(0, 0.49, z, 1.82, 0.49, 0.48);
-  b.push().translate(0, 1.05, z);
-  blank(b, 0xf1bc6d);
+  b.push().translate(0, 0.984, z);
+  stock(b);
   b.pop();
   // Even at a steep angle the shavings have a rolled edge and their own shadow.
   const rng = new Rng(1902);
   for (let i = 0; i < 16; i++) {
     const x = rng.range(-1.48, 1.48);
     const onTable = i < 6;
-    b.push().translate(x, (onTable ? 0.99 : 0) + 0.04, z + (onTable ? 0.43 : rng.range(0.52, 0.93))).rotateY(rng.range(0, 5));
+    const edge = [-0.4, 0.45, -0.42, -0.4, -0.44, 0.467];
+    b.push().translate(x, (onTable ? 0.99 : 0) + 0.04, z + (onTable ? edge[i] : rng.range(0.52, 0.93))).rotateY(rng.range(0, 5));
     for (let j = 0; j < 8; j++) {
       const a = PI * j / 4;
       const f = (a: number, z: number) => V(0.045 * Math.sin(a), 0.039 * Math.cos(a), z + a * 0.012);
@@ -209,8 +212,15 @@ function workshop(k: Kit): void {
   }
   // A dipping row of board moulds on the slatted wall.
   for (let j = 0; j < 5; j++) {
-    b.push().translate(-2.86 + j * 1.37, 1.42 + (j % 2) * 0.38, -3.53).rotateZ(1.47).rotateX(PI / 2);
+    const x = -2.86 + j * 1.37, y = 1.54 + (j % 2) * 0.38;
+    b.box(0.16, 2.97, 0.11, redwood, x, 1.77, -3.923);
+    for (const lift of [-0.72, 0.81]) {
+      b.box(0.134, 0.109, 0.44, beam, x, y + lift, -3.753);
+      b.box(0.51, 0.12, 0.14, brass, x, y + lift, -3.626);
+    }
+    b.push().translate(x, y, -3.53).rotateZ(1.47).rotateX(PI / 2);
     blank(b, [P.red, P.sail, P.plum, P.green, P.cedar][j]);
+    shoe(b, j);
     b.pop();
   }
   b.box(7.1, 0.16, 0.49, beam, 0, 0.33, -3.6);
@@ -264,10 +274,7 @@ export function tam(parent: Group, k: Kit): Pose {
   b.pop();
   workshop(k);
   const tool = new Kit();
-  tool.b.box(0.43, 0.085, 0.15, { color: P.soot });
-  tool.b.box(0.35, 0.075, 0.13, brass, 0, 0.065, 0);
-  tool.b.torus(0.075, 0.032, 5, 8, redwood, -0.12, 0.14, 0);
-  tool.b.sphere(0.055, 8, 4, redwood, 0.14, 0.122, 0);
+  blockPlane(tool.b);
   const plane = bake(parent, tool, 'Tam • block plane', false);
   const bellKit = new Kit();
   bell(bellKit.b, 0, -0.4, 0, 0.46);
