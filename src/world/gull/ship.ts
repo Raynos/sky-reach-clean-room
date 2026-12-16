@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry } from 'three';
+import { body, halfW, sheer } from './body';
 import { C, type Kit } from '../kit';
 import { V } from '../kitewick/craft';
 import { floor, ramp, PLANKS } from './deck';
@@ -18,59 +18,6 @@ export const HOLD_Y = -11;
 export const GUN_Y = -5.5;
 export const MAIN_Y = 0;
 export const RIG_Y = 13;
-
-/** Hull half-width along the ship (bow at +z). */
-const HW_Z = [-72, -62, -30, -24, 30, 42, 54];
-const HW_W = [8, 13.4, 13.4, 9.8, 9.8, 6, 0.6];
-function halfW(zz: number): number {
-  let i = 0;
-  while (i < HW_Z.length - 2 && zz > HW_Z[i + 1]) i++;
-  const t = Math.min(1, Math.max(0, (zz - HW_Z[i]) / (HW_Z[i + 1] - HW_Z[i])));
-  return HW_W[i] + (HW_W[i + 1] - HW_W[i]) * t;
-}
-/** Top of the hull's side (the gunwale) along the ship. */
-function sheer(zz: number): number {
-  const lift = zz > 30 ? ((zz - 30) / 24) ** 2 * 5 : 0;
-  // she rises a little toward the stern castle, like every galleon should
-  const aft = zz < -30 ? ((-30 - zz) / 42) ** 2 * 2.2 : 0;
-  return MAIN_Y + 1.25 + lift + aft;
-}
-function hullLoft(rings: number, seg: number): BufferGeometry {
-  const pos: number[] = [];
-  const idx: number[] = [];
-  for (let i = 0; i <= rings; i++) {
-    const zz = -72 + (126 * i) / rings;
-    const w = halfW(zz);
-    const top = sheer(zz);
-    const t = (zz + 72) / 126;
-    // keel line: deep amidships, sweeping up to the prow
-    const keel = -21 + Math.max(0, t - 0.62) ** 2 * 90 + Math.max(0, 0.12 - t) ** 2 * 300;
-    for (let j = 0; j <= seg; j++) {
-      const a = (j / seg) * Math.PI;
-      const sx = -Math.cos(a);
-      const sy = Math.sin(a);
-      // a full round belly with a little tumblehome near the rail
-      const bulge = 1 + 0.12 * Math.sin(a * 2) * Math.sign(-sx) * 0 + 0.1 * Math.sin(a) * (1 - Math.abs(sx));
-      pos.push(sx * w * bulge * (0.9 + 0.1 * Math.abs(sx)), top - (top - keel) * Math.pow(sy, 0.75), zz);
-    }
-  }
-  const row = seg + 1;
-  for (let i = 0; i < rings; i++) {
-    for (let j = 0; j < seg; j++) {
-      const a = i * row + j;
-      idx.push(a, a + 1, a + row, a + 1, a + row + 1, a + row);
-    }
-  }
-  // stern plate
-  const n0 = pos.length / 3;
-  pos.push(0, sheer(-72) - 3, -72.2);
-  for (let j = 0; j < seg; j++) idx.push(n0, j + 1, j);
-  const g = new BufferGeometry();
-  g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
-}
 
 /**
  * The jump stage each side of the main deck: where it stands along her, how high (just over the
@@ -332,26 +279,7 @@ export function buildGull(z: Zone) {
   return z.mover('cinder_gull', (k) => {
     const b = k.b;
     // ── the hull ──
-    b.add(hullLoft(30, 12), { color: HULL, ao: [0.6, 1], jitter: 0.04 });
-    k.walk.reset().add(hullLoft(12, 6), { color: 0 });
-    // wales: long ember-lit strakes down each side, and lit ports
-    for (const s of [-1, 1]) {
-      for (let i = 0; i < 20; i++) {
-        const z0 = -68 + i * 5.8;
-        const z1 = z0 + 5.8;
-        const p0 = V(s * (halfW(z0) + 0.12), sheer(z0) - 1.9, z0);
-        const p1 = V(s * (halfW(z1) + 0.12), sheer(z1) - 1.9, z1);
-        b.beam(p0, p1, 0.5, { color: [0xb07850, 0xe0a870] }, 0.34);
-        if (i > 1 && i < 17) {
-          const zc = z0 + 2.9;
-          const yy = sheer(zc) - 4.6;
-          b.box(0.3, 1.0, 1.3, { color: [0xff9a3a, 0xffe0a0], kind: 4, emissive: 2.2 }, s * (halfW(zc) * 0.985), yy, zc);
-          b.box(0.36, 1.3, 0.16, { color: 0x6a4434 }, s * (halfW(zc) * 0.99), yy, zc);
-        }
-      }
-    }
-    // keel fin and the cinder-pods that hold her up
-    b.box(0.8, 5, 70, { color: HULL }, 0, -23, -8);
+    body(k);
     for (const zz of [-44, -8, 26]) {
       for (const s of [-1, 1]) {
         b.push().translate(s * (halfW(zz) + 4.2), -15, zz);
