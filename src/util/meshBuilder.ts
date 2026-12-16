@@ -96,6 +96,22 @@ function cached(key: string, make: () => BufferGeometry): BufferGeometry {
   return g;
 }
 
+// Face buffers stay on the CPU. add() bakes each one synchronously
+// before the next call can overwrite its coordinates or normals.
+function faceBuffer(indices: number[], flat = false) {
+  const n = flat ? indices.length : Math.max(...indices) + 1;
+  const positions = new Float32Array(n * 3);
+  const geo = new BufferGeometry();
+  geo.setAttribute('position', new BufferAttribute(positions, 3));
+  if (!flat) geo.setIndex(indices);
+  return { positions, geo };
+}
+const triOrder = [0, 1, 2], quadOrder = [0, 1, 2, 0, 2, 3];
+const triFace = faceBuffer(triOrder);
+const quadFace = faceBuffer(quadOrder);
+const splitTri = faceBuffer(triOrder, true);
+const splitQuad = faceBuffer(quadOrder, true);
+
 export class MeshBuilder {
   private pos: number[] = [];
   private nor: number[] = [];
@@ -308,25 +324,32 @@ export class MeshBuilder {
   }
   /** Arbitrary quad a,b,c,d (counter-clockwise), flat normal. Double-sided adds a back face with its own normals. */
   quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, paint: Paint, doubleSided = false): this {
-    this.flatFace([a, b, c, d], [0, 1, 2, 0, 2, 3], paint);
-    if (doubleSided) this.flatFace([d, c, b, a], [0, 1, 2, 0, 2, 3], paint);
+    this.flatFace([a, b, c, d], paint);
+    if (doubleSided) this.flatFace([d, c, b, a], paint);
     return this;
   }
   /** Triangle a,b,c. */
   tri(a: Vector3, b: Vector3, c: Vector3, paint: Paint, doubleSided = false): this {
-    this.flatFace([a, b, c], [0, 1, 2], paint);
-    if (doubleSided) this.flatFace([c, b, a], [0, 1, 2], paint);
+    this.flatFace([a, b, c], paint);
+    if (doubleSided) this.flatFace([c, b, a], paint);
     return this;
   }
-  private flatFace(pts: Vector3[], index: number[], paint: Paint): void {
-    const g = new BufferGeometry();
-    const arr = new Float32Array(pts.length * 3);
-    pts.forEach((p, i) => arr.set([p.x, p.y, p.z], i * 3));
-    g.setAttribute('position', new BufferAttribute(arr, 3));
-    g.setIndex(index);
-    g.computeVertexNormals();
-    this.add(g, paint);
-    g.dispose();
+  private flatFace(pts: Vector3[], paint: Paint): void {
+    const quad = pts.length === 4;
+    if (paint.flat) {
+      // A folded fabric quad may need two independent face normals.
+      // Never put mutable buffers in add()'s immutable flat-shape cache.
+      const { positions, geo } = quad ? splitQuad : splitTri;
+      const order = quad ? quadOrder : triOrder;
+      for (let i = 0; i < order.length; i++) pts[order[i]].toArray(positions, i * 3);
+      geo.computeVertexNormals();
+      this.add(geo, { ...paint, flat: false });
+    } else {
+      const { positions, geo } = quad ? quadFace : triFace;
+      for (let i = 0; i < pts.length; i++) pts[i].toArray(positions, i * 3);
+      geo.computeVertexNormals();
+      this.add(geo, paint);
+    }
   }
 
   /** Merge another builder's contents (already in world space). */
