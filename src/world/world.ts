@@ -30,6 +30,8 @@ export class World {
   readonly islands: Island[] = [];
   readonly byId = new Map<string, Island>();
   readonly views: IslandView[] = [];
+  /** Update distance-based art once from the viewer before either render pass. */
+  readonly onView: ((cameraPosition: Vector3) => void)[] = [];
   /** Tree trunks, boulders: simple cylinders for physics. */
   readonly trunkColliders: TrunkCollider[] = [];
   /** Per-island no-grow zones registered by structures before dressing. */
@@ -215,6 +217,7 @@ export class World {
 
   /** Per-frame: hide grass cells wholly beyond the fade distance (the shader has shrunk them to nothing). */
   update(camPos: Vector3): void {
+    for (const view of this.onView) view(camPos);
     const far = grassFade.value.y;
     const thin = grassLod.density;
     const rethin = thin !== this.grassThin;
