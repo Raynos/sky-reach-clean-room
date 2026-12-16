@@ -5,7 +5,7 @@
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Mob } from '../../src/game/combat/types';
-import { harness, ISLAND_Y, v, type Harness } from './helpers';
+import { discWorld, harness, ISLAND_Y, v, type Harness } from './helpers';
 
 let h: Harness | null = null;
 afterEach(() => {
@@ -59,5 +59,24 @@ describe('gunner sight line', () => {
       wasAiming = aiming;
     }
     expect(windups).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('gunner firing ground', () => {
+  it('leaves a lip that has no walkable line and fires when the player reaches the same bank', () => {
+    const world = discWorld(60);
+    const baseGround = world.groundY.bind(world);
+    world.groundY = (x, z, from, drop) => x > 2 && x < 6 && z < 10 ? null : baseGround(x, z, from, drop);
+    h = harness({ world, level: 6 });
+    const { combat, player } = h;
+    const gunner = combat.spawnOne('gunner', v(12, ISLAND_Y, 0), 6, { engaged: true });
+    let ledgeStep = 0;
+    h.run(3.5, () => { ledgeStep = Math.max(ledgeStep, Math.abs(gunner.pos.z)); });
+    expect(h.of('enemyAttack').some(({ attackId }) => attackId === 'shot')).toBe(false);
+    expect(gunner.pos.x).toBeLessThan(8);
+    expect(ledgeStep).toBeGreaterThan(1);
+    player.pos.set(14, ISLAND_Y, 2);
+    h.run(2.6);
+    expect(h.of('enemyAttack').some(({ attackId }) => attackId === 'shot')).toBe(true);
   });
 });

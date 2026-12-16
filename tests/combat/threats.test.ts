@@ -58,6 +58,20 @@ describe('shared attack budget', () => {
     expect([...t.attacks].sort()).toEqual(['bite', 'shot', 'slash2']);
   });
 
+  it('allows the full flock a turn even when earlier spawns can already attack again', () => {
+    h = harness({ R: 30, level: 2, seed: 120 });
+    const t = trace();
+    const flock = new Set<Enemy>();
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3;
+      flock.add(h.combat.spawnOne('gloomwing', v(3.4 * Math.cos(a), ISLAND_Y, 3.4 * Math.sin(a)), 2, { engaged: true }));
+    }
+    h.run(17);
+    const tried = new Set(h.of('enemyAttack').filter(({ phase }) => phase === 'windup').map(({ enemy }) => enemy));
+    expect(tried).toEqual(flock);
+    expect(t.peak).toBe(1);
+  });
+
   it('holds a dead caster’s slot until a missed slow puff expires', () => {
     h = harness({ R: 80, level: 3 });
     const { combat, player } = h;

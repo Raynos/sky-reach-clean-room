@@ -103,10 +103,10 @@ const ALL: (keyof GameEvents)[] = [
   'puffReversed', 'projectileSpawned', 'projectileHit', 'projectileRemoved', 'bossPhase', 'enemyLeftEdge', 'ramFenceBroken', 'graskAnchorCaught',
 ];
 
-export function harness(opts: { R?: number; level?: number; px?: number; pz?: number; seed?: number } = {}): Harness {
+export function harness(opts: { R?: number; world?: WorldQuery; level?: number; px?: number; pz?: number; seed?: number } = {}): Harness {
   const player = fakePlayer(opts.px ?? 0, opts.pz ?? 0);
   const stats = statsAt(opts.level ?? 3);
-  const combat = createCombat({ world: discWorld(opts.R ?? 20), player, stats: () => stats, rng: seeded(opts.seed ?? 7) });
+  const combat = createCombat({ world: opts.world ?? discWorld(opts.R ?? 20), player, stats: () => stats, rng: seeded(opts.seed ?? 7) });
   const events: { type: keyof GameEvents; payload: any }[] = [];
   const offs = ALL.map((t) => bus.on(t, (payload: any) => events.push({ type: t, payload })));
   return {

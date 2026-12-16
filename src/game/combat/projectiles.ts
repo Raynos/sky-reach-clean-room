@@ -53,6 +53,7 @@ export class Proj implements Projectile {
 }
 
 const BOMB_G = -20;
+const KEG_FUSE = 0.85;
 const HAWK_CIRCLE_T = 2.5;
 const MAX_ACTIVE = 256;
 
@@ -255,7 +256,6 @@ export class ProjectileSystem {
     const fx = Math.sin(m.yaw), fz = Math.cos(m.yaw);
     tmpA.set(m.pos.x + fx * m.radius, m.pos.y + m.height * 0.7, m.pos.z + fz * m.radius);
     const kind = atk.projectile ?? 'enemyShot';
-    const pl = sim.player.pos;
     const n = Math.max(1, atk.hits);
     for (let i = 0; i < n; i++) {
       const p = this.spawn(kind, false, m, tmpA);
@@ -268,21 +268,20 @@ export class ProjectileSystem {
       p.aoe = atk.aoe;
       p.speed = atk.speed;
       if (kind === 'enemyBomb') {
-        let tx = pl.x, tz = pl.z, ty = pl.y;
+        let tx = m.lock.x, tz = m.lock.z;
         if (i > 0) {
-          const a = sim.rng() * Math.PI * 2, r = 1.5 + sim.rng() * 2.5;
-          tx += Math.cos(a) * r;
-          tz += Math.sin(a) * r;
-          ty = sim.world.groundY(tx, tz, pl.y + 3, 8) ?? pl.y;
+          const side = i % 2 === 0 ? -1 : 1;
+          tx += fz * side * 3.5 + fx * 1.8;
+          tz -= fx * side * 3.5 - fz * 1.8;
         }
+        const ty = sim.world.groundY(tx, tz, m.lock.y + 2, 8) ?? m.lock.y - 1;
         const dx = tx - tmpA.x, dy = ty - tmpA.y, dz = tz - tmpA.z;
         const T = clamp(Math.hypot(dx, dz) / 10, 0.8, 1.6);
         p.vel.set(dx / T, (dy - 0.5 * BOMB_G * T * T) / T, dz / T);
         p.gravity = BOMB_G;
-        p.fuse = T + 0.5;
-        p.life = p.fuse + 0.1;
+        p.fuse = Infinity;
+        p.life = T + 2;
         p.radius = 0.3;
-        sim.telegraph(m, 'circle', tx, ty, tz, atk.aoe, p.fuse);
       } else if (m.kind === 'vane' && kind === 'lightning') {
         // paper-hawk volley: fan out, rise, then home on the player
         const off = (i - (n - 1) / 2) * 0.7;
@@ -394,10 +393,7 @@ export class ProjectileSystem {
     const bx = p.pos.x, by = p.pos.y, bz = p.pos.z;
     tmpDir.set(bx - ax, by - ay, bz - az);
     const len = tmpDir.length();
-    if (len < 1e-6) {
-      if (!p.fromPlayer && p.kind === 'enemyBomb' && sim.segHitsPlayer(ax, ay, az, bx, by, bz, p.radius) >= 0) this.explode(p);
-      return;
-    }
+    if (len < 1e-6) return;
     tmpDir.divideScalar(len);
     // world
     let bestT = Infinity;
@@ -434,7 +430,7 @@ export class ProjectileSystem {
           lockIdx = -1;
         }
       }
-    } else if (sim.playerTargetable() && (p.airOk || !sim.playerAir()) && !sim.player.invulnerable) {
+    } else if (p.kind !== 'enemyBomb' && sim.playerTargetable() && (p.airOk || !sim.playerAir()) && !sim.player.invulnerable) {
       const s = sim.segHitsPlayer(ax, ay, az, bx, by, bz, p.radius);
       if (s >= 0 && s * len <= bestT) {
         bestT = s * len;
@@ -449,10 +445,6 @@ export class ProjectileSystem {
     }
     if (hitPlayer) {
       p.pos.copy(tmpHit);
-      if (p.kind === 'enemyBomb') {
-        this.explode(p);
-        return;
-      }
       const vl = Math.hypot(p.vel.x, p.vel.z) || 1;
       const kx = p.vel.x / vl, kz = p.vel.z / vl;
       if (sim.hitPlayer(p.owner, p.raw, kx * p.knock, p.lift, kz * p.knock, p.hitKind, p.heavy, p.airOk)) {
@@ -464,13 +456,17 @@ export class ProjectileSystem {
     // world hit (tmpN holds the normal)
     if (p.kind === 'enemyBomb') {
       p.pos.copy(tmpHit).addScaledVector(tmpN, 0.05);
-      if (!p.bounced) {
-        const vn = p.vel.dot(tmpN);
-        p.vel.addScaledVector(tmpN, -2 * vn).multiplyScalar(0.4);
-        p.bounced = true;
-      } else {
+      if (tmpN.y > 0.45) {
         p.vel.set(0, 0, 0);
         p.resting = true;
+        p.fuse = p.age + KEG_FUSE;
+        p.life = p.fuse + 0.1;
+        p.fx.armed = 1;
+        sim.telegraph(p.owner, 'circle', p.pos.x, p.pos.y, p.pos.z, p.aoe, KEG_FUSE);
+      } else {
+        const vn = p.vel.dot(tmpN);
+        p.vel.addScaledVector(tmpN, (p.bounced ? -1 : -1.4) * vn);
+        p.bounced = true;
       }
       return;
     }

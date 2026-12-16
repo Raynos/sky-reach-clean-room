@@ -5,7 +5,7 @@
  */
 import { Vector3 } from 'three';
 import type { AttackDef } from '../data/enemies';
-import { activeStep, beginWindup, facePlayer, windupStep } from './attacks';
+import { activeStep, facePlayer, windupStep } from './attacks';
 import { bossThink } from './bosses';
 import { turnToward, yawOf } from './math';
 import type { Sim } from './sim';
@@ -97,7 +97,8 @@ function spawnStep(sim: Sim, m: Mob): void {
         m.leftGroundY = m.pos.y;
         m.airPeakY = m.pos.y;
       }
-      toCombat(sim, m);
+      if (m.grounded) sim.setState(m, 'recover', 0.7, 'glide');
+      else toCombat(sim, m);
     }
     return;
   }
@@ -148,8 +149,13 @@ function canAggro(sim: Sim, m: Mob): boolean {
   if (d2 > range * range) return false;
   if (!m.flying && Math.abs(p.y - m.pos.y) > 10) return false;
   if (m.buried) return true;
-  tmpEye.set(m.pos.x, m.pos.y + m.height * 0.8, m.pos.z);
-  tmpTgt.set(p.x, p.y + sim.player.height * 0.7, p.z);
+  return seesPlayer(sim, m);
+}
+
+function seesPlayer(sim: Sim, m: Mob): boolean {
+  const p = sim.player.pos;
+  tmpEye.set(m.pos.x, m.pos.y + m.height * 0.78, m.pos.z);
+  tmpTgt.set(p.x, p.y + sim.player.height * 0.55, p.z);
   return sim.world.lineOfSight(tmpEye, tmpTgt);
 }
 
@@ -179,13 +185,10 @@ function combatStep(sim: Sim, m: Mob, dt: number): void {
   let waiting = false;
   if (sim.time >= m.nextThink) {
     m.nextThink = sim.time + 0.1;
+    if (m.kind === 'gunner') m.hasFiringPosition = seesPlayer(sim, m) && reachableFiringGround(sim, m, d, dy);
     const atk = pickAttack(sim, m, d, dy);
-    if (atk) {
-      if (beginWindup(sim, m, atk)) return;
-      waiting = true;
-    } else if (anyInRange(sim, m, d, dy)) {
-      waiting = true;
-    }
+    sim.requestAttack(m, atk);
+    waiting = !!atk || anyInRange(sim, m, d, dy);
   } else {
     waiting = m.state === 'strafe';
   }
@@ -196,6 +199,9 @@ function combatStep(sim: Sim, m: Mob, dt: number): void {
 function attackReachable(sim: Sim, m: Mob, a: AttackDef, d: number, dy: number): boolean {
   if (d > a.range || d < a.minRange) return false;
   if (!a.airOk && sim.playerAir()) return false;
+  if (a.shape === 'projectile') {
+    if (m.kind === 'gunner' ? !m.hasFiringPosition : !seesPlayer(sim, m)) return false;
+  }
   const melee = a.shape === 'arc' || a.shape === 'charge' || a.shape === 'hop' || a.shape === 'circle';
   if (melee && !m.flying && (dy > 2.5 || dy < -2.5)) return false;
   if (a.id === 'puff') {
@@ -206,7 +212,6 @@ function attackReachable(sim: Sim, m: Mob, a: AttackDef, d: number, dy: number):
 }
 
 function pickAttack(sim: Sim, m: Mob, d: number, dy: number): AttackDef | null {
-  if (!sim.canCommitAttack(m)) return null;
   const atks = m.def.attacks;
   for (let i = 0; i < atks.length; i++) {
     const a = atks[i];
@@ -231,13 +236,30 @@ function meleeRange(m: Mob): number {
 function groundCombat(sim: Sim, m: Mob, dx: number, dz: number, d: number, dt: number, waiting: boolean): void {
   const def = m.def;
   const nx = d > 1e-3 ? dx / d : 0, nz = d > 1e-3 ? dz / d : 1;
-  if (sim.time >= m.strafeFlipAt || m.edgeBlocked) {
+  const relocating = m.kind === 'gunner' && !m.hasFiringPosition;
+  if (relocating && (m.edgeBlocked || m.wallHit) && sim.time >= m.relocateUntil) {
+    m.relocateUntil = sim.time + 1.15;
+    const y = m.pos.y;
+    const x = m.pos.x - nz * m.strafeDir * 1.5;
+    const z = m.pos.z + nx * m.strafeDir * 1.5;
+    if (sim.world.groundY(x, z, y + 1.4, 3) === null) m.strafeDir = -m.strafeDir;
+  }
+  if (!relocating && (sim.time >= m.strafeFlipAt || m.edgeBlocked)) {
     m.strafeFlipAt = sim.time + 2 + sim.rng() * 2.5;
     m.strafeDir = -m.strafeDir;
     m.edgeBlocked = false;
   }
+  if (relocating && sim.time < m.relocateUntil) {
+    m.edgeBlocked = false;
+    if (m.state !== 'strafe') sim.setState(m, 'strafe');
+    const sp = def.runSpeed * m.strafeDir;
+    m.mv.set(-nz * sp - nx * 0.3, 0, nx * sp - nz * 0.3);
+    facePlayer(sim, m, dt);
+    return;
+  }
   let want: number; // desired distance
-  if (def.keepMax > 0) want = d > def.keepMax ? def.keepMax - 1 : d < def.keepMin ? def.keepMin + 1 : d;
+  if (relocating) want = 2.7;
+  else if (def.keepMax > 0) want = d > def.keepMax ? def.keepMax - 1 : d < def.keepMin ? def.keepMin + 1 : d;
   else if (m.kind === 'goat' && sim.time >= m.cd[0]) want = 8; // line up a ram
   else want = waiting ? 4.5 + m.radius : meleeRange(m) * 0.8;
   const err = d - want;
@@ -257,6 +279,25 @@ function groundCombat(sim: Sim, m: Mob, dx: number, dz: number, d: number, dt: n
     m.mv.set(-nx * sp, 0, -nz * sp);
   }
   facePlayer(sim, m, dt);
+}
+
+/** A gunner on a ledge seeks a position someone on foot can reach. */
+function reachableFiringGround(sim: Sim, m: Mob, d: number, dy: number): boolean {
+  if (sim.playerAir()) return true;
+  if (Math.abs(dy) > 3) return false;
+  const p = sim.player;
+  if (m.platform && m.platform === p.platform) return true;
+  const samples = Math.ceil(d / 2.4);
+  let y = m.pos.y;
+  for (let i = 1; i < samples; i++) {
+    const u = i / samples;
+    const x = m.pos.x + (p.pos.x - m.pos.x) * u;
+    const z = m.pos.z + (p.pos.z - m.pos.z) * u;
+    const ground = sim.world.groundY(x, z, y + 1.4, 3.2);
+    if (ground === null) return false;
+    y = ground;
+  }
+  return Math.abs(p.pos.y - y) < 2.6;
 }
 
 function flyCombat(sim: Sim, m: Mob, d: number, dt: number, waiting: boolean): void {

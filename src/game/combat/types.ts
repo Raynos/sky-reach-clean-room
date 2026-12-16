@@ -213,6 +213,8 @@ export class Mob implements Enemy {
   atk: AttackDef | null = null;
   /** Per attack: sim time when ready again. */
   cd: number[];
+  readyAttack: AttackDef | null = null;
+  readySince = 0;
   attackCommitted = false;
   threatEffects = 0;
   threatAttack = '';
@@ -224,6 +226,8 @@ export class Mob implements Enemy {
   ramRedirectUntil = 0;
   edgeBlocked = false;
   wallHit = false;
+  hasFiringPosition = true;
+  relocateUntil = 0;
   /** Flyer knocked into a ballistic tumble. */
   tumble = false;
   /** Seconds of exposure once this flyer finishes a controlled drop. */

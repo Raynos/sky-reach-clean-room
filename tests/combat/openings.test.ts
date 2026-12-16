@@ -120,3 +120,32 @@ describe('Old Butterhorn’s fence', () => {
     expect(h.of('ramFenceBroken')).toHaveLength(0);
   });
 });
+
+describe('keg fuse', () => {
+  it('warns at the keg’s actual resting point for a full fuse and cannot damage before then', () => {
+    h = harness({ R: 30, level: 8 });
+    const { combat, player } = h;
+    combat.spawnOne('bombardier', v(11, ISLAND_Y, 0), 8, { engaged: true });
+    let time = 0;
+    let armedAt = -1;
+    let detonatedAt = -1;
+    h.run(4.4, () => {
+      time += 1 / 60;
+      const warn = h!.of('aoeTelegraph')[0];
+      const hit = h!.of('projectileHit').find((event) => event.p.kind === 'enemyBomb');
+      if (warn && armedAt < 0) {
+        const keg = combat.projectiles.find((p) => p.kind === 'enemyBomb')!;
+        armedAt = time;
+        expect(keg.pos.distanceTo(warn.pos)).toBeLessThan(0.001);
+        expect(keg.fx.armed).toBe(1);
+        expect(player.hits).toHaveLength(0);
+        player.pos.x = warn.pos.x;
+        player.pos.z = warn.pos.z;
+      }
+      if (hit && detonatedAt < 0) detonatedAt = time;
+    });
+    expect(armedAt).toBeGreaterThan(0);
+    expect(detonatedAt).toBeGreaterThan(armedAt + 0.84);
+    expect(h.of('projectileHit')[0].hitPlayer).toBe(true);
+  });
+});

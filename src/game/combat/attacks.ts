@@ -20,7 +20,11 @@ function locksAtWindup(a: AttackDef): boolean {
   switch (a.shape) {
     case 'circle':
       return a.offset > 0;
+    case 'arc':
     case 'charge':
+    case 'swoop':
+    case 'dart':
+    case 'hop':
     case 'sweep':
     case 'tip':
     case 'leap':
@@ -58,6 +62,7 @@ function arenaR(m: Mob): number {
 /** Start a damaging attack, including its tell, when a shared threat slot is free. */
 export function beginWindup(sim: Sim, m: Mob, atk: AttackDef): boolean {
   if (!sim.commitAttack(m, atk.id)) return false;
+  if (m.boss) m.boss.seq++;
   m.atk = atk;
   m.hitMask = 0;
   const idx = m.def.attacks.indexOf(atk);
@@ -177,7 +182,7 @@ export function windupStep(sim: Sim, m: Mob, dt: number): void {
     const u = m.stateDur > 0 ? m.stateTime / m.stateDur : 1;
     if (atk.telegraph === 'aim') m.fx.aim = clamp(u, 0, 1);
     // Puffs commit earlier so a new player can sidestep while they inflate.
-    if (u < (atk.id === 'puff' ? 0.55 : 0.8)) chest(sim, m.lock);
+    if (u < (atk.id === 'puff' ? 0.55 : 0.7)) chest(sim, m.lock);
     if (atk.telegraph === 'aim') {
       // where the sight line ends, for the view
       m.fx.ax = m.lock.x;
@@ -201,8 +206,7 @@ export function beginActive(sim: Sim, m: Mob): void {
       break;
     case 'swoop':
     case 'dart': {
-      chest(sim, tmpV);
-      tmpV.sub(m.pos);
+      tmpV.copy(m.lock).sub(m.pos);
       const d = tmpV.length();
       if (d > 1e-3) m.lock.copy(tmpV).divideScalar(d);
       else m.lock.set(0, -1, 0);
@@ -212,7 +216,7 @@ export function beginActive(sim: Sim, m: Mob): void {
       break;
     }
     case 'hop': {
-      let dx = p.x - m.pos.x, dz = p.z - m.pos.z;
+      let dx = m.lock.x - m.pos.x, dz = m.lock.z - m.pos.z;
       const d = Math.hypot(dx, dz);
       const hopD = Math.min(d, atk.range);
       if (d > 1e-3) { dx /= d; dz /= d; }

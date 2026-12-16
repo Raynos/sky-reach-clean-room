@@ -17,6 +17,7 @@ import type {
 } from '../contracts';
 import { getEnemyDef } from '../data/enemies';
 import { think } from './ai';
+import { beginWindup } from './attacks';
 import { clamp } from './math';
 import { integrate } from './physics';
 import { ProjectileSystem } from './projectiles';
@@ -457,6 +458,11 @@ export function createCombat(deps: CombatDeps): Combat {
       think(sim, m, dt);
       integrate(sim, m, dt);
       if (m.state === 'dying' && m.stateTime >= m.stateDur) sim.despawn(m);
+    }
+    for (let m = sim.nextAttacker(); m; m = sim.nextAttacker()) {
+      const attack = m.readyAttack!;
+      sim.requestAttack(m, null);
+      beginWindup(sim, m, attack);
     }
     proj.update(dt);
     sim.updateHazards(dt);

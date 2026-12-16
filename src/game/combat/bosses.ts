@@ -13,7 +13,7 @@ import { Vector3 } from 'three';
 import { bus } from '../../core/events';
 import type { Enemy } from '../contracts';
 import { findAttack } from '../data/enemies';
-import { activeStep, beginWindup, facePlayer, windupStep } from './attacks';
+import { activeStep, facePlayer, windupStep } from './attacks';
 import { yawOf } from './math';
 import type { Sim } from './sim';
 import type { BossRt, HitSpec, Mob } from './types';
@@ -345,9 +345,10 @@ function nextAttack(sim: Sim, m: Mob): void {
     const atk = findAttack(m.def, pat[b.seq % pat.length]);
     const ok = d <= atk.range && d >= atk.minRange && (atk.airOk || !sim.playerAir());
     if (ok) {
-      if (beginWindup(sim, m, atk)) b.seq++;
+      sim.requestAttack(m, atk);
       return;
     }
+    sim.requestAttack(m, null);
     if (m.stateTime < m.stateDur + 2) return; // keep closing in for a bit
     b.seq++;
   }
@@ -524,7 +525,7 @@ function zephraThink(sim: Sim, m: Mob, dt: number): void {
     case 'idle':
       if (m.stateTime >= m.stateDur && sim.playerTargetable()) {
         const pat = patternFor(m);
-        if (beginWindup(sim, m, findAttack(m.def, pat[b.seq % pat.length]))) b.seq++;
+        sim.requestAttack(m, findAttack(m.def, pat[b.seq % pat.length]));
       }
       break;
     case 'windup':

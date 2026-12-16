@@ -19,6 +19,7 @@ import {
   enemyMaxHp,
   getEnemyDef,
   levelFactor,
+  type AttackDef,
 } from '../data/enemies';
 import './events';
 import type { TelegraphShape } from './events';
@@ -50,6 +51,7 @@ export class Sim {
   stats: PlayerCombatStats;
   crownCheckpoint = crownCheckpoint({});
   private readonly threats = new Set<Mob>();
+  private readonly ready = new Set<Mob>();
   ramFence: Vector3 | null = null;
   graskRing: Vector3 | null = null;
   lastCombatAt = -1e9;
@@ -132,6 +134,7 @@ export class Sim {
     m.stateTime = 0;
     m.stateDur = dur;
     m.attackId = attackId;
+    if (s !== 'chase' && s !== 'strafe') this.requestAttack(m, null);
     if (wasAttacking && s !== 'attack' && s !== 'windup') {
       m.fx.aim = 0;
       this.finishAttack(m);
@@ -164,8 +167,40 @@ export class Sim {
 
   // ───────────────────────── threat budget ─────────────────────────
 
+  private get threatLimit(): number {
+    return this.stats.level <= 3 ? 1 : 2;
+  }
+
   canCommitAttack(m: Mob): boolean {
-    return !this.threats.has(m) && this.threats.size < (this.stats.level <= 3 ? 1 : 2);
+    return !this.threats.has(m) && this.threats.size < this.threatLimit;
+  }
+
+  requestAttack(m: Mob, attack: AttackDef | null): void {
+    if (attack && !m.readyAttack) {
+      m.readySince = this.time;
+      this.ready.add(m);
+    } else if (!attack && m.readyAttack) {
+      this.ready.delete(m);
+    }
+    m.readyAttack = attack;
+  }
+
+  /** Give the oldest ready enemy the next opening, across every attack family. */
+  nextAttacker(): Mob | null {
+    if (!this.playerTargetable() || this.threats.size >= this.threatLimit) return null;
+    const p = this.player.pos;
+    let next: Mob | null = null;
+    for (const m of this.ready) {
+      if (this.threats.has(m)) continue;
+      const atk = m.readyAttack!;
+      const dist = Math.hypot(p.x - m.pos.x, p.z - m.pos.z);
+      if (dist > atk.range + 0.3 || dist < atk.minRange - 0.3 || (!atk.airOk && this.playerAir())) {
+        this.requestAttack(m, null);
+        continue;
+      }
+      if (!next || m.readySince < next.readySince) next = m;
+    }
+    return next;
   }
 
   commitAttack(m: Mob, attackId: string): boolean {
@@ -588,6 +623,7 @@ export class Sim {
     if (m.removed) return;
     m.removed = true;
     m.alive = false;
+    this.requestAttack(m, null);
     this.finishAttack(m);
     if (m.boss) this.clearThreats(m);
     m.state = 'dead';
