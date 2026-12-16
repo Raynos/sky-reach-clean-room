@@ -1,3 +1,7 @@
+import { Group, Vector3, type BufferGeometry } from 'three';
+import { Kit } from '../../src/world/kit';
+import { forecastle } from '../../src/world/gull/forecastle';
+import { canvasPose, sails } from '../../src/world/gull/canvas';
 import { expect, test } from 'vitest';
 import { MeshBuilder } from '../../src/util/meshBuilder';
 import { insignia, patchwork, type Point } from '../../src/world/gull/insignia';
@@ -37,4 +41,48 @@ test('the sails face forward, including at the most ragged cuts', () => {
   expect(min).toBeGreaterThan(0);
   expect(mesh.index!.count / 3).toBeLessThan(6500);
   mesh.dispose();
+});
+
+
+test('keeps clear sky above the compass and a lane across the drifting wake', () => {
+  const p = new Vector3();
+  const inspect = (mesh: BufferGeometry, node: Group) => {
+    const pos = mesh.getAttribute('position');
+    const index = mesh.index!;
+    node.updateMatrix();
+    for (let j = 0; j < index.count; j += 3) {
+      let low = Infinity, near = Infinity, high = -Infinity, far = -Infinity;
+      for (let i = 0; i < 3; i++) {
+        p.fromBufferAttribute(pos, index.getX(j + i)).applyMatrix4(node.matrix);
+        low = Math.min(low, p.y);
+        high = Math.max(high, p.y);
+        near = Math.min(near, p.z);
+        far = Math.max(far, p.z);
+      }
+      if (high < 14.02) continue;
+      if (low < 19.21 && far > 19.1 && near < 30.412) return false;
+      if (far > 24.5 && near < 29.5) return false;
+    }
+    return true;
+  };
+  const k = new Kit();
+  forecastle(k);
+  const node = new Group();
+  const rig = k.b.build();
+  expect(inspect(rig, node)).toBe(true);
+  rig.dispose();
+  for (const cut of sails) {
+    const b = new MeshBuilder();
+    sail(b, cut);
+    const cloth = b.build();
+    node.position.set(0, cut.top, cut.z);
+    node.rotation.set(0, 0, 0);
+    for (let i = 0; i <= 8; i++) {
+      for (let j = 0; j < 12; j++) {
+        canvasPose(cut, node, j * 0.917, Math.min(1, i / 4), Math.max(0, (i - 4) / 4));
+        expect(inspect(cloth, node), cut.shape + ' at trim ' + i).toBe(true);
+      }
+    }
+    cloth.dispose();
+  }
 });
