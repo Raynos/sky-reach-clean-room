@@ -25,7 +25,7 @@ const groups = (member: number, filter: number) => ((member & 0xffff) << 16) | (
 const SOLID = G.WORLD | G.PLATFORM;
 /** The gap the character controller keeps from what it touches. */
 const SKIN = 0.03;
-/** Contacts in one move that mean the controller ran out of iterations against one surface. */
+/** Repeated contacts indicate that the controller exhausted its slide steps. */
 const JAM_HITS = 12;
 
 const _ray = { origin: { x: 0, y: 0, z: 0 }, dir: { x: 0, y: -1, z: 0 } };
@@ -270,28 +270,30 @@ export class Physics implements WorldQuery {
    */
   movePlayer(feet: Vector3, delta: Vector3, opts: { glow?: boolean; snap?: boolean } = {}): MoveResult {
     const half = this.playerHeight / 2;
-    this.playerBody.setTranslation({ x: feet.x, y: feet.y + half, z: feet.z }, false);
-    this.playerCollider.setTranslation({ x: feet.x, y: feet.y + half, z: feet.z });
     const mask = SOLID | (opts.glow ? G.GLOW : 0);
+    const filter = groups(0xffff, mask);
     if (opts.snap === false) this.kcc.disableSnapToGround();
     else this.kcc.enableSnapToGround(0.35);
-    this.kcc.computeColliderMovement(this.playerCollider, delta, undefined, groups(0xffff, mask));
-    let mv = this.kcc.computedMovement();
-    // The controller can jam on ground it already touches: it reports the same contact at zero
-    // distance until its iterations run out and moves nothing. On the decks of the moving ships
-    // that cost nearly half the frames on a stair, and she could not start up a gangway at all.
-    // Jammed on walkable ground: lift the capsule its skin's width off that ground and ask again.
+    let mv = this.playerMovement(feet.x, feet.y + half, feet.z, delta, filter);
+    // A deck's floor contact can consume the entire move when the capsule is brushing a rail.
+    // A skin-width lift gives the slide another starting point. Apply it only if it frees
+    // meaningful movement in the requested direction, so leaning into a wall cannot climb it.
     const want = Math.hypot(delta.x, delta.z);
-    if (want > 1e-3 && Math.hypot(mv.x, mv.z) < want * 0.1 && this.kcc.numComputedCollisions() >= JAM_HITS) {
-      const c = this.kcc.computedCollision(0);
-      if (c && c.normal1.y > 0.5) {
-        feet.x += c.normal1.x * SKIN;
-        feet.y += c.normal1.y * SKIN;
-        feet.z += c.normal1.z * SKIN;
-        this.playerBody.setTranslation({ x: feet.x, y: feet.y + half, z: feet.z }, false);
-        this.playerCollider.setTranslation({ x: feet.x, y: feet.y + half, z: feet.z });
-        this.kcc.computeColliderMovement(this.playerCollider, delta, undefined, groups(0xffff, mask));
-        mv = this.kcc.computedMovement();
+    if (want > 1e-3 && delta.y <= 0 && Math.hypot(mv.x, mv.z) < want * 0.1) {
+      const count = this.kcc.numComputedCollisions();
+      const c = count > 0 ? this.kcc.computedCollision(0) : null;
+      const deckJam = c?.collider && c.toi < 0.001 && this.platforms.has(c.collider.handle);
+      if (c && c.normal1.y >= OPEN_SLOPE && (count >= JAM_HITS || deckJam)) {
+        const x = feet.x + c.normal1.x * SKIN;
+        const y = feet.y + c.normal1.y * SKIN;
+        const z = feet.z + c.normal1.z * SKIN;
+        const trial = this.playerMovement(x, y + half, z, delta, filter);
+        if (trial.x * delta.x + trial.z * delta.z >= want * want * 0.15) {
+          feet.set(x, y, z);
+          mv = trial;
+        } else {
+          mv = this.playerMovement(feet.x, feet.y + half, feet.z, delta, filter);
+        }
       }
     }
     feet.x += mv.x;
@@ -342,6 +344,14 @@ export class Physics implements WorldQuery {
       }
     }
     return r;
+  }
+
+  private playerMovement(x: number, y: number, z: number, delta: Vector3, filter: number): RAPIER.Vector {
+    const center = { x, y, z };
+    this.playerBody.setTranslation(center, false);
+    this.playerCollider.setTranslation(center);
+    this.kcc.computeColliderMovement(this.playerCollider, delta, undefined, filter);
+    return this.kcc.computedMovement();
   }
 
   /** Ray for the player/camera (optionally including glow bridges). Returns distance or -1. */
