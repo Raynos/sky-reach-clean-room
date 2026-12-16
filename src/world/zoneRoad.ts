@@ -4,6 +4,7 @@
  * roads between them (glow bridges, the Kite Run, gust vents).
  */
 import { Vector3 } from 'three';
+import { parapet, vaultSign } from './rootvault/gate';
 import { C, ROOFS } from './kit';
 import { buildKitewick, crew } from './kitewick';
 import { orchardWorks } from './kitewick/orchard';
@@ -206,7 +207,7 @@ export function buildRoadTier(z: Zone): void {
       if (i % 5 === 0) continue;
       const a = (i / 20) * TAU;
       const k = z.put(id, Math.cos(a) * 18.4, Math.sin(a) * 18.4, -a, 0);
-      k.b.box(0.9, rng.range(0.6, 1.3), 5.6, { color: C.stoneCool, kind: 2, ao: [0.6, 1], jitter: 0.07 }, 0, 0.3, 0);
+      parapet(k.b, rng.range(0.6, 1.3), i);
       k.solid(0, 0.6, 0, 0.45, 0.8, 2.8, 'stone');
     }
     // the zone is centred on the west-side shrine: 48 m covers the shrine, the landings and the
@@ -214,7 +215,7 @@ export function buildRoadTier(z: Zone): void {
     z.shrine(id, -34, 4, 'anchorhold', 40, -1.3, 'Anchorhold Shrine');
     z.site('rootvault_entrance', z.pt(id, 0, 20.5), 7, 0, 8);
     // the old gatehouse over the way down
-    z.put(id, 0, 25, Math.PI, 4).ruinArch(rng, 7.5, 5, true);
+    vaultSign(z.put(id, 0, 25, Math.PI, 4).ruinArch(rng, 7.5, 5, true));
     z.put(id, -5, 24.5, 0).lampPost(3.6);
     z.put(id, 5, 24.5, Math.PI).lampPost(3.6);
     // a pirate picket camp on the north-east lawn

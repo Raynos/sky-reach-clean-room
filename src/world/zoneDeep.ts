@@ -3,6 +3,7 @@
  * Underglow (Fisher's Cove, the Sunken Belfry and the Great Updraft,
  * Smugglers' Hollow) with the low winds that tie them together.
  */
+import { refuge } from './rootvault/shelter';
 import { hangGallery } from './rootvault/ceiling';
 import { wallRing } from './rootvault/alcoves';
 import { tieGallery, tieHeart } from './rootvault/roots';
@@ -62,6 +63,7 @@ function rootvault(z: Zone): void {
     tieGallery(k, shaft, y, R, i, rng);
     wallRing(z, k, cx, y, cz, shaft, i);
     galleryControls(z, k, cx, y, cz, i);
+    if (i === 1) refuge(k.at(cx, y, cz), R);
     z.h.physics.addCylinder(cx, y - 1.6, cz, R, 1.6);
     z.site(names[i], V(cx, y, cz), R, 0, 7);
     // the floor and its diving board, which reaches 2.7 m past the edge
