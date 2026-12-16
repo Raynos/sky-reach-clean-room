@@ -1,6 +1,7 @@
 import type { Group } from 'three';
 import type { Zone } from '../zone';
 import type { MovingPlatform } from '../../core/physics';
+import { rigCanvas } from './canvas';
 import { returnVent } from './vent';
 import { shutter, pivot } from './louvers';
 import { SIDES, ease } from '../kitewick/craft';
@@ -25,6 +26,7 @@ export function installGullGear(z: Zone, ship: Group, platform: MovingPlatform) 
     part.node.position.copy(pivot(s));
     return part;
   });
+  const trim = rigCanvas(z, ship);
   const vent = returnVent(z, ship, platform);
   let bridge = 0, aperture = 0, hidden = false;
   return (dt: number) => {
@@ -41,6 +43,7 @@ export function installGullGear(z: Zone, ship: Group, platform: MovingPlatform) 
       panel.node.rotation.z = -SIDES[i] * ease(i * 0.173, 0.829 + 0.171 * i, aperture) * 1.631;
       panel.plat.sync(dt || 1 / 60, !!dt);
     }
+    trim(dt, bridge);
     vent(ease(0, 1, aperture), dt);
   };
 }

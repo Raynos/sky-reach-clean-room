@@ -13,8 +13,6 @@ import type { Zone } from '../zone';
 const HULL: [number, number] = [0x4c3246, 0x9a5c50];
 const PLANK: [number, number] = [0x8e6048, 0xc09068];
 const EMBER = { color: [0xff6a2a, 0xffc060] as [number, number], kind: 4 as const, emissive: 1.8 };
-const SAIL = { color: [0xc83c28, 0xffa040] as [number, number], kind: 3 as const, sway: 0.35, sss: 0.9, ao: [0.8, 1] as [number, number] };
-
 /** Deck heights, stern to bow. */
 export const HOLD_Y = -11;
 export const GUN_Y = -5.5;
@@ -129,31 +127,11 @@ function jumpStage(k: Kit, s: number): void {
   );
 }
 
-function mast(k: Kit, x: number, zz: number, y: number, h: number, sails: number, w: number): void {
+function mast(k: Kit, x: number, zz: number, y: number, h: number): void {
   const b = k.b;
   b.cyl(0.36, 0.6, h, 8, { color: [0x6a4434, 0xa87850], ao: [0.7, 1] }, x, y, zz);
   b.cone(0.5, 1.2, 6, { color: C.brass, kind: 7 }, x, y + h, zz);
   k.solid(x, y + 2.5, zz, 0.55, 2.6, 0.55);
-  for (let i = 0; i < sails; i++) {
-    const sy = y + h - 3 - i * (w * 0.62);
-    const sw = w * (1 - i * 0.12);
-    b.box(sw * 2 + 0.8, 0.26, 0.26, { color: [0x6a4434, 0xa87850] }, x, sy, zz + 0.4);
-    // the sail billows forward; cut into strips so the wind can work it
-    const n = 6;
-    const dropH = w * 0.54;
-    for (let c = 0; c < n; c++) {
-      for (let r = 0; r < 3; r++) {
-        const u0 = c / n;
-        const u1 = (c + 1) / n;
-        const v0 = r / 3;
-        const v1 = (r + 1) / 3;
-        const P = (u: number, v: number) => V(x + (u - 0.5) * 2 * sw * (1 - v * 0.08), sy - v * dropH, zz + 0.5 + Math.sin(u * Math.PI) * Math.sin(v * Math.PI * 0.8 + 0.3) * sw * 0.32);
-        k.cloth.quad(P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1), SAIL, true);
-      }
-    }
-    // ember trim along the foot of the sail
-    b.box(sw * 1.7, 0.1, 0.1, EMBER, x, sy - dropH, zz + 0.56);
-  }
   // crow's lantern
   k.lantern(x + 0.6, y + h - 1, zz, 1.6, C.glowWarm);
 }
@@ -256,8 +234,8 @@ function dressGull(k: Kit): void {
     shot(k, s * 6.6, MAIN_Y, 15.4);
     shot(k, s * 6.6, MAIN_Y, 37.2);
   }
-  rigging(k, 6, MAIN_Y, 34, MAIN_Y + 1.2, 9.2);
-  rigging(k, -22.5, GUN_Y, 30, MAIN_Y + 1.2, 9.2);
+  rigging(k, 6, MAIN_Y, 38.431, MAIN_Y + 1.2, 9.2);
+  rigging(k, -22.5, GUN_Y, 35.841, MAIN_Y + 1.2, 9.2);
   // the black flag
   k.banner(-1.8, MAIN_Y + 31.5, 6, 3.6, 2.6, 0x3a2a34, C.red);
   // more cargo lashed down
@@ -420,22 +398,20 @@ export function buildGull(z: Zone) {
     }
 
     // ── masts, sails, and the kite deck slung between the foremasts ──
-    mast(k, 0, 6, MAIN_Y, 34, 3, 12);
-    mast(k, 0, -22.5, GUN_Y, 30, 2, 10.5);
+    mast(k, 0, 6, MAIN_Y, 38.431);
+    mast(k, 0, -22.5, GUN_Y, 35.841);
     for (const s of [-1, 1]) {
       b.cyl(0.4, 0.6, 24, 8, { color: [0x6a4434, 0xa87850], ao: [0.7, 1] }, s * 8.2, MAIN_Y, 27);
       b.cone(0.5, 1.2, 6, { color: C.brass, kind: 7 }, s * 8.2, MAIN_Y + 24, 27);
       k.solid(s * 8.2, MAIN_Y + 2.5, 27, 0.6, 2.6, 0.6);
       k.lantern(s * 8.2 - s * 0.7, RIG_Y + 9, 27, 1.6, C.glowWarm);
     }
-    // a sail between the two foremasts, above the kite deck
-    b.box(17, 0.26, 0.26, { color: [0x6a4434, 0xa87850] }, 0, MAIN_Y + 22.5, 27.4);
-    for (let c = 0; c < 6; c++) {
-      for (let r = 0; r < 2; r++) {
-        const P = (u: number, v: number) => V((u - 0.5) * 15.6, MAIN_Y + 22.3 - v * 5.4, 27.5 + Math.sin(u * Math.PI) * Math.sin(v * 2.2 + 0.3) * 2.2);
-        k.cloth.quad(P(c / 6, r / 2), P((c + 1) / 6, r / 2), P((c + 1) / 6, (r + 1) / 2), P(c / 6, (r + 1) / 2), SAIL, true);
-      }
+    b.pole(V(-8.2, 23.68, 27), V(8.2, 23.68, 27), 0.293, 8, { color: C.timber });
+    for (const side of [-1, 1]) {
+      b.beam(V(side * 8.2, 23.68, 27), V(0, 24.95, 32.86), 0.213, { color: C.timber });
+      b.beam(V(side * 8.2, 23.68, 27), V(side * 9.21, 24.95, 32.86), 0.193, { color: C.timber });
     }
+    b.beam(V(0, 23.61, 27), V(0, 26.83, 32.47), 0.341, { color: C.timber });
     floor(k, -7.4, 7.4, 20, 34, RIG_Y);
     for (const s of [-1, 1]) {
       b.box(0.3, 0.9, 14, { color: [0x7a5040, 0xb07850] }, s * 7.4, RIG_Y + 0.45, 27);
@@ -480,8 +456,8 @@ export function buildGull(z: Zone) {
     k.at(-10.8, HOLD_Y, -56, 0.8).crate(1.1).crate(0.9, 0.2, 1.1, 0.2, 0.4);
     k.at(0, 0, 0, 0);
     // pennants down the stays
-    k.bunting(V(0, MAIN_Y + 34, 6), V(0, GUN_Y + 30, -22.5), 14, 2.4, [C.red, 0x3a2a34, C.mustard]);
-    k.bunting(V(0, GUN_Y + 30, -22.5), V(0, HOLD_Y + 24, -67), 12, 2.2, [C.red, 0x3a2a34, C.mustard]);
+    k.bunting(V(0, MAIN_Y + 38.431, 6), V(0, GUN_Y + 35.841, -22.5), 14, 2.4, [C.red, 0x3a2a34, C.mustard]);
+    k.bunting(V(0, GUN_Y + 35.841, -22.5), V(0, HOLD_Y + 24, -67), 12, 2.2, [C.red, 0x3a2a34, C.mustard]);
     k.banner(1.6, MAIN_Y + 33, 6, 3.4, 4.6, C.red, 0x3a2a34);
     dressGull(k);
     k.solid(0, HOLD_Y + 0.5, -57, 0.9, 0.5, 0.9);
