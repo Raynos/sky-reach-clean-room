@@ -7,8 +7,9 @@ import { PI, SIDES, TAU, V } from '../kitewick/craft';
 import { bark, brass, cool, gold, warm } from './palette';
 import type { Shaft } from './shaft';
 
-const rind: Paint = { color: [0x653c43, 0xbc7753], grain: 'y' };
-const furrow: Paint = { color: [0x442d43, 0x6a3643], grain: 'y' };
+const rind: Paint = { color: 0x9d5f47, grain: 'y', jitter: 0.061 };
+const knot: Paint = { color: 0x784038, grain: 'y', jitter: 0.063 };
+const furrow: Paint = { color: 0x503143, grain: 'y', jitter: 0.057 };
 const olive: Paint = { color: [0x365457, 0x7dab60], sss: 0.33, kind: KIND.foliage };
 const fern: Paint = { color: [0x5a7855, 0xc9b957], sss: 0.37, kind: KIND.foliage };
 
@@ -48,7 +49,7 @@ function sweep(b: MeshBuilder, curve: Curve, radius: number, tip: number, twist:
       const k = (j + 1) % n;
       const streak = j === 1 && glow && i > 1 && i < steps;
       b.quad(previous[j], previous[k], next[k], next[j],
-        streak ? glow : j % 3 === 0 ? furrow : j % 3 === 1 ? bark : rind);
+        streak ? glow : j % 3 === 0 ? furrow : j % 3 === 1 ? knot : rind);
     }
     previous = next;
   }

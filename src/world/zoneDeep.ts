@@ -3,6 +3,7 @@
  * Underglow (Fisher's Cove, the Sunken Belfry and the Great Updraft,
  * Smugglers' Hollow) with the low winds that tie them together.
  */
+import { wallRing } from './rootvault/alcoves';
 import { tieGallery, tieHeart } from './rootvault/roots';
 import { shaftProfile } from './rootvault/shaft';
 import { ventPlanks } from './rootvault/vent';
@@ -80,7 +81,7 @@ function rootvault(z: Zone): void {
     vaultFloor(k, R, rng, i, z.pools);
     k.at(cx, y, cz);
     tieGallery(k, shaft, y, R, i, rng);
-    wallRing(z, k, cx, y, cz, (a) => shaft.radius(a, y + 3), i);
+    wallRing(z, k, cx, y, cz, shaft, i);
     galleryControls(z, k, cx, y, cz, i);
     z.h.physics.addCylinder(cx, y - 1.6, cz, R, 1.6);
     z.site(names[i], V(cx, y, cz), R, 0, 7);
@@ -170,63 +171,6 @@ function rootvault(z: Zone): void {
     k.b.cyl(0.12, 0.2, 5, 6, { color: C.stoneCool, kind: 2 }, s * 3, 0, 0);
     k.banner(s * 2.5, 4.6, 0, 0.5, 2.2, C.glowCyan, 0xfff0d8, 0);
     k.lantern(s * 3, 5.2, 0, 1.3, C.glowCyan);
-  }
-}
-
-/** Dress the shaft wall round a floor: root curtains, shelf mushrooms, wind crystals, old banners. */
-function wallRing(z: Zone, k: Kit, cx: number, y: number, cz: number, wallR: (a: number) => number, seed: number): void {
-  const rng = z.rng;
-  const b = k.b;
-  k.at(cx, y, cz, 0);
-  const n = 16;
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * TAU + seed * 0.37 + rng.range(-0.08, 0.08);
-    const wr = wallR(a) - 0.25;
-    const x = Math.cos(a) * wr;
-    const zz = Math.sin(a) * wr;
-    const kind = (i + seed) % 4;
-    if (kind === 0) {
-      // a curtain of roots hanging down the wall
-      for (let j = 0; j < 4; j++) {
-        const da = (j - 1.5) * 0.07;
-        const x1 = Math.cos(a + da) * (wr - 0.1);
-        const z1 = Math.sin(a + da) * (wr - 0.1);
-        const len = rng.range(5, 12);
-        b.pole(V(x1, 13 + rng.range(0, 3), z1), V(Math.cos(a + da) * (wr - 0.7), 13 - len, Math.sin(a + da) * (wr - 0.7)), 0.16, 5, { color: ROOT, ao: [1, 0.6] }, 0.05);
-      }
-    } else if (kind === 1) {
-      // shelf mushrooms, glowing, stepped up the wall
-      for (let j = 0; j < 4; j++) {
-        const hy = 1.2 + j * 1.5 + rng.range(-0.3, 0.3);
-        const da = (j % 2 ? 0.06 : -0.05) + rng.range(-0.03, 0.03);
-        const xr = Math.cos(a + da) * (wr - 0.5);
-        const zr = Math.sin(a + da) * (wr - 0.5);
-        const sr = rng.range(0.7, 1.3);
-        b.cyl(sr, sr * 0.7, 0.18, 8, { color: [0xffb060, 0xffe0a0], kind: 4, emissive: 1.6 }, xr, hy, zr);
-        b.cyl(sr * 1.05, sr, 0.1, 8, { color: [0xc86a5a, 0xf2a37c], sss: 0.4 }, xr, hy + 0.18, zr);
-        if (j === 1) {
-          k.light(xr, hy + 0.3, zr, 2.2, 0xffb060);
-          z.pools.push({ pos: k.world(Math.cos(a) * (wr - 2.6), 0.1, Math.sin(a) * (wr - 2.6)), r: 3.6, color: 0xffb060, power: 0.4 });
-        }
-      }
-    } else if (kind === 2) {
-      // wind crystals growing out of the rock
-      for (let j = 0; j < 5; j++) {
-        const hy = rng.range(0.5, 7);
-        b.push().translate(Math.cos(a + (j - 2) * 0.04) * wr, hy, Math.sin(a + (j - 2) * 0.04) * wr).rotateY(-a).rotateZ(Math.PI / 2 + rng.range(-0.5, 0.5)).rotateX(rng.range(-0.5, 0.5));
-        b.cone(rng.range(0.3, 0.6), rng.range(1.6, 3.4), 5, { color: [0x2ab8e0, 0x9af4ff], kind: 4, emissive: 0.9 });
-        b.pop();
-      }
-      k.light(Math.cos(a) * (wr - 0.8), 3.5, Math.sin(a) * (wr - 0.8), 2.6, C.glowCyan);
-    } else {
-      // a carved niche of the old builders with a lit rune and a faded banner
-      b.push().translate(x, 0, zz).rotateY(-a + Math.PI / 2);
-      b.box(2.6, 5.4, 0.7, { color: [0x9a7c88, 0xc4a8a8], kind: 2, ao: [0.6, 1], jitter: 0.05 }, 0, 0, 0.1);
-      b.box(1.5, 3.6, 0.2, { color: 0x5c4458, kind: 2 }, 0, 0.9, -0.3);
-      b.box(0.16, 2.0, 0.1, { color: C.glowCyan, kind: 4, emissive: 2 }, 0, 1.6, -0.42).box(0.9, 0.16, 0.1, { color: C.glowCyan, kind: 4, emissive: 2 }, 0, 3.0, -0.42);
-      b.pop();
-      k.banner(Math.cos(a - 0.11) * (wr - 0.9), 5.0, Math.sin(a - 0.11) * (wr - 0.9), 0.8, 2.6, [C.teal, C.plum, C.mustard][seed % 3], C.mustard, -a + Math.PI / 2);
-    }
   }
 }
 
