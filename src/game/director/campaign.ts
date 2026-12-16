@@ -1,6 +1,7 @@
 import type { Emitter, GameEvents } from '../../core/events';
 import { SIDE_ENDINGS, WINDGLASS_LINES } from '../data/journey';
 import { FERRY_SALVAGE } from '../rpg/ferry';
+import { objectiveNeed } from '../rpg/quests';
 import type { Interactable } from '../../world/sites';
 import type { Spawner } from './spawner';
 import type { DirectorHost } from './types';
@@ -171,14 +172,14 @@ export class Campaign {
     const { combat, rpg } = this.host;
     if (FERRY_SALVAGE.some((parcel) => it.id === parcel)) rpg.ferry.salvage(it.id);
     switch (it.id) {
-      case 'windfall_raider_sail': this.divert(it.id, 'windfall_raid', 54); break;
+      case 'windfall_raider_sail': this.divert(it.id, 'mq04', 'windfall_raid', 19); break;
       case 'ilse_gust_mark': rpg.core.toast('Equip a fan, face the red ribbon and snap it open with Gust.', 'info'); break;
       case 'butterhorn_cache':
         rpg.flagEvent('butterhorn_cache_open');
         rpg.loot.spawn(it.pos, { marks: 32, drops: [{ itemId: 'goat_horn', count: 2, rarity: 'common' },
           { itemId: 'tonic', count: 1, rarity: 'common' }] });
         break;
-      case 'mossback_approach_line': this.divert(it.id, 'mossback_boarding', 150); break;
+      case 'mossback_approach_line': this.divert(it.id, 'mq07', 'mossback_boarding', 31); break;
       case 'rootvault_air_1':
       case 'gull_yard': rpg.flagEvent(it.id); break;
       case 'rootvault_air_2':
@@ -312,10 +313,17 @@ export class Campaign {
     }
   }
 
-  private divert(hook: string, encounter: string, xp: number): void {
+  private divert(hook: string, quest: string, encounter: string, xpPerRaider: number): void {
+    const { rpg } = this.host;
+    const progress = rpg.quests.progress(quest);
+    const objectives = progress ? rpg.quests.currentStep(progress)?.objectives : undefined;
+    const index = objectives?.findIndex((o) => o.type === 'encounter' && o.id === encounter) ?? -1;
+    const goal = objectives?.[index];
+    if (!goal || !progress) return;
+    const remaining = Math.max(0, objectiveNeed(goal) - (progress.progress[index] ?? 0));
     if (!this.spawner.divertEncounter(encounter)) return;
-    this.host.rpg.flagEvent(hook);
-    this.host.rpg.core.addXp(xp, 'quest');
+    rpg.flagEvent(hook);
+    rpg.core.addXp(remaining * xpPerRaider, 'quest');
   }
 
   private at(id: string): boolean {

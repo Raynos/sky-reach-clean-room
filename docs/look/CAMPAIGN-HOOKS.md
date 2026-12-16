@@ -47,21 +47,21 @@ The live Crown victory holds the home current for 2.4 seconds. Continue after an
 
 ## Chapter economy
 
-`MAINQUEST_PRINT=1 pnpm test tests/game/mainquest.test.ts` records the chapter budget from the built world. The first run makes zero purchases, forces optional loot rolls to miss and lets the first ferry warning expire. The retry run records ordinary drops and a lost first attempt at each scripted fight. Tonics are counted as minor, regular and major. The log records usable equipped gear at each chapter. The Reed Fan carries the opening. Ilse’s free Galewing and Corwin’s bellows crossbow carry the buyer-free route through Harrow with Tam’s original plank.
+`MAINQUEST_PRINT=1 pnpm test tests/game/mainquest.test.ts` records the chapter budget from the built world. The first run makes zero purchases, turns the Windfall sail, cuts the Mossback line, forces optional loot rolls to miss and lets the first ferry warning expire. The two diversions grant XP for the raiders still uncredited when the rider uses the rigging. The retry run fights both landings with ordinary drops and loses its first attempt at every scripted fight. Tonics are counted as minor, regular and major. The Reed Fan carries the opening. Ilse’s free Galewing and Corwin’s bellows crossbow carry the buyer-free route through Harrow with Tam’s original plank.
 
 | Chapter | Level | XP | Marks | Tonics | Marks after reloads and defeats | Defeats |
 |---|---:|---:|---:|---:|---:|---:|
 | 01 | 2 | 150 | 50 | 5 / 0 / 0 | 48 | 0 |
 | 02 | 2 | 312 | 98 | 5 / 0 / 0 | 93 | 0 |
 | 03 | 3 | 462 | 128 | 5 / 0 / 0 | 123 | 0 |
-| 04 | 4 | 906 | 188 | 7 / 0 / 0 | 251 | 1 |
-| 05 | 6 | 2,324 | 931 | 7 / 3 / 0 | 687 | 5 |
-| 06 | 7 | 3,110 | 1,186 | 7 / 3 / 0 | 897 | 5 |
-| 07 | 8 | 4,030 | 1,384 | 7 / 3 / 0 | 1,123 | 6 |
-| 08 | 9 | 5,991 | 2,152 | 7 / 6 / 0 | 1,719 | 6 |
-| 09 | 11 | 8,312 | 3,498 | 7 / 6 / 3 | 2,040 | 10 |
-| 10 | 12 | 10,040 | 4,888 | 7 / 6 / 4 | 3,079 | 11 |
+| 04 | 4 | 876 | 188 | 7 / 0 / 0 | 251 | 1 |
+| 05 | 6 | 2,297 | 897 | 7 / 3 / 0 | 725 | 5 |
+| 06 | 7 | 3,008 | 1,105 | 7 / 3 / 0 | 935 | 5 |
+| 07 | 8 | 3,818 | 1,257 | 7 / 3 / 0 | 1,157 | 6 |
+| 08 | 9 | 5,779 | 1,879 | 7 / 6 / 0 | 1,753 | 6 |
+| 09 | 11 | 8,120 | 3,247 | 7 / 6 / 3 | 2,022 | 10 |
+| 10 | 12 | 10,040 | 4,615 | 7 / 6 / 4 | 3,063 | 11 |
 
-The explorer run finishes all ten optional side stories after Oda, raising 4,888 marks to 7,363 and holding 10 minor, 10 regular and four major tonics. The race simulation improves its stock record from 66 to 50 seconds over four finishes. The record yields 45 marks at the first sub-61 finish, and the 48-second exhibition yields one 25-mark medal. Subsequent qualifying finishes update the personal best and leave the balance steady.
+The explorer run finishes all ten optional side stories after Oda, raising 4,615 marks to 7,446 and holding nine minor, 14 regular and five major tonics. The race simulation improves its stock record from 66 to 50 seconds over four finishes. The record yields 45 marks at the first sub-61 finish, and the 48-second exhibition yields one 25-mark medal. Subsequent qualifying finishes update the personal best and leave the balance steady.
 
 At levels 2, 6, 10 and 12, simulated budgets of 25, 48, 85 and 110 marks buy a basic fitting or tonic. The corresponding ordinary campaign budgets buy a long-glide fitting, Swiftwing Board, Galeheart Board or Bartleby’s Galebreaker. The Death and Continue run reaches Harrow at level 11 as well.

@@ -88,6 +88,7 @@ interface Walk {
   combat: Combat;
   director: Director;
   player: StandIn;
+  peacefulDiversions: boolean;
   log: { type: keyof GameEvents; payload: any }[];
   of<K extends keyof GameEvents>(type: K): GameEvents[K][];
   dispose(): void;
@@ -99,6 +100,7 @@ interface WalkOpts {
   /** Continue from the saves, the way main.ts does (rpg autoloads, then director.load()). */
   load?: boolean;
   lootRng?: () => number;
+  peacefulDiversions?: boolean;
 }
 
 const LOGGED: (keyof GameEvents)[] = [
@@ -166,7 +168,7 @@ function makeWalk(B: BuiltWorld, o: WalkOpts = {}): Walk {
     endedAt.set(`${p.questId}#${QUESTS[p.questId].steps.length - 1}`, director.zone ?? 'nowhere');
   }));
   const w: Walk = {
-    B, rpg, combat, director, player, log,
+    B, rpg, combat, director, player, log, peacefulDiversions: !!o.peacefulDiversions,
     of: (type) => log.filter((e) => e.type === type).map((e) => e.payload),
     dispose() {
       for (const off of offs) off();
@@ -577,8 +579,11 @@ function doObjective(def: QuestDef, stepHint: string | undefined, o: Objective, 
       const home = stepHint ?? def.zone;
       return farm(home, (e) => kinds.includes(e.kind), () => W.rpg.has(o.item, o.count), 12);
     }
-    case 'encounter':
+    case 'encounter': {
+      const diversion = o.id === 'windfall_raid' ? 'windfall_raider_sail' : o.id === 'mossback_boarding' ? 'mossback_approach_line' : undefined;
+      if (W.peacefulDiversions && diversion) return use(diversion);
       return clearEncounter(o.id);
+    }
   }
 }
 
@@ -1093,7 +1098,7 @@ describe('main quest on the real world (headless)', () => {
     const B = await buildRealWorld();
     buildMs = performance.now() - t0;
     const ordinaryLoot = seeded(5);
-    W = makeWalk(B, { lootRng: () => ordinaryDrops ? ordinaryLoot() : 0.9999 });
+    W = makeWalk(B, { lootRng: () => ordinaryDrops ? ordinaryLoot() : 0.9999, peacefulDiversions: true });
   }, 120_000);
 
   afterAll(() => {
@@ -1102,7 +1107,7 @@ describe('main quest on the real world (headless)', () => {
       `main quest walkthrough (world build ${Math.round(buildMs)} ms, ${Math.round(walkSeconds)} s game time)`,
       ...steps.map((s) => `  ${s.key.padEnd(22)} L${String(s.level).padStart(2)}  xp ${String(s.xp).padStart(6)}  t ${Math.round(s.seconds)}`),
       ...mainSummary,
-      '  chapter budget with optional drops disabled and no purchases:',
+      '  chapter budget with both diversions, optional drops disabled and no purchases:',
       ...budget,
       '  chapter budget with reloads and defeats:',
       ...retryBudget,
@@ -1161,7 +1166,10 @@ describe('main quest on the real world (headless)', () => {
     expect(blockers, 'main quest blockers').toEqual([]);
     expect(W.of('bossCleared').map((b) => b.defId)).toEqual(['boss_keelwarden', 'boss_grask', 'boss_vane']);
     expect(rpg.flag('boss_defeated:vane')).toBe(1);
-    // progression: the walk kills only what the quests demand (plus whatever stands in the way)
+    expect(rpg.flag('windfall_raider_sail')).toBe(1);
+    expect(rpg.flag('mossback_approach_line')).toBe(1);
+    expect(kills.filter(({ enemy }) => /^(windfall_raid|mossback_boarding)/.test(enemy.spawnId))).toEqual([]);
+    // Progression allows the noncombat story choices without purchases or optional loot.
     expect(vaneLevel, 'level going into the final boss').toBeGreaterThanOrEqual(MIN_VANE_LEVEL);
     expect(rpg.level, 'level when the main quest ends').toBe(12);
   }, 600_000);
