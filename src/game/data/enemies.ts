@@ -14,7 +14,7 @@
  *    splash) carry the class. `rangedPower` follows the same curve.
  *  - Normal enemy hp at level L = 5 · (10 + 3.2·L) · hpMul, hpMul 0.78–1.18,
  *    i.e. 4–6 light hits at equal level (no crits). Rare 1.7×, elite 5×,
- *    dungeon boss 30×, Vane 39× (+ Zephra's three locks at 2× each ≈ 45×).
+ *    dungeon boss 30×, Vane 36× (+ Zephra's three locks at 2× each ≈ 42×).
  *  - Player max hp = 120 + 36.4·(L−1) (120 at L1, 520 at L12).
  *    Player defense = 4·L (the RPG's base defense; charms add on top), and
  *    the RPG mitigates `damage * 100 / (100 + defense)` and nothing else.
@@ -43,7 +43,7 @@ export type AttackShape =
   | 'sweep' // boss: progressive arc that sweeps across `arcDeg` during active
   | 'tip' // boss: thrown weapon along a locked line, out and back
   | 'leap' // boss: parabolic leap onto a telegraphed spot
-  | 'dash' // boss: chain of `hits` dashes
+  | 'dash' // Harrow's committed sweep along a locked lane
   | 'wave' // boss: expanding gust ring that shoves outward
   | 'beam' // boss: breath beam sweeping across the arena
   | 'rain' // boss: delayed lightning strikes (aoeTelegraphs)
@@ -556,7 +556,7 @@ const GRASK = base({
 
 const VANE = base({
   kind: 'vane',
-  hpMul: 39,
+  hpMul: 36,
   xpMul: 15,
   // he stands head and shoulders over the hero: a captain you look up at
   radius: 0.7,
@@ -571,8 +571,8 @@ const VANE = base({
   aggroRange: 0,
   attacks: [
     atk('dash', 'dash', {
-      range: 14, windup: 0.5, active: 1.5, recover: 0.7, dmg: 0.6, knock: 8, lift: 2, reach: 0.9, hits: 3,
-      cooldown: 0, telegraph: 'flash', speed: 20,
+      range: 18.5, windup: 1.08, active: 0.8, recover: 1.45, dmg: 1.0, knock: 10, lift: 3, reach: 1.1,
+      cooldown: 0, telegraph: 'line', speed: 20, offset: 2.8, airOk: true,
     }),
     atk('whirl', 'circle', {
       range: 3.6, windup: 0.8, active: 1.0, recover: 0.8, dmg: 0.7, knock: 10, lift: 3, aoe: 3.6, hits: 2,
@@ -583,8 +583,12 @@ const VANE = base({
       cooldown: 0, telegraph: 'glow', hitKind: 'ranged', airOk: true, projectile: 'lightning', aoe: 0.4,
     }),
     atk('gust', 'wave', {
-      range: 40, windup: 1.0, active: 0.3, recover: 1.0, dmg: 0.3, knock: 16, lift: 4, speed: 14, aoe: 2.5,
-      cooldown: 0, telegraph: 'ring', hitKind: 'blast', heavy: true,
+      range: 40, windup: 1.0, active: 0.3, recover: 1.25, dmg: 0.3, knock: 14, lift: 4, speed: 16, aoe: 2.1,
+      cooldown: 0, telegraph: 'ring', hitKind: 'blast', heavy: true, airOk: true,
+    }),
+    atk('gale_sweep', 'wave', {
+      range: 43, windup: 1.7, active: 0.38, recover: 1.8, dmg: 0.7, knock: 20, lift: 5.5, speed: 13, aoe: 3.0,
+      cooldown: 0, telegraph: 'ring', hitKind: 'blast', heavy: true, airOk: true,
     }),
     atk('withdraw', 'special', { range: 99, windup: 0, active: 1.2, recover: 0, dmg: 0, telegraph: 'roar' }),
     atk('return', 'special', { range: 99, windup: 0, active: 1.5, recover: 0, dmg: 0, telegraph: 'roar' }),

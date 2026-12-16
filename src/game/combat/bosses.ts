@@ -36,8 +36,8 @@ const PATTERNS: Record<string, string[][]> = {
     ['chain', 'kegs', 'anchor', 'leap', 'chain', 'kegs'],
   ],
   vane: [
-    ['dash', 'whirl', 'hawks', 'dash', 'gust'],
-    ['dash', 'gust', 'whirl', 'hawks', 'dash', 'dash', 'gust'],
+    ['dash', 'whirl', 'hawks', 'dash', 'gust', 'whirl'],
+    ['gale_sweep', 'dash', 'whirl', 'hawks', 'dash', 'gale_sweep'],
   ],
   zephra: [['breath', 'rain', 'tail', 'rain', 'breath', 'tail']],
 };
@@ -159,6 +159,10 @@ export function bossBeforeDamage(sim: Sim, m: Mob, amount: number): number {
   const b = m.boss!;
   if (!m.engaged || b.phase === 0) engageBoss(sim, m);
   if (m.untargetable) return 0;
+  if (m.state === 'stagger') {
+    if (m.attackId === 'rootvault_turn_wind' || m.attackId === 'gull_louvers' || m.attackId === 'crown_gale_vane') amount *= 1.35;
+  }
+  if (m.kind === 'vane' && m.state === 'recover' && (m.attackId === 'dash' || m.attackId === 'gale_sweep')) amount *= 1.2;
   if (m.kind === 'vane' && b.phase === 1) {
     const floor = m.maxHp * 0.5;
     if (m.hp - amount < floor) return Math.max(0, m.hp - floor);
@@ -558,17 +562,17 @@ export function damageLock(sim: Sim, z: Mob, i: number, amount: number, crit: bo
   });
   if (!broke) return;
   z.fx.openLock = b.locks.findIndex((hp) => hp > 0);
+  sim.clearThreats(z);
   bus.emit('zephraLockBroken', { enemy: z, index: i });
   if (all) {
     b.freed = true;
-    sim.clearThreats(z);
-    setPhase(z, 3);
     special(sim, z, 'roar', 0);
     z.alive = false;
     z.untargetable = true;
     z.fx.freed = 1;
     sim.setState(z, 'dying', 4, 'freed');
     z.kinematic = true;
+    setPhase(z, 3);
     if (b.partner) vaneReturn(sim, b.partner);
   } else {
     special(sim, z, 'roar', 1.5);

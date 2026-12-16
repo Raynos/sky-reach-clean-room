@@ -408,8 +408,8 @@ export class ProjectileSystem {
         if (!sim.targetable(m)) continue;
         if (m.kind === 'zephra') {
           if (p.kind === 'enemyPuff') continue;
-          const i = m.fx.openLock;
-          if (i >= 0) {
+          for (let i = 0; i < m.boss!.locks.length; i++) {
+            if (m.boss!.locks[i] <= 0) continue;
             zephraLockPos(m, i, tmpA);
             const d2 = pointSegDistSq(tmpA.x, tmpA.y, tmpA.z, ax, ay, az, bx, by, bz);
             const rr = ZEPHRA_LOCK_R + p.radius;

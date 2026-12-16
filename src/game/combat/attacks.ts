@@ -5,7 +5,7 @@
  */
 import { Vector3 } from 'three';
 import type { AttackDef } from '../data/enemies';
-import { GRAVITY, clamp, pointSegDistSq, segSegDistSq, turnToward, wrapAngle, yawOf } from './math';
+import { GRAVITY, clamp, pointSegDistSq, turnToward, wrapAngle, yawOf } from './math';
 import type { Sim } from './sim';
 import type { Mob } from './types';
 
@@ -22,6 +22,7 @@ function locksAtWindup(a: AttackDef): boolean {
       return a.offset > 0;
     case 'arc':
     case 'charge':
+    case 'dash':
     case 'swoop':
     case 'dart':
     case 'hop':
@@ -82,6 +83,7 @@ function windupStart(sim: Sim, m: Mob, atk: AttackDef): void {
   const T = m.stateDur;
   const p = sim.player.pos;
   switch (atk.shape) {
+    case 'dash':
     case 'charge':
       m.lock.set(fx, 0, fz);
       m.chargeDistance = Math.min(Math.hypot(p.x - m.pos.x, p.z - m.pos.z) + atk.offset, 24);
@@ -136,7 +138,7 @@ function windupStart(sim: Sim, m: Mob, atk: AttackDef): void {
       m.aux.set(p.x - rz * half, gy, p.z + rx * half);
       m.aux2.set(p.x + rz * half, gy, p.z - rx * half);
       tmpDir.copy(m.aux2).sub(m.aux).normalize();
-      sim.telegraph(m, 'line', m.aux.x, gy, m.aux.z, atk.aoe, T + atk.active * m.tempo, tmpDir, half * 2);
+      sim.telegraph(m, 'line', m.aux.x, gy, m.aux.z, atk.aoe, T, tmpDir, half * 2);
       break;
     }
     case 'strike': {
@@ -200,9 +202,11 @@ export function beginActive(sim: Sim, m: Mob): void {
   m.fx.aim = 0;
   const p = sim.player.pos;
   switch (atk.shape) {
+    case 'dash':
     case 'charge':
       m.stateDur = m.chargeDistance / atk.speed;
       m.committed = true;
+      if (atk.shape === 'dash') m.fx.dash = 1;
       break;
     case 'swoop':
     case 'dart': {
@@ -317,10 +321,11 @@ export function activeStep(sim: Sim, m: Mob, dt: number): void {
       }
       break;
     }
+    case 'dash':
     case 'charge': {
       m.mv.set(m.lock.x * atk.speed, 0, m.lock.z * atk.speed);
       if (!(m.hitMask & 1) && contact(sim, m, atk, m.lock.x, m.lock.z)) m.hitMask |= 1;
-      if (m.wallHit && m.grounded) {
+      if (m.wallHit && m.grounded && atk.shape === 'charge') {
         // bonk: stunned by a wall
         m.committed = false;
         m.mv.set(0, 0, 0);
@@ -392,23 +397,6 @@ export function activeStep(sim: Sim, m: Mob, dt: number): void {
       m.pos.y += 20 * u * (1 - u);
       break;
     }
-    case 'dash': {
-      const n = atk.hits;
-      const seg = dur / n;
-      const k = Math.min(n - 1, Math.floor(t / seg));
-      const local = t - k * seg;
-      m.fx.dash = k + 1;
-      if (local < seg * 0.3) {
-        m.committed = false;
-        facePlayer(sim, m, dt, 3);
-        m.lock.set(Math.sin(m.yaw), 0, Math.cos(m.yaw));
-      } else {
-        m.committed = true;
-        m.mv.set(m.lock.x * atk.speed, 0, m.lock.z * atk.speed);
-        if (!(m.hitMask & (1 << k)) && contact(sim, m, atk, m.lock.x, m.lock.z)) m.hitMask |= 1 << k;
-      }
-      break;
-    }
     case 'beam': {
       const u = clamp(t / dur, 0, 1);
       const qx = m.aux.x + (m.aux2.x - m.aux.x) * u;
@@ -417,19 +405,15 @@ export function activeStep(sim: Sim, m: Mob, dt: number): void {
       m.fx.bx = qx;
       m.fx.by = qy;
       m.fx.bz = qz;
-      if (!(m.hitMask & 1)) {
-        const p = sim.player;
-        const r = p.radius;
-        const d2 = segSegDistSq(m.pos.x, m.pos.y, m.pos.z, qx, qy, qz, p.pos.x, p.pos.y + r, p.pos.z, p.pos.x, p.pos.y + Math.max(r, p.height - r), p.pos.z);
-        const rr = atk.aoe + r;
-        if (d2 <= rr * rr) {
-          let kx = p.pos.x - m.pos.x, kz = p.pos.z - m.pos.z;
-          const kl = Math.hypot(kx, kz) || 1;
-          kx /= kl;
-          kz /= kl;
-          sim.hitPlayer(m, sim.enemyRaw(m, atk.dmg), kx * atk.knock, atk.lift, kz * atk.knock, atk.hitKind, atk.heavy, atk.airOk);
-          m.hitMask |= 1;
-        }
+      if (m.hitMask & 1) break;
+      const previous = clamp((t - dt) / dur, 0, 1);
+      const px = m.aux.x + (m.aux2.x - m.aux.x) * previous;
+      const pz = m.aux.z + (m.aux2.z - m.aux.z) * previous;
+      if (sim.segHitsPlayer(px, qy + 0.6, pz, qx, qy + 0.6, qz, atk.aoe) >= 0) {
+        const dx = sim.player.pos.x - m.pos.x, dz = sim.player.pos.z - m.pos.z;
+        const d = Math.hypot(dx, dz) || 1;
+        sim.hitPlayer(m, sim.enemyRaw(m, atk.dmg), dx / d * atk.knock, atk.lift, dz / d * atk.knock, atk.hitKind, atk.heavy, atk.airOk);
+        m.hitMask |= 1;
       }
       break;
     }
@@ -447,7 +431,6 @@ function contactsResolved(m: Mob, atk: AttackDef): boolean {
     case 'circle':
       return m.hitMask >= atk.hits;
     case 'dash':
-      return m.hitMask === (1 << atk.hits) - 1;
     case 'charge':
     case 'swoop':
     case 'dart':
@@ -467,7 +450,7 @@ export function endActive(sim: Sim, m: Mob): void {
   m.fx.beam = 0;
   m.fx.reach = 0;
   m.fx.dash = 0;
-  if (atk.shape === 'charge') {
+  if (atk.shape === 'charge' || atk.shape === 'dash') {
     m.mv.set(0, 0, 0);
     m.kv.addScaledVector(m.lock, atk.speed * 0.27);
   } else if (atk.shape === 'swoop' || atk.shape === 'dart') {

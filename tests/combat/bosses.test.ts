@@ -210,3 +210,80 @@ describe('arena mechanisms', () => {
     expect(h.of('enemyAttack').some(({ enemy, phase }) => enemy === g && phase === 'active')).toBe(false);
   });
 });
+
+describe('the Crown’s punish windows', () => {
+  it('Harrow commits to the shown lane and gives a clean punish after a sidestep', () => {
+    h = harness({ R: 45, level: 12, px: 0, pz: 8 });
+    const harrow = boss(h, 'storm_crown', 'boss_vane', 12, 28);
+    let dodged = false;
+    h.run(4, () => {
+      const lane = h!.of('aoeTelegraph').find((t) => t.source === harrow && t.kind === 'line');
+      if (dodged || !lane || harrow.attackId !== 'dash' || harrow.state !== 'windup') return;
+      const d = lane.dir!;
+      h!.player.pos.x += d.z * 3.2;
+      h!.player.pos.z -= d.x * 3.2;
+      dodged = true;
+    });
+    expect(dodged).toBe(true);
+    expect(h.player.hits).toHaveLength(0);
+    expect(h.of('enemyAttack').filter((event) => event.enemy === harrow && event.attackId === 'dash').map((event) => event.phase))
+      .toEqual(['windup', 'active']);
+    expect(h.of('enemyThreatEnded').some((event) => event.enemy === harrow && event.attackId === 'dash')).toBe(true);
+  });
+
+  it('lets the vane turn the first final gale before it launches', () => {
+    h = harness({ R: 40, level: 12, pz: 8 });
+    h.combat.setCrownCheckpoint({ phase: 'final', broken: 7, galeTurned: false });
+    const harrow = boss(h, 'storm_crown', 'boss_vane', 12, 28);
+    const vane = v(-13, ISLAND_Y, 9);
+    h.run(0.35);
+    expect(harrow.attackId).toBe('gale_sweep');
+    expect(h.combat.useArenaAction('crown_gale_vane', vane)).toBe(true);
+    expect(harrow.state).toBe('stagger');
+    expect(harrow.attackId).toBe('crown_gale_vane');
+    expect(harrow.stateDur).toBe(6);
+    h.run(3);
+    expect(h.of('enemyAttack').some((event) => event.attackId === 'gale_sweep' && event.phase === 'active')).toBe(false);
+    expect(h.player.hits).toHaveLength(0);
+  });
+
+  it('lets the ordinary reed fan reverse the final gale at close range', () => {
+    h = harness({ R: 40, level: 12, pz: 3 });
+    h.combat.setCrownCheckpoint({ phase: 'final', broken: 7, galeTurned: true });
+    const harrow = boss(h, 'storm_crown', 'boss_vane', 12, 28);
+    let reversed = false;
+    const power = h.stats.meleePower;
+    h.run(1.6, () => {
+      if (reversed || harrow.attackId !== 'gale_sweep' || harrow.state !== 'windup' || harrow.stateTime < harrow.stateDur * 0.6) return;
+      const origin = h!.player.pos.clone().add(v(0, 1.05, 0));
+      const dir = harrow.pos.clone().sub(origin).setY(0).normalize();
+      reversed = h!.combat.playerMelee({
+        origin, dir, power: 1, arcDeg: 150, height: 2.4, knock: 4.5, lift: 1, range: 2.7, stagger: 0.25, tag: 'fan',
+      }) > 0;
+    });
+    expect(reversed).toBe(true);
+    expect(h.of('enemyHit').find((event) => event.tag === 'harrow_reversal')?.amount).toBeCloseTo(1.65 * power);
+    expect(harrow.attackId).toBe('harrow_reversal');
+    expect(harrow.stateDur).toBe(3.8);
+    expect(h.combat.hazards).toHaveLength(0);
+  });
+
+  it('Zephra’s breath follows the announced floor line, which can be sidestepped', () => {
+    h = harness({ R: 40, level: 12, pz: 5 });
+    const zephra = h.combat.spawnOne('boss_zephra', v(0, ISLAND_Y, 0), 12);
+    let laneReady = false;
+    h.run(6.6, () => {
+      if (laneReady) return;
+      const line = h!.of('aoeTelegraph').find((t) => t.source === zephra && t.kind === 'line');
+      if (!line) return;
+      const d = line.dir!;
+      h!.player.pos.x += d.z * 3.2;
+      h!.player.pos.z -= d.x * 3.2;
+      laneReady = true;
+      expect(line.time).toBeCloseTo(1.2);
+    });
+    expect(laneReady).toBe(true);
+    expect(h.of('enemyAttack').some((event) => event.enemy === zephra && event.attackId === 'breath' && event.phase === 'active')).toBe(true);
+    expect(h.player.hits).toHaveLength(0);
+  });
+});

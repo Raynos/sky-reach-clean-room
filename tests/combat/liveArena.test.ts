@@ -1,0 +1,225 @@
+import { Vector3 } from 'three';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { bus } from '../../src/core/events';
+import type { Input } from '../../src/core/input';
+import { createCombat } from '../../src/game/combat';
+import type { Enemy } from '../../src/game/contracts';
+import { AMBIENT_SPAWNS } from '../../src/game/data/spawns';
+import { islandPoint } from '../../src/game/director/spawner';
+import { createRpg, type Rpg } from '../../src/game/rpg';
+import { memoryStorage } from '../../src/game/rpg/save';
+import type { CameraRig } from '../../src/player/camera';
+import { Player } from '../../src/player/player';
+import { buildRealWorld, printOut, type BuiltWorld } from '../world/harness';
+import { seeded } from './helpers';
+
+const DT = 1 / 60;
+const PRINT = !!(globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.COMBAT_PRINT;
+let world: BuiltWorld;
+let rpg: Rpg | undefined;
+beforeAll(async () => { world = await buildRealWorld(); }, 20_000);
+afterAll(() => rpg?.dispose());
+
+function footPlayer(level: number, fan: string, seed: number) {
+  const { physics, flows } = world;
+  rpg?.dispose();
+  const kit = rpg = createRpg({ storage: memoryStorage(), rng: seeded(seed + 1), autoload: false });
+  kit.dev.setLevel(level);
+  if (!kit.has(fan)) kit.dev.give(fan);
+  kit.equip(fan);
+  expect(kit.weapon('melee')?.itemId).toBe(fan);
+  const pad = {
+    move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, scheme: 'keyboard', press: '',
+    pressed(a: string) { return a === this.press; },
+    held() { return false; },
+  };
+  const rig = {
+    yaw: 0, pitch: -0.12, ads: 0, adsTarget: 0, fp: 0,
+    position: new Vector3(0, -1e4, 0), camera: { fov: 60, aspect: 1 },
+    look() {}, shake() {}, dip() {}, recoil() {}, snapBehind(yaw: number) { this.yaw = yaw; },
+  };
+  const player = new Player(physics, pad as unknown as Input, rig as unknown as CameraRig, kit);
+  player.flow = flows;
+  const combat = createCombat({ world: physics, player, stats: () => kit.combatStats(), rng: seeded(seed) });
+  player.combat = combat;
+  const step = () => {
+    physics.step(DT);
+    player.update(DT);
+    combat.update(DT);
+    kit.update(DT);
+  };
+  return { player, pad, rig, combat, kit, step };
+}
+
+describe('scripted player inputs on the real Crown floor', () => {
+  it.each([11, 12])('reaches the collar act at level %i on the quest fan after missing opening windows', (level) => {
+    const { player, pad, rig, combat, kit, step } = footPlayer(level, 'fan_gale', level + 5);
+    const center = world.sites.get('storm_crown_arena')!.pos;
+    const start = center.clone().add(new Vector3(0, 0, 7));
+    start.y = world.physics.groundY(start.x, start.z, center.y + 5, 12)! + 0.06;
+    player.resetRide(start, Math.PI);
+    combat.addSpawnGroup({
+      id: 'storm_crown', defId: 'boss_vane', center, radius: 28, count: 1, level: 12, respawn: 0, rareChance: 0,
+    });
+    step();
+    const harrow = combat.enemies.find((e) => e.kind === 'vane')!;
+    let time = 0;
+    let nextSwing = 0;
+    let usedTonic = 0;
+    let missed = 0;
+    let dodgeWindow = 0;
+    let reachTime = 0;
+    let landed = 0;
+    let dodge = 0;
+    let previousState: Enemy['state'] = 'idle';
+    const warning = { lane: null as { x: number; z: number; dx: number; dz: number } | null };
+    let opening = 0;
+    const off = bus.on('enemyHit', ({ enemy, fromPlayer }) => {
+      if (enemy === harrow && fromPlayer) landed++;
+    });
+    const offLane = bus.on('aoeTelegraph', (t) => {
+      if (t.source === harrow && t.kind === 'line' && t.dir) {
+        warning.lane = { x: t.pos.x, z: t.pos.z, dx: t.dir.x, dz: t.dir.z };
+      }
+    });
+    try {
+      while (time < 160 && harrow.fx.phase < 2 && player.alive) {
+        time += DT;
+        const dx = harrow.pos.x - player.pos.x, dz = harrow.pos.z - player.pos.z;
+        const d = Math.hypot(dx, dz);
+        rig.yaw = Math.atan2(dx, dz);
+        pad.press = '';
+        pad.move.x = pad.move.y = 0;
+        if (harrow.state === 'recover' && previousState !== 'recover') opening++;
+        const skip = harrow.state === 'recover' && opening % 5 === 2;
+        if (skip && previousState !== 'recover') missed++;
+        previousState = harrow.state;
+        if (d < 3.4 && Math.abs(player.pos.y - harrow.pos.y) < 2.3 && !harrow.fx.untargetable) reachTime += DT;
+
+        const safe = harrow.state === 'recover' || harrow.state === 'stagger';
+        if (safe && !skip && d > 2.25) pad.move.y = 1;
+        if (safe && !skip && d < 3.2 && time >= nextSwing) {
+          pad.press = 'attack';
+          nextSwing = time + 0.27;
+        }
+        if (harrow.state === 'chase' && d > 4.3) pad.move.y = 0.8;
+
+        if (harrow.state === 'windup') {
+          const line = warning.lane;
+          if (harrow.attackId === 'dash' && line) {
+            const across = (player.pos.x - line.x) * line.dz - (player.pos.z - line.z) * line.dx;
+            if (Math.abs(across) < 2.8) {
+              const side = across >= 0 ? 1 : -1;
+              const sx = line.dz * side, sz = -line.dx * side;
+              pad.move.x = -sx * Math.cos(rig.yaw) + sz * Math.sin(rig.yaw);
+              pad.move.y = sx * Math.sin(rig.yaw) + sz * Math.cos(rig.yaw);
+              if (harrow.stateTime > 0.65 && dodgeWindow <= time) {
+                pad.press = 'dodge';
+                dodge++;
+                dodgeWindow = time + 1.25;
+              }
+            }
+          } else if (harrow.attackId === 'whirl' && d < 4.55) {
+            pad.move.y = -1;
+          } else if (harrow.attackId === 'hawks') {
+            pad.move.x = 1;
+          }
+        }
+
+        if (harrow.attackId === 'hawks' && (harrow.state === 'attack' || safe)) {
+          pad.move.x = 0.65;
+        }
+        if (harrow.attackId === 'gust' && harrow.state === 'attack' && dodgeWindow <= time) {
+          pad.move.x = 1;
+          pad.press = 'dodge';
+          dodgeWindow = time + 1.25;
+          dodge++;
+        }
+        if (kit.hp < kit.maxHp * 0.55 && kit.vitals.useTonic().ok) usedTonic++;
+        step();
+      }
+    } finally {
+      off();
+      offLane();
+    }
+    const evidence = { time, reachTime, missed, landed, dodge, usedTonic, hp: kit.hp, bossHp: harrow.hp, phase: harrow.fx.phase };
+    if (PRINT) printOut(`Harrow level ${level} ${JSON.stringify(evidence)}`);
+    expect(evidence).toMatchObject({ phase: 2 });
+    expect(time).toBeGreaterThanOrEqual(60);
+    expect(time).toBeLessThanOrEqual(150);
+    expect(missed).toBeGreaterThan(0);
+    expect(reachTime).toBeGreaterThan(15);
+  }, 20_000);
+});
+
+describe('the real Goatfell meadow', () => {
+  it('hunts all three sliver wisps with normal level-two movement and the reed fan', () => {
+    const { player, pad, rig, combat, kit, step } = footPlayer(2, 'fan_reed', 42);
+    const group = AMBIENT_SPAWNS.find((s) => s.id === 'goatfell_wisps')!;
+    const center = new Vector3();
+    expect(islandPoint(world.world.byId.get(group.island)!, group.off![0], group.off![1], center)).toBe(true);
+    const start = world.sites.get('windglass_line_1')!.pos.clone();
+    start.y = world.physics.groundY(start.x, start.z, start.y + 4, 10)! + 0.03;
+    player.resetRide(start, Math.atan2(center.x - start.x, center.z - start.z));
+    combat.addSpawnGroup({ ...group, center, respawn: 0 });
+    step();
+    const deaths = new Set<Enemy>();
+    const groundedAttacks = new Set<Enemy>();
+    let time = 0;
+    let nextSwing = 0;
+    let returns = 0;
+    const off = [
+      bus.on('enemyHit', ({ enemy, fromPlayer }) => {
+        if (fromPlayer && enemy.spawnId === group.id && enemy.grounded) groundedAttacks.add(enemy);
+      }),
+      bus.on('enemyKilled', ({ enemy, byPlayer }) => {
+        if (byPlayer && enemy.spawnId === group.id) deaths.add(enemy);
+      }),
+      bus.on('puffReversed', () => returns++),
+    ];
+    try {
+      while (time < 55 && deaths.size < 3 && player.alive) {
+        time += DT;
+        let next: Enemy | undefined;
+        let best = Infinity;
+        for (const e of combat.enemies) {
+          if (!e.alive || e.spawnId !== group.id) continue;
+          const score = e.pos.distanceTo(player.pos) - (e.fx.groundedOpening ? 4 : 0);
+          if (score < best) { best = score; next = e; }
+        }
+        if (!next) break;
+        pad.press = '';
+        pad.move.x = pad.move.y = 0;
+        const dx = next.pos.x - player.pos.x, dz = next.pos.z - player.pos.z;
+        const d = Math.hypot(dx, dz);
+        rig.yaw = Math.atan2(dx, dz);
+        const puff = combat.projectiles.find((p) => p.kind === 'enemyPuff' && !p.fromPlayer &&
+          p.pos.distanceToSquared(player.pos) < 3.35 ** 2);
+        if (puff && returns === 0 && time >= nextSwing) {
+          rig.yaw = Math.atan2(puff.pos.x - player.pos.x, puff.pos.z - player.pos.z);
+          pad.move.y = 0.25;
+          pad.press = 'attack';
+          nextSwing = time + 0.35;
+        } else if (next.fx.groundedOpening || next.state === 'recover' || next.state === 'stagger') {
+          if (d > 2.1) pad.move.y = 1;
+          if (d < 3.05 && time >= nextSwing) {
+            pad.press = 'attack';
+            nextSwing = time + 0.28;
+          }
+        } else if (next.attackId === 'puff' && next.state === 'windup' && next.stateTime > 0.45 && returns > 0) {
+          pad.move.x = 0.8;
+        } else if (d > 7.3) {
+          pad.move.y = 1;
+        }
+        if (kit.hp < kit.maxHp * 0.5) kit.vitals.useTonic();
+        step();
+      }
+    } finally {
+      for (const unsubscribe of off) unsubscribe();
+    }
+    const evidence = { time, kills: deaths.size, returns, groundedTargets: groundedAttacks.size, hp: kit.hp };
+    if (PRINT) printOut(`Goatfell level 2 ${JSON.stringify(evidence)}`);
+    expect(evidence).toMatchObject({ kills: 3, groundedTargets: 3 });
+    expect(returns).toBeGreaterThan(0);
+  }, 12_000);
+});

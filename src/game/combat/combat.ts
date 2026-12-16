@@ -497,9 +497,11 @@ export function createCombat(deps: CombatDeps): Combat {
       if (!sim.targetable(m) || m.kind === 'zephra') continue;
       const cx = m.pos.x - o.x, cz = m.pos.z - o.z;
       const d = Math.hypot(cx, cz);
-      const reversingRam = sweep.tag === 'fan' && m.kind === 'goat' && m.attackId === 'ram' && ((m.state === 'attack' && m.hitMask === 0) ||
-          (m.state === 'windup' && m.stateTime >= m.stateDur * 0.5));
-      if (d - m.radius > (reversingRam ? Math.max(4.5, sweep.range) : sweep.range)) continue;
+      const lateTell = m.state === 'windup' && m.stateTime >= m.stateDur * 0.5;
+      const reversingRam = sweep.tag === 'fan' && m.kind === 'goat' && m.attackId === 'ram' &&
+        (lateTell || (m.state === 'attack' && m.hitMask === 0));
+      const reversingGale = sweep.tag === 'fan' && m.kind === 'vane' && m.attackId === 'gale_sweep' && lateTell;
+      if (d - m.radius > (reversingRam || reversingGale ? Math.max(4.5, sweep.range) : sweep.range)) continue;
       if (m.pos.y > o.y + sweep.height || m.pos.y + m.height < o.y - sweep.height) continue;
       if (sweep.arcDeg < 360 && d > 1e-3) {
         const c = Math.max(-1, Math.min(1, (cx * fx + cz * fz) / d));
@@ -528,12 +530,14 @@ export function createCombat(deps: CombatDeps): Combat {
       hs.lift = reversingRam ? 0 : sweep.lift;
       hs.stagger = reversingRam ? Math.max(sweep.stagger, 0.9) : sweep.stagger;
       hs.big = !!sweep.isGust;
-      hs.tag = reversingRam ? 'fan_reversal' : sweep.tag;
+      hs.tag = reversingRam ? 'fan_reversal' : reversingGale ? 'harrow_reversal' : sweep.tag;
+      if (reversingGale) hs.amount *= 1.65;
       hs.poise = sweep.isGust ? 1 : sweep.power >= 1.4 || sweep.tag === 'maul' || sweep.tag === 'plunge' ? 1 : 0.25;
       hs.px = m.pos.x - nx * m.radius;
       hs.py = m.pos.y + m.height * 0.5;
       hs.pz = m.pos.z - nz * m.radius;
-      sim.damageEnemy(m, hs);
+      const killed = sim.damageEnemy(m, hs);
+      if (reversingGale && !killed) sim.arenaOpening(m, 'harrow_reversal', 3.8);
       if (reversingRam && m.spawnId.startsWith('westgate_')) bus.emit('questFlag', { flag: 'starter_ram_reversal' });
       count++;
     }
@@ -560,13 +564,15 @@ export function createCombat(deps: CombatDeps): Combat {
       if (!m.boss || !m.alive || !m.engaged || m.untargetable || !m.grounded) return false;
       if (action === 'rootvault_turn_wind') return m.kind === 'keelwarden' && (m.state === 'windup' || m.state === 'attack');
       if (action === 'gull_louvers') return m.kind === 'grask' && m.attackId === action && m.aux2.distanceToSquared(point) < 1;
-      return m.kind === 'vane' && m.boss.phase === 3 && (m.attackId === 'gust' || m.attackId === 'whirl');
+      return m.kind === 'vane' && m.boss.phase === 3 && !m.fx.galeTurned && m.attackId === 'gale_sweep' &&
+        (m.state === 'windup' || m.state === 'attack');
     });
   }
 
   function useArenaAction(action: ArenaAction, point: Vector3): boolean {
     const m = arenaActor(action, point);
     if (!m) return false;
+    if (action === 'crown_gale_vane') m.fx.galeTurned = 1;
     if (action !== 'gull_louvers') sim.arenaOpening(m, action, action === 'crown_gale_vane' ? 6 : 4);
     return true;
   }

@@ -263,7 +263,7 @@ export class Sim {
     return true;
   }
 
-  arenaOpening(m: Mob, attackId: ArenaAction, duration: number): void {
+  arenaOpening(m: Mob, attackId: ArenaAction | 'harrow_reversal', duration: number): void {
     this.clearThreats(m);
     m.atk = null;
     m.committed = m.kinematic = false;
