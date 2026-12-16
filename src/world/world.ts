@@ -8,7 +8,9 @@ import { Island, type Biome, type IslandDef } from './island';
 import { buildLayout, ZONE, type ZoneLayout } from './layout';
 import { makeTerrainMaterial, propMaterial } from '../render/materials';
 import { LAYER_SHADOW } from '../render/engine';
-import { tierAt, type ViewTier } from './artDistance';
+import { underworks } from './underworks';
+import { gardens } from './hangingGardens';
+import { stageIslandArt, tierAt, type ViewTier } from './artDistance';
 import { MeshBuilder } from '../util/meshBuilder';
 import { Rng } from '../util/rng';
 import { dressIsland, bush, type Clearing, type TrunkCollider } from './flora';
@@ -101,8 +103,12 @@ export class World {
       if (!def.bare) {
         const b = new MeshBuilder();
         dressIsland(isl, b, rng, clear, this.trunkColliders);
+        b.reset();
+        gardens(b,isl);
+        underworks(b,isl);
         if (!b.isEmpty()) {
           props = new Mesh(b.build(), propMaterial());
+          stageIslandArt(this, def.id, b, props.geometry);
           props.layers.enable(LAYER_SHADOW);
           props.matrixAutoUpdate = false;
           this.group.add(props);

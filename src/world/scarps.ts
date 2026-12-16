@@ -6,13 +6,16 @@ import { clamp } from '../util/noise';
 
 /** Rock and masonry use the same physical triangle stream as the main
  * landmass. The extra faces are part of the surface you can fly into. */
-export type CliffWork = {
-  pos:number[];
-  idx:number[];
-  distant:number[];
+type Wall = {
+  pos:number[]|Float32Array;
   rings:number[];
   segments:number;
   foot:number;
+};
+export type CliffWork = Wall & {
+  pos:number[];
+  idx:number[];
+  distant:number[];
   vertex:(x:number,y:number,z:number,tint:number,ao:number,rock:number,path:number,under:number,fringe:number)=>number;
 };
 const TAU=Math.PI*2;
@@ -20,7 +23,7 @@ type P=Vector3;
 
 /** The exact exposed facet underneath an attachment, including the deep
  * corner of the triangle. Match Island.build's diagonal from a to c. */
-export function cliffPoint(w:CliffWork,s:number,row:number,target=new Vector3()):P{
+export function cliffPoint(w:Wall,s:number,row:number,target=new Vector3()):P{
   const n=w.segments;
   const i=Math.floor(s);
   const a=((i%n)+n)%n,b=(a+1)%n;
