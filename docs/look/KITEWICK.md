@@ -1,0 +1,22 @@
+# Kitewick • town art and construction
+
+| Guide | API | Starting values |
+|---|---|---|
+| §1.4 | Merge static detail by function into MeshBuilder blocks on the town node | 50 × 36 m hull. Keep fine trim separate from the structural silhouette. Count both passes. |
+| §2.10 | Shared propMaterialDouble, packed translucency and occlusion | Canvas 0.65–0.88 transmission weight, reinforced cloth 0.26, indirect fill and wrap from shared light. |
+| §4.7 | Extruded stroke geometry merged in Kit.b | Shop letters with strokes 0.17 of cap height and 0.13 spacing, cut-out trade emblems. |
+| §4.8 | Uncollided paint geometry | 2 cm raised, 14–18 cm strokes, cream and ochre on the launch path. |
+| §4.9 | Seeded board courses in MeshBuilder | Six worn tones, pale repair 6%, stagger joints within each row. Seed town work independently. |
+| §4.10 | Warm window recesses with per-vertex gradients in the shared material | Window reveal 16 cm, warm dim and bright variants, limit the brightest lanterns to the tower. |
+| §5.9 | Kit + MeshBuilder for post, bay, roof and shop fittings | 0.21 m boards, 0.03 m lap, 0.44 m shingles. Use low contrast across adjacent tiles to avoid chequers at 100 m. |
+| §5.11 | Interior dressing on individual wall faces | Real open bays for Tam, 4 m clear height, workbench and rack on the shaded side. |
+| §6.4 | Weighted sway in the shared prop shader and pinned CPU cloth in BufferGeometry | 1.3 and 2.9 rad/s gusts, tip flutter, stiffer mass around the seams. |
+| §11 | Fixed lens and reproducible clock | Keep the golden studies and add a standing, flying and underside view plus the moving shop. |
+
+## First pass
+
+The [square](../media/golden/kitewick-square-p.jpg) and [overhead](../media/golden/kitewick-from-the-sky-p.jpg) lenses show clear pasture but little sense of everyday work. The roof faces have horizontal stripes and the stalls stand in isolation. The descending approach should lead to a connected workshop street. Start with a wide arrival from the west, brass running rings in the square and a loading deck to the east. The tower lifts the awnings into a single stitched wing. Viewed from below, look for lattice braces and the underside of the same fountain. The old approach remains a useful route to the wharf.
+
+Gilded Air, late afternoon with gold sun and plum shade. Cream sailcloth, red paint, dark oiled timber and weathered brass. Keep cyan for air and glass. The hottest source stays the sun. Architecture and cloth use shared lighting. A sunny bench should become possible when the canopy rises. Preserve the open view from inside the shop and real roof transfers. A broad floor prevents a mast, stall post or board seam becoming a movement trap.
+
+Source notes include the graphics guide introduction, §§1, 2, 4, 5, 6 and 11, the [procedural authoring notes](../reference/procedural-authoring.md) on profiles, bays, weathering and cloth and the [geometry and surface ladders](../reference/max-ladders.md). The V2 plan governs staffing, timing and local publication. The lead coordinates the frozen archive, shared lighting and independent review. The art lane works on local code geometry and documents its own shots as desktop evidence.
