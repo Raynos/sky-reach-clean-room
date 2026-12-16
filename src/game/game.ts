@@ -20,6 +20,7 @@ import { createRpg, type Rpg } from './rpg';
 import { createCombat, type Combat } from './combat';
 import '../world/worldEvents';
 import { clamp, damp, dampAngle } from '../util/noise';
+import { AirwayView } from '../fx/airwayView';
 import { GameFx } from '../fx/gameFx';
 import { EnemyViews } from '../entities/enemyViews';
 import { bindAudio, MoodDirector } from './audioBindings';
@@ -119,6 +120,8 @@ export class Game {
     this.fx = new GameFx(this.engine.scene, this.player, this.rig, this.combat, coarse ? 1100 : 1800);
     this.enemyViews = new EnemyViews(this.engine.scene, this.fx.fx);
     this.zone.bind({ player: this.player, combat: this.combat, rpg: this.rpg, fx: this.fx.fx });
+    const airways = new AirwayView(this.engine.scene, this.zone, this.player);
+    this.onLate.push(dt => airways.update(dt));
     bindAudio(audio);
 
     this.player.teleport(this.zone.start, this.zone.startYaw);

@@ -281,6 +281,19 @@ export function bindAudio(audio: AudioSink, bus: Emitter<GameEvents> = defaultBu
   on('happeningStarted', () => audio.sting('discover'));
 
   // ───────────────────────── world ─────────────────────────
+  on('kitewickPhase', ({phase}) => {
+    if (phase === 'unfurling') play('kitewright');
+    else if (phase === 'sailing') play('village_lift');
+    else if (phase === 'berth' || phase === 'broadside') play('ferry_horn',undefined,{volume:.65});
+    else if (phase === 'returning') play('whale_song',undefined,{volume:.54});
+    else if (phase === 'moored') play('bell_toll',undefined,{volume:.45,pitch:1.4});
+  });
+  on('windRoad', ({status,reason}) => {
+    if(status==='woven')play('thread_taut');
+    else if(status==='armed')play('kite_flap');
+    else if(status==='arrived')play('chime_collect',undefined,{volume:.42});
+    else if(reason!=='cancelled')play('bridge_creak',undefined,{volume:.32});
+  });
   on('playerFell', () => play('cloud_catch'));
   on('playerRespawned', () => play('respawn'));
 

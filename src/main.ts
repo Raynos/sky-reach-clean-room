@@ -3,20 +3,24 @@ import { Game } from './game/game';
 import { audio } from './core/audio';
 import { bus } from './core/events';
 import { hasDirectorSave } from './game/director';
-import { defaultStorage } from './game/rpg/save';
+import { defaultStorage, useMemorySaveStorage } from './game/rpg/save';
 import { endingStats, showEnding, showTitle } from './hud/title';
 
 const canvas = document.getElementById('gl') as HTMLCanvasElement;
 const root = document.getElementById('app') as HTMLElement;
 
-async function boot() {
+export async function boot(step: (label:string) => void) {
   const t0 = performance.now();
+  const params = new URLSearchParams(location.search);
+  const studio = (import.meta.env.DEV || import.meta.env.MODE === 'studio') && params.has('studio');
+  if (studio || params.has('media') || import.meta.env.MODE === 'studio') useMemorySaveStorage();
+  step('Raising the islands');
   const game = await Game.create(canvas, root);
+  step('Opening the market');
   console.log(`boot ${(performance.now() - t0).toFixed(0)}ms`);
   const unlock = () => audio.unlock();
   addEventListener('pointerup', unlock);
   addEventListener('keydown', unlock);
-  const params = new URLSearchParams(location.search);
   const hudRoot = game.hud.root;
   // read after Game.create: the pre-fix saves are purged by then, so Continue is never stale
   const hasSave = hasDirectorSave(defaultStorage());
@@ -24,7 +28,11 @@ async function boot() {
     game.overlay = on;
     game.input.uiOpen = on;
   };
-  if (params.has('fresh')) game.newGame();
+  if ((import.meta.env.DEV || import.meta.env.MODE === 'studio') && studio) {
+    game.newGame();
+    const { openStudio } = await import('./studio/studio');
+    openStudio(game, params);
+  } else if (params.has('fresh')) game.newGame();
   else if (params.has('continue') || params.has('play')) game.director.load();
   else {
     // the title sits over the live world: the camera drifts while you choose
@@ -52,6 +60,8 @@ async function boot() {
       showEnding(hudRoot, { stats: endingStats(game.rpg, game.director.discovered.size), onClose: () => overlay(false) });
     }, 2600);
   });
+  step('Catching the wind');
+  game.frame(0);
   game.start();
 
   // automation / debugging surface
@@ -125,7 +135,7 @@ async function boot() {
       const i = game.engine.renderer.info;
       const p = game.player;
       return {
-        fps: Math.round(game.fps), calls: i.render.calls, tris: i.render.triangles, w: game.engine.pixelW, h: game.engine.pixelH,
+        fps: Math.round(game.fps), calls: i.render.calls, tris: i.render.triangles, w: game.engine.pixelW, h: game.engine.pixelH, tier: game.engine.quality.name,
         pos: [+p.pos.x.toFixed(1), +p.pos.y.toFixed(1), +p.pos.z.toFixed(1)], mode: p.mode, grounded: p.grounded,
         hp: Math.round(game.rpg.hp), level: game.rpg.level, enemies: game.combat.enemies.length,
       };
@@ -133,4 +143,3 @@ async function boot() {
   };
   (window as never as { __dbg: typeof dbg }).__dbg = dbg;
 }
-boot();

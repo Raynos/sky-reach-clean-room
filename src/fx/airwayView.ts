@@ -1,0 +1,342 @@
+/**
+ * The way air moves belongs to the same curves the player rides. Each brush
+ * has several off-centre wisps, a narrow working strand and a pair of pulses.
+ * A hand-held line is redrawn on the CPU. A finished road keeps its geometry.
+ */
+import {
+  BufferAttribute, BufferGeometry, CatmullRomCurve3, DoubleSide, Group, Mesh,
+  ShaderMaterial, Vector3, type Scene,
+} from 'three';
+import { Humanoid } from '../entities/humanoid';
+import { BOARD_STYLES, makeBoard } from '../entities/weapons';
+import type { Player } from '../player/player';
+import { LAYER_SHADOW } from '../render/engine';
+import { propMaterialDouble } from '../render/materials';
+import { GLSL_UNIFORMS, withShared } from '../render/shared';
+import { MeshBuilder, KIND, type Paint } from '../util/meshBuilder';
+import { clamp } from '../util/noise';
+import { NPC_LOOKS } from '../world/npcs';
+import type { RoadCargo, RoadRide, WindRoad } from '../world/windRoads';
+import type { Zone } from '../world/zone';
+
+const VERT=/* glsl */`
+${GLSL_UNIFORMS}
+attribute vec3 aTangent;
+attribute vec3 aStroke;
+uniform float uWidth;
+uniform float uType;
+varying vec4 vLine;
+varying float vDistance;
+void main(){
+  vec3 ray=cameraPosition-position;
+  float d=length(ray);
+  int index=int(aStroke.z);
+  float theta=aStroke.z*2.4+aStroke.x*.082;
+  vec3 normal=cross(aTangent,vec3(.07,.995,-.11));
+  normal=normalize(normal+vec3(.0001));
+  vec3 bi=cross(normal,aTangent);
+  float spread=(index==0?0.:.25+.14*aStroke.z)*uWidth;
+  float wave=aStroke.z*4.36+uTime*1.35-aStroke.x*.67;
+  vec3 off=normal*cos(theta)+bi*sin(theta)*.66;
+  vec3 centre=position+off*spread*(.86+.09*sin(wave));
+  float size=(index==0 ? (uType<.5?.078:.052) : .12);
+  size+=.006*min(d,74.);
+  vec3 side=normalize(cross(aTangent,ray)+vec3(.0001));
+  vec3 wp=centre+side*aStroke.y*size;
+  gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
+  vLine=vec4(aStroke,theta);
+  vDistance=d;
+}`;
+const FRAG=/* glsl */`
+${GLSL_UNIFORMS}
+uniform vec3 uInk;
+uniform float uLength;
+uniform float uType;
+uniform float uAlpha;
+varying vec4 vLine;
+varying float vDistance;
+void main(){
+  float run=vLine.x;
+  float id=vLine.z;
+  float s=abs(vLine.y);
+  float tip=min(run,uLength-run);
+  float alpha=smoothstep(.65,2.8,vDistance)*(1.-smoothstep(92.,185.,vDistance));
+  float q=fract((run-uTime*(10.+id*.93))*.073+id*.63);
+  float cut=smoothstep(.12,.70,q)*(1.-smoothstep(.75,.79,q));
+  float stroke=1.-smoothstep(.0,1.,s);
+  float core=1.-smoothstep(.02,.22,s);
+  float base=uType<.5?.15:(uType<1.5?.61:.92);
+  float glow=0.;
+  if(id<.5){
+    float pulse=pow(max(0.,sin(run*1.24-uTime*11.)),10.);
+    glow=stroke*(base*.49+cut*.49)+core*(base*.8+pulse*.28);
+  } else {
+    glow=stroke*stroke*cut*(.61+.34*cos(.52*id+vLine.w));
+  }
+  vec3 col=mix(uInk,vec3(3.8,2.98,1.63),core*cut*.49);
+  float edge=uType>1.5?1.:smoothstep(.0,2.7,tip);
+  gl_FragColor=vec4(col,min(.96,alpha*glow*uAlpha*edge));
+}`;
+
+const cyan = new Vector3(.09,2.24,2.72), ice = new Vector3(.64,1.45,2.23);
+const silk = new Vector3(3.6,1.72,.16), pomegranate = new Vector3(2.3,.32,.13);
+const v = (x:number,y:number,z:number)=>new Vector3(x,y,z);
+const dir = new Vector3(), prev = new Vector3(), next=new Vector3();
+
+class Brush {
+  readonly mesh: Mesh<BufferGeometry,ShaderMaterial>;
+  private pos:BufferAttribute;
+  private tangents:BufferAttribute;
+  private stroke:BufferAttribute;
+
+  constructor(scene:Scene,private n:number,ink:Vector3,width:number,kind:number,private strips=6){
+    const count=(n+1)*2*strips;
+    const geometry=new BufferGeometry();
+    this.pos=new BufferAttribute(new Float32Array(count*3),3);
+    this.tangents=new BufferAttribute(new Float32Array(count*3),3);
+    this.stroke=new BufferAttribute(new Float32Array(count*3),3);
+    geometry.setAttribute('position',this.pos);
+    geometry.setAttribute('aTangent',this.tangents);
+    geometry.setAttribute('aStroke',this.stroke);
+    const indices:number[]=[];
+    for(let band=0;band<strips;band++){
+      for(let j=0;j<n;j++){
+        const i=2*(band*(n+1)+j);
+        indices.push(i,i+1,i+2,i+2,i+1,i+3);
+      }
+    }
+    geometry.setIndex(indices);
+    const mat=new ShaderMaterial({
+      uniforms:withShared({uType:{value:kind},uLength:{value:1},uAlpha:{value:1},uWidth:{value:width},uInk:{value:ink.clone()}}),
+      vertexShader:VERT,fragmentShader:FRAG,side:DoubleSide,transparent:true,depthWrite:false,
+    });
+    mat.forceSinglePass=true;
+    this.mesh=new Mesh(geometry,mat);
+    this.mesh.name=kind===2?'Kitewick • live bridle':kind===1?'Windglass • spun road':'Windglass • current';
+    this.mesh.visible=false;
+    this.mesh.renderOrder=410+kind;
+    scene.add(this.mesh);
+  }
+  /** The positions of each strip share a centre, so calculate length once. */
+  write(points:readonly Vector3[]){
+    const n=this.n;
+    let length=0;
+    for(let i=0;i<=n;i++){
+      const p=points[i];
+      if(i>0)length+=prev.distanceTo(p);
+      dir.subVectors(points[Math.min(n,i+1)],points[Math.max(0,i-1)]);
+      if(dir.lengthSq()<1e-9)dir.set(1,0,0);
+      dir.normalize();
+      for(let b=0;b<this.strips;b++){
+        const idx=2*(b*(n+1)+i);
+        for(let k=0;k<2;k++){
+          this.pos.setXYZ(idx+k,p.x,p.y,p.z);
+          this.tangents.setXYZ(idx+k,dir.x,dir.y,dir.z);
+          this.stroke.setXYZ(idx+k,length,k===0?-1:1,b);
+        }
+      }
+      prev.copy(p);
+    }
+    this.pos.needsUpdate=this.tangents.needsUpdate=this.stroke.needsUpdate=true;
+    this.mesh.geometry.computeBoundingSphere();
+    this.mesh.geometry.boundingSphere!.radius+=6;
+    this.mesh.material.uniforms.uLength.value=length;
+    this.mesh.visible=length>.08;
+    return this;
+  }
+  static path(scene:Scene,curve:CatmullRomCurve3,ink:Vector3,width:number,kind=0){
+    const steps=Math.max(20,Math.ceil(curve.getLength()*.9));
+    return new Brush(scene,steps,ink,width,kind).write(curve.getSpacedPoints(steps));
+  }
+  opacity(k:number){
+    this.mesh.visible=k>.01;
+    this.mesh.material.uniforms.uAlpha.value=k;
+  }
+  dispose(){
+    this.mesh.removeFromParent();
+    this.mesh.material.dispose();
+    this.mesh.geometry.dispose();
+  }
+}
+
+const oak:Paint={color:0x6b3a2a,grain:true}, gilt:Paint={color:0xefaf53,kind:KIND.metal};
+const scarlet:Paint={color:0xc53027,finish:16,sss:.51};
+const ivory:Paint={color:0xffefbe,finish:16,sss:.55};
+const windglass:Paint={color:0x4ddfeb,emissive:1.9,kind:KIND.glow};
+
+/** Brass swallow vanes face the current. The ribbon points at the first bend. */
+function weathervane(b:MeshBuilder,at:Vector3,toward:Vector3,arrival:boolean){
+  const yaw=Math.atan2(toward.x-at.x,toward.z-at.z);
+  b.push().translate(at.x,at.y,at.z).rotateY(yaw);
+  for(const sign of [-1,1]){
+    b.push().translate(sign*2.85,-1.55,0);
+    b.cyl(.11,.19,5.24,10,oak,0,2.57);
+    for(const y of [1.2,1.39,3.55,4.45,4.89,5.12])b.cyl(.175,.191,.098,10,gilt,0,y);
+    b.cone(.24,.65,8,windglass,0,5.52);
+    b.pole(v(0,3.42,0),v(-sign*.79,4.42,0),.065,6,oak);
+    b.pole(v(.28*sign,4.45,0),v(-sign*1.3,4.45,0),.071,7,gilt);
+    b.push().translate(-sign*.61,4.44,.05);
+    b.tri(v(-.58,0,0),v(.58,0,0),v(0,-1.86,.38),{...scarlet,sway:.14},true);
+    b.quad(v(-.32,-.63,.152),v(0,-.31,.087),v(.32,-.63,.152),v(0,-1.21,.273),arrival?windglass:ivory,true);
+    b.pop();
+    b.pop();
+  }
+  b.pop();
+}
+
+function cargoBasket(){
+  const b=new MeshBuilder();
+  b.cyl(.93,.64,.57,18,{color:0x925026,grain:true},0,.45,0,true);
+  for(let i=0;i<7;i++)b.ring(.685+i*.041,.029,4,20,i===6?gilt:{color:i%2?0x965029:0xe09d4b},0,.21+.087*i,0);
+  for(let i=0;i<13;i++){
+    const a=i*2.4,r=.59*Math.sqrt(i/13);
+    b.blob(.19,.18,.18,1,{color:i%3?0xd4381f:0xffaf3c},Math.cos(a)*r,.68+(1-r)*.24,Math.sin(a)*r);
+  }
+  for(const s of [-1,1]){
+    for(const z of [-1,1])b.pole(v(s*.54,.36,z*.57),v(s*.85,2.45,z*.66),.03,5,oak);
+    b.quad(v(0,2.71,-.9),v(s*1.64,2.08,-.66),v(s*1.64,2.08,.6),v(0,2.71,1.12),scarlet,true);
+    b.quad(v(0,2.72,-.52),v(s*1.64,2.09,-.33),v(s*1.64,2.09,-.1),v(0,2.72,-.28),ivory,true);
+  }
+  b.cyl(.34,.22,.16,12,windglass,0,.13);
+  return b.build();
+}
+
+class Courier {
+  readonly group=new Group();
+  readonly basket:Mesh;
+  private brisa?:Humanoid;
+  private board?:Group;
+
+  constructor(scene:Scene,crate:Mesh){
+    this.basket=crate.clone();
+    this.group.add(this.basket);
+    this.group.name='Millstone • delivery';
+    scene.add(this.group);
+  }
+  display(kind:RoadCargo){
+    if(kind==='post'&&!this.brisa){
+      this.brisa=new Humanoid(NPC_LOOKS.brisa);
+      this.brisa.anim.mode='board';
+      this.brisa.anim.wind=1;
+      this.board=makeBoard(BOARD_STYLES.board_swift);
+      this.group.add(this.brisa.root,this.board);
+    }
+    this.basket.visible=kind==='freight';
+    if(this.brisa&&this.board)this.brisa.root.visible=this.board.visible=kind==='post';
+  }
+  move(ride:RoadRide,dt:number,t:number){
+    this.display(ride.kind);
+    this.group.position.copy(ride.pos);
+    this.group.position.y+=.3+.084*Math.sin(t*4.3);
+    const d=ride.direction;
+    this.group.rotation.set(-Math.asin(clamp(d.y,-1,1))*.59,Math.atan2(d.x,d.z),.085*Math.sin(t*2.51),'YXZ');
+    if(this.brisa?.root.visible){
+      this.brisa.anim.lean=Math.sin(t*2.51)*.54;
+      this.brisa.anim.action=ride.arrived?'wave':'';
+      this.brisa.anim.actionT=ride.arrived?t%1:0;
+      this.brisa.update(dt);
+    }
+    this.group.visible=true;
+  }
+}
+
+export class AirwayView {
+  private staticPaths:Brush[]=[];
+  private pilot:Brush[]=[];
+  private transfers=new Map<string,Brush>();
+  private completed=new Map<WindRoad,Brush>();
+  private forks:Brush[]=[];
+  private couriers:Courier[]=[];
+  private freight=new Mesh(cargoBasket(),propMaterialDouble());
+  private line:Brush;
+  private drawn:Brush;
+  private tether=Array.from({length:41},()=>new Vector3());
+  private marks=Array.from({length:81},()=>new Vector3());
+  private start=new Vector3();
+  private finish=new Vector3();
+  private t=0;
+
+  constructor(private scene:Scene,private zone:Zone,private rider:Player){
+    const o=zone.orchardRun;
+    for(const [pts,ink] of [[o.easy,ice],[o.low,cyan]] as const){
+      this.staticPaths.push(Brush.path(scene,new CatmullRomCurve3([...pts]),ink,1.92));
+    }
+    if(zone.kitewick) for(const [key,pts] of Object.entries(zone.kitewick.pilotRoutes)){
+      this.pilot.push(Brush.path(scene,new CatmullRomCurve3([...pts]),key==='high'?silk:cyan,3.32));
+    }
+    for(const id of ['kitewick_echo_return','kitewick_gull_wake','kitewick_crown_return']){
+      const flow=zone.h.flows.river(id);
+      if(flow)this.transfers.set(id,Brush.path(scene,flow.curve,ice,2.2));
+    }
+    this.line=new Brush(scene,40,silk,.16,2,2);
+    this.drawn=new Brush(scene,80,silk,.36,1,3);
+    const b=new MeshBuilder();
+    for(const def of zone.windRoads.definitions.values()){
+      if(def.id==='millstone'){
+        for(const lane of def.lanes)this.forks.push(Brush.path(scene,lane.curve,lane.cargo==='freight'?silk:cyan,lane.width));
+      }
+      weathervane(b,def.start,def.lanes[0].points[1],false);
+      weathervane(b,def.end,def.lanes[0].points[def.lanes[0].points.length-2],true);
+    }
+    if(!b.isEmpty()){
+      const pennants=new Mesh(b.build(),propMaterialDouble());
+      pennants.name='Wind roads • paired swallow vanes';
+      pennants.layers.enable(LAYER_SHADOW);
+      scene.add(pennants);
+    }
+  }
+
+  update(dt:number){
+    const {windRoads:roads,kitewick:town}=this.zone;
+    const p=this.rider;
+    this.t+=dt;
+    for(const [id,art] of this.transfers)art.opacity(this.zone.h.flows.river(id)?.active ? .88 : 0);
+    const atOrchard=p.pos.distanceToSquared(this.zone.orchardRun.start)<86*86;
+    for(const path of this.staticPaths)path.opacity(atOrchard?.84:0);
+    const pilot=town && (town.state.phase==='unfurling'||town.state.phase==='sailing');
+    this.pilot.forEach((stroke,i)=>stroke.opacity(pilot&&p.mode==='board'?(town!.state.route===(i===0?'high':'low')?.96:.36):0));
+    this.line.mesh.visible=false;
+    if(town && pilot && p.mode==='board' && (town.state.leading||p.pos.distanceToSquared(town.node.position)<72*72)){
+      town.lineAnchor(this.start);
+      this.finish.copy(p.pos).y+=.18;
+      const slack=Math.min(8,this.start.distanceTo(this.finish)*.13)*(1.18-town.state.tension);
+      const tension=town.state.tension;
+      for(let i=0;i<this.tether.length;i++){
+        const u=i/40;
+        const wave=4*u*(1-u);
+        const pt=this.tether[i].lerpVectors(this.start,this.finish,u);
+        pt.y-=wave*slack;
+        pt.z+=Math.sin(this.t*6-u*13)*wave*.21;
+      }
+      this.line.mesh.material.uniforms.uInk.value.lerpVectors(pomegranate,silk,tension);
+      this.line.write(this.tether);
+    }
+    const mill=roads.definitions.get('millstone');
+    const near=mill && p.pos.distanceToSquared(mill.start)<96*96;
+    this.forks.forEach(f=>f.opacity(roads.active?.definition.id==='millstone'?.95:near&&!roads.get('millstone')?.47:0));
+    const active=roads.active;
+    this.drawn.mesh.visible=false;
+    if(active?.started&&active.points.length>1){
+      const n=active.points.length;
+      for(let i=0;i<=80;i++){
+        const a=i*n/80, j=Math.min(n-1,Math.floor(a));
+        this.marks[i].lerpVectors(active.points[j],active.points[j+1]??p.pos,a-j).y+=.04;
+      }
+      this.drawn.write(this.marks);
+      this.drawn.mesh.material.uniforms.uInk.value.lerpVectors(silk,pomegranate,Math.min(1,active.slack*1.4));
+    }
+    for(const [road,art] of this.completed){
+      if(roads.get(road.id)!==road){art.dispose();this.completed.delete(road)}
+    }
+    for(const road of roads.roads){
+      if(!this.completed.has(road))this.completed.set(road,Brush.path(this.scene,road.curve,silk,road.width,1));
+    }
+    let used=0;
+    for(const ride of roads.rides){
+      if(ride.pos.distanceToSquared(p.pos)>160*160) continue;
+      if(!this.couriers[used])this.couriers[used]=new Courier(this.scene,this.freight);
+      this.couriers[used++].move(ride,dt,this.t);
+    }
+    for(let i=used;i<this.couriers.length;i++)this.couriers[i].group.visible=false;
+  }
+}

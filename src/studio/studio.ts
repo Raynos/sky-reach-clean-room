@@ -1,0 +1,256 @@
+import { Vector3 } from 'three';
+import { bus } from '../core/events';
+import type { Game } from '../game/game';
+import { BOARD_HANDLING, type BoardHandling } from '../player/boardHandling';
+import { LIGHT_NAMES, lightFromQuery, setLight, type Light } from '../render/look';
+import type { LaunchVariant } from '../world/kitewickJourney';
+import type { RoadMode } from '../world/windRoads';
+import './studio.css';
+
+const scenes = {
+  launch: 'Fly Kitewick', orchard: 'Orchard Run', millstone: 'Millstone', light: 'Light', world: 'Westgate',
+};
+type Scene = keyof typeof scenes;
+const launches = { passenger: 'Passenger', pilot: 'Pilot', handoff: 'Handoff' };
+const roadNames = { branch: 'Choose a branch', trace: 'Keep my turn' };
+const stops = ['Square', 'Workshop', 'Westgate', 'Orchard', 'In flight'];
+const isScene = (s:string): s is Scene => Object.hasOwn(scenes, s);
+const east = Math.PI / 2;
+
+/** A separate entry in development and the private build. All changes live in memory. */
+export function openStudio(game: Game, params: URLSearchParams) {
+  const { zone, player, rig, rpg, input, hud } = game;
+  const town = zone.kitewick!;
+  const roads = zone.windRoads;
+  const bar = document.createElement('aside');
+  bar.id = 'studio';
+  bar.dataset.ui = '';
+  bar.setAttribute('aria-label', 'Sky Reach playtest');
+  document.body.append(bar);
+  const requested = params.get('studio') ?? '';
+  let stage: Scene = isScene(requested) ? requested : 'launch';
+  let launch: LaunchVariant = params.get('variant') === 'pilot' ? 'pilot' : params.get('variant') === 'handoff' ? 'handoff' : 'passenger';
+  let mode: RoadMode = params.get('variant') === 'trace' ? 'trace' : 'branch';
+  let tune: BoardHandling = params.get('variant') === 'deep-carve' ? 'deep-carve' : 'easy-catch';
+  let light: Light = params.has('look') ? lightFromQuery(params.get('look')) : stage === 'light' ? 'paper' : 'plum';
+  let stop = 0, outside = false, open = false, hidden = false, locked = false, armed = false;
+  let ticket = '', elapsed = 0, lastPhase = '', delivered=false;
+  const pt = new Vector3();
+  const cursor = new Vector3();
+  const mobile = () => hud.layout !== 'desk';
+  const place = (x:number,y:number,z:number,yaw:number,board=false) => {
+    player.resetRide(pt.set(x,y,z),yaw);
+    if (board) { player.toggleBoard(); player.boardHold=true; }
+    rig.snapBehind(yaw,-0.12);
+  };
+
+  bar.innerHTML = `
+    <div class="st-head">
+      <button class="st-nav" data-do="nav" aria-expanded="false"></button>
+      <div class="st-choices" role="group" aria-label="Take"></div>
+      <button class="st-again" data-do="again" aria-label="Restart take" title="Restart take (Z)">↻</button>
+      <button class="st-hide" data-do="hide" title="Hide controls (H)" aria-label="Hide controls">−</button>
+    </div>
+    <button class="st-show" data-do="hide" aria-label="Show controls">◇</button>
+    <div class="st-actions"></div>
+    <div class="st-help" role="status"></div>
+    <div class="st-list" hidden>
+      <small>Sky Reach &ensp;/&ensp; V2 workshop</small>
+      ${Object.entries(scenes).map(([id,name])=>'<button data-scene="'+id+'">'+name+' <span>›</span></button>').join('')}
+      <p>Temporary session · Reload to start over</p>
+      ${import.meta.env.MODE === 'studio' ? '<a href="../">← Back to the journal</a>' : ''}
+    </div>`;
+  const element = (cls:string)=>bar.querySelector<HTMLElement>('.st-'+cls)!;
+  const cue = (text:string, seconds=6)=>{
+    element('help').textContent = text;
+    element('help').style.opacity = text ? '1' : '0';
+    elapsed = seconds;
+  };
+  function menu(show:boolean){
+    open = show;
+    element('list').hidden = !open;
+    element('nav').setAttribute('aria-expanded', String(open));
+    game.paused = open || game.menus.isOpen;
+    input.uiOpen = open || game.menus.isOpen || !!rpg.dialog.current;
+  }
+  function setHidden(){
+    hidden = !hidden;
+    bar.classList.toggle('st-hidden',hidden);
+    menu(false);
+  }
+  function options():[string,string][]{
+    if(stage==='launch')return Object.entries(launches);
+    if(stage==='orchard')return Object.entries(BOARD_HANDLING).filter(([k])=>k!=='classic');
+    if(stage==='millstone')return Object.entries(roadNames);
+    if(stage==='light')return Object.entries(LIGHT_NAMES).filter(([k])=>k!=='old');
+    return [];
+  }
+  const active=()=>stage==='launch'?launch:stage==='orchard'?tune:stage==='millstone'?mode:light;
+  function paintBar(){
+    element('nav').textContent=scenes[stage]+' ⌄';
+    const opts=options();
+    element('choices').innerHTML=opts.map(([key,name],i)=>
+      '<button data-take="'+key+'" aria-label="'+name+'" title="'+name+'" aria-pressed="'+(active()===key)+'"><b>'+String.fromCharCode(i+65)+'</b><span>'+name+'</span></button>').join('');
+    for(const el of bar.querySelectorAll<HTMLElement>('[data-scene]'))el.setAttribute('aria-pressed',String(stage===el.dataset.scene));
+    hud.root.classList.toggle('st-play',stage!=='world');
+    bar.classList.toggle('st-world',stage==='world');
+    paintActions();
+  }
+  function paintActions(){
+    const phase=town.state.phase;
+    const action=(id:string,name:string)=>'<button data-do="'+id+'">'+name+'</button>';
+    const next=phase==='moored'?'Launch':phase==='berth'?'Meet the Gull':phase==='broadside'?'Sail home':'';
+    const take=stage==='launch' ? (next ? action('sail',next) : '')+
+      action('outside',outside?'Back on deck':'See outside') : stage==='light' ? action('next',stops[stop]+' &nbsp;›') :
+      stage==='millstone' && roads.get('millstone') ? action('send','Send again') : '';
+    const sun = stage!=='light' && stage!=='world' ? action('sun',light==='paper'?'☀ Paper':'☀ Plum') : '';
+    const name=options().find(([key])=>key===active())?.[1]??'';
+    const html=(name?'<strong>'+name+'</strong>':'')+take+sun;
+    if(ticket!==html){
+      ticket=html;
+      element('actions').innerHTML=html;
+    }
+  }
+  function atLight(){
+    if(stop===0)place(-120,258.08,21.9,1.84);
+    if(stop===1)place(-125,258.08,17.6,Math.PI);
+    if(stop===2)place(zone.start.x,zone.start.y,zone.start.z,zone.startYaw);
+    if(stop===3)zone.orchardRun.reset(player);
+    if(stop===4){
+      town.restore({phase:'berth'});
+      town.boardingPoint(pt);
+      place(pt.x,pt.y+.04,pt.z,-east);
+    }
+  }
+  function restart(){
+    menu(false);
+    game.menus.close();
+    rpg.dialog.close();
+    outside=locked=armed=false;
+    rig.cine=rig.cineTarget=0;
+    game.newGame();
+    game.time=game.engine.time=0;
+    game.timeScale=1;
+    player.boardHandling=tune;
+    setLight(game.engine,light);
+    roads.setMode(mode);
+    const touch=mobile();
+    if(stage==='launch'){
+      rpg.core.unlock('threaded_line');
+      if(launch==='pilot')place(-89.5,258.09,20,east,true);
+      else place(-124.9,258.1,16.1,1.22);
+      cue(launch==='pilot'?'Launch and ride straight off the pier into the rising current.':
+        launch==='handoff'?'Launch on foot. When the village rises, jump and call the board.':
+        touch?'Tap Launch. Walk across the square as the wing opens.':'Launch with G. Walk with WASD. V takes you outside.',9);
+    }else if(stage==='orchard'){
+      zone.orchardRun.reset(player);
+      cue(touch?'Steer left, look right. Pull back to brake. Tap ↻ for another run.':'W to ride · S to brake · Turn with A/D · Z to restart',7);
+    }else if(stage==='millstone'){
+      rpg.core.unlock('threaded_line');
+      const s=roads.definitions.get('millstone')!.start;
+      place(s.x,s.y,s.z,-.2,true);
+      armed=true;
+      cue('Ride one fork to the far pennant. Turn around to watch the delivery.',7);
+    }else if(stage==='light'){
+      atLight();
+      cue(touch?'Switch A and B in motion. Tap the location to move on.':'[ and ] switch lighting mid-flight · V changes location · R calls the board',7);
+    }else { place(zone.start.x,zone.start.y,zone.start.z,zone.startYaw);cue(''); }
+    paintBar();
+    remember();
+  }
+  function remember(){
+    const q=new URLSearchParams(location.search);
+    q.set('studio',stage);q.set('look',light);
+    if(stage==='light'||stage==='world')q.delete('variant');
+    else q.set('variant',active());
+    history.replaceState(null,'','?'+q);
+  }
+  function choose(key:string){
+    if(stage==='light'){
+      light=lightFromQuery(key);
+      setLight(game.engine,light);
+      cue(LIGHT_NAMES[light],2);
+      paintBar();remember();
+      return;
+    }
+    if(stage==='launch')launch=key as LaunchVariant;
+    else if(stage==='orchard')tune=key as BoardHandling;
+    else if(stage==='millstone')mode=key as RoadMode;
+    else return;
+    restart();
+  }
+  function act(name:string){
+    if(name==='nav'){menu(!open);return}
+    if(name==='hide'){setHidden();return}
+    if(open)menu(false);
+    switch(name){
+      case 'again':restart();return;
+      case 'sun':light=light==='plum'?'paper':'plum';setLight(game.engine,light);remember();break;
+      case 'next':if(stage==='light'){stop=(stop+1)%stops.length;restart();}return;
+      case 'sail':
+        if(stage!=='launch')return;
+        if(town.state.phase==='moored'){
+          town.launch(launch);
+          cue(launch==='pilot'?'Ride east. Follow the rising light.':launch==='handoff'?'Jump, then ride the lift at the far pier.':'Look up. The village is lifting.',3);
+        }else if(town.state.phase==='berth'){town.dock();cue('Stay aboard until the ships draw level.');}
+        else if(town.state.phase==='broadside')town.sailHome();
+        break;
+      case 'outside':
+        if(stage!=='launch')return;
+        outside=!outside;
+        rig.cineRate=outside?4:5;
+        rig.cineTarget=outside?1:0;
+        cue(outside?'The Warden stays on the moving deck.':'',2);
+        break;
+      case 'send':roads.send('millstone');break;
+    }
+    paintActions();
+  }
+  bar.addEventListener('click',(event)=>{
+    const b=(event.target as HTMLElement).closest('button');
+    if(!b)return;
+    const d=b.dataset;
+    if(d.scene&&isScene(d.scene)){stage=d.scene;stop=0;restart();}
+    else if(d.take)choose(d.take);
+    else if(d.do)act(d.do);
+    b.blur();
+  });
+  addEventListener('keydown',(e)=>{
+    if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;
+    const keys: Record<string,string>={KeyZ:'again',KeyH:'hide',KeyG:'sail',KeyV:stage==='light'?'next':'outside',KeyT:'nav'};
+    if(open&&e.code==='Escape')keys.Escape='nav';
+    if(e.code==='BracketLeft'||e.code==='BracketRight'){
+      const opts=options();
+      if(!opts.length)return;
+      const i=opts.findIndex(([key])=>key===active());
+      choose(opts[(i+opts.length+(e.code==='BracketRight'?1:-1))%opts.length][0]);
+    }else if(keys[e.code])act(keys[e.code]);
+    else return;
+    e.stopImmediatePropagation();e.preventDefault();
+  },true);
+  bus.on('windRoad',({status,reason})=>{
+    if(stage!=='millstone')return;
+    if(status==='lost'&&reason!=='cancelled')cue('The line went slack. Restart to try again.',5);
+    if(status==='woven')cue('Your road holds. Look back for the courier.',4);
+    if(status==='arrived')cue('Delivered. Send another load or try the other fork.',6);
+  });
+  game.onUpdate.push((dt)=>{
+    const moving=Math.hypot(input.move.x,input.move.y)>.11;
+    if(moving&&stage==='launch'&&launch==='pilot'&&town.state.phase==='moored')act('sail');
+    if(armed&&moving){armed=false;roads.begin('millstone',mode);}
+    if(outside){
+      const a=town.time*.036+.34;
+      const distance=innerWidth<innerHeight?121:58;
+      rig.cinePos.copy(town.node.position).add(cursor.set(-Math.sin(a)*distance,18+town.state.unfurl*10,Math.cos(a)*distance));
+      rig.cineLook.copy(town.node.position).y+=6+town.state.unfurl*5;
+    }
+    if(elapsed>0 && (elapsed-=dt)<=0)element('help').style.opacity='0';
+    if(locked!==!!document.pointerLockElement){
+      locked=!!document.pointerLockElement;
+      if(locked&&stage!=='world')cue('T scenes · [ ] take · Z restart · H hide · G launch · V view',4);
+    }
+    if(stage==='launch'&&lastPhase!==town.state.phase){lastPhase=town.state.phase;paintActions()}
+    if(stage==='millstone'&&delivered!==!!roads.get('millstone')){delivered=!delivered;paintActions()}
+  });
+  restart();
+}

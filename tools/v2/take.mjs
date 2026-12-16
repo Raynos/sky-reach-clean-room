@@ -1,0 +1,72 @@
+// Play the workshop through its own controls. Only the clock and lens
+// dimensions are provided by this tool. Supply a disposable local origin.
+import {connect,browserUrlAsync,closeSession} from '../media/cdp.mjs';
+import fs from 'node:fs';
+import {join} from 'node:path';
+const [url,out,views='dp',actions='launch,sail,@120,outside,@270,outside,pilot,sail,+W,@90,-W,@155,orchard,@55,+W,@90,-W,@30,deep-carve,+W,@90,-W,light,plum,next,next,millstone,+W,@80,-W,@60,world'] = process.argv.slice(2);
+if (!out || !['localhost','127.0.0.1','[::1]'].includes(new URL(url).hostname))throw Error('Use local origin');
+fs.mkdirSync(out,{recursive:true});
+const id='sky-take-'+process.pid, p=await connect(await browserUrlAsync(id));
+const errors=[], rows=[];
+p.on(m=>{if(m.method==='Runtime.exceptionThrown') errors.push(m.params.exceptionDetails?.exception?.description||'exception');if(m.method==='Runtime.consoleAPICalled'&&m.params.type==='error')errors.push(m.params.args.map(a=>a.value).join(' '))});
+const src=fs.readFileSync(new URL('../media/init.js',import.meta.url),'utf8');
+try {
+ await p.initScript('window.__MEDIA_OPTS={touch:false,virtualNow:true,fresh:false};\n'+src);
+ for(const view of views) {
+  const [w,h,dpr]={p:[402,874,2],l:[874,402,2],d:[1440,900,1]}[view];
+  await p.viewport(w,h,dpr);
+  await p.send('Emulation.setTouchEmulationEnabled',{enabled:view!=='d',maxTouchPoints:5});
+  await p.open(url.replace(/\/$/,'')+'/?media&studio=launch&nogov&tier='+(view==='d'?'desktop':'phone'));
+  await p.eval('new Promise((ok,fail)=>{let i=0; const ready=()=>window.__dbg?.game?.zone?.kitewick?ok(1):++i>100?fail(new Error(document.body.innerText)):setTimeout(ready,80);ready()})');
+  await p.eval(`(()=>{
+   __media.freeze();
+   const g=__dbg.game;
+   window.stepGame=n=>{
+     const eng=g.engine, rend=eng.render;
+     eng.render=dt=>{eng.time+=dt};
+     try{for(let i=1;i<n;i++){__media.frame+=2;g.frame(1/30)}} finally{eng.render=rend}
+     __media.frame+=2;
+     g.frame(1/30);
+     return new Promise(ok=>__media.raf(()=>__media.raf(()=>ok(1))));
+   };
+   window.readTake=()=>({ ...__dbg.stats(), url:location.search, scheme:g.input.scheme, layout:g.hud.layout, deck:g.player.platform?.id, j:g.zone.kitewick.state, road:g.zone.windRoads.active?.progress, done:!!g.zone.windRoads.get('millstone'), flow:g.player.inFlow, hud:document.querySelector('.st-head')?.innerText, saves:Object.keys(localStorage), overflow:document.documentElement.scrollWidth-innerWidth });
+  })()`);
+  let i=0;
+  for(const act of actions.split(',')){
+   const code=act.slice(1);
+   if(act.startsWith('+')||act.startsWith('-')){
+    const key=code.length===1?'Key'+code:code;
+    if(view==='d'||key!=='KeyW') await p.send('Input.dispatchKeyEvent',{type:act[0]==='+'?'keyDown':'keyUp',key:code.toLowerCase(),code:key});
+    else {
+      const touch=(type,x,y)=>p.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y,id:1}]});
+      if(act[0]==='+'){await touch('touchStart',92,h-123);await touch('touchMove',92,h-201)}else await touch('touchEnd');
+    }
+    continue;
+   }
+   let frames=act[0]==='@'?Number(code):3;
+   if(act[0]!=='@'){
+    const mouse=async(sel)=>{
+     const xy=await p.eval(`(()=>{const n=document.querySelector('${sel}');if(!n||!n.offsetWidth)return null;const r=n.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()`);
+     if(!xy)throw Error('Missing '+sel);
+     if(view==='d') for(const type of ['mousePressed','mouseReleased'])await p.send('Input.dispatchMouseEvent',{type,button:'left',clickCount:1,...xy});
+     else {
+      await p.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...xy,id:2}]});
+      await p.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+     }
+    };
+    if(await p.eval('!!document.querySelector(\'[data-scene="'+act+'"]\')')){
+      await mouse('[data-do=nav]');await mouse('[data-scene='+act+']');
+    }else await mouse('[data-do="'+act+'"],[data-take="'+act+'"]');
+    if(act==='outside')frames=33;
+   }
+   await p.eval('stepGame('+frames+')');
+   const row=await p.eval('readTake()');
+   if(errors.length)throw Error(errors.join('; ').slice(-800));
+   const stem=view+'-'+String(i++).padStart(2,'0')+'-'+act;
+   rows.push({stem,...row});
+   console.log(stem,row.mode,row.pos,row.deck,row.flow,row.j.phase,row.j.leading,row.road?.toFixed(2),row.done||'');
+   fs.writeFileSync(join(out,stem+'.jpg'),await p.shot(w,h,1/dpr,92));
+   fs.writeFileSync(join(out,'takes.json'),JSON.stringify(rows,null,2)+'\n');
+  }
+ }
+} catch(err){ console.log(errors.join('\n').slice(-750));throw err } finally {p.close();await closeSession(id)}

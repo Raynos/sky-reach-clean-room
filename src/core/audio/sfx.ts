@@ -571,6 +571,38 @@ export const SFX: Record<SfxName, Recipe> = {
       v.noise({ kind: 'pink', ft: 'highpass', f: 1500, a: 0.005, d: 0.08, g: 0.35 });
     },
   },
+  kitewright: {
+    vol: .52, vary: 0, rev: .27,
+    fn: v => {
+      // An answering hammer, two pawls and the cloth filling overhead.
+      for (const [i,at] of [0,.375,.563,1.125,1.875,2.25,2.625].entries()) {
+        const n=[50,57,62,54,57,62,69][i];
+        thump(v,228,86,.19,.32,at);
+        v.noise({kind:'brown',ft:'bandpass',f:1080,q:1.3,d:.11,g:.38,at});
+        v.bell(mf(n), [1,1,.29,2.018,.57,.14,3.2,.2,.07],.20,at);
+      }
+      v.noise({kind:'white',ft:'lowpass',f:430,f2:3100,env:[1.7,.32,.7,.53,.66,0],g:.26});
+      v.tone({f:79,f2:147,at:1.18,a:.94,d:1.0,type:'string',vib:[7,10],g:.18});
+      v.duck(.48,2.4,.7);
+    },
+  },
+  village_lift: {
+    vol:.57,vary:0,rev:.42,
+    fn:v=>{
+      thump(v,138,44,1.4,.61);
+      v.noise({kind:'brown',ft:'bandpass',f:541,f2:93,q:.5,env:[.06,1,.36,.51,1.21,0],g:.86});
+      for(const [i,n] of [38,45,62,66,69,74].entries()){
+        v.tone({type:i<2?'string':'flute',f:mf(n),a:i<2?.18:.4,at:i*.093,d:3.18-i*.18,g:i<2?.19:.092,vib:[4.1+i*.28,6]});
+      }
+      v.bell(mf(74),[1,1,2.1,2.005,.65,1.7,2.99,.14,.8],.12,.56);
+    },
+  },
+  thread_taut: {
+    vol:.44,vary:0,rev:.32,
+    fn:v=>{
+      for(const [i,m] of [62,69,76,81].entries())v.bell(mf(m),[1,1,.73,2.018,.23,.41,2.98,.16,.22],.245,.056*i);
+    },
+  },
   kite_flap: {
     vol: 0.32, vary: 0.1,
     fn: (v) => {

@@ -52,7 +52,7 @@ export const SFX_NAMES = [
   'eel_cry',
   // world
   'bell_toll', 'shrine_light', 'chime_collect', 'chest_open', 'ferry_horn', 'whale_song',
-  'bridge_creak', 'door_stone', 'lightning',
+  'bridge_creak', 'door_stone', 'lightning', 'kitewright', 'village_lift', 'thread_taut',
   // rpg / ui
   'xp', 'level_up', 'loot', 'loot_rare', 'coin', 'quest_accept', 'quest_update', 'quest_complete',
   'ui_click', 'ui_open', 'ui_close', 'ui_equip', 'ui_error', 'talk_blip', 'discover',
