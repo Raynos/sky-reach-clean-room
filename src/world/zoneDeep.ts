@@ -3,6 +3,7 @@
  * Underglow (Fisher's Cove, the Sunken Belfry and the Great Updraft,
  * Smugglers' Hollow) with the low winds that tie them together.
  */
+import { chimeNode } from './rootvault/chimes';
 import { Vector3 } from 'three';
 import { GREAT_UPDRAFT } from './layout';
 import { C, ROOFS, type Kit } from './kit';
@@ -252,18 +253,7 @@ function wallRing(z: Zone, k: Kit, cx: number, y: number, cz: number, wallR: (a:
   }
 }
 
-/** A floating chime: three bright bars under a little roof. */
-export function chimeNode(z: Zone, color: number): import('three').Object3D {
-  return z.piece((k) => {
-    k.b.cone(0.5, 0.36, 8, { color: [0xf0c060, 0xfff0b0], kind: 7 }, 0, 0.3, 0);
-    k.b.sphere(0.1, 6, 5, { color: 0xfff0b0, kind: 7 }, 0, 0.72, 0);
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * TAU;
-      k.b.cyl(0.05, 0.05, 0.7 + (i % 3) * 0.2, 6, { color: [color, 0xffffff], kind: 4, emissive: 3.2 }, Math.cos(a) * 0.3, -0.6 - (i % 3) * 0.2, Math.sin(a) * 0.3);
-    }
-    k.b.sphere(0.13, 6, 5, { color: 0xffffff, kind: 4, emissive: 3.6 }, 0, -0.5, 0);
-  }, false);
-}
+export { chimeNode };
 
 // ───────────────────────── Fisher's Cove ─────────────────────────
 
