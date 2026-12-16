@@ -218,6 +218,7 @@ class CreatureView implements EnemyView {
     this.rigs = [c.rig];
     this.root.add(c.root);
   }
+  setDetail(d:number):void {this.c.setDetail(d);}
   get modelHeight(): number {
     return this.c.modelHeight;
   }
@@ -421,7 +422,7 @@ function makeView(e: Enemy, fx: Fx, scene: Scene): EnemyView {
   const rare = e.rank === 'rare';
   switch (e.kind) {
     case 'goat':
-      return new CreatureView(e, new Goat(rare));
+      return new CreatureView(e, new Goat(rare,e.rank==='elite'));
     case 'wisp':
       return new CreatureView(e, new Wisp(rare));
     case 'skyray':
@@ -497,6 +498,7 @@ export class EnemyViews {
       const far = e.pos.distanceToSquared(camPos) > 150 * 150 && e.kind !== 'zephra';
       v.root.visible = !far;
       if (far) continue;
+      if (v instanceof CreatureView) v.setDetail(e.pos.distanceTo(camPos) / Math.max(1,e.scale));
       if (v instanceof HumanView) v.h.setDetail(e.pos.distanceToSquared(camPos) < 14 * 14);
       this.place(v, dt);
       v.update(dt);

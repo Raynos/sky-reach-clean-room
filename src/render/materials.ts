@@ -344,6 +344,27 @@ void main(){
       albedo*=1.+flax*nearFade;
       N=bumped(N,vWpos,flax,.001*nearFade);
       rough=.89;gloss=.21;
+    } else if(kind==0. && finish>=24. && finish<=26.){
+      // The leading fibres curve into the deeper folds in the coat.
+      // Barbs on flight feathers narrow towards their outer vanes.
+      float d=ln.x>.63?p.y:p.x;
+      vec2 q=vec2(p.z+.37*p.y,d+.147*p.z);
+      vec4 coarse=texture2D(uDetailPlate,q*vec2(1.63,2.18));
+      vec4 strand=texture2D(uDetailPlate,vec2(q.x*.91,q.y*5.6+coarse.r*.13));
+      float h=(coarse.r-.5)*.36+(strand.a-.52)*.84;
+      if(finish==24.) {
+        h+=.58*(texture2D(uDetailPlate,face*vec2(5.18,2.87)).g-.5);
+        rough=.84;gloss=.23;
+      }else if(finish==25.){
+        float shaft=dot(face,vec2(.31,1.0))*134.;
+        h+=.19*sin(shaft+coarse.r*1.81)*(1.-smoothstep(1.1,3.,fwidth(shaft)));
+        rough=.49;gloss=.46;
+      }else{
+        h=.24*h+.07*(coarse.a-.45);
+        rough=.38;gloss=.65;
+      }
+      albedo*=1.+nearFade*h;
+      N=bumped(N,vWpos,h,.0021*nearFade);
     } else if(kind==0. && finish>=17. && finish<=23.){
       // Keep lighting on each tightly modelled surface stable when it moves.
       if (finish==17. || finish==21.) {
@@ -481,6 +502,22 @@ void main(){
         vec3 image=mix(vec3(.025,.057,.095),vec3(.15,.57,.88),smoothstep(-.1,.85,R.y));
         image+=vec3(.46,.64,.66)*cloud+uFogSun*horizon;
         col=col*.31+image*fres+uSunColor*sun*1.8;
+      }
+    }
+    if(kind==0. && finish>=24. && finish<=26.){
+      float angle=max(0.,dot(N,V));
+      float silk=pow(1.-angle,2.84);
+      float sky=pow(max(0.,dot(N,normalize(V+vec3(-.147,.941,.12)))),10.);
+      float back=pow(max(0.,dot(-V,uSunDir)),4.)*shadow;
+      if(finish==24.){
+        col*=.84+.16*ao;
+        col+=sqrt(albedo)*silk*(.17*ambientLight(N)+(.14+.44*back)*uSunColor);
+        col+=.076*sky*sqrt(albedo);
+      }else if(finish==25.){
+        vec3 iridescence=mix(vec3(.08,.49,.81),vec3(.48,.21,.58),smoothstep(.24,.93,angle));
+        col+=iridescence*(.18*sky+.31*silk+.07*back);
+      }else{
+        col+=silk*(.32*vec3(.49,.84,.98)+.052*uSunColor);
       }
     }
     if (sss>.25 && kind==0.) {

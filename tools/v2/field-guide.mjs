@@ -1,0 +1,119 @@
+// A field guide to the enemy models through the live EnemyViews. Use a
+// disposable localhost browser, no save writes. No offline render pass.
+import {connect,browserUrlAsync,closeSession} from '../media/cdp.mjs';
+import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import {join} from 'node:path';
+const [url,out,cast='goat,wisp,rootling,gloomwing,skyray,stormcrow,sentinel',angles='full,face,back',view='d',look='plum'] = process.argv.slice(2);
+if (!out || !['localhost','127.0.0.1','[::1]'].includes(new URL(url).hostname)) throw Error('Give a local origin and output folder.');
+const movie=angles==='reel';
+const init=fs.readFileSync(new URL('../media/init.js',import.meta.url),'utf8');
+fs.mkdirSync(out,{recursive:true});
+const id='sky-guide-'+process.pid, p=await connect(await browserUrlAsync(id));
+const records=[];
+const errors=[];
+p.on(m=>{if(m.method==='Runtime.exceptionThrown') errors.push(m.params.exceptionDetails?.exception?.description||'exception');if(m.method==='Runtime.consoleAPICalled'&&m.params.type==='error')errors.push(m.params.args.map(a=>a.value).join(' '))});
+const prepare=()=>{
+  const g=__dbg.game,p=g.player,npcs=g.zone.npcs,e=g.engine;
+  __media.freeze();
+  g.hud.root.style.display='none';
+  const yaw=-.65;
+  const pos=g.zone.pt('goatfell',-4,-2,.011);
+  p.teleport(pos.clone().add(pos.clone().set(0,0,4)),yaw);
+  for(let i=0;i<3;i++)g.frame(1/30);
+  for(const a of npcs.actors.values())a.node.visible=false;
+  p.root.visible=false;
+  const at=pos.clone(),from=at.clone();
+  let v,enemy;
+  window.portrait=(id,angle,n=0,shot=0)=>{
+    if(enemy?.defId!==id){
+      if(enemy)g.enemyViews.remove(enemy);
+      enemy=g.combat.spawnOne(id,pos,6);
+      v=g.enemyViews.views.get(enemy.id);
+      if(!v)throw Error('Missing view for '+id);
+      if(v.c){v.c.t=3.7;v.c.phase=.54;v.c.lastYaw=yaw;}
+      if(v.h){v.h.time=4.3;v.h.setDetail?.(true);}
+    }
+    const t=n/89,film=angle==='reel',kind=enemy.kind;
+    const wing=['gloomwing','stormcrow','skyray'].includes(kind);
+    const m=enemy.height;
+    const factor=({gloomwing:3.9,stormcrow:3.77,skyray:6.85,goat:1.68,wisp:1.52,rootling:1.46,keelwarden:1.44,sentinel:1.36,brute:1.25,grask:1.23})[kind]??1.14;
+    const head=({gloomwing:.64,stormcrow:.63,skyray:.61,goat:.917,wisp:.59,rootling:.56,keelwarden:.77,sentinel:.79})[kind]??.896;
+    const snout=({goat:.556,stormcrow:.59,skyray:1.12,gloomwing:.37})[kind]??0;
+    const lift=enemy.flying?Math.max(.57,m*.81):0;
+    enemy.pos.copy(pos).y+=lift;
+    enemy.yaw=yaw;enemy.state=angle==='windup'?'windup':'idle';
+    enemy.stateDur=1;enemy.stateTime=angle==='windup'?.75:.31;
+    enemy.grounded=!enemy.flying;enemy.engaged=false;
+    enemy.fx.kite=0;enemy.fx.buried=0;
+    enemy.attackId=({goat:'ram',wisp:'puff',skyray:'swoop',gloomwing:'bite',sentinel:'slam',stormcrow:'dive',rootling:'hop'})[kind]??'';
+    for(const a of g.enemyViews.views.values()) a.root.visible=a===v;
+    v.root.position.copy(enemy.pos);v.root.rotation.y=yaw;
+    if(!film||n===0){
+      if(v.c){v.c.t=2.1;v.c.phase=.54;v.c.lastYaw=yaw;}
+      if(v.h)v.h.time=2.1;
+      for(let i=0;i<7;i++)v.update(1/60);
+    }else v.update(1/30);
+    const face=angle==='face';
+    const [theta,height,range,raise,fov]={
+      full:[.58,.54,factor*1.62,.32,37],flat:[0,.53,factor*1.64,.18,37],
+      back:[2.75,.56,factor*1.74,.8,38],side:[1.32,.6,factor*1.94,.21,38],
+      face:[.32,head,wing?1.85:kind==='goat'?1.27:v.h?.73:1.06,.121,33],
+      windup:[.82,.51,factor*1.82,.395,38],
+      reel:[-.94+1.88*t,.62,factor*(1.16+.23*Math.cos(t*6.283)),.24+.27*Math.sin(t*3.15),38],
+    }[angle];
+    const a=yaw+theta;
+    at.copy(enemy.pos).y+=height*m;
+    if(face){at.x+=Math.sin(yaw)*snout*m;at.z+=Math.cos(yaw)*snout*m;}
+    from.copy(at);
+    from.x+=Math.sin(a)*range*m;
+    from.z+=Math.cos(a)*range*m;
+    from.y+=raise*m;
+    const cam=e.camera;
+    cam.position.copy(from);
+    cam.lookAt(at);cam.fov=fov*(innerWidth<innerHeight?1.55:1);
+    cam.near=.025;cam.updateProjectionMatrix();cam.updateMatrixWorld();
+    e.shadowFocus.copy(at);g.sky.update(cam.position);g.world.update(cam.position);
+    e.time=4.07+(film?n/30:0);e.render(0);
+    const rig=v.rigs[0],geo=rig?.mesh.geometry;
+    return {id,angle,name:enemy.name,kind,height:m,tris:(geo?.index?.count??0)/3,vertices:geo?.getAttribute('position').count,bones:rig?.bones.length,subject:pos.toArray()};
+  };
+};
+try{
+  await p.initScript('window.__MEDIA_OPTS={fresh:false,touch:false,virtualNow:true};\n'+init);
+  const [w,h,dpr]={d:movie?[1280,720,1]:[980,980,1],p:[402,874,2],l:[874,402,2]}[view];
+  await p.viewport(w,h,dpr);
+  await p.open(url.replace(/\/$/,'')+'/?media&fresh&res=1&nogov&tier='+(view==='d'?'desktop':'phone')+'&look='+look);
+  await p.eval('new Promise((ok,fail)=>{let i=0; const ready=()=>window.__dbg?.game?ok(1):++i>120?fail(new Error(document.body.innerText)):setTimeout(ready,100);ready()})');
+  await p.eval('('+prepare+')()');
+  let frame=0;
+  if(movie)fs.mkdirSync(join(out,'reel'),{recursive:true});
+  let shot=0;
+  for(const name of cast.split(',')){
+    if(movie){
+      for(let n=0;n<90;n++){
+        const row=await p.eval('portrait("'+name+'","reel",'+n+','+shot+')');
+        if(errors.length)throw Error(errors.join('').slice(-1100));
+        if(n===0)records.push(row);
+        const result=await p.shot(w,h,1,93);
+        fs.writeFileSync(join(out,'reel',String(frame++).padStart(4,'0')+'.jpg'),result);
+      }
+      console.log(name,frame);
+      shot++;
+      continue;
+    }
+    for(const angle of angles.split(',')){
+      const stem=name+'-'+angle+'-'+view;
+      const row=await p.eval('portrait("'+name+'","'+angle+'")');
+      if(errors.length)throw Error(errors.join('').slice(-1100));
+      records.push(row);
+      fs.writeFileSync(join(out,stem+'.jpg'),await p.shot(w,h,1,96));
+      fs.writeFileSync(join(out,'guide-'+view+'.json'),JSON.stringify(records,null,2)+'\n');
+      console.log(stem,row.tris,row.bones)
+    }
+  }
+  if(movie){
+    fs.writeFileSync(join(out,'guide-'+view+'.json'),JSON.stringify(records,null,2)+'\n');
+    execFileSync('ffmpeg',['-v','error','-y','-framerate','30','-i',join(out,'reel','%04d.jpg'),'-frames:v',String(frame),'-an','-c:v','libx264','-pix_fmt','yuv420p','-preset','fast','-crf','18','-movflags','+faststart',join(out,'guide.mp4')]);
+  }
+} catch(err){ console.log(errors.join('\n').slice(-850));throw err }finally{p.close();await closeSession(id)}

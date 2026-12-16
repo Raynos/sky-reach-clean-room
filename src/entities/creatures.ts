@@ -4,8 +4,10 @@
  */
 import { Object3D, Vector3 } from 'three';
 import type { Enemy } from '../game/contracts';
-import { KIND, type MeshBuilder, type Paint } from '../util/meshBuilder';
+import { KIND, type Paint } from '../util/meshBuilder';
 import { clamp, damp, smoothstep } from '../util/noise';
+import { cragram } from './bestiary/cragram';
+import type { Builder } from './bestiary/form';
 import { Pose, Rig, kf, type BoneSpec } from './rig';
 
 const V = (x: number, y: number, z: number) => new Vector3(x, y, z);
@@ -35,10 +37,19 @@ export abstract class Creature {
   private lastYaw = 0;
   protected turn = 0;
 
-  constructor(specs: BoneSpec[], build: (b: MeshBuilder, bone: (n: string) => number) => void, key: string) {
-    this.rig = new Rig(specs, build, { cacheKey: key });
+  private close = true;
+  constructor(specs: BoneSpec[], private buildRig: Builder, private key: string,private scalable=false) {
+    this.rig = new Rig(specs, (b,bone)=>buildRig(b,bone,true), { cacheKey: key });
     this.root.add(this.rig.root);
     this.pose = new Pose(specs.length);
+  }
+
+  setDetail(distance: number): void {
+    if(!this.scalable)return;
+    const close=distance<(this.close?26:22);
+    if(close===this.close)return;
+    this.close=close;
+    this.rig.reskin(close?this.key:this.key+':far',(b,bone)=>this.buildRig(b,bone,close));
   }
 
   update(e: Enemy, dt: number): void {
@@ -89,45 +100,23 @@ const GOAT: BoneSpec[] = [
   { name: 'bl', parent: 'body', pos: [0.24, 0.62, -0.36] },
   { name: 'br', parent: 'body', pos: [-0.24, 0.62, -0.36] },
   { name: 'tail', parent: 'body', pos: [0, 0.98, -0.56] },
+  ...(['fl','fr','bl','br'] as const).flatMap((leg):BoneSpec[]=>{
+    const front=leg[0]==='f', x=leg[1]==='l'?.24:-.24, z=front?.34:-.36;
+    return [{name:leg+'Knee',parent:leg,pos:[x,.336,z+(front?.042:-.069)]},
+      {name:leg+'Foot',parent:leg+'Knee',pos:[x,.114,z]}];
+  }),
+  {name:'chime',parent:'neck',pos:[0,.768,.721]},
+  {name:'beard',parent:'head',pos:[0,1.033,.901]},
+  {name:'earL',parent:'head',pos:[.132,1.19,.719]},
+  {name:'earR',parent:'head',pos:[-.132,1.19,.719]},
+  {name:'eyeL',parent:'head',pos:[.131,1.169,.828]},
+  {name:'eyeR',parent:'head',pos:[-.131,1.169,.828]},
 ];
 
 export class Goat extends Creature {
   readonly modelHeight = 1.3;
-  constructor(gold = false) {
-    super(GOAT, (b, bone) => {
-      const wool: Paint = { color: gold ? [0xe0b060, 0xffe9a0] : [0xd2bb98, 0xfff0d4], lump: [0.05, 5], sss: 0.35 };
-      const hide: Paint = { color: gold ? 0xb88a4a : 0xb89272 };
-      const leg: Paint = { color: 0x7a5646 };
-      const horn: Paint = { color: gold ? [0xffd870, 0xfff4b8] : [0xbfa888, 0xf2e6c8], kind: KIND.metal };
-      bone('body');
-      b.blob(0.42, 0.38, 0.62, 2, wool, 0, 0.8, 0);
-      b.blob(0.36, 0.36, 0.3, 2, wool, 0, 0.84, 0.36);
-      b.blob(0.3, 0.26, 0.3, 1, wool, 0, 0.74, -0.42);
-      bone('tail');
-      b.blob(0.1, 0.1, 0.13, 1, wool, 0, 1.0, -0.62);
-      for (const [n, x, z] of [['fl', 0.24, 0.34], ['fr', -0.24, 0.34], ['bl', 0.24, -0.36], ['br', -0.24, -0.36]] as const) {
-        bone(n);
-        b.cyl(0.085, 0.07, 0.5, 6, leg, x, 0.12, z);
-        b.blob(0.13, 0.16, 0.15, 1, wool, x, 0.6, z);
-        b.cyl(0.08, 0.095, 0.13, 6, { color: 0x5a3c44 }, x, 0, z);
-      }
-      bone('neck');
-      b.pole(V(0, 0.88, 0.42), V(0, 1.1, 0.64), 0.17, 7, wool, 0.14);
-      bone('head');
-      b.blob(0.17, 0.18, 0.23, 2, hide, 0, 1.15, 0.72);
-      b.blob(0.115, 0.1, 0.13, 1, { color: 0xecd2b6 }, 0, 1.08, 0.9);
-      b.blob(0.05, 0.035, 0.03, 1, { color: 0x8a5a5a }, 0, 1.1, 1.02);
-      b.blob(0.06, 0.1, 0.05, 1, wool, 0, 0.97, 0.86);
-      for (const s of [1, -1]) {
-        b.sphere(0.036, 7, 5, { color: PLUM }, 0.135 * s, 1.19, 0.82);
-        b.sphere(0.014, 5, 4, { color: 0xfff6e0, emissive: 0.6 }, 0.15 * s, 1.2, 0.845);
-        b.push().translate(0.19 * s, 1.2, 0.66).rotateZ(-1.2 * s).cone(0.05, 0.16, 5, hide).pop();
-        // horns: sweep back, down and around
-        b.push().translate(0.15 * s, 1.27, 0.6).rotateY((Math.PI / 2) * s + 0.35 * s).rotateZ(0.5);
-        b.torus(0.17, 0.062, 6, 12, horn, 0, 0, 0, 4.4);
-        b.pop();
-      }
-    }, gold ? 'goat_gold' : 'goat');
+  constructor(gold = false, elder = false) {
+    super(GOAT, cragram(gold,elder), elder ? 'butterhorn' : gold ? 'goat_gold' : 'goat',true);
   }
 
   protected animate(e: Enemy, dt: number): void {
@@ -143,6 +132,24 @@ export class Goat extends Creature {
     const fl = s * (0.7 + gallop * 0.3);
     const fr = Math.sin(ph + Math.PI * (1 - gallop * 0.75)) * (0.7 + gallop * 0.3);
     p.set(4, fl * A, 0, 0).set(5, fr * A, 0, 0).set(6, fr * A, 0, 0).set(7, fl * A, 0, 0);
+    // Front knees fold back on the return. Hocks drive through the
+    // opposite arc. The hoof opens only in the airborne half of its stride.
+    for(let i=0;i<4;i++){
+      const beta=ph+(i===0||i===3?0:Math.PI*(1-gallop*.75));
+      const up=Math.max(0,-Math.cos(beta));
+      const bend=(i<2?1:-1)*A*up*(.62+gallop*.27);
+      const leg=4+i;
+      p.add(leg,-bend*.47);
+      p.set(9+i*2,bend);
+      p.set(10+i*2,-p.rot[leg*3]-bend+.27*up*A);
+    }
+    p.set(17,Math.sin(ph*2-.31)*(.09+.34*A)-.29*A,0,this.turn*.07);
+    p.set(18,-.15+Math.sin(t*4)*.06-.47*A);
+    const flick=Math.max(0, Math.sin(t*2.1))**23;
+    p.set(19,-.09+.28*flick,.041*Math.cos(t*3),.18*flick);
+    p.set(20,-.08-.074*Math.cos(t*3.2),-.03,-.68*Math.max(0, Math.cos(t*1.4))**18);
+    const blink=1-.96*Math.pow(Math.max(0,Math.sin(t*2.1)),95);
+    this.rig.bones[21].scale.y=this.rig.bones[22].scale.y=blink;
     p.set(1, Math.sin(ph * 2) * 0.05 * A - gallop * 0.06, 0, -this.turn * 0.05);
     p.off.y = Math.abs(Math.sin(ph)) * 0.07 * A + Math.sin(t * 1.9) * 0.008;
     p.set(2, Math.sin(t * 0.8) * 0.06, Math.sin(t * 0.43) * 0.25 * (1 - A), 0);
@@ -154,7 +161,16 @@ export class Goat extends Creature {
       const w = e.state === 'windup' ? smoothstep(0, 0.25, k) : 1;
       p.add(2, 0.75 * w, 0, 0).add(3, 0.5 * w, 0, 0);
       p.add(1, 0.1 * w, 0, 0);
-      if (e.state === 'windup') p.set(4, -0.5 + Math.sin(t * 16) * 0.55, 0, 0);
+      p.add(17,-.78*w);
+      p.add(18,-.8*w);
+      for (const i of [19,20])p.add(i,0,(i===19?1:-1)*.89*w);
+      if (e.state === 'windup') {
+        const scrape=Math.sin(e.stateTime*15);
+        p.set(4,-.41+scrape*.39);
+        p.set(9,.56-.32*scrape);
+        p.set(10,-.35);
+        p.off.y-=.052*w;
+      }
     } else if (k >= 0) {
       const back = kf(k, [[0, 0], [0.5, -0.7], [0.66, 0.9], [1, 0]]);
       p.add(2, back, 0, 0).add(3, back * 0.5, 0, 0).add(1, -back * 0.12, 0, 0);
