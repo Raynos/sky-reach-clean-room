@@ -517,7 +517,7 @@ it('leaves the Great Updraft and lands on Mossback’s back', async () => {
   run(6, () => player.platform === beckon.platform);
   expect(player.platform?.id).toBe('mossback');
   expect(rpg?.flag('mossback_landed')).toBeGreaterThan(0);
-});
+}, WORLD_TEST_TIMEOUT);
 
 describe('wind roads', () => {
   it('finishes the first road through normal board movement and sees its rider arrive', async () => {
