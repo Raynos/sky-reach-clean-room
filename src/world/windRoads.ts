@@ -2,6 +2,11 @@ import { CatmullRomCurve3, Vector3 } from 'three';
 import { bus } from '../core/events';
 import { clamp } from '../util/noise';
 import type { River } from './flow';
+import { MillstoneJob } from './millstoneJob';
+import {
+  isMillstoneRoad, KITEWICK_LANDING, KITEWICK_START, MILLSTONE_FREIGHTWAY, MILLSTONE_FREIGHTWAY_RETURN, MILLSTONE_LANDING,
+  MILLSTONE_OUTBOUND, MILLSTONE_PATHS, MILLSTONE_RETURN, MILLSTONE_START,
+} from './millstoneRoutes';
 import type { Way } from './ways';
 import type { Zone } from './zone';
 
@@ -121,8 +126,8 @@ function nearest(p: Vector3, line: readonly Vector3[], center?: Vector3): { dist
   return { distance: Math.sqrt(distance), along };
 }
 
-function makeLane(id: string, cargo: RoadCargo, points: Vector3[], width: number, radius: number): RoadLane {
-  const curve = new CatmullRomCurve3(points);
+function makeLane(id: string, cargo: RoadCargo, points: readonly Vector3[], width: number, radius: number): RoadLane {
+  const curve = new CatmullRomCurve3([...points]);
   return { id, cargo, points, width, radius, curve, line: curve.getSpacedPoints(Math.ceil(curve.getLength() / 2.4)) };
 }
 
@@ -130,7 +135,9 @@ const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
 
 export class WindRoads {
   readonly definitions = new Map<string, RoadDefinition>();
+  readonly millstone: MillstoneJob;
   private complete = new Map<string, CompletedRoad>();
+  private freightways = new Map<string, CompletedRoad>();
   private inFlight: Ride[] = [];
   private draft: Draft | null = null;
   private serial = 0;
@@ -140,10 +147,13 @@ export class WindRoads {
   get active(): RoadDraft | null { return this.draft; }
   get rides(): readonly RoadRide[] { return this.inFlight; }
   get roads(): Iterable<WindRoad> {
-    return new Set([...this.complete.values(), ...this.inFlight.filter((ride) => !ride.arrived).map((ride) => ride.road)]);
+    return new Set([
+      ...this.complete.values(), ...this.freightways.values(),
+      ...this.inFlight.filter((ride) => !ride.arrived).map((ride) => ride.road),
+    ]);
   }
 
-  constructor(private zone: Zone) {}
+  constructor(private zone: Zone) { this.millstone = new MillstoneJob(zone, this); }
 
   build(): void {
     const kiteRun = this.zone.h.flows.river('kite_run');
@@ -158,26 +168,36 @@ export class WindRoads {
       });
     }
 
-    const start = v(-82, 259.8, -97), end = v(-101, 255.35, -24);
-    const mouth = v(-85, 264, -83), merge = v(-102, 258, -37);
     this.add({
-      id: 'millstone', name: 'Millstone’s line', pennant: 'millstone_pennant', from: 'millstone', to: 'kitewick', start, end,
+      id: MILLSTONE_OUTBOUND, name: 'Millstone’s sail', pennant: 'millstone_pennant', from: 'millstone', to: 'kitewick',
+      start: MILLSTONE_START, end: KITEWICK_LANDING,
       lanes: [
-        makeLane('freight', 'freight', [start, mouth, v(-86, 272, -71), v(-86, 276, -62), v(-95, 269, -49), merge, end], 2.2, 7.5),
-        makeLane('post', 'post', [start, mouth, v(-101, 265, -72), v(-105, 263, -60), v(-106, 261, -50), merge, end], 1.15, 6.6),
+        makeLane('freight', 'freight', MILLSTONE_PATHS.outbound.freight, 2.2, 7.5),
+        makeLane('post', 'post', MILLSTONE_PATHS.outbound.post, 1.15, 6.6),
       ],
     });
+    this.add({
+      id: MILLSTONE_RETURN, name: 'Millstone’s return vane', pennant: 'millstone_return_pennant', from: 'kitewick', to: 'millstone',
+      start: KITEWICK_START, end: MILLSTONE_LANDING,
+      lanes: [
+        makeLane('freight', 'freight', MILLSTONE_PATHS.return.freight, 2.2, 7.5),
+        makeLane('post', 'post', MILLSTONE_PATHS.return.post, 1.15, 6.6),
+      ],
+    });
+    this.millstone.build();
   }
 
   private add(definition: RoadDefinition): void {
     this.definitions.set(definition.id, definition);
     for (const lane of definition.lanes) this.zone.h.world.clearFlyingRocks(lane.line, lane.radius * 0.66);
     const { start, pennant, name, id } = definition;
+    const millstone = isMillstoneRoad(id);
     this.zone.site(pennant, start, 0, 0);
     this.zone.h.sites.addInteractable({
-      id: pennant, kind: 'object', pos: start, name, verb: 'Take the line', radius: 4.5,
-      canUse: () => !!this.zone.ctx?.rpg.unlocked('threaded_line') && this.draft === null,
-      onUse: () => { this.begin(id, this.mode); },
+      id: pennant, kind: 'object', pos: start, name, verb: millstone ? id === MILLSTONE_RETURN ? 'Turn the return vane' : 'Fan the sail' : 'Take the line', radius: 4.5,
+      canUse: () => millstone ? this.millstone.canTurn(id) && (!this.draft || (this.draft.definition.id === id && !this.draft.started))
+        : this.draft === null && !!this.zone.ctx?.rpg.unlocked('threaded_line'),
+      onUse: () => { this.begin(id); },
     });
   }
 
@@ -189,13 +209,16 @@ export class WindRoads {
     const definition = this.definitions.get(id);
     if (!definition) return false;
     this.cancel();
+    const millstone = isMillstoneRoad(id);
     const flows = definition.lanes.map((lane) => this.zone.h.flows.addRiver(
-      `line:${id}:${lane.id}`, [...lane.points], lane.radius * 0.85, 19, true, { curve: lane.curve, draft: true },
+      `line:${id}:${lane.id}`, [...lane.points], lane.radius * 0.85, 19, true,
+      { curve: lane.curve, draft: true, exitSpeed: millstone ? 9.5 : undefined, secondaryMouth: millstone && lane.cargo === 'post' },
     ));
     this.draft = {
       definition, mode, flows, points: [], started: false, progress: 0, elapsed: 0, slack: 0,
       previous: new Vector3(), seen: new Map(definition.lanes.map((lane) => [lane, { middle: false, furthest: 0 }])),
     };
+    if (millstone) this.millstone.armed(id);
     bus.emit('windRoad', { id, status: 'armed' });
     return true;
   }
@@ -204,6 +227,7 @@ export class WindRoads {
     if (!this.draft) return;
     const id = this.draft.definition.id;
     this.clearDraft();
+    if (isMillstoneRoad(id)) this.millstone.lost(reason);
     bus.emit('windRoad', { id, status: 'lost', reason });
   }
 
@@ -256,6 +280,7 @@ export class WindRoads {
     if (!points || !this.commit(definition, draft.mode, arrival, points, true)) { this.cancel('clearance'); return; }
     this.clearDraft();
     if (definition.id === 'practice') bus.emit('questFlag', { flag: 'first_road_drawn' });
+    if (isMillstoneRoad(definition.id)) this.millstone.traceWoven(definition.id, arrival.cargo);
     bus.emit('windRoad', { id: definition.id, status: 'woven' });
     this.send(definition.id);
   }
@@ -294,15 +319,37 @@ export class WindRoads {
       this.zone.ways.remove(old.way);
       if (old.riders === 0) this.zone.h.flows.removeRiver(old.river);
     }
-    const river = this.zone.h.flows.addRiver(`road:${def.id}`, points, lane.width + 3.7, 23, true, { curve });
-    const way = this.zone.ways.add({
-      id: `road:${def.id}`, kind: 'river', needs: 'board', oneWay: true, noun: 'Woven road',
-      from: { place: def.from, pos: def.start }, to: { place: def.to, pos: def.end }, path: river.pts,
-      width: river.radius, speed: 23,
-    });
-    this.complete.set(def.id, { id: def.id, mode, lane: lane.id, cargo: lane.cargo, width: lane.width, points, curve, length: curve.getLength(), river, way, riders: 0 });
+    this.complete.set(def.id, this.createRoad(def, def.id, mode, lane, points, curve));
+    if (isMillstoneRoad(def.id)) this.updateFreightway(def, lane.cargo === 'post');
     this.retell.set(def.id, 25);
     return true;
+  }
+
+  private createRoad(def: RoadDefinition, id: string, mode: RoadMode, lane: RoadLane, points: Vector3[], curve: CatmullRomCurve3, speed = 23): CompletedRoad {
+    const millstone = isMillstoneRoad(def.id);
+    const river = this.zone.h.flows.addRiver(`road:${id}`, points, lane.width + 3.7, speed, true,
+      { curve, exitSpeed: millstone ? 9.5 : undefined, exitFade: millstone ? 9 : undefined, secondaryMouth: millstone });
+    const way = this.zone.ways.add({
+      id: `road:${id}`, kind: 'river', needs: 'board', oneWay: true, noun: speed < 23 ? 'Millstone freightway' : 'Woven road',
+      from: { place: def.from, pos: def.start }, to: { place: def.to, pos: def.end }, path: river.pts,
+      width: river.radius, speed,
+    });
+    return { id, mode, lane: lane.id, cargo: lane.cargo, width: lane.width, points, curve, length: curve.getLength(), river, way, riders: 0 };
+  }
+
+  private updateFreightway(def: RoadDefinition, needed: boolean): void {
+    const prior = this.freightways.get(def.id);
+    if (needed && !prior) {
+      const lane = def.lanes.find((item) => item.cargo === 'freight')!;
+      if (!this.hasClearance(lane.line, lane)) return;
+      const id = def.id === MILLSTONE_RETURN ? MILLSTONE_FREIGHTWAY_RETURN : MILLSTONE_FREIGHTWAY;
+      this.freightways.set(def.id, this.createRoad(def, id, 'branch', lane, [...lane.points], lane.curve, 12));
+    }
+    if (!needed && prior) {
+      this.freightways.delete(def.id);
+      this.zone.ways.remove(prior.way);
+      if (prior.riders === 0) this.zone.h.flows.removeRiver(prior.river);
+    }
   }
 
   private hasClearance(line: readonly Vector3[], lane: RoadLane): boolean {
@@ -325,8 +372,17 @@ export class WindRoads {
     const road = this.complete.get(id);
     const kind = cargo ?? road?.cargo;
     if (!road || !kind || (kind === 'freight' && road.cargo !== 'freight')) return null;
-    if (this.inFlight.filter((ride) => !ride.arrived && ride.road.id === id).length >= 3) return null;
-    const duration = road.length / (kind === 'freight' ? 13.5 : 20.5);
+    return this.startRide(road, kind);
+  }
+
+  sendFreight(id: string): RoadRide | null {
+    const freightway = this.freightways.get(id);
+    return freightway ? this.startRide(freightway, 'freight') : this.send(id, 'freight');
+  }
+
+  private startRide(road: CompletedRoad, kind: RoadCargo): RoadRide | null {
+    if (this.inFlight.filter((ride) => !ride.arrived && ride.road.id === road.id).length >= 3) return null;
+    const duration = road.length / (kind === 'freight' ? Math.min(road.river.speed, 13.5) : 20.5);
     const ride: Ride = {
       serial: ++this.serial, road, kind, pos: road.curve.getPointAt(0), direction: road.curve.getTangentAt(0),
       progress: 0, arrived: false, elapsed: -0.65, duration,
@@ -337,6 +393,7 @@ export class WindRoads {
   }
 
   update(dt: number): void {
+    this.millstone.update(dt);
     for (const ride of this.inFlight) {
       ride.elapsed += dt;
       if (ride.elapsed < 0 || ride.arrived) continue;
@@ -346,8 +403,11 @@ export class WindRoads {
       if (ride.progress < 1) continue;
       ride.arrived = true;
       const road = ride.road;
-      if (--road.riders === 0 && this.complete.get(road.id) !== road) this.zone.h.flows.removeRiver(road.river);
+      const permanent = road.id === MILLSTONE_FREIGHTWAY ? this.freightways.get(MILLSTONE_OUTBOUND)
+        : road.id === MILLSTONE_FREIGHTWAY_RETURN ? this.freightways.get(MILLSTONE_RETURN) : undefined;
+      if (--road.riders === 0 && this.complete.get(road.id) !== road && permanent !== road) this.zone.h.flows.removeRiver(road.river);
       if (road.id === 'practice') bus.emit('questFlag', { flag: 'first_road_passenger' });
+      this.millstone.arrived(ride);
       bus.emit('windRoad', { id: road.id, status: 'arrived' });
     }
     this.inFlight = this.inFlight.filter((ride) => !ride.arrived || ride.elapsed < ride.duration + 4);
@@ -356,6 +416,7 @@ export class WindRoads {
       if (time > 0) continue;
       this.retell.set(id, id === 'practice' ? 24 : 36);
       this.send(id);
+      if (this.freightways.has(id)) this.sendFreight(id);
     }
   }
 
@@ -367,12 +428,14 @@ export class WindRoads {
 
   restore(raw: unknown): void {
     this.clearDraft();
-    const prior = new Set([...this.complete.values(), ...this.inFlight.map((ride) => ride.road)]);
+    this.millstone.reset();
+    const prior = new Set([...this.complete.values(), ...this.freightways.values(), ...this.inFlight.map((ride) => ride.road)]);
     for (const road of prior) {
       this.zone.h.flows.removeRiver(road.river);
       this.zone.ways.remove(road.way);
     }
     this.complete.clear();
+    this.freightways.clear();
     this.inFlight = [];
     this.retell.clear();
     if (!Array.isArray(raw)) return;

@@ -3,6 +3,7 @@
  * throw you high, and the gusts that blow across open ground.
  */
 import { CatmullRomCurve3, Vector3 } from 'three';
+import { smoothstep } from '../util/noise';
 
 export type FlowKind = 'river' | 'updraft' | 'gust';
 
@@ -42,6 +43,8 @@ export interface River {
   /** A freshly taken line has steering priority over a finished crossing. */
   draft: boolean;
   exitSpeed: number;
+  /** Calm the final metres of a river so its landing can be used on foot. */
+  exitFade: number;
   /** Give another crossing priority at the mouth unless the rider selects this one. */
   secondaryMouth: boolean;
 }
@@ -68,7 +71,7 @@ export class Flows implements FlowField {
   readonly ambient = new Vector3(0.86, 0, 0.5);
   ambientSpeed = 2.2;
 
-  addRiver(id: string, points: Vector3[], radius = 7, speed = 26, active = true, options: { curve?: CatmullRomCurve3; draft?: boolean; exitSpeed?: number; secondaryMouth?: boolean } = {}): River {
+  addRiver(id: string, points: Vector3[], radius = 7, speed = 26, active = true, options: { curve?: CatmullRomCurve3; draft?: boolean; exitSpeed?: number; exitFade?: number; secondaryMouth?: boolean } = {}): River {
     const closed = points.length > 3 && points[0].distanceToSquared(points[points.length - 1]) < 1;
     const curve = options.curve ?? new CatmullRomCurve3(closed ? points.slice(0, -1) : points, closed, 'catmullrom', 0.5);
     const length = curve.getLength();
@@ -84,7 +87,8 @@ export class Flows implements FlowField {
     max.addScalar(radius + 2);
     const r: River = {
       id, curve, radius, speed, length, pts, active, closed, min, max,
-      draft: options.draft ?? false, exitSpeed: options.exitSpeed ?? speed, secondaryMouth: options.secondaryMouth ?? false,
+      draft: options.draft ?? false, exitSpeed: options.exitSpeed ?? speed, exitFade: options.exitFade ?? 0,
+      secondaryMouth: options.secondaryMouth ?? false,
     };
     this.rivers.push(r);
     return r;
@@ -167,7 +171,8 @@ export class Flows implements FlowField {
             const k = 1 - Math.pow(d / r.radius, 2.5);
             // ease in and out at the mouths
             const ends = r.closed ? 1 : Math.min(1, along * (pts.length - 1) * 0.5 + 0.35, (1 - along) * (pts.length - 1) * 0.6 + 0.05);
-            const s = k * Math.max(0, ends);
+            const landing = !r.closed && r.exitFade > 0 ? smoothstep(0, r.exitFade, (1 - along) * r.length) : 1;
+            const s = k * Math.max(0, ends) * landing;
             const secondary = r.secondaryMouth ? Math.max(0, 1 - along * 5) * 0.5 : 0;
             const candidatePriority = s - secondary + (r.draft && s > 0.15 ? 1 : 0) + (r.id === preferred && s > 0.06 ? 2 : 0);
             if (candidatePriority > priority) {

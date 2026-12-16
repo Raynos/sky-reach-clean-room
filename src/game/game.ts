@@ -127,6 +127,9 @@ export class Game {
     this.fx = new GameFx(this.engine.scene, this.player, this.rig, this.combat, coarse ? 1100 : 1800);
     this.enemyViews = new EnemyViews(this.engine.scene, this.fx.fx);
     this.zone.bind({ player: this.player, combat: this.combat, rpg: this.rpg, fx: this.fx.fx });
+    bus.on('playerSwingHit', ({ tag, origin, dir, range, arcDeg }) => {
+      if (tag === 'fan' || tag === 'gust') this.zone.windRoads.millstone.fan(origin, dir, range, arcDeg);
+    });
     const airways = new AirwayView(this.engine.scene, this.zone, this.player, this.reachTravel);
     this.onLate.push(dt => airways.update(dt));
     bindAudio(audio);
