@@ -546,6 +546,33 @@ export const SFX: Record<SfxName, Recipe> = {
       debris(v, 1500, 0.6, 0.2, 0.25);
     },
   },
+  rail_split: {
+    vol: .72, rev: .19, cool: .41, vary: .067,
+    fn: (v) => {
+      // Split, clatter, then the brass catch rings against the far post.
+      thump(v,163,66,.19,.88);
+      snap(v,1670,.052,.83);
+      snap(v,2370,.031,.57,.047);
+      debris(v,1730,.533,.43,.03);
+      for(const at of [.167,.314,.672,.748]){
+        thump(v,242,139,.096,.44,at);
+        snap(v,1240,.058,.42,at+.006);
+      }
+      v.tone({f:1193,a:.002,d:.563,g:.092,at:.729});
+      v.tone({f:2874,a:.001,d:.47,g:.033,at:.73});
+    },
+  },
+  wind_return: {
+    vol:.48,rev:.36,cool:.119,
+    fn:(v)=>{
+      thump(v,246,83,.119,.54);
+      snap(v,2160,.062,.392);
+      v.noise({kind:'pink',ft:'bandpass',f:535,f2:4200,q:1.1,a:.022,d:.235,g:.674});
+      v.tone({f:739.99,f2:880,a:.012,d:.269,g:.12});
+      v.tone({f:1108.73,at:.076,a:.007,d:.41,g:.09});
+      v.tone({f:1760,at:.092,a:.018,d:.323,g:.032});
+    },
+  },
   wisp_chime: {
     vol: 0.24, rev: 0.5, dly: 0.35, cool: 0.1,
     fn: (v) => {

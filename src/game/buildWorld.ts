@@ -10,6 +10,7 @@ import type { Physics } from '../core/physics';
 import type { Flows } from '../world/flow';
 import type { Sites } from '../world/sites';
 import { ZONE } from '../world/layout';
+import { buildShepherdRail } from '../world/shepherd';
 import { World } from '../world/world';
 import { Zone } from '../world/zone';
 import { installCampaignHooks, settleCampaignHooks } from './director/zoneHooks';
@@ -45,6 +46,7 @@ export function buildWorld(o: BuildWorldOptions): { world: World; zone: Zone } {
   physics.bounds.top = ZONE.top + 60;
   physics.step(1 / 60);
   settleCampaignHooks(hooks, sites, physics);
+  buildShepherdRail(zone);
   // every wind shrine's waking spot stands on what is built there, not under it: it was set on the
   // island's land, and a plaza laid over the land (the Storm Crown's, 0.16 m) left her feet in it
   for (const it of sites.interactables) {

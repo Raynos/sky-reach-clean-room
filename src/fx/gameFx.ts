@@ -157,8 +157,20 @@ export class GameFx {
     });
 
     // ── combat ──
+    const reverse=(point:Vector3,dir:Vector3)=>{
+      const start=point.clone(),axis=dir.clone().normalize();
+      fx.ring(start,.06,1.16,.162,COL.white,.103,undefined,axis);
+      fx.ring(start,.1,1.743,.319,COL.cyan,.124,undefined,axis);
+      this.after(.064,()=>{
+        fx.ring(start.addScaledVector(axis,.48),.18,1.23,.241,COL.warm,.084,undefined,axis);
+      });
+      fx.burst(start,9,COL.gold,5.7,.061,.397,4,P.star);
+    };
+    bus.on('puffReversed',({origin,direction})=>reverse(origin,direction));
     bus.on('enemyHit', (e) => {
-      const c: Rgb = e.tag === 'gust' ? COL.cyan : e.crit ? COL.gold : e.tag === 'maul' ? COL.ember : COL.warm;
+      const reversed=e.tag==='fan_reversal'||e.tag==='harrow_reversal';
+      if(reversed)reverse(e.pos,e.dir);
+      const c: Rgb = reversed || e.tag === 'gust' ? COL.cyan : e.crit ? COL.gold : e.tag === 'maul' ? COL.ember : COL.warm;
       const power = Math.min(1.4, (e.crit ? 0.8 : 0.4) + e.shove * 0.03 + (e.killed ? 0.3 : 0));
       fx.spark(e.pos, e.dir, power, c);
       if (e.fromPlayer && (e.crit || e.killed)) fx.ring(e.pos, 0.15, 0.9 + power * 0.5, 0.2, c, 0.1, undefined, e.dir);
@@ -338,10 +350,25 @@ export class GameFx {
         case 'enemyBomb':
           glow.emit({ x: p.pos.x, y: p.pos.y + 0.4, z: p.pos.z, vx: (Math.random() - 0.5) * 2, vy: 1 + Math.random() * 2, vz: (Math.random() - 0.5) * 2, life: 0.25, size: 0.06, r: 3.4, g: 2.0, b: 0.6, gravity: 6 });
           break;
-        case 'enemyPuff':
-          glow.emit({ x: p.pos.x, y: p.pos.y, z: p.pos.z, life: 0.07, size: 0.42, r: 0.4, g: 1.5, b: 1.9, a: 0.9 });
+        case 'enemyPuff': {
+          const answer=!!p.fx.reversed;
+          const c=answer?COL.gold:COL.cyan;
+          // Threads wind in as the puff approaches, then unwind in gold.
+          const sign=answer?-1:1;
+          const a=p.age*8*sign;
+          const radius=.289+.024*Math.cos(3*a);
+          _d.copy(p.vel).normalize();
+          _v.set(_d.z,0,-_d.x).normalize();
+          _v2.crossVectors(_d,_v);
+          for(let i=0;i<4;i++){
+            const u=Math.cos(a+i*1.571)*radius,v=Math.sin(a+i*1.571)*radius;
+            glow.emit({x:p.pos.x+_v.x*u+_v2.x*v,y:p.pos.y+_v2.y*v,z:p.pos.z+_v.z*u+_v2.z*v,
+              life:.195,size:.077,size1:.019,r:c[0],g:c[1],b:c[2],a:.93,kind:P.star,spin:3.2});
+          }
+          glow.emit({ x: p.pos.x, y: p.pos.y, z: p.pos.z, life: .073, size: .515, r:c[0],g:c[1],b:c[2],a:.98 });
           soft.emit({ x: p.pos.x + (Math.random() - 0.5) * 0.2, y: p.pos.y + (Math.random() - 0.5) * 0.2, z: p.pos.z + (Math.random() - 0.5) * 0.2, life: 0.35, size: 0.3, size1: 0.1, r: 1, g: 1, b: 1, a: 0.5, kind: P.puff, spin: 3 });
           break;
+        }
         case 'lightning':
           glow.emit({ x: p.pos.x, y: p.pos.y, z: p.pos.z, life: 0.06, size: 0.5, r: 2.2, g: 2.8, b: 3.4 });
           glow.emit({ x: p.pos.x + (Math.random() - 0.5) * 0.5, y: p.pos.y + (Math.random() - 0.5) * 0.5, z: p.pos.z + (Math.random() - 0.5) * 0.5, life: 0.18, size: 0.12, size1: 0.01, r: 1.6, g: 2.4, b: 3.2, kind: P.star, spin: 9 });

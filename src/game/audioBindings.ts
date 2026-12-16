@@ -172,6 +172,11 @@ export function bindAudio(audio: AudioSink, bus: Emitter<GameEvents> = defaultBu
     play('knock_off', p.enemy.pos);
   });
 
+  on('ramFenceBroken',({point})=>play('rail_split',point));
+  on('puffReversed',({origin})=>play('wind_return',origin,{pitch:1.126}));
+  on('enemyHit',({tag,pos})=>{
+    if(tag==='fan_reversal'||tag==='harrow_reversal')play('wind_return',pos);
+  });
   on('enemyAttack', (p) => {
     const a = ATTACK_SFX[`${p.enemy.kind}:${p.attackId}`];
     if (a) cue(p.phase === 'windup' ? a.windup : a.active, p.enemy.pos);
