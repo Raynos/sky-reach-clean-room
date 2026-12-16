@@ -1,0 +1,26 @@
+import { C, ROOFS } from '../kit';
+import type { Zone } from '../zone';
+
+export function buildWestgate(z: Zone): void {
+  const id = 'westgate';
+  const rng = z.rng;
+  // the west road comes in through the great arch
+  z.put(id, -18.5, 0, Math.PI / 2, 6).gateArch(C.teal);
+  z.roadOut(id, z.rim(id, -400, z.isl(id).def.z, 0.9), -1, 0);
+
+  z.shrine(id, -8.5, 5.5, 'westgate', 26, 1.2, 'Westgate Shrine');
+  // the warden's post: a little guardhouse, a fire, crates off the last cart
+  z.put(id, -6, -8.5, 0, 5).cottage(rng, { w: 5.2, d: 4.4, floors: 1, roof: ROOFS[0], sign: C.teal });
+  z.put(id, 1.5, -6.5, 0.4, 1.5).cart();
+  z.put(id, 0.5, 5.5, 0, 1.4).campfire();
+  const c = z.put(id, 3.2, -3.6, 0, 1.2);
+  c.crate(0.8).crate(0.6, 0.85, 0, 0.1, 0.5).barrel(-0.9, 0, 0.3);
+  z.put(id, 5.5, 4.2, 1.9, 0.8).signpost(3);
+  z.put(id, -13, 3.2, 0).lampPost();
+  z.put(id, -13, -3.2, Math.PI).lampPost();
+  z.put(id, 13, 5.5, 0).lampPost();
+  z.npc('oda', id, -2.5, -3.2, 0.5);
+  // where a new warden first stands: just inside the arch, looking east
+  z.start.copy(z.pt(id, -14.5, 0, 0.05));
+  z.startYaw = Math.PI / 2;
+}
