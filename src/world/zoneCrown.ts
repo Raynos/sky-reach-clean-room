@@ -6,6 +6,8 @@
 import { AdditiveBlending, CylinderGeometry, DoubleSide, Mesh, ShaderMaterial, Vector3 } from 'three';
 import { GLSL_NOISE, GLSL_UNIFORMS, withShared } from '../render/shared';
 import { C } from './kit';
+import { paveCrown } from './crown/pavement';
+import { crownGuides } from './crown/winches';
 import { installGullGear } from './gull/machinery';
 import { buildGull, HOLD_Y, GUN_Y, MAIN_Y, RIG_Y, STAGE_Z0, STAGE_Z1, STAGE_TOP, STAGE_OUT } from './gull/ship';
 import { bus } from '../core/events';
@@ -204,19 +206,9 @@ function stormCrown(z: Zone): void {
   const k = z.put(id, 0, 0, 0, 0);
   const b = k.b;
   // a paved floor of storm-slate, cut with rings of bound wind
-  b.cyl(30, 30.6, 0.5, 48, { color: [0x4e4466, 0x7a6c90], kind: 2, ao: [0.6, 1], jitter: 0.06 }, 0, -0.34, 0);
+  paveCrown(b);
+  crownGuides(z, k, c);
   k.walk.cyl(30, 30.6, 0.5, 24, { color: 0 }, 0, -0.34, 0);
-  for (let i = 0; i < 3; i++) b.cyl(29.4 - i * 9, 29.4 - i * 9, 0.03, 48, { color: i % 2 ? [0x5a5074, 0x8478a0] : [0x463c5e, 0x6e6088], kind: 6, jitter: 0.05 }, 0, 0.16 + i * 0.004, 0);
-  b.ring(28.5, 0.3, 5, 64, { color: 0x4ad8f0, kind: 4, emissive: 1.0 }, 0, 0.16, 0);
-  b.ring(20, 0.18, 5, 52, { color: 0x4ad8f0, kind: 4, emissive: 0.8 }, 0, 0.16, 0);
-  b.ring(11, 0.22, 5, 40, { color: 0x4ad8f0, kind: 4, emissive: 0.9 }, 0, 0.16, 0);
-  b.ring(3, 0.16, 5, 20, { color: 0x4ad8f0, kind: 4, emissive: 1.0 }, 0, 0.16, 0);
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * TAU;
-    b.push().translate(Math.cos(a) * 19.7, 0.17, Math.sin(a) * 19.7).rotateY(-a);
-    b.box(17, 0.06, 0.3, { color: 0x4ad8f0, kind: 4, emissive: 0.8 });
-    b.pop();
-  }
   const tops: Vector3[] = [];
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * TAU + 0.16;
