@@ -7,6 +7,7 @@ import { Vector3 } from 'three';
 import { parapet, vaultSign } from './rootvault/gate';
 import { C, ROOFS } from './kit';
 import { buildKitewick, crew } from './kitewick';
+import { installMillstone } from './mill';
 import { orchardWorks } from './kitewick/orchard';
 import { installKitewick } from './kitewickJourney';
 import { haloMesh } from './skyways';
@@ -132,6 +133,7 @@ export function buildRoadTier(z: Zone): void {
     const cl = z.put(id, 7.5, -3.5, 0.6, 1.5);
     cl.barrel().barrel(0.8, 0, 0.3).sack(-0.6, 0, 0.5).sack(-0.2, 0, -0.6);
     z.npc('dell', id, 0.5, 1.2, 2.4);
+    installMillstone(z);
   }
 
   // ───────── Lanternwood: the lamplit forest ─────────

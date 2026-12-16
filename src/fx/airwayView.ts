@@ -20,6 +20,7 @@ import { KitewickSwallow } from './kitewickSwallow';
 import { NPC_LOOKS } from '../world/npcs';
 import type { RoadCargo, RoadRide, WindRoad } from '../world/windRoads';
 import type { Zone } from '../world/zone';
+import { isMillstoneRoad, MILLSTONE_OUTBOUND, MILLSTONE_RETURN } from '../world/millstoneRoutes';
 
 const VERT=/* glsl */`
 ${GLSL_UNIFORMS}
@@ -183,12 +184,14 @@ const ivory:Paint={color:0xffefbe,finish:16,sss:.55};
 const windglass:Paint={color:0x4ddfeb,emissive:1.9,kind:KIND.glow};
 
 /** Brass swallow vanes face the current. The ribbon points at the first bend. */
-function weathervane(b:MeshBuilder,at:Vector3,toward:Vector3,arrival:boolean){
+function weathervane(b:MeshBuilder,at:Vector3,toward:Vector3,arrival:boolean,ground:(x:number,z:number)=>number|null){
   const yaw=Math.atan2(toward.x-at.x,toward.z-at.z);
   b.push().translate(at.x,at.y,at.z).rotateY(yaw);
   for(const sign of [-1,1]){
     b.push().translate(sign*2.85,-1.55,0);
-    b.cyl(.11,.19,5.24,10,oak,0,2.57);
+    const foot=ground(at.x+sign*2.85*Math.cos(yaw),at.z-sign*2.85*Math.sin(yaw));
+    const offset=Math.min(0,(foot??at.y-3.5)-at.y+1.36);
+    b.cyl(.11,.19,5.43-offset,10,oak,0,offset);
     for(const y of [1.2,1.39,3.55,4.45,4.89,5.12])b.cyl(.175,.191,.098,10,gilt,0,y);
     b.cone(.24,.65,8,windglass,0,5.52);
     b.pole(v(0,3.42,0),v(-sign*.79,4.42,0),.065,6,oak);
@@ -272,7 +275,7 @@ export class AirwayView {
       ||id.startsWith('gull_departure')||id.startsWith('brisa_rescue')||id.startsWith('corwin_rescue');
   }
   private completed=new Map<WindRoad,Brush>();
-  private forks:Brush[]=[];
+  private forks:{id:string,art:Brush}[]=[];
   private couriers:Courier[]=[];
   private freight=new Mesh(cargoBasket(),propMaterialDouble());
   private line:Brush;
@@ -299,11 +302,12 @@ export class AirwayView {
     this.drawn=new Brush(scene,80,silk,.36,1,3);
     const b=new MeshBuilder();
     for(const def of zone.windRoads.definitions.values()){
-      if(def.id==='millstone'){
-        for(const lane of def.lanes)this.forks.push(Brush.path(scene,lane.curve,lane.cargo==='freight'?silk:cyan,lane.width));
+      if(isMillstoneRoad(def.id)){
+        for(const lane of def.lanes)this.forks.push({id:def.id,art:Brush.path(scene,lane.curve,lane.cargo==='freight'?silk:cyan,lane.width)});
+        continue;
       }
-      weathervane(b,def.start,def.lanes[0].points[1],false);
-      weathervane(b,def.end,def.lanes[0].points[def.lanes[0].points.length-2],true);
+      weathervane(b,def.start,def.lanes[0].points[1],false,(x,z)=>zone.isl(def.from).topY(x,z));
+      weathervane(b,def.end,def.lanes[0].points[def.lanes[0].points.length-2],true,(x,z)=>zone.isl(def.to).topY(x,z));
     }
     if(!b.isEmpty()){
       const pennants=new Mesh(b.build(),propMaterialDouble());
@@ -359,9 +363,14 @@ export class AirwayView {
       this.line.mesh.material.uniforms.uInk.value.lerpVectors(pomegranate,silk,tension);
       this.line.write(this.tether);
     }
-    const mill=roads.definitions.get('millstone');
-    const near=mill && p.pos.distanceToSquared(mill.start)<96*96;
-    this.forks.forEach(f=>f.opacity(roads.active?.definition.id==='millstone'?.95:near&&!roads.get('millstone')?.47:0));
+    // Show only one direction of wind. The two roads cross when the
+    // town vane turns, so four equally bright trails hide both forks.
+    const outbound=roads.definitions.get(MILLSTONE_OUTBOUND);
+    const inbound=roads.definitions.get(MILLSTONE_RETURN);
+    const preview=outbound&&p.pos.distanceToSquared(outbound.start)<34*34?MILLSTONE_OUTBOUND:
+      inbound&&roads.get(MILLSTONE_OUTBOUND)&&p.pos.distanceToSquared(inbound.start)<18*18?MILLSTONE_RETURN:null;
+    const draft=roads.active?.definition.id;
+    for(const {id,art} of this.forks)art.opacity(draft?(id===draft?.92:0):id===preview&&!roads.get(id)?.47:0);
     const active=roads.active;
     this.drawn.mesh.visible=false;
     if(active?.started&&active.points.length>1){
@@ -377,7 +386,8 @@ export class AirwayView {
       if(roads.get(road.id)!==road){art.dispose();this.completed.delete(road)}
     }
     for(const road of roads.roads){
-      if(!this.completed.has(road))this.completed.set(road,Brush.path(this.scene,road.curve,silk,road.width,1));
+      if(!this.completed.has(road))this.completed.set(road,Brush.path(this.scene,road.curve,isMillstoneRoad(road.id)&&road.cargo==='post'?cyan:silk,road.width,1));
+      if(isMillstoneRoad(road.id))this.completed.get(road)!.opacity(draft&&isMillstoneRoad(draft)?.17:.91);
     }
     let used=0;
     for(const ride of roads.rides){
