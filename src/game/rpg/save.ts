@@ -3,9 +3,10 @@ import { ITEMS } from '../data/items';
 import { QUESTS } from '../data/quests';
 import { ALL_CROWN_LOCKS } from '../data/crown';
 import { HEIGHTS_SHRINES } from '../data/journey';
+import { SHOPS } from '../data/shops';
 import { levelForXp } from './progression';
 import { readQuest, writeQuest } from './questSave';
-import { newState, SAVE_VERSION, type RpgState } from './state';
+import { BUYBACK_LIMIT, newState, SAVE_VERSION, type RpgState } from './state';
 
 /** Stable keys let existing builds inspect the versions before writing. */
 export const SAVE_KEY = 'skyreach.save.v2';
@@ -198,6 +199,15 @@ export function deserialize(json: string | null): RpgState | null {
   s.xp = Math.max(0, num(raw.xp, 0));
   s.level = levelForXp(s.xp);
   s.marks = Math.max(0, Math.floor(num(raw.marks, s.marks)));
+  const seenSales = new Set<number>();
+  for (const sale of Array.isArray(raw.sales) ? raw.sales.slice(-BUYBACK_LIMIT) : []) {
+    if (!sale || !Number.isSafeInteger(sale.serial) || sale.serial < 1 || seenSales.has(sale.serial) ||
+        !Object.hasOwn(ITEMS, sale.itemId) || !Object.hasOwn(SHOPS, sale.shopId) || !ITEMS[sale.itemId].sell ||
+        !Number.isSafeInteger(sale.count) || sale.count < 1 || !Number.isSafeInteger(sale.unit) || sale.unit < 1) continue;
+    s.sales.push({ serial: sale.serial, shopId: sale.shopId, itemId: sale.itemId, count: sale.count, unit: sale.unit });
+    seenSales.add(sale.serial);
+  }
+  s.nextSale = Math.max(1, Math.floor(num(raw.nextSale, 1)), ...s.sales.map((sale) => sale.serial + 1));
   s.hp = Math.max(1, num(raw.hp, s.hp));
   s.slots = (Array.isArray(raw.slots) ? raw.slots : [])
     .filter((x) => x && str(x.itemId) && ITEMS[x.itemId] && num(x.count, 0) > 0)

@@ -25,11 +25,23 @@ export interface BountySlot {
   have: number;
 }
 
+export interface ShopSale {
+  serial: number;
+  shopId: string;
+  itemId: string;
+  count: number;
+  unit: number;
+}
+
+export const BUYBACK_LIMIT = 14;
+
 export interface RpgState {
   v: number;
   xp: number;
   level: number;
   marks: number;
+  sales: ShopSale[];
+  nextSale: number;
   hp: number;
   slots: InvSlot[];
   equipped: Equipped;
@@ -51,6 +63,8 @@ export function newState(): RpgState {
     xp: 0,
     level: 1,
     marks: 25,
+    sales: [],
+    nextSale: 1,
     hp: 120,
     slots: [],
     equipped: { melee: null, ranged: null, board: null, charm: null },

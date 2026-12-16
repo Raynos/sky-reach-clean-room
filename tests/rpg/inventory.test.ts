@@ -76,6 +76,54 @@ describe('inventory & equipment', () => {
   });
 });
 
+describe('workshop and buyback', () => {
+  it('fits either board part, switches owned fittings without paying twice, and keeps the choice on Continue', () => {
+    const { rpg, storage } = makeHarness();
+    expect(rpg.shop.buy('tam', 'service:fit_quick_turn').ok).toBe(false);
+    rpg.dev.completeQuest('mq01');
+    rpg.dev.completeQuest('mq02');
+    rpg.dev.addMarks(30);
+    const before = rpg.marks;
+    expect(rpg.shop.buy('tam', 'service:fit_quick_turn').ok).toBe(true);
+    expect(rpg.boardFitting).toBe('quick_turn');
+    expect(rpg.shop.buy('tam', 'service:fit_long_glide').ok).toBe(true);
+    expect(rpg.boardFitting).toBe('long_glide');
+    expect(rpg.marks).toBe(before - 24 - 32);
+    expect(rpg.shop.buy('tam', 'service:fit_quick_turn').ok).toBe(true);
+    expect(rpg.marks).toBe(before - 24 - 32);
+    rpg.save();
+    rpg.dispose();
+    const resumed = makeHarness({ storage });
+    expect(resumed.rpg.boardFitting).toBe('quick_turn');
+    expect(resumed.rpg.shop.buy('tam', 'service:fit_stock').ok).toBe(true);
+    expect(resumed.rpg.boardFitting).toBeNull();
+    resumed.rpg.dispose();
+  });
+
+  it('keeps the actual vendor price and quantity when selling junk and buying part of it back', () => {
+    const { rpg, storage } = makeHarness();
+    const cash = rpg.marks;
+    rpg.dev.give('gloom_dust', 3);
+    rpg.dev.give('windglass', 5);
+    rpg.dev.give('lamp_oil', 2);
+    expect(rpg.shop.sellJunk('quill').ok).toBe(true);
+    expect(rpg.marks).toBe(cash + 45);
+    expect(rpg.inventory.count('windglass')).toBe(5);
+    expect(rpg.inventory.count('lamp_oil')).toBe(2);
+    rpg.save();
+    rpg.dispose();
+    const resumed = makeHarness({ storage });
+    const sale = resumed.rpg.shop.view('quill')!.buybacks[0];
+    expect(sale).toMatchObject({ itemId: 'gloom_dust', price: 15, remaining: 3 });
+    expect(resumed.rpg.shop.buy('tam', sale.id).ok).toBe(false);
+    expect(resumed.rpg.shop.buy('quill', sale.id, 2).ok).toBe(true);
+    expect(resumed.rpg.shop.view('quill')!.buybacks[0].remaining).toBe(1);
+    expect(resumed.rpg.inventory.count('gloom_dust')).toBe(2);
+    expect(resumed.rpg.marks).toBe(cash + 15);
+    resumed.rpg.dispose();
+  });
+});
+
 describe('vitals & consumables', () => {
   it('applies defense, dies at 0 with a 10% marks penalty, respawns', () => {
     const h = makeHarness();

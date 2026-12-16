@@ -360,6 +360,7 @@ const LIST: ItemDef[] = [
   questItem('lamp_oil', 'Lamp Oil', 'oil', 'Thick, golden, and smelling of summer. Fenn\'s lanterns drink it greedily.', 10),
   questItem('suli_silk', 'Bundled Kite Silk', 'silk', 'Enough red silk for a flock of paper hawks.', 10),
   questItem('goat_bell', "Dell's Goat Bells", 'bell', 'Little brass bells, each engraved with a goat\'s name. Biscuit. Turnip. Her Ladyship.', 10),
+  questItem('gale_weave', 'Gale Weave', 'silk', 'Bartleby’s one bolt from the ferry shipment. Ilse can stitch it into the market sail.'),
 ];
 
 export const ITEMS: Readonly<Record<string, ItemDef>> = Object.freeze(

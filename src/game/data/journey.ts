@@ -13,3 +13,8 @@ export const STARTER_RAM_XP = 40;
 
 export const HEIGHTS_SHRINES = ['ember', 'gale', 'echo'] as const;
 export type HeightsShrine = typeof HEIGHTS_SHRINES[number];
+
+export const BOARD_FITTINGS = ['quick_turn', 'long_glide'] as const;
+export type BoardFitting = typeof BOARD_FITTINGS[number];
+export const OUTFITS = ['road', 'courier', 'warden'] as const;
+export type Outfit = typeof OUTFITS[number];

@@ -7,11 +7,16 @@ export interface ShopEntry {
   /** Or a service the world acts on (bought → `serviceBought` event). */
   service?: string;
   label?: string;
+  description?: string;
   price?: number;
   minLevel?: number;
   /** Quest that must be completed. */
   quest?: string;
   flag?: string;
+  unlock?: string;
+  /** The workshop keeps a single commission or bolt of cloth for this journey. */
+  once?: boolean;
+  material?: string;
 }
 
 export interface ShopDef {
@@ -41,11 +46,19 @@ export const SHOPS: Readonly<Record<string, ShopDef>> = {
       { item: 'fan_storm', minLevel: 8 },
       { item: 'glaive_heights', minLevel: 9, quest: 'mq08' },
       { item: 'fan_heights', minLevel: 11, quest: 'mq09' },
+      { service: 'cloth_commission', label: 'Commission a village sail patch', description: 'Ilse sets the balloon’s salvage weave into the market sail.',
+        price: 40, material: 'gale_weave', flag: 'ferry_weave_stock', once: true },
+      { service: 'outfit_courier', label: 'Courier’s Flight Coat', description: 'Brisa’s cut, with a mail loop and short sleeves.', price: 50, quest: 'mq04' },
+      { service: 'outfit_warden', label: 'Warden’s Evening Coat', description: 'A heavier riding coat, stitched at the Heights.', price: 100, quest: 'mq08' },
+      { service: 'outfit_road', label: 'Road Warden’s Kit', price: 0 },
     ],
   },
   tam: {
     id: 'tam', npc: 'tam', title: 'Barrow\'s Boards',
     entries: [
+      { service: 'fit_quick_turn', label: 'Quick-turn Fitting', description: 'Turns and pivots more sharply on any of Tam’s boards.', price: 24, unlock: 'threaded_line' },
+      { service: 'fit_long_glide', label: 'Long-glide Fitting', description: 'Keeps more height while gliding on any board.', price: 32, unlock: 'threaded_line' },
+      { service: 'fit_stock', label: 'Stock Fitting', description: 'Remove the extra fittings for a stock race.', price: 0, unlock: 'threaded_line' },
       { item: 'board_swift', minLevel: 4, quest: 'mq02' },
       { item: 'board_kite', minLevel: 7, quest: 'mq06' },
       { item: 'board_gale', minLevel: 9, quest: 'mq07' },
@@ -88,6 +101,7 @@ export const SHOPS: Readonly<Record<string, ShopDef>> = {
     id: 'balloon', npc: 'bartleby', title: 'Gusset\'s Flying Emporium', happening: 'merchant_balloon',
     priceMult: 1.3,
     entries: [
+      { item: 'gale_weave', price: 20, flag: 'ferry_weave_stock', once: true },
       { item: 'tonic_major' },
       { item: 'board_kite', minLevel: 6 },
       { item: 'fan_moonmoth', minLevel: 8 },

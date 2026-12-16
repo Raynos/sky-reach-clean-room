@@ -13,8 +13,8 @@ import type { Emitter, GameEvents } from '../../core/events';
 import type { Enemy, WeaponClass } from '../contracts';
 import { ITEMS, type EquipSlot } from '../data/items';
 import {
-  BOARD_PATCHES, HEIGHTS_SHRINES, STARTER_RAM_FLAG, STARTER_RAM_XP,
-  WINDGLASS_LINES, WINDGLASS_NEED, type BoardPatch, type HeightsShrine,
+  BOARD_FITTINGS, BOARD_PATCHES, HEIGHTS_SHRINES, OUTFITS, STARTER_RAM_FLAG, STARTER_RAM_XP,
+  WINDGLASS_LINES, WINDGLASS_NEED, type BoardFitting, type BoardPatch, type HeightsShrine, type Outfit,
 } from '../data/journey';
 import { ALL_CROWN_LOCKS, crownCheckpoint, type CrownCheckpoint } from '../data/crown';
 import { COLLECTIBLES, type CollectibleDef } from '../data/quests';
@@ -414,6 +414,14 @@ export class Rpg {
 
   get boardPatch(): BoardPatch | null {
     return BOARD_PATCHES[this.flag('board_patch') - 1]?.id ?? null;
+  }
+
+  get boardFitting(): BoardFitting | null {
+    return BOARD_FITTINGS[this.flag('board_fitting') - 1] ?? null;
+  }
+
+  get outfit(): Outfit {
+    return OUTFITS[this.flag('outfit')] ?? 'road';
   }
 
   get shrineOrder(): readonly HeightsShrine[] {
