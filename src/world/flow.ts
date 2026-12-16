@@ -35,6 +35,9 @@ export interface River {
   closed: boolean;
   min: Vector3;
   max: Vector3;
+  /** A freshly taken line has steering priority over a finished crossing. */
+  draft: boolean;
+  exitSpeed: number;
 }
 
 export interface Updraft {
@@ -59,9 +62,9 @@ export class Flows implements FlowField {
   readonly ambient = new Vector3(0.86, 0, 0.5);
   ambientSpeed = 2.2;
 
-  addRiver(id: string, points: Vector3[], radius = 7, speed = 26, active = true, fitted?: CatmullRomCurve3): River {
+  addRiver(id: string, points: Vector3[], radius = 7, speed = 26, active = true, options: { curve?: CatmullRomCurve3; draft?: boolean; exitSpeed?: number } = {}): River {
     const closed = points.length > 3 && points[0].distanceToSquared(points[points.length - 1]) < 1;
-    const curve = fitted ?? new CatmullRomCurve3(closed ? points.slice(0, -1) : points, closed, 'catmullrom', 0.5);
+    const curve = options.curve ?? new CatmullRomCurve3(closed ? points.slice(0, -1) : points, closed, 'catmullrom', 0.5);
     const length = curve.getLength();
     const n = Math.max(8, Math.round(length / 4));
     const pts = curve.getSpacedPoints(n);
@@ -73,7 +76,7 @@ export class Flows implements FlowField {
     }
     min.addScalar(-radius - 2);
     max.addScalar(radius + 2);
-    const r: River = { id, curve, radius, speed, length, pts, active, closed, min, max };
+    const r: River = { id, curve, radius, speed, length, pts, active, closed, min, max, draft: options.draft ?? false, exitSpeed: options.exitSpeed ?? speed };
     this.rivers.push(r);
     return r;
   }
@@ -118,6 +121,7 @@ export class Flows implements FlowField {
         out.center.set(u.x, p.y, u.z);
       }
     }
+    let priority = out.strength;
     for (const r of this.rivers) {
       if (!r.active) continue;
       if (p.x < r.min.x || p.x > r.max.x || p.y < r.min.y || p.y > r.max.y || p.z < r.min.z || p.z > r.max.z) continue;
@@ -151,11 +155,15 @@ export class Flows implements FlowField {
             // ease in and out at the mouths
             const ends = r.closed ? 1 : Math.min(1, along * (pts.length - 1) * 0.5 + 0.35, (1 - along) * (pts.length - 1) * 0.6 + 0.05);
             const s = k * Math.max(0, ends);
-            if (s > out.strength) {
+            const candidatePriority = s + (r.draft && s > 0.15 ? 1 : 0);
+            if (candidatePriority > priority) {
+              priority = candidatePriority;
               out.strength = s;
               out.kind = 'river';
               out.id = r.id;
-              out.vel.copy(_a).normalize().multiplyScalar(r.speed);
+              const slow = Math.max(0, (along - 0.78) / 0.22);
+              const speed = r.speed + (r.exitSpeed - r.speed) * slow;
+              out.vel.copy(_a).normalize().multiplyScalar(speed);
               out.center.copy(_c);
             }
           }

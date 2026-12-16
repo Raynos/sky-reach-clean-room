@@ -147,6 +147,9 @@ export class Player implements PlayerPort {
   platform: MovingPlatform | null = null;
   /** The departing deck's world-space velocity, used as the reference for air steering. */
   private launchVelocity = new Vector3();
+  private launchDeck: MovingPlatform | null = null;
+  private readonly hopOrigin = new Vector3();
+  private centredHop = false;
 
   readonly root = new Group();
   readonly hero: Humanoid;
@@ -219,6 +222,8 @@ export class Player implements PlayerPort {
 
   // board
   boardHandling: BoardHandling = 'easy-catch';
+  /** Preview starts may hold a board at the lip until the rider moves. */
+  boardHold = false;
   private boardYaw = 0;
   private boardHeading = 0;
   private boardSpeed = 0;
@@ -271,6 +276,7 @@ export class Player implements PlayerPort {
   vehicle: Vehicle | null = null;
   combat: Combat | null = null;
   flow: FlowField | null = null;
+  glowGuide: ((pos: Vector3, center: Vector3) => boolean) | null = null;
   /** Speed 0..1 for wind/fx. */
   speed01 = 0;
   /** Seconds since the player last dealt or took damage. */
@@ -406,10 +412,12 @@ export class Player implements PlayerPort {
    * reach from it. The last safe spot starts over from here.
    */
   teleport(p: Vector3, yaw?: number): void {
+    this.arc = null;
     this.pos.copy(p);
     this.vel.set(0, 0, 0);
     this.platform = null;
     this.launchVelocity.set(0, 0, 0);
+    this.launchDeck = null;
     if (yaw !== undefined) {
       this.yaw = yaw;
       this.boardHeading = this.boardYaw = yaw;
@@ -432,6 +440,7 @@ export class Player implements PlayerPort {
     this.setMode('foot');
     this.teleport(p, yaw);
     this.boosts = this.maxBoosts;
+    this.boardHold = false;
     this.boostT = this.boostRegen = this.airTime = this.noCatchT = 0;
     this.inFlow = '';
     this.onGlow = false;
@@ -447,6 +456,7 @@ export class Player implements PlayerPort {
     this.vel.set(0, 0, 0);
     this.platform = null;
     this.launchVelocity.set(0, 0, 0);
+    this.launchDeck = null;
     this.pendingOk = false;
     this.root.position.copy(p);
     this.stuck?.reset();
@@ -499,6 +509,7 @@ export class Player implements PlayerPort {
     this.arc = { a: this.pos.clone(), b: to.clone(), h: height, t: 0, dur };
     this.platform = null;
     this.launchVelocity.set(0, 0, 0);
+    this.launchDeck = null;
     this.grounded = false;
     this.swing = null;
     audio.play('gust');
@@ -532,14 +543,18 @@ export class Player implements PlayerPort {
       this.vel.multiplyScalar(0.45);
       this.vel.y = Math.max(this.vel.y, -6);
       this.softFall = 1.4;
+      this.noCatchT = Math.max(this.noCatchT, 0.55);
       this.airJumps = 1;
     }
   }
 
-  private leaveDeck(): void {
+  private leaveDeck(shortHop = false): void {
     const deck = this.platform;
     if (!deck) return;
     deck.velocityAt(this.pos, this.launchVelocity);
+    this.launchDeck = deck;
+    this.centredHop = shortHop;
+    if (shortHop) deck.object.worldToLocal(this.hopOrigin.copy(this.pos));
     this.vel.add(this.launchVelocity);
     this.platform = null;
   }
@@ -565,6 +580,7 @@ export class Player implements PlayerPort {
       this.releaseT = this.carveT = 0;
       // A board caught in mid-air starts from the complete world velocity.
       this.launchVelocity.set(0, 0, 0);
+      this.launchDeck = null;
     }
     if (m === 'dive') this.diveT = 0;
     bus.emit('playerMode', { mode: m, prev });
@@ -677,7 +693,7 @@ export class Player implements PlayerPort {
     if (live && inp.pressed('board')) this.toggleBoard();
     // the wind catches you: fall into a wind river or an updraft and the board is under your feet
     this.noCatchT = Math.max(0, this.noCatchT - dt);
-    if (live && this.noCatchT <= 0 && this.flow && this.canBoard && !this.grounded && ((this.mode === 'foot' && this.airTime > 0.3) || this.mode === 'dive')) {
+    if (live && !this.arc && this.noCatchT <= 0 && this.flow && this.canBoard && !this.grounded && ((this.mode === 'foot' && this.airTime > 0.3) || this.mode === 'dive')) {
       this.wind();
       if (_flow.strength > 0.3) this.toggleBoard();
     }
@@ -887,6 +903,22 @@ export class Player implements PlayerPort {
     let wx = _move.x * speed;
     let wz = _move.z * speed;
     if (!this.grounded) {
+      if (mag >= 0.12) this.centredHop = false;
+      // On a short hop with the stick centred, steer relative to the deck below the rider.
+      // Across a gap the inherited motion stays in the world frame.
+      if (this.launchDeck && this.centredHop && mag < 0.12 && this.airTime < 0.55
+        && this.physics.cast(_brink.copy(this.pos).addScaledVector(_up, 0.1), _down, 4.6, G.PLATFORM) >= 0
+        && this.physics.platformOf(this.physics.lastHandle) === this.launchDeck) {
+        this.launchDeck.velocityAt(this.pos, _v2);
+        // Correct a little for the deck turning underneath a nearly vertical hop.
+        this.launchDeck.object.localToWorld(_brink.copy(this.hopOrigin)).sub(this.pos);
+        _v2.x += clamp(_brink.x * 7, -1.9, 1.9);
+        _v2.z += clamp(_brink.z * 7, -1.9, 1.9);
+        this.launchVelocity.x = damp(this.launchVelocity.x, _v2.x, 18, dt);
+        this.launchVelocity.z = damp(this.launchVelocity.z, _v2.z, 18, dt);
+        this.vel.x = damp(this.vel.x, this.launchVelocity.x, 18, dt);
+        this.vel.z = damp(this.vel.z, this.launchVelocity.z, 18, dt);
+      }
       wx += this.launchVelocity.x;
       wz += this.launchVelocity.z;
     }
@@ -946,7 +978,7 @@ export class Player implements PlayerPort {
     if (this.jumpBuffer > 0 && this.stagger <= 0) {
       if (this.coyote > 0) {
         this.vel.y = JUMP_V;
-        this.leaveDeck();
+        this.leaveDeck(mag < 0.12);
         this.grounded = false;
         this.coyote = 0;
         this.jumpBuffer = 0;
@@ -991,6 +1023,7 @@ export class Player implements PlayerPort {
         // The platform will carry her on the next frame. Keep only motion relative to its deck.
         if (this.platform) this.vel.sub(this.platform.velocityAt(this.pos, _v2));
         this.launchVelocity.set(0, 0, 0);
+        this.launchDeck = null;
         this.onLand(this.platform ? _v2.y - vyBefore : -vyBefore);
       }
     } else if (wasGrounded && this.vel.y <= 0) {
@@ -1484,6 +1517,12 @@ export class Player implements PlayerPort {
     const bs = st.boardSpeed || 1;
     const tune = this.boardHandling === 'classic' ? null : BOARD_TUNES[this.boardHandling];
     const lastDeck = this.platform;
+    const useBoost = live && (inp.pressed('dodge') || inp.pressed('sprint'));
+    const jump = live && inp.pressed('jump');
+    if (this.boardHold && (mag > 0.11 || useBoost || jump)) {
+      this.boardHold = false;
+      this.boardSpeed = 5;
+    }
     this.mountT = Math.max(0, this.mountT - dt);
     if (this.actionAnim) {
       this.actionT += dt / this.actionDur;
@@ -1516,7 +1555,7 @@ export class Player implements PlayerPort {
     } else if (mag > 0.3 && Math.abs(angleDelta(this.boardYaw, wantYaw)) > 2.4) target = 2.5;
     if (this.boostT > 0) target = Math.max(target, BOARD_BOOST * bs);
     if (this.onGlow) target *= 1.18;
-    if (live && !this.boardBraking && (inp.pressed('dodge') || inp.pressed('sprint')) && this.boosts > 0) {
+    if (!this.boardBraking && useBoost && this.boosts > 0) {
       this.boosts--;
       this.boostRegen = 0;
       this.boostT = 1.25;
@@ -1542,24 +1581,41 @@ export class Player implements PlayerPort {
       audio.play('glow_enter');
       bus.emit('questFlag', { flag: 'glowbridge_ridden' });
     }
+    if (this.boardHold) {
+      this.boardSpeed = 0;
+      const y = hovering ? damp(this.vel.y, (HOVER - groundDist) * 15, 18, dt) : 0;
+      this.vel.set(0, y, 0);
+      this.physics.movePlayer(this.pos, _delta.copy(this.vel).multiplyScalar(dt), { glow: true, snap: false });
+      this.platform = hovering && handle >= 0 ? this.physics.platformOf(handle) : null;
+      this.hoverBob += dt;
+      return;
+    }
 
     // flows: wind rivers carry the board, updrafts throw it
     let flowed = false;
     let escape = 0;
+    let lift = false;
+    let draft = false;
+    let orchard = false;
     this.releaseT = Math.max(0, this.releaseT - dt);
     if (this.flow) {
       this.wind();
+      lift = _flow.id.startsWith('kitewick_pilot_');
+      draft = _flow.id.startsWith('line:') || _flow.id === 'kitewick_gull_wake' || _flow.id === 'kitewick_crown_return';
+      orchard = _flow.id.startsWith('orchard_');
       if (tune && _flow.kind === 'river' && _flow.strength > 0.02) {
         _v2.copy(this.pos).sub(_flow.center).setY(0);
         const away = _v2.lengthSq() > 0.25 ? _v2.normalize().dot(_move) : 0;
         const across = Math.abs(_flow.vel.x * _move.z - _flow.vel.z * _move.x) / Math.max(1, Math.hypot(_flow.vel.x, _flow.vel.z));
-        const peeling = mag > 0.65 && (away > 0.44 || (across > 0.75 && away > -0.15));
+        const side = Math.abs(inp.move.x);
+        const deliberate = lift ? side > 0.83 && away > 0.7 && this.pos.y > 300 : draft || orchard ? side > 0.78 : true;
+        const peeling = deliberate && mag > 0.65 && (away > 0.44 || (across > 0.75 && away > -0.15));
         this.carveT = peeling ? this.carveT + dt : 0;
-        if (this.carveT >= tune.riverRelease || this.boardBraking) {
+        if (this.carveT >= (lift ? 0.48 : tune.riverRelease) || (this.boardBraking && !lift)) {
           this.releasedRiver = _flow.id;
           this.releaseT = 0.65;
         }
-        escape = this.carveT / tune.riverRelease;
+        escape = clamp(this.carveT / (lift ? 0.48 : tune.riverRelease), 0, 1);
       } else {
         this.carveT = 0;
       }
@@ -1588,17 +1644,27 @@ export class Player implements PlayerPort {
     let vz = fz * this.boardSpeed;
 
     if (flowed && _flow.kind === 'river') {
-      // ride the river: its current adds to your own speed, and it holds you in the stream
-      const k = Math.min(1, _flow.strength * (tune?.riverPull ?? 1) * (1 - escape * 0.65));
-      vx = lerp(vx, _flow.vel.x + fx * this.boardSpeed * 0.35, k * 0.85);
-      vz = lerp(vz, _flow.vel.z + fz * this.boardSpeed * 0.35, k * 0.85);
       const toC = _v2.copy(_flow.center).sub(this.pos);
+      const side = live ? inp.move.x : 0;
+      // A steep lift uses the path's horizontal component and the stick's lateral input.
+      // Forward or neutral rides up, while a deliberate bank can steer between the signals.
+      const guided = draft || orchard;
+      const grip = lift ? 1.3 : guided ? lerp(1.12, tune?.riverPull ?? 1, Math.abs(side)) : tune?.riverPull ?? 1;
+      const k = Math.min(1, _flow.strength * grip * (1 - escape * 0.65));
+      const taxi = lift ? Math.max(0.64, k) : guided ? k * 0.93 : k * 0.85;
+      const carry = lift ? 0 : guided ? 0.16 : 0.35;
+      vx = lerp(vx, _flow.vel.x + fx * this.boardSpeed * carry, taxi);
+      vz = lerp(vz, _flow.vel.z + fz * this.boardSpeed * carry, taxi);
       const wantVy = _flow.vel.y + clamp(toC.y * 2.2, -9, 9);
-      this.vel.y = damp(this.vel.y, wantVy, 5 * k, dt);
-      // the stream holds on hardest near its edge, so a bend never spills you out
+      this.vel.y = damp(this.vel.y, wantVy, (lift ? 12 : guided ? 8 : 5) * k, dt);
       const hold = Math.min(1, k * 2.5);
-      vx += clamp(toC.x * 1.8, -12, 12) * hold;
-      vz += clamp(toC.z * 1.8, -12, 12) * hold;
+      const centerPull = lift ? 3.7 : draft ? 1.75 : 1.8;
+      vx += clamp(toC.x * centerPull, -15, 15) * hold;
+      vz += clamp(toC.z * centerPull, -15, 15) * hold;
+      if (lift) {
+        vx -= Math.cos(this.rig.yaw) * side * 7;
+        vz += Math.sin(this.rig.yaw) * side * 7;
+      }
       this.boardYaw = dampAngle(this.boardYaw, Math.atan2(_flow.vel.x, _flow.vel.z), 3.2 * hold * (1 - escape), dt);
       const carrySpeed = Math.min(BOARD_BOOST, Math.hypot(_flow.vel.x, _flow.vel.z) * 0.8);
       this.boardSpeed = tune ? Math.max(this.boardSpeed, damp(this.boardSpeed, carrySpeed, k * 7, dt)) : Math.max(this.boardSpeed, carrySpeed);
@@ -1652,6 +1718,12 @@ export class Player implements PlayerPort {
 
     this.vel.x = vx + this.launchVelocity.x;
     this.vel.z = vz + this.launchVelocity.z;
+    if (tune && this.onGlow && this.boardAir <= 0 && this.glowGuide?.(this.pos, _v2)) {
+      _v2.sub(this.pos).setY(0);
+      const holding = 1 - Math.abs(inp.move.x) * 0.68;
+      this.vel.x += clamp(_v2.x * 1.9, -2.9, 2.9) * holding;
+      this.vel.z += clamp(_v2.z * 1.9, -2.9, 2.9) * holding;
+    }
     if (lastDeck && (this.boardAir > 0 || !hovering)) this.leaveDeck();
     const fallSpeed = -this.vel.y;
     _delta.copy(this.vel).multiplyScalar(dt);
@@ -1687,6 +1759,7 @@ export class Player implements PlayerPort {
         if (this.boardSpeed > 1) this.boardHeading = Math.atan2(this.vel.x, this.vel.z);
       }
       this.launchVelocity.set(0, 0, 0);
+      this.launchDeck = null;
     } else {
       this.launchVelocity.multiplyScalar(Math.exp(-1.15 * dt));
     }

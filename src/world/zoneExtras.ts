@@ -110,7 +110,7 @@ function ferry(z: Zone): void {
     node.position.set(A.x + (B.x - A.x) * e, A.y + (B.y - A.y) * e + lift + Math.sin(t * 0.9) * 0.06, A.z + (B.z - A.z) * e);
   };
   place(0);
-  plat.sync(1 / 60);
+  plat.sync(1 / 60, false);
   z.ticks.push((dt) => {
     place(z.time);
     plat.sync(Math.max(dt, 1e-3));

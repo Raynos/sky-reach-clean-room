@@ -63,12 +63,14 @@ export class MovingPlatform implements Platform {
   sync(dt: number, carry = true): void {
     const o = this.object;
     o.updateMatrixWorld(true);
+    o.matrixWorld.decompose(_v, _q, _s);
+    // A reveal or load can move a hull from its hidden berth in a single tick.
+    if (_v.distanceToSquared(this.lastPos) > 16 * 16) carry = false;
     this.delta.copy(this.prev).invert().premultiply(o.matrixWorld);
     if (!carry) this.delta.identity();
     this.inverseDelta.copy(this.delta).invert();
     this.invDt = carry ? 1 / Math.max(dt, 1e-4) : 0;
     this.prev.copy(o.matrixWorld);
-    o.matrixWorld.decompose(_v, _q, _s);
     this.velocity.copy(_v).sub(this.lastPos).multiplyScalar(this.invDt);
     this.lastPos.copy(_v);
     this.body.setTranslation(_v, true);

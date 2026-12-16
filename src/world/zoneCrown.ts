@@ -8,6 +8,7 @@ import { GLSL_NOISE, GLSL_UNIFORMS, withShared } from '../render/shared';
 import { C, type Kit } from './kit';
 import { bus } from '../core/events';
 import { galeRoad, gullPath } from './layout';
+import { GULL_BROADSIDE_U } from './kitewickRoutes';
 import { softLights } from './skyways';
 import { chimeNode } from './zoneDeep';
 import { TAU, V, type Zone } from './zone';
@@ -705,16 +706,32 @@ function cinderGull(z: Zone): void {
   z.h.world.addClearing('shrine_echo', e0.x, e0.z, 3.4);
 
   let shown = false;
-  const place = (t: number) => {
-    const u = (t / PERIOD + 0.3) % 1;
+  let u = 0.3;
+  let wasMeeting = false;
+  let meetingVelocity = 0;
+  const place = (t: number, dt = 0) => {
+    const meeting = z.kitewick?.meetingGull ?? false;
+    if (meeting) {
+      const step = ((GULL_BROADSIDE_U - u + 1.5) % 1) - 0.5;
+      const wish = Math.sign(step) * Math.min(0.045, Math.abs(step) * 0.4);
+      meetingVelocity += (wish - meetingVelocity) * Math.min(1, dt * 2.4);
+      u = Math.abs(step) < 0.0008 || (Math.sign(step) === Math.sign(meetingVelocity) && Math.abs(step) < Math.abs(meetingVelocity * dt))
+        ? GULL_BROADSIDE_U : (u + meetingVelocity * dt + 1) % 1;
+    } else {
+      meetingVelocity = 0;
+      u = (u + dt / PERIOD) % 1;
+    }
     gullPath(u, _p);
     gullPath(u + 0.004, _q);
-    node.position.set(_p.x, _p.y + Math.sin(t * 0.4) * 0.5 - (shown ? 0 : 3000), _p.z);
     node.rotation.y = Math.atan2(_q.x - _p.x, _q.z - _p.z);
+    node.position.set(_p.x, _p.y + Math.sin(t * 0.4) * 0.5 - (shown || meeting ? 0 : 3000), _p.z);
+    if (meeting && Math.abs(u - GULL_BROADSIDE_U) < 0.02) node.position.add(z.kitewick!.broadsideDrift(_q));
+    if (meeting !== wasMeeting) node.visible = shown || meeting;
+    wasMeeting = meeting;
   };
   place(0);
   node.visible = false;
-  plat.sync(1 / 60);
+  plat.sync(1 / 60, false);
   const reveal = () => {
     shown = true;
     node.visible = true;
@@ -730,9 +747,9 @@ function cinderGull(z: Zone): void {
     if (e.prev === 'board' && (e.mode === 'foot' || e.mode === 'dive')) drop = true;
   });
   z.ticks.push((dt, ctx) => {
-    place(z.time);
+    place(z.time, dt);
     plat.sync(Math.max(dt, 1e-3));
-    if (!shown) return;
+    if (!shown && !wasMeeting) return;
     // forge smoke from her stack, cinders off the pods
     smoke -= dt;
     if (smoke <= 0 && ctx.player.pos.distanceToSquared(node.position) < 220 * 220) {

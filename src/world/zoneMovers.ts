@@ -354,7 +354,7 @@ function mossback(z: Zone): void {
     tail.rotation.y = Math.sin(t * 0.35) * 0.12;
   };
   place(0);
-  plat.sync(1 / 60);
+  plat.sync(1 / 60, false);
 
   z.ticks.push((dt, ctx) => {
     const { rpg, player } = ctx;

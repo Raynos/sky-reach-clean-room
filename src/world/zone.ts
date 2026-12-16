@@ -82,6 +82,9 @@ interface Target {
 export const V = (x: number, y: number, z: number) => new Vector3(x, y, z);
 export const TAU = Math.PI * 2;
 const _a = new Vector3();
+const _glowEdge = new Vector3();
+const _glowNear = new Vector3();
+const _glowOffset = new Vector3();
 
 /**
  * Loose pieces move by their node's transform, so the usual frustum test works
@@ -116,6 +119,7 @@ export class Zone {
   ctx: ZoneCtx | null = null;
   private vents: Vent[] = [];
   private targets: Target[] = [];
+  private glowLines: Vector3[][] = [];
   /** Per-frame hooks from the bigger pieces (movers, dungeons). */
   readonly ticks: ((dt: number, ctx: ZoneCtx) => void)[] = [];
   time = 0;
@@ -204,12 +208,14 @@ export class Zone {
   /** A glow bridge through world points (only the board rides it). */
   glow(points: Vector3[], width = 3.4, o: WayOpts = {}): void {
     const gb = glowBridge(this.h.scene, points, width);
+    const line = gb.curve.getSpacedPoints(Math.ceil(gb.curve.getLength() / 2.4));
+    this.glowLines.push(line);
     this.h.physics.addTrimesh(gb.vertices, gb.indices, { group: G.GLOW, surface: 'glow' });
     const a = points[0];
     const b = points[points.length - 1];
     this.ways.add({
       id: o.id ?? `glow:${o.from ?? 'a'}-${o.to ?? 'b'}:${this.ways.ways.length}`, kind: 'glow',
-      from: { place: o.from, pos: a }, to: { place: o.to, pos: b }, needs: 'board', path: points, speed: 14, width: width / 2 + 0.5,
+      from: { place: o.from, pos: a }, to: { place: o.to, pos: b }, needs: 'board', path: line, speed: 14, width: width / 2 + 0.5,
     });
   }
 
@@ -497,10 +503,28 @@ export class Zone {
   /** Bind the live game systems. */
   bind(ctx: ZoneCtx): void {
     this.ctx = ctx;
+    ctx.player.glowGuide = this.glowGuide;
     for (const f of this.onBind) f(ctx);
     bus.on('unlocked', (e) => this.onUnlock(e.id));
     for (const id of ['great_updraft', 'cinder_gull']) if (ctx.rpg.unlocked(id)) this.onUnlock(id);
   }
+
+  private glowGuide = (p: Vector3, center: Vector3): boolean => {
+    let best = 3.1 * 3.1;
+    for (const line of this.glowLines) {
+      for (let i = 1; i < line.length; i++) {
+        const a = line[i - 1];
+        _glowEdge.subVectors(line[i], a);
+        const t = Math.min(1, Math.max(0, _glowOffset.subVectors(p, a).dot(_glowEdge) / Math.max(1e-7, _glowEdge.lengthSq())));
+        _glowNear.copy(a).addScaledVector(_glowEdge, t);
+        const d = _glowNear.distanceToSquared(p);
+        if (d >= best) continue;
+        best = d;
+        center.copy(_glowNear);
+      }
+    }
+    return best < 3.1 * 3.1;
+  };
 
   /** Story switches: winds that wake, ships that appear. */
   readonly unlockHooks = new Map<string, (() => void)[]>();

@@ -89,6 +89,7 @@ function hero(B: BuiltWorld): Hero {
     const at = player.pos.clone();
     let best = 0;
     for (const [mx, my] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+      player.setMode('foot');
       player.teleport(at, Math.PI / 2);
       run(0.2);
       pad.move.x = mx;
@@ -97,6 +98,7 @@ function hero(B: BuiltWorld): Hero {
       pad.move.x = pad.move.y = 0;
       best = Math.max(best, Math.hypot(player.pos.x - at.x, player.pos.z - at.z));
     }
+    player.setMode('foot');
     player.teleport(at, Math.PI / 2);
     return best;
   };
@@ -250,6 +252,7 @@ describe('every travel exit ends on open ground she walks off', () => {
     for (const id of ids) {
       H.events.length = 0;
       const yaw = H.director.shrinePoint(to, id);
+      H.player.setMode('foot');
       H.player.teleport(to, yaw);
       H.run(1);
       if (!H.player.grounded || H.events.length || !H.B.physics.isOpenGround(H.player.pos)) bad.push(`${id}: grounded ${H.player.grounded}, ${H.events.join(',')}`);
@@ -265,6 +268,7 @@ describe('every travel exit ends on open ground she walks off', () => {
     expect(vents.length).toBeGreaterThanOrEqual(2);
     for (const v of vents) {
       H.events.length = 0;
+      H.player.setMode('foot');
       H.player.teleport(v.from.pos.clone().setY(v.from.pos.y + 0.05), 0);
       let thrown = false;
       let t = 0;

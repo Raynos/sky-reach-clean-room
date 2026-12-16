@@ -23,11 +23,19 @@ const homeward = new CatmullRomCurve3([
 
 export const KITEWICK_PATHS = { high, low, broadside, homeward } as const;
 
+const pilotMouth = v(-83, 260.2, 20);
+export const KITEWICK_PILOT_ROUTES = {
+  high: [pilotMouth, v(-76, 265, 23), v(-80, 295, 27), v(-88, 340, 34), v(-94, 388, 52), v(-96, 436, 74)],
+  low: [pilotMouth, v(-75, 265, 19), v(-79, 296, 8), v(-87, 339, -15), v(-98, 389, 21), v(-96, 436, 74)],
+} as const;
+
 // The rig's mostly rectangular deck fits inside a 31 m radius. Reserve a wider volume
 // for the unfurled cloth and stay clear vertically even at the tips of a turn.
 const sweep = [high, low, broadside, homeward].flatMap((path) => path.getSpacedPoints(Math.ceil(path.getLength() / 5)));
+const pilotSweep = Object.values(KITEWICK_PILOT_ROUTES).flatMap((points) => new CatmullRomCurve3([...points]).getSpacedPoints(45));
 
 export function clearKitewickSweep(x: number, yTop: number, yBottom: number, z: number, radius: number): boolean {
   return !sweep.some((p) => Math.abs(p.x - x) < 37 + radius && Math.hypot(p.x - x, p.z - z) < 37 + radius
-    && yTop > p.y - 14 && yBottom < p.y + 36);
+    && yTop > p.y - 14 && yBottom < p.y + 36)
+    && !pilotSweep.some((p) => Math.hypot(p.x - x, p.z - z) < 12 + radius && yTop > p.y - 5 && yBottom < p.y + 5);
 }

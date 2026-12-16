@@ -24,6 +24,7 @@ const _dir = new Vector3();
 const _want = new Vector3();
 const _eye = new Vector3();
 const _tmp = new Vector3();
+const _sweep = new Vector3();
 
 export class CameraRig {
   /** Camera look direction: forward = (sin yaw * cos pitch, sin pitch, cos yaw * cos pitch). */
@@ -69,6 +70,8 @@ export class CameraRig {
   private inited = false;
   private roll = 0;
   rollTarget = 0;
+  /** Scale camera roll, shake and landing dip for reduced-motion play. */
+  motionScale = 1;
 
   constructor(
     private engine: Engine,
@@ -175,22 +178,28 @@ export class CameraRig {
     _eye.copy(this.pivot);
     _eye.x -= rx * shoulder;
     _eye.z -= rz * shoulder;
+    _sweep.subVectors(_eye, _pivot);
+    const offset = _sweep.length();
+    if (offset > 0.01) {
+      _sweep.multiplyScalar(1 / offset);
+      const safeOffset = this.physics.sweepSphere(_pivot, _sweep, offset, 0.16);
+      if (safeOffset < offset) _eye.copy(_pivot).addScaledVector(_sweep, Math.max(0, safeOffset - 0.02));
+    }
 
     // collision: sweep a small sphere from the pivot back along the boom
     let d = wantDist;
     if (wantDist > 0.05) {
       _want.copy(_dir).negate();
       const hit = this.physics.sweepSphere(_eye, _want, wantDist, 0.28);
-      // on a skiff the view never pulls in under her own sail
-      d = Math.max(this.mode === 'vehicle' ? 5.5 : 0.35, hit - 0.05);
+      d = hit < wantDist ? Math.max(0, hit - 0.05) : wantDist;
     }
-    // pull in fast, ease out slow
-    this.dist = d < this.dist ? damp(this.dist, d, 30, dt) : damp(this.dist, d, 4.5, dt);
+    // A wall can move into the boom in one frame. Cut to its clear side, then ease back out.
+    this.dist = Math.min(d, damp(this.dist, d, 4.5, dt));
     if (fpE >= 0.999) this.dist = 0;
 
     this.position.copy(_eye).addScaledVector(_dir, -this.dist);
     this.landDip = damp(this.landDip, 0, 7, dt);
-    this.position.y -= this.landDip * (1 - fpE * 0.5);
+    this.position.y -= this.landDip * (1 - fpE * 0.5) * this.motionScale;
 
     // first-person head bob
     if (fpE > 0.5) {
@@ -200,11 +209,19 @@ export class CameraRig {
       this.position.x += rx * Math.sin(this.bobT) * 0.016 * bob;
       this.position.z += rz * Math.sin(this.bobT) * 0.016 * bob;
     }
+    // Check the final eye point after shoulder shift, landing dip and head bob.
+    _sweep.subVectors(this.position, _pivot);
+    const distance = _sweep.length();
+    if (distance > 0.04) {
+      _sweep.multiplyScalar(1 / distance);
+      const safe = this.physics.sweepSphere(_pivot, _sweep, distance, 0.18);
+      if (safe < distance) this.position.copy(_pivot).addScaledVector(_sweep, Math.max(0, safe - 0.015));
+    }
 
     // shake
     this.trauma = Math.max(0, this.trauma - dt * 1.7);
     this.shakeT += dt * 38;
-    const sh = this.trauma * this.trauma;
+    const sh = this.trauma * this.trauma * this.motionScale;
     let sx = 0;
     let sy = 0;
     let sr = 0;
@@ -220,7 +237,7 @@ export class CameraRig {
     cam.lookAt(_tmp);
     cam.rotateX(sy * 0.05);
     cam.rotateY(sx * 0.05);
-    this.roll = damp(this.roll, this.rollTarget, 5, dt);
+    this.roll = damp(this.roll, this.rollTarget * this.motionScale, 5, dt);
     cam.rotateZ(sr * 0.04 + this.roll);
 
     if (this.cine > 0.002) {

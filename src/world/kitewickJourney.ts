@@ -2,8 +2,9 @@ import { Vector3, type CatmullRomCurve3, type Group } from 'three';
 import { bus } from '../core/events';
 import type { MovingPlatform } from '../core/physics';
 import { clamp, damp, lerp, smoothstep } from '../util/noise';
+import type { River } from './flow';
 import type { Solid } from './kit';
-import { KITEWICK_BERTH, KITEWICK_BROADSIDE, KITEWICK_HOME, KITEWICK_PATHS, type KitewickRoute } from './kitewickRoutes';
+import { KITEWICK_BERTH, KITEWICK_BROADSIDE, KITEWICK_HOME, KITEWICK_PATHS, KITEWICK_PILOT_ROUTES, type KitewickRoute } from './kitewickRoutes';
 import type { Zone } from './zone';
 
 export type LaunchVariant = 'passenger' | 'pilot' | 'handoff';
@@ -17,6 +18,7 @@ export interface KitewickState {
   progress: number;
   unfurl: number;
   tension: number;
+  leading: boolean;
 }
 
 export interface KitewickRig {
@@ -33,13 +35,15 @@ declare module '../core/events' {
 
 const LAUNCH_AT = new Vector3(20, 0.05, 0);
 const LAND_AT = new Vector3(22.8, 0.1, 0);
+const BRIDLE = new Vector3(7.5, 5.8, 0);
 const TEMP = new Vector3();
 const TURN = new Vector3();
+const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
 
 export class KitewickJourney {
   readonly node: Group;
   readonly platform: MovingPlatform;
-  private journey: KitewickState = { phase: 'moored', variant: 'handoff', route: 'high', progress: 0, unfurl: 0, tension: 0 };
+  private journey: KitewickState = { phase: 'moored', variant: 'handoff', route: 'high', progress: 0, unfurl: 0, tension: 0, leading: false };
   private curve: CatmullRomCurve3 | null = null;
   private destination: KitewickPhase = 'berth';
   private reverse = false;
@@ -48,12 +52,24 @@ export class KitewickJourney {
   private elapsed = 0;
   private wait = 0;
   private duration = 1;
+  private pace = 1;
+  private lastArt = 0;
+  private routeChosen = false;
+  private readonly redirect = new Vector3();
   private handoff = false;
   private pauseHandoff = false;
   private held = false;
+  private mooringSettled = true;
   private readonly ferry: Vector3[] = [];
+  private pilotFlows: River[] = [];
+  private echoReturn: River | null = null;
+  private gullRide: River | null = null;
+  private crownReturn: River | null = null;
+  readonly pilotRoutes = KITEWICK_PILOT_ROUTES;
+  readonly broadsideWake = [v(-85.8, 454.0, -23), v(-82, 456.4, -23.5), v(-77, 461.4, -26.5), v(-72, 464.2, -32), v(-66, 464.7, -37), v(-60, 462.8, -37)];
 
   get state(): Readonly<KitewickState> { return this.journey; }
+  get time(): number { return this.age; }
 
   /** The Gull can prepare while Kitewick is still on the approach. */
   get meetingGull(): boolean {
@@ -82,6 +98,7 @@ export class KitewickJourney {
     this.journey.progress = 0;
     this.wait = 0;
     this.held = variant !== 'pilot';
+    this.addPilotWinds();
     this.setPhase('unfurling');
     return true;
   }
@@ -117,6 +134,17 @@ export class KitewickJourney {
     return out.copy(LAND_AT).applyMatrix4(this.node.matrixWorld);
   }
 
+  lineAnchor(out: Vector3): Vector3 {
+    return out.copy(BRIDLE).applyMatrix4(this.node.matrixWorld);
+  }
+
+  /** Both hulls drift slowly together while crews hold them side by side. */
+  broadsideDrift(out: Vector3): Vector3 {
+    const t = this.age - this.settledAt;
+    const w = this.journey.phase === 'broadside' ? smoothstep(0, 5, t) : 0;
+    return out.set(Math.sin(t * 0.26) * w * 0.7, Math.sin(t * 0.54) * w * 0.18, Math.sin(t * 0.2) * w * 2.2);
+  }
+
   /** Restart the comparison with the same wharf and resident positions. */
   reset(): void {
     this.restore(null);
@@ -135,15 +163,21 @@ export class KitewickJourney {
     else if (s.phase === 'sailing' && Number(s.progress) >= 0.42) phase = 'berth';
     else if (s.phase === 'returning' && Number(s.progress) < 0.42) phase = 'berth';
     const airborne = phase !== 'moored';
-    this.journey = { phase, route, variant, progress: airborne ? 1 : 0, unfurl: airborne ? 1 : 0, tension: 0 };
+    this.journey = { phase, route, variant, progress: airborne ? 1 : 0, unfurl: airborne ? 1 : 0, tension: 0, leading: false };
     this.curve = null;
     this.pauseHandoff = this.handoff = this.held = false;
     this.wait = this.elapsed = this.age = 0;
     this.settledAt = 0;
+    this.lastArt = 0;
+    this.pace = 1;
+    this.mooringSettled = true;
+    this.redirect.set(0, 0, 0);
+    this.removePilotWinds();
     this.ferry.length = 0;
     this.placeAtBerth();
     this.platform.sync(1 / 60, false);
     this.rig.animate(0, this.journey.unfurl, 0.3);
+    this.linkWinds();
     this.zone.h.sites.update();
   }
 
@@ -151,6 +185,7 @@ export class KitewickJourney {
     const { sites } = this.zone.h;
     const who = sites.get('kitewick_launch');
     const mark = who?.local ?? LAUNCH_AT;
+    sites.set('kitewick_helm', mark, { anchor: this.node, platform: this.platform });
     sites.addInteractable({
       id: 'kitewick_helm', kind: 'object', pos: mark, anchor: this.node, name: 'Kitewick’s bridle', verb: 'Take the line',
       radius: 3.5, canUse: () => {
@@ -177,15 +212,51 @@ export class KitewickJourney {
       radius: 4, canUse: () => this.canFerry, onUse: () => this.ferryToTown(wharf.pos),
     });
     const echo = sites.get('shrine_echo');
-    if (echo) this.zone.ways.add({
-      id: 'kitewick:echo', kind: 'glide', needs: 'board', oneWay: true,
-      from: { place: 'kitewick_deck', pos: edge.pos }, to: { place: 'shrine_echo', pos: echo.pos }, open: () => this.state.phase === 'berth',
-    });
+    if (echo) {
+      const lip = this.zone.rim('shrine_echo', KITEWICK_BERTH.x, KITEWICK_BERTH.z, 0.82);
+      lip.y += 0.8;
+      this.zone.ways.add({
+        id: 'kitewick:echo', kind: 'glide', needs: 'board', oneWay: true,
+        from: { place: 'kitewick_deck', pos: edge.pos }, to: { place: 'shrine_echo', pos: lip }, open: () => this.state.phase === 'berth',
+      });
+      const approach = KITEWICK_BERTH.clone().add(LAND_AT);
+      const pts = [lip, lip.clone().lerp(approach, 0.4).add(new Vector3(0, 4.7, 0)), approach.clone().add(new Vector3(5, 2.1, 0)), approach.clone().add(new Vector3(-1, 1, 0))];
+      const river = this.zone.h.flows.addRiver('kitewick_echo_return', pts, 4.9, 17, this.state.phase === 'berth');
+      this.echoReturn = river;
+      this.zone.ways.add({
+        id: river.id, kind: 'river', needs: 'board', oneWay: true, noun: 'Return current',
+        from: { place: 'shrine_echo', pos: lip }, to: { place: 'kitewick_deck', pos: edge.pos }, path: river.pts,
+        width: river.radius, speed: river.speed, open: () => river.active,
+      });
+    }
     const gull = sites.get('gull_off_starboard');
-    if (gull) this.zone.ways.add({
-      id: 'kitewick:gull', kind: 'mover', needs: 'board', noun: 'Jump', speed: 14,
-      from: { place: 'kitewick_deck', pos: edge.pos }, to: { place: 'cinder_gull', pos: gull.pos }, open: () => this.state.phase === 'broadside',
-    });
+    const rigging = sites.get('gull_rigging');
+    if (gull && rigging) {
+      this.zone.ways.add({
+        id: 'kitewick:gull', kind: 'mover', needs: 'board', noun: 'Jump', speed: 14,
+        from: { place: 'kitewick_deck', pos: edge.pos }, to: { place: 'cinder_gull', pos: gull.pos }, open: () => this.state.phase === 'broadside',
+      });
+      const river = this.zone.h.flows.addRiver('kitewick_gull_wake', this.broadsideWake, 4.2, 17, this.state.phase === 'broadside', { exitSpeed: 7 });
+      this.gullRide = river;
+      this.zone.ways.add({
+        id: river.id, kind: 'river', needs: 'board', oneWay: true, noun: 'Gull’s wake',
+        from: { place: 'kitewick_deck', pos: edge.pos }, to: { place: 'cinder_gull', pos: rigging.pos }, path: river.pts,
+        speed: river.speed, width: river.radius, open: () => river.active,
+      });
+    }
+    const crown = sites.get('storm_crown');
+    if (crown) {
+      const lip = this.zone.rim('storm_crown', KITEWICK_BROADSIDE.x, 12, 0.8);
+      lip.y += 1.5;
+      const points = [lip, v(-40, 473, 6), v(-64, 476, 1), v(-84, 463, -13), v(-94, 454, -20)];
+      const river = this.zone.h.flows.addRiver('kitewick_crown_return', points, 5.5, 23, false, { exitSpeed: 9 });
+      this.crownReturn = river;
+      this.zone.ways.add({
+        id: river.id, kind: 'river', needs: 'board', oneWay: true, noun: 'Homeward current',
+        from: { place: 'storm_crown', pos: lip }, to: { place: 'kitewick_deck', pos: edge.pos }, path: river.pts,
+        speed: river.speed, width: river.radius, open: () => river.active,
+      });
+    }
   }
 
   private get canFerry(): boolean {
@@ -202,10 +273,24 @@ export class KitewickJourney {
   private setPhase(phase: KitewickPhase): void {
     this.journey.phase = phase;
     this.settledAt = this.age;
-    if (phase === 'berth') bus.emit('questFlag', { flag: 'kitewick_launched' });
+    this.linkWinds();
+    if (phase === 'berth') {
+      this.journey.leading = false;
+      bus.emit('questFlag', { flag: 'kitewick_launched' });
+    }
     if (phase === 'broadside') bus.emit('questFlag', { flag: 'kitewick_broadside' });
-    if (phase === 'moored') bus.emit('questFlag', { flag: 'kitewick_home' });
+    if (phase === 'moored') {
+      this.mooringSettled = false;
+      bus.emit('questFlag', { flag: 'kitewick_home' });
+    }
     bus.emit('kitewickPhase', this.export());
+  }
+
+  private linkWinds(): void {
+    const phase = this.journey.phase;
+    if (this.echoReturn) this.echoReturn.active = phase === 'berth';
+    if (this.gullRide) this.gullRide.active = phase === 'broadside';
+    if (this.crownReturn) this.crownReturn.active = phase === 'broadside' && !!this.zone.ctx?.rpg.flag('boss_defeated:vane');
   }
 
   private begin(curve: CatmullRomCurve3, destination: KitewickPhase, reverse: boolean, phase: KitewickPhase): void {
@@ -214,41 +299,94 @@ export class KitewickJourney {
     this.destination = destination;
     this.duration = curve.getLength() / 9 + 5;
     this.elapsed = this.wait = 0;
+    this.pace = 1;
+    this.routeChosen = false;
+    this.redirect.set(0, 0, 0);
     this.journey.progress = 0;
     this.setPhase(phase);
+  }
+
+  private addPilotWinds(): void {
+    if (this.pilotFlows.length) return;
+    const { flows } = this.zone.h;
+    this.pilotFlows = Object.entries(this.pilotRoutes).map(([id, points]) => flows.addRiver(`kitewick_pilot_${id}`, [...points], 8, 22));
+  }
+
+  private removePilotWinds(): void {
+    for (const river of this.pilotFlows) this.zone.h.flows.removeRiver(river);
+    this.pilotFlows = [];
   }
 
   private update(dt: number): void {
     this.age += dt;
     const state = this.journey;
     const player = this.zone.ctx?.player;
-    const nearby = !!player && player.pos.distanceToSquared(this.node.position) < 100 * 100;
-    const piloting = nearby && player!.mode === 'board' && !player!.platform && player!.pos.y > this.node.position.y - 9;
+    if (state.phase === 'broadside') {
+      this.linkWinds();
+      const rpg = this.zone.ctx?.rpg;
+      if (player?.platform === this.platform && rpg && rpg.flag('kitewick_maren_home') > rpg.flag('kitewick_home')) this.sailHome();
+    }
+    const nearby = !!player && player.pos.distanceToSquared(this.node.position) < 108 * 108;
+    if (state.phase === 'moored') {
+      if (!this.mooringSettled) {
+        this.platform.sync(dt, false);
+        this.mooringSettled = true;
+      }
+      this.animate(dt, nearby);
+      return;
+    }
+    const inReach = !!player && player.pos.distanceToSquared(this.node.position) < 178 * 178;
+    const piloting = state.variant !== 'passenger' && inReach && player!.mode === 'board' && !player!.platform
+      && player!.pos.y > this.node.position.y - 9 && player!.pos.x > this.node.position.x + 17
+      && this.pilotFlows.some((wind) => wind.pts.some((p) => p.distanceToSquared(player!.pos) < 15 * 15));
+    state.leading = piloting && (state.phase === 'unfurling' || (state.phase === 'sailing' && this.destination === 'berth'));
     if (state.phase === 'unfurling') {
       this.wait += dt;
       state.unfurl = smoothstep(0, 3.1, this.wait);
       state.tension = state.unfurl * 0.4;
-      if (piloting || !nearby || this.wait > 16) this.held = true;
-      if (this.held && this.wait >= 3.1) {
+      if (state.leading) this.takeLine(player!.pos.z < 15 ? 'low' : 'high');
+      if (!nearby || this.wait > 16) this.held = true;
+      const raiseAt = state.variant === 'pilot' && state.leading ? 1.55 : 3.1;
+      if (this.held && this.wait >= raiseAt) {
         this.handoff = state.variant === 'handoff' && !!player && player.platform === this.platform;
         this.begin(KITEWICK_PATHS[state.route], 'berth', false, 'sailing');
       }
     }
     if (this.curve) {
+      if (this.destination === 'berth') state.unfurl = Math.min(1, state.unfurl + dt * 0.55);
       if (this.handoff && state.progress > 0.085) {
         this.handoff = false;
         this.pauseHandoff = true;
       }
       if (this.pauseHandoff) {
         this.wait += dt;
-        if (piloting || this.wait > 4.5) this.pauseHandoff = false;
+        if (state.leading || this.wait > 4.5) this.pauseHandoff = false;
       }
-      if (!this.pauseHandoff) this.elapsed += dt;
+      if (!this.routeChosen && state.leading && state.progress < 0.2 && player!.pos.y > 276) {
+        this.routeChosen = true;
+        const chosen = player!.pos.z < 17 ? 'low' : 'high';
+        if (chosen !== state.route) {
+          // The routes leave the same mooring together and diverge after the first lift.
+          state.route = chosen;
+          const fraction = this.elapsed / this.duration;
+          const a = smoothstep(0, 1, fraction);
+          this.curve.getPointAt(a, this.redirect);
+          this.curve = KITEWICK_PATHS[chosen];
+          this.redirect.sub(this.curve.getPointAt(a, TEMP));
+          this.duration = this.curve.getLength() / 9 + 5;
+          this.elapsed = fraction * this.duration;
+        }
+      }
+      const lead = state.leading ? clamp((player!.pos.y - this.node.position.y) / 26, 0, 1) : 0;
+      this.pace = damp(this.pace, this.pauseHandoff ? 0 : 1 + lead * 0.38, 2.8, dt);
+      this.elapsed = Math.min(this.duration, this.elapsed + dt * this.pace);
       const u = clamp(this.elapsed / this.duration, 0, 1);
       state.progress = u;
       const along = smoothstep(0, 1, u);
       this.poseOnCurve(this.reverse ? 1 - along : along, along);
-      const target = this.pauseHandoff ? 0.32 : piloting ? 1 : 0.76;
+      this.redirect.multiplyScalar(Math.exp(-2.2 * dt));
+      this.node.position.add(this.redirect);
+      const target = this.pauseHandoff ? 0.32 : state.leading ? 0.8 + lead * 0.2 : 0.67;
       state.tension = damp(state.tension, target, 1.8, dt);
       if (this.destination === 'moored') state.unfurl = 1 - smoothstep(0.87, 1, u);
       if (u === 1) {
@@ -258,9 +396,10 @@ export class KitewickJourney {
     } else {
       this.placeAtBerth();
       if (state.phase !== 'unfurling') state.tension = damp(state.tension, 0, 2, dt);
+      if (state.phase === 'berth' && this.age - this.settledAt > 7) this.removePilotWinds();
     }
     this.platform.sync(dt);
-    this.rig.animate(this.age, state.unfurl, 0.3 + state.tension * 0.7);
+    this.animate(dt, nearby);
 
     if (player && this.ferry.length && !player.launched) {
       if (player.mode === 'dead' || player.pos.y < 50) this.ferry.length = 0;
@@ -269,6 +408,14 @@ export class KitewickJourney {
         player.rideGust(end, 0.5, clamp(player.pos.distanceTo(end) / 27, 0.6, 4));
       }
     }
+  }
+
+  private animate(dt: number, nearby: boolean): void {
+    this.lastArt += dt;
+    if (!nearby && this.lastArt < 0.13) return;
+    this.lastArt = 0;
+    const { unfurl, tension } = this.journey;
+    this.rig.animate(this.age, unfurl, 0.3 + tension * 0.7);
   }
 
   private poseOnCurve(position: number, progress: number): void {
@@ -290,6 +437,7 @@ export class KitewickJourney {
     const bob = phase === 'berth' || phase === 'broadside' ? weight * Math.sin(this.age * 0.33) : 0;
     this.node.position.copy(at);
     this.node.position.y += bob * 0.17;
+    if (phase === 'broadside') this.node.position.add(this.broadsideDrift(TEMP));
     this.node.rotation.set(bob * 0.007, 0, bob * 0.005, 'YXZ');
   }
 }
