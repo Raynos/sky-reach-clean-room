@@ -2,7 +2,45 @@ import { describe, expect, it } from 'vitest';
 import { ReachTravel } from '../../src/game/director/reachTravel';
 import { bindStandIn, buildRealWorld } from '../world/harness';
 
+const WORLD_TEST_TIMEOUT = 20_000;
+
 describe('Reach rendezvous use the real residents and their live talk points', () => {
+  it('takes the actual first delivery to Windfall and meets the player at Pim’s after the call closes', async () => {
+    const world = await buildRealWorld();
+    const { rpg, run, director } = bindStandIn(world);
+    const roads = world.zone.windRoads;
+    const travel = new ReachTravel(rpg, world.sites, world.physics, roads);
+    const brisa = world.sites.interactable('brisa')!;
+    const lookout = world.sites.pos('windfall_lookout')!;
+    try {
+      rpg.dev.completeQuest('mq01');
+      for (let i = 0; i < 4; i++) rpg.dev.completeStep('mq02');
+      expect(rpg.reach.reply('first_road', 'go_ahead')).toBe(true);
+      const lane = roads.definitions.get('practice')!.lanes[0];
+      roads.restore([{ id: 'practice', mode: 'branch', lane: lane.id, points: lane.points.map((p) => p.toArray()) }]);
+      expect(roads.get('practice')).toBeDefined();
+      rpg.flagEvent('first_road_drawn');
+      const ride = roads.send('practice')!;
+      const tick = () => travel.update(1 / 60);
+      run(2, tick);
+      expect(travel.ownsRide(ride)).toBe(true);
+      expect(brisa.pos.distanceTo(ride.pos)).toBeLessThan(0.85);
+      expect(brisa.canUse?.()).toBe(false);
+      run(14, tick);
+      expect(rpg.flag('first_road_passenger')).toBe(1);
+      expect(rpg.reach.calls.find((call) => call.id === 'first_road')?.active).toBe(false);
+      expect(rpg.quests.isActive('mq03')).toBe(true);
+      expect(brisa.pos.distanceTo(lookout)).toBeLessThan(4);
+      expect(brisa.canUse?.()).toBe(true);
+      expect(world.physics.isOpenGround(brisa.pos)).toBe(true);
+      run(5, tick);
+      expect(brisa.pos.distanceTo(lookout)).toBeLessThan(4);
+    } finally {
+      director!.dispose();
+      rpg.dispose();
+    }
+  }, WORLD_TEST_TIMEOUT);
+
   it('flies Brisa to the pennant, keeps her Eastgate quest reachable, and clears an expired invitation', async () => {
     const world = await buildRealWorld();
     const { rpg, run, director } = bindStandIn(world);
@@ -65,7 +103,7 @@ describe('Reach rendezvous use the real residents and their live talk points', (
       director!.dispose();
       rpg.dispose();
     }
-  });
+  }, WORLD_TEST_TIMEOUT);
 
   it('pauses a walking Suli in Mossback’s frame while talking, with the same interactable', async () => {
     const world = await buildRealWorld();
@@ -93,5 +131,5 @@ describe('Reach rendezvous use the real residents and their live talk points', (
       director!.dispose();
       rpg.dispose();
     }
-  });
+  }, WORLD_TEST_TIMEOUT);
 });

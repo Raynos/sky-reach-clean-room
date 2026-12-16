@@ -1,6 +1,7 @@
 import { CatmullRomCurve3, Vector3, type Object3D } from 'three';
 import type { Physics } from '../../core/physics';
 import type { Interactable, Sites } from '../../world/sites';
+import type { RoadRide, WindRoads } from '../../world/windRoads';
 import { QUESTS } from '../data/quests';
 import { REACH_CALLS, type ReachCallId } from '../data/reach';
 import type { Rpg } from '../rpg';
@@ -31,6 +32,8 @@ interface Resident {
   request: ReachCallId | null;
   departed: boolean;
   arrivedFor: number;
+  firstRide: number | null;
+  onFirstRide: boolean;
 }
 
 const _target = new Vector3();
@@ -43,7 +46,8 @@ export class ReachTravel {
   private readonly residents = new Map<string, Resident>();
   private state: Rpg['core']['state'];
 
-  constructor(private readonly rpg: Rpg, private readonly sites: Sites, private readonly physics: Physics) {
+  constructor(private readonly rpg: Rpg, private readonly sites: Sites, private readonly physics: Physics,
+      private readonly roads?: Pick<WindRoads, 'rides'>) {
     this.state = rpg.core.state;
     for (const { npc } of Object.values(REACH_CALLS)) {
       if (this.residents.has(npc)) continue;
@@ -52,7 +56,8 @@ export class ReachTravel {
       const currentCanUse = it.canUse;
       const resident: Resident = { it, home: (it.local ?? it.pos).clone(),
         pose: { pos: it.pos.clone(), yaw: 0, motion: 'idle', canTalk: true },
-        target: null, route: null, rest: null, request: null, departed: false, arrivedFor: 0 };
+        target: null, route: null, rest: null, request: null, departed: false, arrivedFor: 0,
+        firstRide: null, onFirstRide: false };
       it.canUse = () => resident.pose.canTalk && (currentCanUse?.() ?? true);
       this.residents.set(npc, resident);
     }
@@ -60,6 +65,11 @@ export class ReachTravel {
 
   pose(npc: string): Readonly<ReachActorPose> | null {
     return this.residents.get(npc)?.pose ?? null;
+  }
+
+  /** The character view already supplies this rider, including the last stretch to the lookout. */
+  ownsRide(ride: Pick<RoadRide, 'serial'>): boolean {
+    return this.residents.get('brisa')?.firstRide === ride.serial;
   }
 
   /** Run after Sites.update, before the Director and the character view read the talk points. */
@@ -70,7 +80,7 @@ export class ReachTravel {
     for (const [id, resident] of this.residents) {
       if (reset) this.reset(resident);
       const request = calls.find((call) => call.npc === id && call.active && call.reply !== null);
-      this.updateResident(resident, request, dt);
+      if (id !== 'brisa' || !this.followFirstRoad(resident)) this.updateResident(resident, request, dt);
       resident.it.pos.copy(resident.pose.pos);
     }
   }
@@ -82,6 +92,8 @@ export class ReachTravel {
     resident.request = null;
     resident.departed = false;
     resident.arrivedFor = 0;
+    resident.firstRide = null;
+    resident.onFirstRide = false;
     resident.pose.motion = 'idle';
     resident.pose.canTalk = true;
     this.homeWorld(resident, resident.pose.pos);
@@ -99,8 +111,29 @@ export class ReachTravel {
     });
   }
 
+  private followFirstRoad(resident: Resident): boolean {
+    const assigned = resident.firstRide;
+    const firstTrip = assigned === null && !this.rpg.flag('first_road_passenger') && this.rpg.quests.isActive('mq02');
+    const ride = this.roads?.rides.find((trip) => trip.road.id === 'practice' && (trip.serial === assigned || firstTrip));
+    if (!ride || this.hasQuestDuty('brisa')) return false;
+    if (ride.arrived && !resident.onFirstRide) return false;
+    resident.firstRide = ride.serial;
+    resident.onFirstRide = !ride.arrived;
+    resident.target = null;
+    resident.route = null;
+    resident.rest = null;
+    const { pose } = resident;
+    pose.pos.copy(ride.pos).y += 0.3;
+    pose.yaw = Math.atan2(ride.direction.x, ride.direction.z);
+    pose.motion = 'board';
+    pose.canTalk = false;
+    return !ride.arrived;
+  }
+
   private targetFor(resident: Resident, call: ReachCall | undefined, dt: number): string | null {
-    if (!call || this.hasQuestDuty(resident.it.id)) return null;
+    if (this.hasQuestDuty(resident.it.id)) return null;
+    if (resident.it.id === 'brisa' && this.rpg.flag('first_road_passenger') && this.rpg.quests.isActive('mq03')) return 'windfall_lookout';
+    if (!call) return null;
     if (resident.request !== call.id) {
       resident.arrivedFor = 0;
       resident.departed = false;
