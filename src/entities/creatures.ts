@@ -1,10 +1,10 @@
 /**
- * The beasts of the Reach: one rigid-skinned rig each, posed procedurally
+ * The beasts of the Reach: one shared skin per cut, posed procedurally
  * from the combat simulation's state.
  */
-import { Object3D, Vector3, type BufferGeometry } from 'three';
+import { Object3D, type BufferGeometry } from 'three';
 import type { Enemy } from '../game/contracts';
-import { KIND, type Paint } from '../util/meshBuilder';
+import { keelstone, type StoneKind } from './bestiary/keelstone';
 import { clamp, damp, smoothstep } from '../util/noise';
 import { zephyrling } from './bestiary/zephyrling';
 import { cragram } from './bestiary/cragram';
@@ -16,7 +16,6 @@ import { driftray } from './bestiary/driftray';
 import type { Builder } from './bestiary/form';
 import { Pose, Rig, kf, type BoneSpec } from './rig';
 
-const V = (x: number, y: number, z: number) => new Vector3(x, y, z);
 
 /** 0..1 through windup → attack → recover, with the hit landing between `wind` and `act`. */
 export function attackT(e: Enemy, wind = 0.5, act = 0.68): number {
@@ -430,69 +429,22 @@ const GOLEM: BoneSpec[] = [
   { name: 'fr', parent: 'ar', pos: [-1.1, 1.38, 0] },
   { name: 'll', parent: 'hips', pos: [0.4, 0.95, 0] },
   { name: 'lr', parent: 'hips', pos: [-0.4, 0.95, 0] },
+  {name:'core',parent:'chest',pos:[0,1.914,.716]},
+  {name:'gateL',parent:'chest',pos:[.32,1.914,.721]},
+  {name:'gateR',parent:'chest',pos:[-.32,1.914,.721]},
+  {name:'fingersL',parent:'fl',pos:[1.11,.691,.121]},
+  {name:'fingersR',parent:'fr',pos:[-1.11,.691,.121]},
+  {name:'pendulum',parent:'hips',pos:[0,1.054,.536]},
 ];
 const G = { HIPS: 1, CHEST: 2, HEAD: 3, AL: 4, FL: 5, AR: 6, FR: 7, LL: 8, LR: 9 };
 
 export class Golem extends Creature {
   readonly modelHeight = 2.8;
   private warden: boolean;
-  constructor(variant: 'sentinel' | 'runed' | 'warden') {
-    super(GOLEM, (b, bone) => {
-      const warden = variant === 'warden';
-      const stone: Paint = { color: warden ? [0x9a8a98, 0xd8c8c0] : [0xa89a94, 0xe2d4c4], kind: KIND.rock, flat: true, lump: [0.07, 2.2], jitter: 0.06 };
-      const dark: Paint = { color: warden ? 0x7a6a80 : 0x8a7a7c, kind: KIND.rock, flat: true, lump: [0.05, 3] };
-      const moss: Paint = { color: [0x5a9a44, 0xb0dc68], lump: [0.06, 5], kind: KIND.foliage, sway: 0.1 };
-      const rune: Paint = { color: variant === 'runed' ? 0xffd880 : 0x8af4ff, kind: KIND.glow, emissive: 2.2 };
-      const gold: Paint = { color: [0xc09a50, 0xf0d890], kind: KIND.metal };
-      bone('hips');
-      b.blob(0.62, 0.42, 0.5, 1, dark, 0, 1.05, 0);
-      b.torus(0.6, 0.07, 5, 12, gold, 0, 1.12, 0);
-      bone('chest');
-      b.blob(1.0, 0.72, 0.72, 1, stone, 0, 1.95, 0);
-      b.blob(0.7, 0.5, 0.55, 1, stone, 0, 1.5, 0.02);
-      // the core: a slit of light in the chest
-      b.blob(0.2, 0.28, 0.1, 1, rune, 0, 1.88, 0.68);
-      b.box(0.52, 0.06, 0.06, rune, 0, 1.52, 0.56);
-      for (const s of [1, -1]) {
-        b.blob(0.5, 0.36, 0.48, 1, dark, 0.86 * s, 2.3, 0);
-        b.blob(0.46, 0.16, 0.42, 1, moss, 0.86 * s, 2.6, -0.04);
-        b.box(0.05, 0.3, 0.05, rune, 0.36 * s, 1.84, 0.7);
-      }
-      b.blob(0.6, 0.18, 0.5, 1, moss, 0, 2.6, -0.2);
-      if (warden) {
-        // a crown of keel-stone and roots trailing from the back
-        for (let i = 0; i < 5; i++) {
-          const a = -0.9 + i * 0.45;
-          b.push().translate(Math.sin(a) * 0.7, 2.6, -0.3 + Math.cos(a) * 0.15).rotateZ(-a * 0.7).rotateX(-0.25);
-          b.cone(0.14, 0.75 + (i === 2 ? 0.4 : 0), 5, { color: [0x8aa0c8, 0xc8f4ff], kind: KIND.glow, emissive: 0.7, flat: true });
-          b.pop();
-        }
-        for (let i = 0; i < 6; i++) {
-          const x = -0.75 + i * 0.3;
-          b.pole(V(x, 1.9, -0.6), V(x * 1.3, 0.7 + (i % 2) * 0.3, -1.0), 0.07, 4, { color: 0x6a4a40 }, 0.02);
-        }
-      }
-      bone('head');
-      b.box(0.56, 0.46, 0.5, stone, 0, 2.62, 0.14);
-      b.box(0.4, 0.07, 0.04, rune, 0, 2.64, 0.4);
-      b.box(0.62, 0.1, 0.56, dark, 0, 2.88, 0.14);
-      const arm = (n1: string, n2: string, s: number) => {
-        bone(n1);
-        b.blob(0.33, 0.48, 0.33, 1, stone, 1.0 * s, 1.75, 0);
-        b.torus(0.31, 0.05, 5, 10, gold, 1.02 * s, 1.5, 0);
-        bone(n2);
-        b.blob(0.42, 0.52, 0.44, 1, stone, 1.12 * s, 1.0, 0.03);
-        b.box(0.62, 0.48, 0.62, dark, 1.14 * s, 0.56, 0.05);
-        b.box(0.06, 0.3, 0.06, rune, 1.14 * s, 0.95, 0.46);
-      };
-      arm('al', 'fl', 1);
-      arm('ar', 'fr', -1);
-      for (const [n, s] of [['ll', 1], ['lr', -1]] as const) {
-        bone(n);
-        b.blob(0.34, 0.5, 0.36, 1, stone, 0.42 * s, 0.6, 0);
-        b.box(0.56, 0.3, 0.7, dark, 0.42 * s, 0.15, 0.06);
-      }
-    }, 'golem_' + variant);
+  private open=0;
+  private rotor=0;
+  constructor(variant:StoneKind) {
+    super(GOLEM,keelstone(variant),'golem_'+variant,true);
     this.warden = variant === 'warden';
   }
   protected animate(e: Enemy, dt: number): void {
@@ -532,6 +484,23 @@ export class Golem extends Creature {
       p.set(G.AR, -1.2, 0, -0.5).set(G.FR, -0.2, 0, 0);
       p.add(G.CHEST, 0.5, yaw, 0).add(G.HIPS, 0.1, yaw * 0.4, 0);
       p.off.y -= 0.25;
+    }
+    const exposed=e.state==='stagger'&&id==='rootvault_turn_wind';
+    this.open=damp(this.open,exposed?1:e.state==='stagger'?.53:0,exposed?16:6,dt);
+    const surge=e.state==='windup'?smoothstep(.23,.89,e.stateTime/Math.max(.01,e.stateDur)):0;
+    this.rotor+=dt*(.213+.42*A+surge*6.341+this.open*1.838+(e.fx.enrage?1.6:0));
+    p.set(10,0,0,this.rotor);
+    const angle=this.open*1.796+.13*surge+.083*(1+br);
+    p.set(11,0,angle).set(12,0,-angle);
+    p.set(13,-.107-.42*surge+.463*this.open).set(14,-.106-.446*surge+.531*this.open);
+    p.set(15,.073*br+s*A*.163,0,.163*Math.sin(t*2.1)-.11*this.turn);
+    if(this.open>.005&&this.warden){
+      const w=this.open;
+      p.add(G.CHEST,.551*w,.663*w,.251*w).add(G.HIPS,0,.313*w,-.161*w);
+      p.add(G.HEAD,.254*w,-.239*w,-.21*w);
+      p.add(G.AL,-1.024*w,-.226*w,.21*w).add(G.AR,-.558*w,-.366*w,-.463*w);
+      p.add(G.FL,.108*w).add(G.FR,-.646*w);
+      p.off.y-=.493*w;
     }
     if (e.state === 'stagger') {
       const w = Math.exp(-e.stateTime * 3);

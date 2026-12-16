@@ -344,6 +344,18 @@ void main(){
       albedo*=1.+flax*nearFade;
       N=bumped(N,vWpos,flax,.001*nearFade);
       rough=.89;gloss=.21;
+    } else if(kind==0. && finish==27.) {
+      // Cut faces stay in the quarry block's coordinates under the joint.
+      // Local seams run slightly downhill. Flecks of quartz catch the sun.
+      vec4 chips=texture2D(uDetailPlate,face*1.92 + detail.a*.036);
+      vec4 grit=texture2D(uDetailPlate,face*5.62 + chips.rb*.011);
+      float vein=abs(fract((p.y-.12*p.x+.04*p.z)*9.3+detail.a*.61+chips.r*.24)-.5);
+      float seam=(1.-smoothstep(.003,.039,vein))*(1.-smoothstep(.026,.17,fwidth(vein)));
+      float quartz=smoothstep(.76,.947,chips.a+.19*grit.r);
+      float h=(chips.a-.43)*.57+(grit.g-.49)*.48+.22*quartz-.23*seam;
+      albedo*=1.+h*nearFade;
+      N=bumped(N,vWpos,h,.0063*nearFade);
+      rough=.85-.39*quartz;gloss=.26+.46*quartz;
     } else if(kind==0. && finish>=24. && finish<=26.){
       // The leading fibres curve into the deeper folds in the coat.
       // Barbs on flight feathers narrow towards their outer vanes.

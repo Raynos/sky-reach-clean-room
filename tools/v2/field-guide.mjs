@@ -38,16 +38,16 @@ const prepare=()=>{
     const t=n/89,film=angle==='reel',kind=enemy.kind;
     const wing=['gloomwing','stormcrow','skyray'].includes(kind);
     const m=enemy.height;
-    const factor=({gloomwing:3.9,stormcrow:4.45,skyray:6.85,goat:1.68,wisp:1.52,rootling:1.67,keelwarden:1.44,sentinel:1.36,brute:1.25,grask:1.23})[kind]??1.14;
-    const head=({gloomwing:.91,stormcrow:.762,skyray:.61,goat:.917,wisp:.59,rootling:.56,keelwarden:.77,sentinel:.79})[kind]??.896;
+    const factor=({gloomwing:3.9,stormcrow:4.45,skyray:6.85,goat:1.68,wisp:1.52,rootling:1.67,keelwarden:1.788,sentinel:1.517,brute:1.25,grask:1.23})[kind]??1.14;
+    const head=({gloomwing:.91,stormcrow:.762,skyray:.61,goat:.917,wisp:.43,rootling:.56,keelwarden:.77,sentinel:.79})[kind]??.896;
     const snout=({goat:.556,stormcrow:.59,skyray:1.12,gloomwing:.312})[kind]??0;
     const lift=enemy.flying?Math.max(.57,m*(angle==="below"?factor+1:.81)):0;
     enemy.pos.copy(pos).y+=lift;
-    enemy.yaw=yaw;enemy.state=angle==='windup'?'windup':'idle';
+    enemy.yaw=yaw;enemy.state=angle==='open'?'stagger':angle==='windup'?'windup':'idle';
     enemy.stateDur=1;enemy.stateTime=angle==='windup'?.75:.31;
     enemy.grounded=!enemy.flying;enemy.engaged=false;
     enemy.fx.kite=0;enemy.fx.buried=angle==='buried'?1:0;
-    enemy.attackId=({goat:'ram',wisp:'puff',skyray:'swoop',gloomwing:'bite',sentinel:'slam',stormcrow:'dive',rootling:'hop'})[kind]??'';
+    enemy.attackId=angle==='open'?'rootvault_turn_wind':({keelwarden:'fist',goat:'ram',wisp:'puff',skyray:'swoop',gloomwing:'bite',sentinel:'slam',stormcrow:'dive',rootling:'hop'})[kind]??'';
     for(const a of g.enemyViews.views.values()) a.root.visible=a===v;
     v.root.position.copy(enemy.pos);v.root.rotation.y=yaw;
     if(!film||n===0){
@@ -57,12 +57,14 @@ const prepare=()=>{
     }else v.update(1/30);
     const face=angle==='face';
     const [theta,height,range,raise,fov]={
-      above:[2.774,.466,factor*1.09,factor*1.21,38],below:[.28,.52,factor*1.32,-factor*.91,37],
-      full:[.58,.54,factor*1.62,kind==='skyray'?3.53:.32,37],flat:[0,.53,factor*1.64,.18,37],
+      above:kind==='keelwarden'?[2.87,.617,1.59,.951,52]:[2.774,.466,factor*1.09,factor*1.21,38],below:[.28,.52,factor*1.32,-factor*.91,37],
+      open:[.79,.44,factor*1.96,.31,37],full:[.58,kind==='keelwarden'?.707:.54,factor*1.62,kind==='skyray'?3.53:.32,37],flat:[0,.53,factor*1.64,.18,37],
       back:[2.75,.56,factor*1.74,.8,38],side:[1.32,.6,factor*1.94,.21,38],
-      face:[.32,head,kind==='skyray'?3.14:kind==='gloomwing'?2.14:wing?1.85:kind==='rootling'?1.878:kind==='goat'?1.27:v.h?.73:1.06,kind==='skyray'?1.031:.121,33],
-      buried:[.628,.257,1.87,.51,37],windup:[.82,.51,factor*1.82,.395,38],
-      reel:[-.94+1.88*t,.62,factor*(1.16+.23*Math.cos(t*6.283)),.24+.27*Math.sin(t*3.15),38],
+      face:[.32,head,kind==='skyray'?3.14:kind==='gloomwing'?2.14:wing?1.85:kind==='wisp'?1.831:kind==='rootling'?1.878:kind==='goat'?1.27:v.h?.73:1.06,kind==='skyray'?1.031:.121,33],
+      buried:[.628,.257,1.87,.51,37],windup:[.59,['keelwarden','sentinel'].includes(kind)?.851:.544,factor*1.92,.395,38],
+      reel:[-.94+1.88*t,kind==='keelwarden'?.732:.616,
+        factor*((wing?1.45:1.492)+.146*Math.cos(t*6.283)),
+        kind==='skyray'?1.7+4.38*Math.sin(t*3.15):.174+.27*Math.sin(t*3.15),38],
     }[angle];
     const a=yaw+theta;
     at.copy(enemy.pos).y+=height*m;

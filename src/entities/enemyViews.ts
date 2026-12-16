@@ -432,7 +432,7 @@ function makeView(e: Enemy, fx: Fx, scene: Scene): EnemyView {
     case 'rootling':
       return new CreatureView(e, new Rootling(rare));
     case 'sentinel':
-      return new CreatureView(e, new Golem(rare ? 'runed' : 'sentinel'));
+      return new CreatureView(e, new Golem(e.defId==='elite_echo'?'echo':e.defId==='elite_tollkeeper'?'toll':rare?'runed':'sentinel'));
     case 'keelwarden':
       return new CreatureView(e, new Golem('warden'));
     case 'stormcrow':
