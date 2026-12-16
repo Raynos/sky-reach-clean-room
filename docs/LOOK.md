@@ -22,6 +22,9 @@
 | §4.3–5 | Filtered packed material field, ground grit, exposed plates | 512² in linear channels, cover 2.7 m and 8 m. Fade small grit to 60 m and avoid glossy dry stone. |
 | §4.9–10 | Wood, moving grain and amber glass | Decode axis bytes 4, 8, 12 on the rest pose. Preserve joints and wear while the whole town moves. Keep lamp colour close to 3:2:1. |
 | §4.12 | Specular AA and cloth, steel, polished wood | Start dry roughness 0.8 and worn metal at 0.32. Vary with the normal footprint. Check a tilted moving hull. |
+| §9.1–3 | Amber rim, parcel wake, streamers | Rim power 2.6, edge gain 0.9, centre 0.015. Fade a streamer that comes within 1.6 m of the lens. Give a route one set of wind strokes. |
+| §9.4–5c | Approach, arrival and view of a moving platform | Preserve a landing sightline at 5.7–6.6 m. Show the workshop from the door. Use the ordinary rig during play. |
+| §9.7 | Retained flight path and bridle | Build the road from the chosen Catmull–Rom curve, place the passenger on the same curve and tint the line with tension. |
 
 The first full flight and the launch comparison use the same collision deck. See the [private journal](https://wildshard-sky-reach-v2.raynos.chatgpt.site) and the [whole-cast brief](V2-FULL-REMAKE-PLAN.md#7-one-art-direction-from-loading-to-landing). Preserve the sparse V1 look in its own revision. The remake targets materially rich original models across the entire zone.
 

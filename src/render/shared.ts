@@ -212,6 +212,12 @@ vec3 shadeToon(vec3 albedo, vec3 N, vec3 wpos, float ao, float sss, float emissi
   float soft = smoothstep(-0.22, 0.6, ndl);
   float band = smoothstep(0.02, 0.14, ndl) * 0.55 + smoothstep(0.42, 0.6, ndl) * 0.45;
   float lit = mix(soft, band, 0.45) * shadow;
+  if(uPaint>.5){
+    // Keep a painterly terminator but carry the surface normal through
+    // it. The old ramp lit a 14-degree slope as brightly as a wall.
+    float lambert = max(ndl,0.);
+    lit = mix(lambert, .12*soft+.76*band, .32)*shadow;
+  }
   vec3 col = albedo * (ambientLight(N) * ao + uSunColor * lit);
   float toSun = max(dot(-V, uSunDir), 0.0);
   // light coming through leaves, grass, cloth

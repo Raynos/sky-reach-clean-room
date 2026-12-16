@@ -4,6 +4,7 @@
  */
 import { Color, DoubleSide, FrontSide, ShaderMaterial, Vector3, type Side } from 'three';
 import { GLSL_COMMON, GLSL_VCOMMON, withShared } from './shared';
+import { detailPlate, SURFACE } from './detail';
 import type { BiomePalette } from '../world/island';
 
 const lin = (hex: number) => {
@@ -29,6 +30,7 @@ void main(){
 
 const TERRAIN_FRAG = /* glsl */ `
 ${GLSL_COMMON}
+${SURFACE}
 uniform vec3 uGrass;
 uniform vec3 uGrass2;
 uniform vec3 uRock;
@@ -114,6 +116,42 @@ void main(){
   N = normalize(mix(N, fN, rockM * 0.9));
 
   float ao = vTint.a;
+  if(uPaint>.5) {
+    float dst=distance(vWpos,cameraPosition);
+    float ground=(1.-smoothstep(22.,65.,dst))*smoothstep(.63,.89,N.y)*smoothstep(.52,.80,fN.y);
+    // Unmown grass is olive at the tips, cool bottle green between the stems.
+    vec4 wash=texture2D(uDetailPlate,vWpos.xz*.022);
+    float till=smoothstep(.31,.72,wash.r+.24*n2-.11);
+    vec3 meadow=mix(vec3(.40,.71,.57),vec3(1.02,.83,.46),till);
+    albedo*=mix(meadow,vec3(1.),max(rockM,pathM));
+    if(ground>0.) {
+      vec2 uv=vWpos.xz/8.;
+      vec4 grain=texture2D(uDetailPlate,uv);
+      vec4 grit=texture2D(uDetailPlate,uv*2.96+vec2(.14,.32));
+      float chip=grain.b-.5, loose=grit.b-.5;
+      float body=abs(chip)+abs(loose)*.6;
+      float lit=abs(texture2D(uDetailPlate,uv+uSunDir.xz*.0048).b-.5);
+      float pebble=1.+chip*.93+loose*.55+.84*(abs(chip)-lit);
+      float mud=smoothstep(.29,.71,grain.r*.8+wash.r*.28);
+      float height=body*.74+.2*grain.g+.11*grit.g;
+      float stones=mix(0.6,1.,pathM)*ground;
+      vec3 earth=mix(vec3(.56,.45,.41),vec3(1.15,1.09,.98),mud);
+      albedo*=mix(vec3(1.),earth,pathM*ground*.67);
+      albedo*=mix(1.,pebble+.26*(grain.g-.5)+.19*(grit.g-.5),stones);
+      N=bumped(N,vWpos,height,.009*stones);
+    }
+    if(rockM>.05){
+      float wall=stoneField(vWpos*.075,normalize(vNormal));
+      float shards=stoneField(vWpos*.29,normalize(vNormal));
+      float fade=1.-smoothstep(8.,72.,dst);
+      float notch=pow(max(0.,.5-wall)*2.,2.);
+      float bedrock=wall*.64+shards*.36;
+      albedo*=mix(vec3(1.),mix(vec3(.56,.52,.51),vec3(1.15,1.09,1.05),smoothstep(.26,.77,bedrock)),rockM);
+      ao*=1.-.26*notch*rockM;
+      vec3 smoothed=normalize(mix(fN,vNormal,.62+.24*smoothstep(.28,.95,N.y)));
+      N=normalize(mix(N,bumped(smoothed,vWpos,bedrock,.021*fade),rockM));
+    }
+  }
   float shadow = getShadow(vWpos, N);
   float sss = (1.0 - rockM) * (1.0 - pathM) * 0.22;
   vec3 col = shadeToon(albedo, N, vWpos, ao, sss, 0.0, shadow);
@@ -136,6 +174,7 @@ export function makeTerrainMaterial(pal: BiomePalette): ShaderMaterial {
     vertexShader: TERRAIN_VERT,
     fragmentShader: TERRAIN_FRAG,
     uniforms: withShared({
+      uDetailPlate: { value: detailPlate() },
       uGrass: { value: lin(pal.grass) },
       uGrass2: { value: lin(pal.grass2) },
       uRock: { value: lin(pal.rock) },
@@ -156,9 +195,13 @@ attribute vec4 aMat;
 varying vec3 vWpos;
 varying vec3 vNormal;
 varying vec4 vColor;
+varying vec3 vRest;
+varying vec3 vRestNormal;
 varying vec4 vMat;
 uniform float uSwayScale;
 void main(){
+  vRest = position;
+  vRestNormal = normal.xyz;
   vec3 transformed = position;
   vec3 objectNormal = normal.xyz;
   #include <skinbase_vertex>
@@ -192,9 +235,12 @@ void main(){
 
 const PROP_FRAG = /* glsl */ `
 ${GLSL_COMMON}
+${SURFACE}
 varying vec3 vWpos;
 varying vec3 vNormal;
 varying vec4 vColor;
+varying vec3 vRest;
+varying vec3 vRestNormal;
 varying vec4 vMat;
 uniform vec3 uTintMul;
 uniform float uFlash;
@@ -213,7 +259,8 @@ void main(){
   }
   // a body the camera is squeezed against thins to a fine dither instead of filling the screen
   if (uGhost > 0.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < uGhost) discard;
-  float kind = floor(vMat.x * 7.97 + 0.5);
+  float kind = floor((vMat.x * 255. + .5) / 32.);
+  float finish = floor(vMat.x*255. + .5) - 32.*kind;
   // a canopy hanging between the lens and the hero opens a window on her instead of hiding her behind a wall of leaves
   if (uNearFade > 0.0 && kind == 3.0) {
     vec3 ch = uHero - cameraPosition;
@@ -237,25 +284,81 @@ void main(){
   float ao = vColor.a;
   float emissive = vMat.z * 8.0;
   float sss = vMat.w;
+  float metal = kind == 7.0 ? 1.0 : 0.0;
+  float grain = floor((vMat.x * 255. - kind * 32. + .5) * .25);
+  float rough=.79, gloss=.17;
+  bool timber = kind==0. && grain>0.5 && grain<3.5;
+  float nearFade = 1. - smoothstep(16.,54.,distance(cameraPosition,vWpos));
+  if (uPaint>.5 && nearFade>0.) {
+    vec3 ln = abs(normalize(vRestNormal));
+    vec3 p = vRest;
+    vec2 face=ln.y>max(ln.x,ln.z)?p.xz:(ln.x>ln.z?p.zy:p.xy);
+    vec4 detail=texture2D(uDetailPlate,face*.37);
+    if(timber) {
+      vec2 uv=grain<1.5?vec2(p.x,ln.z>ln.y?p.y:p.z):
+              grain<2.5?vec2(p.y,ln.z>ln.x?p.x:p.z):vec2(p.z,ln.x>ln.y?p.y:p.x);
+      float cap=grain<1.5?ln.x:(grain<2.5?ln.y:ln.z);
+      vec2 cut=uv*vec2(.30,.68)+.52*dot(vColor.rgb,vec3(.18,.35,.52));
+      vec4 wood=texture2D(uDetailPlate,cut);
+      vec4 split=texture2D(uDetailPlate,cut*vec2(.71,2.38)+.19);
+      float streak=(wood.a-.53)*.85+(split.a-.53)*.51+.22*(wood.r-.50);
+      streak=mix(streak,(detail.g-.5)*.68,smoothstep(.82,.97,cap));
+      float polish=smoothstep(.61,.82,wood.r+.2*wood.g);
+      albedo*=1.+streak*nearFade;
+      albedo=mix(albedo,albedo*vec3(1.09,1.04,.91)+vec3(.021,.014,.005),polish*nearFade);
+      rough=mix(.68,.40,polish);
+      gloss=.57;
+      N=bumped(N,vWpos,streak,.0026*nearFade);
+    } else if(kind==0. && finish==16.){
+      // Hand-woven linen. Stop the crossing threads as soon as the
+      // footprint would let them shimmer. The large slubs remain.
+      vec2 grid=face*135.;
+      vec2 m=1.-smoothstep(vec2(.20),vec2(.49),fwidth(grid));
+      vec2 weave=sin(6.283185*(grid+detail.r*.24))*m;
+      float slub=detail.g*.48+detail.a*.52-.5;
+      float flax=slub*.43+.09*weave.x+.07*weave.y;
+      albedo*=1.+flax*nearFade;
+      N=bumped(N,vWpos,flax,.001*nearFade);
+      rough=.89;gloss=.21;
+    } else if(kind==0.){
+      float roughcast=detail.g-.5;
+      albedo*=1.+((detail.r-.54)*.28+roughcast*.36)*nearFade;
+      N=bumped(N,vWpos,roughcast,.0018*nearFade);
+    } else if(kind==2.){
+      float grainS=detail.g-.5;
+      albedo*=1.+((detail.r-.48)*.29+grainS*.56)*nearFade;
+      N=bumped(N,vWpos,grainS,.0056*nearFade);
+    } else if(kind==4.) {
+      emissive*=.78+detail.r*.33+.12*detail.g;
+      rough=.29;gloss=.44;
+    } else if(kind==7.) {
+      float distress=smoothstep(.45,.82,detail.g+detail.r*.21);
+      rough=.25+.36*distress;
+      gloss=1.04;
+      albedo*=1.-.22*distress;
+      N=bumped(N,vWpos,detail.g,.0007*nearFade);
+    }
+  }
   if (kind == 2.0) {
     vec3 fN = normalize(cross(dFdx(vWpos), dFdy(vWpos)));
-    N = normalize(mix(N, fN, 0.85));
-    albedo *= 0.86 + 0.28 * vnoise3(vWpos * 1.3);
+    N = normalize(mix(N, fN, 0.38));
+    albedo *= 0.86 + 0.28 * vnoise3(vRest * 1.3);
     // laid stone and bedded rock: uneven courses, each its own tone, a thin dark seam between
     // (so a wall or a boulder still has something to look at from a metre away)
-    float course = vWpos.y * 1.45 + vnoise(vWpos.xz * 0.7) * 0.45;
+    float course = vRest.y * 1.45 + vnoise(vRest.xz * 0.7) * 0.45;
     float cf = fract(course);
     albedo *= 0.93 + 0.14 * hash11(floor(course) * 1.37 + 5.2);
     albedo *= 1.0 - 0.16 * (1.0 - smoothstep(0.0, 0.07, cf)) * smoothstep(0.25, 0.6, abs(N.y) < 0.7 ? 1.0 : 0.0);
+  } else if (kind == 3.0) {
     // leaves: dappled, lighter where they catch the sky
-    float d = vnoise3(vWpos * 1.9);
+    float d = vnoise3(vRest * 1.9);
     albedo *= 0.82 + 0.36 * d;
-    albedo = mix(albedo, albedo * vec3(1.22, 1.1, 0.72), smoothstep(0.55, 0.85, vnoise3(vWpos * 0.6 + 7.0)) * 0.45);
+    albedo = mix(albedo, albedo * vec3(1.22, 1.1, 0.72), smoothstep(0.55, 0.85, vnoise3(vRest * 0.6 + 7.0)) * 0.45);
   } else if (kind == 6.0) {
     // paving: flagstones of uneven size, each its own tone, dark mortar between
-    albedo *= 0.93 + 0.14 * vnoise3(vWpos * 2.2);
+    albedo *= 0.93 + 0.14 * vnoise3(vRest * 2.2);
     if (N.y > 0.7) {
-      vec2 pp = vWpos.xz * 0.62;
+      vec2 pp = vRest.xz * 0.62;
       vec2 ip = floor(pp);
       vec2 fp = fract(pp);
       float d1 = 8.0;
@@ -271,7 +374,7 @@ void main(){
       albedo *= (0.82 + 0.34 * cell) * mix(0.6, 1.0, smoothstep(0.0, 0.08, d2 - d1));
     }
   } else if (kind == 0.0) {
-    albedo *= 0.93 + 0.14 * vnoise3(vWpos * 2.2);
+    albedo *= 0.93 + 0.14 * vnoise3(vRest * 2.2);
   }
   if (uDissolve > 0.0) {
     float dn = vnoise3(vWpos * 3.0);
@@ -280,13 +383,24 @@ void main(){
   }
   float shadow = getShadow(vWpos, N);
   vec3 col = shadeToon(albedo, N, vWpos, ao, sss, emissive, shadow);
-  if (kind == 7.0) {
+  if (uPaint > 0.5 && (nearFade > 0. || metal>.5)){
+    vec3 V = normalize(cameraPosition-vWpos);
+    col *= 1.-.53*metal;
+    col += finishSurface(N,V,albedo,shadow,ao,metal,rough,gloss)*max(nearFade,metal);
+    if (sss>.25 && kind==0.) {
+      float sheen=pow(max(0.,1.-max(0.,dot(N,V))),3.);
+      col+=sqrt(albedo)*sss*sheen*(.24*ambientLight(N)+.048*uSunColor*shadow);
+    }
+  } else if (kind == 7.0) {
     // metal: a hard warm glint
     vec3 V = normalize(cameraPosition - vWpos);
     vec3 H = normalize(V + uSunDir);
     col += uSunColor * pow(max(dot(N, H), 0.0), 48.0) * 0.6 * shadow;
   }
-  col = mix(col, uFlashColor, uFlash);
+  if (uFlash>.0) {
+    float edge=pow(clamp(1.-dot(normalize(cameraPosition-vWpos),N),0.,1.),2.6);
+    col+=uFlashColor*vec3(2.4,1.65,1.0)*uFlash*(.015+.9*edge);
+  }
   col = applyFog(col, vWpos);
   gl_FragColor = vec4(col, 1.0);
 }
@@ -310,6 +424,7 @@ export function makePropMaterial(opts: PropMatOpts = {}): ShaderMaterial {
     vertexShader: PROP_VERT,
     fragmentShader: PROP_FRAG,
     uniforms: withShared({
+      uDetailPlate: { value: detailPlate() },
       uSwayScale: { value: opts.swayScale ?? 1 },
       uTintMul: { value: new Vector3(1, 1, 1) },
       uFlash: { value: 0 },
