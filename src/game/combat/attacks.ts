@@ -122,9 +122,12 @@ function windupStart(sim: Sim, m: Mob, atk: AttackDef): void {
       sim.telegraph(m, 'circle', tx, gy, tz, atk.aoe, T + atk.active * m.tempo);
       break;
     }
-    case 'wave':
-      sim.telegraph(m, 'ring', m.pos.x, m.pos.y, m.pos.z, arenaR(m) * 2, T);
+    case 'wave': {
+      const floor = sim.world.groundY(m.pos.x, m.pos.z, m.pos.y + 2, 20) ?? m.pos.y;
+      m.lock.set(m.pos.x, floor, m.pos.z);
+      sim.telegraph(m, 'ring', m.lock.x, m.lock.y, m.lock.z, waveMax(m, atk), T);
       break;
+    }
     case 'beam': {
       // a line through the player, across the arena, perpendicular to the head's radial
       const b = m.boss;
@@ -163,6 +166,10 @@ function windupStart(sim: Sim, m: Mob, atk: AttackDef): void {
 function ringMax(m: Mob, atk: AttackDef): number {
   const r = atk.ring!;
   return m.boss ? Math.max(r.maxR, m.boss.r + 2) : r.maxR;
+}
+
+function waveMax(m: Mob, atk: AttackDef): number {
+  return m.boss ? arenaR(m) * 2 : atk.reach;
 }
 
 function strike(sim: Sim, m: Mob, atk: AttackDef, x: number, y: number, z: number, delay: number): void {
@@ -210,6 +217,7 @@ export function beginActive(sim: Sim, m: Mob): void {
       break;
     case 'swoop':
     case 'dart': {
+      if (atk.aftershock) diveAftershock(sim, m, atk);
       tmpV.copy(m.lock).sub(m.pos);
       const d = tmpV.length();
       if (d > 1e-3) m.lock.copy(tmpV).divideScalar(d);
@@ -242,11 +250,11 @@ export function beginActive(sim: Sim, m: Mob): void {
       sim.finishAttack(m);
       break;
     case 'wave': {
-      const h = sim.addHazard('gust', m, m.pos.x, m.pos.y, m.pos.z);
-      h.maxR = arenaR(m) * 2;
+      const h = sim.addHazard('gust', m, m.lock.x, m.lock.y, m.lock.z);
+      h.maxR = waveMax(m, atk);
       h.speed = atk.speed;
       h.width = atk.aoe;
-      h.tall = true;
+      h.tall = atk.airOk;
       if (m.boss) h.kc.copy(m.boss.c);
       h.raw = sim.enemyRaw(m, atk.dmg);
       h.knock = atk.knock;
@@ -464,7 +472,18 @@ export function endActive(sim: Sim, m: Mob): void {
   }
   if (m.kind === 'zephra') m.kinematic = true;
   sim.setState(m, 'recover', atk.recover * m.tempo, atk.id);
-  if (atk.id === 'puff') sim.dropToOpening(m, atk.recover);
+  if (atk.groundRecover) sim.dropToOpening(m, atk.recover * m.tempo);
+}
+
+function diveAftershock(sim: Sim, m: Mob, atk: AttackDef): void {
+  const charge = atk.aftershock!;
+  const { x, y, z } = m.lock;
+  const floor = sim.world.groundY(x, z, y + 2, 5);
+  if (floor === null) return;
+  strike(sim, m, {
+    ...atk, aoe: charge.radius, dmg: charge.dmg, hitKind: 'blast', knock: atk.knock * 0.6, lift: atk.lift * 0.7,
+  }, x, floor, z, charge.delay);
+  sim.telegraph(m, 'circle', x, floor, z, charge.radius, charge.delay);
 }
 
 function spawnShockwaves(sim: Sim, m: Mob, atk: AttackDef, cx: number, cy: number, cz: number, fx: number, fz: number): void {
@@ -481,17 +500,31 @@ function spawnShockwaves(sim: Sim, m: Mob, atk: AttackDef, cx: number, cy: numbe
     h.hitKind = 'blast';
   }
   if (atk.line) {
-    const h = sim.addHazard('line', m, cx, cy, cz);
-    h.dir.set(fx, 0, fz);
-    h.maxR = atk.line.length;
-    h.speed = atk.line.speed;
-    h.width = atk.line.width;
-    h.raw = sim.enemyRaw(m, atk.dmg * atk.line.dmg);
-    h.knock = atk.knock * 0.8;
-    h.lift = atk.lift * 0.7;
-    h.heavy = atk.heavy;
-    h.hitKind = 'blast';
+    lineShockwave(sim, m, atk, cx, cy, cz, fx, fz);
+    const { echoAfter, length, speed, width } = atk.line;
+    if (echoAfter !== undefined) {
+      const x = cx + fx * length, z = cz + fz * length;
+      const delay = length / speed + echoAfter;
+      lineShockwave(sim, m, atk, x, cy, z, -fx, -fz).delay = delay;
+      tmpDir.set(-fx, 0, -fz);
+      sim.telegraph(m, 'line', x, cy, z, width * 0.5, delay, tmpDir, length);
+    }
   }
+}
+
+function lineShockwave(sim: Sim, m: Mob, atk: AttackDef, x: number, y: number, z: number, fx: number, fz: number) {
+  const line = atk.line!;
+  const h = sim.addHazard('line', m, x, y, z);
+  h.dir.set(fx, 0, fz);
+  h.maxR = line.length;
+  h.speed = line.speed;
+  h.width = line.width;
+  h.raw = sim.enemyRaw(m, atk.dmg * line.dmg);
+  h.knock = atk.knock * 0.8;
+  h.lift = atk.lift * 0.7;
+  h.heavy = atk.heavy;
+  h.hitKind = 'blast';
+  return h;
 }
 
 function hitArc(sim: Sim, m: Mob, atk: AttackDef, knockMul: number): boolean {

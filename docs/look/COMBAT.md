@@ -47,3 +47,20 @@ Old Butterhorn braces against ordinary interruption. Its 1.05-second tell, faste
 ## Measured play
 
 `COMBAT_PRINT=1 npm test -- tests/combat/liveArena.test.ts` drives the real Player, physics, campaign arena and earned equipment through a scripted input policy. At level 11, Harrow entered the collar act in 146.6 seconds, with 67.8 seconds in reach and eight intentionally skipped openings. At level 12, it took 122.4 seconds, with 56.6 seconds in reach and seven skipped openings. Both used the quest-awarded Galewing Fan and finished without tonics. The level-two Goatfell run used the Reed Fan and cleared all three meadow Zephyrlings, with one returned puff and grounded hits on all three, in 13.3 seconds.
+
+## Named hunts
+
+| Hunt | Attack and opening |
+|---|---|
+| Whistling Meg | The 1.08-second whistle and inflation cue two puffs 0.67 radians apart. Read the gap, or move out to flick one back. She deflates for 1.9 seconds after touchdown. |
+| Red Jory | `crosscut` is a 0.9-second planted blade tell and a committed rush down its line. A cross-step gives 1.45 seconds to take his side. Close up, he trades the rush for two cuts. |
+| The Tollkeeper | Its 1.2-second raised `slam` casts a 2.3-metre-wide line. Dodge across and close in the 1.9-second recovery. At arm’s reach, it can sweep a wide, shorter arc. |
+| Mother Gloom | `brood_screech` charges for 0.96 seconds, then sends a floor ring under the flock. Jump it or lead her to a bell. She lands for at least 1.7 seconds of vulnerability. |
+| Sunscale | A long 1.1-second bank precedes a faster sweep. Turn across it, then follow to the place it skims down. On land the ray gives 1.9 seconds after touchdown. |
+| Gunnery Sergeant Pell | Distinguish his low powder toss from a full 1.05-second rifle aim. The keg can pressure space while Pell moves. The original committed volley still owns its threat slot until the blast. |
+| Skyrender | A 1.04-second bank fixes the dive. The strike circle under the committed target warns for another 0.88 seconds before the shadow discharges. Move sideways and let the crow fly past. |
+| Emberjaw | A heavy 1.48-second raise precedes the 13-metre ring. Jump the floor surge or get outside it. His recovery holds for 1.85 seconds. |
+| Galecaller | `shrine_gust` announces a crosswind ring over 1.18 seconds. It reaches riders around the bell up to 17 metres from the cast. Leave its radius or change altitude, then punish the 1.6-second recovery. |
+| The Echoing Warden | The ground crack runs out, pauses for 0.65 seconds, then runs back along the same path. The second marker points in the return direction from the far end. A line hazard with `delay > 0` is still waiting to move. |
+
+A projectile or shockwave carries its attacking enemy’s `sourceId` for its whole lifetime. Track an offscreen warning against the live effect when its caster is gone. A cancelled or expired projectile emits `projectileRemoved` on the same frame that it stops threatening the Warden. The Westgate training rams have authored pursuit radii and return to their own shoulders before the player reaches the market.

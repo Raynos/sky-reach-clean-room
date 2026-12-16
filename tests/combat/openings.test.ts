@@ -121,6 +121,24 @@ describe('Old Butterhorn’s fence', () => {
   });
 });
 
+it('a shoulder ram completes its tell, then returns home instead of pursuing into town', () => {
+  h = harness({ R: 50, level: 1, px: 5 });
+  const { combat, player } = h;
+  combat.addSpawnGroup({
+    id: 'westgate_duel', defId: 'goat', center: v(0, ISLAND_Y, 0), radius: 1, count: 1,
+    level: 1, respawn: 0, leash: 8, rareChance: 0,
+  });
+  h.run(1);
+  const goat = combat.enemies[0];
+  expect(goat.state).toBe('windup');
+  player.pos.x = 14;
+  h.run(8);
+  expect(goat.engaged).toBe(false);
+  expect(goat.pos.x).toBeLessThan(8);
+  expect(h.of('enemyAttack').filter(({ enemy, phase }) => enemy === goat && phase === 'windup')).toHaveLength(1);
+  expect(player.hits).toHaveLength(0);
+});
+
 describe('keg fuse', () => {
   it('warns at the keg’s actual resting point for a full fuse and cannot damage before then', () => {
     h = harness({ R: 30, level: 8 });

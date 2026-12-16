@@ -16,6 +16,7 @@ export class Proj implements Projectile {
   id = 0;
   kind: ProjectileKind = 'bolt';
   fromPlayer = false;
+  sourceId = 0;
   pos = new Vector3();
   vel = new Vector3();
   charge = 0;
@@ -68,19 +69,24 @@ export class ProjectileSystem {
   private pool: Proj[] = [];
   private nextId = 1;
   private seq = 0;
+  private liveCount = 0;
 
   constructor(private sim: Sim) {}
 
-  clearFrom(owner: Mob): void {
-    for (const p of this.active) if (p.owner === owner) this.kill(p, false);
+  clearFrom(matches: (owner: Mob) => boolean): void {
+    for (const p of this.active) if (p.owner && matches(p.owner)) this.kill(p);
   }
 
   private spawn(kind: ProjectileKind, fromPlayer: boolean, owner: Mob | null, pos: Vector3): Proj {
-    if (this.active.length >= MAX_ACTIVE) this.kill(this.active[0], false);
+    if (this.liveCount >= MAX_ACTIVE) {
+      const oldest = this.active.find((p) => p.alive);
+      if (oldest) this.kill(oldest);
+    }
     const p = this.pool.pop() ?? new Proj();
     p.id = this.nextId++;
     p.kind = kind;
     p.fromPlayer = fromPlayer;
+    p.sourceId = owner?.id ?? 0;
     p.owner = owner;
     p.startedAt = this.sim.time;
     if (owner && !fromPlayer) this.sim.retainEffect(owner);
@@ -90,6 +96,7 @@ export class ProjectileSystem {
     p.charge = 0;
     p.age = 0;
     p.alive = true;
+    this.liveCount++;
     for (const k in p.fx) p.fx[k] = 0;
     p.mul = 0;
     p.raw = 0;
@@ -120,13 +127,14 @@ export class ProjectileSystem {
     bus.emit('projectileSpawned', { p });
   }
 
-  private kill(p: Proj, emitRemoved = true): void {
+  private kill(p: Proj): void {
     if (!p.alive) return;
     p.alive = false;
+    this.liveCount--;
     p.target = null;
     if (p.owner && !p.fromPlayer) this.sim.releaseEffect(p.owner);
     p.owner = null;
-    if (emitRemoved) bus.emit('projectileRemoved', { p });
+    bus.emit('projectileRemoved', { p });
   }
 
   // ───────────────────────── player ─────────────────────────
@@ -224,6 +232,7 @@ export class ProjectileSystem {
       }
       p.pos.addScaledVector(forward, 0.1);
       p.fromPlayer = true;
+      p.sourceId = 0;
       p.owner = null;
       p.mul = 2;
       p.knock = 8 * sim.stats.knockPower;
@@ -295,6 +304,12 @@ export class ProjectileSystem {
         tmpDir.copy(m.lock).sub(tmpA);
         const d = tmpDir.length() || 1;
         tmpDir.divideScalar(d);
+        if (atk.spread) {
+          const angle = (i - (n - 1) / 2) * atk.spread;
+          const c = Math.cos(angle), s = Math.sin(angle);
+          const { x, z } = tmpDir;
+          tmpDir.set(x * c + z * s, tmpDir.y, z * c - x * s);
+        }
         p.vel.copy(tmpDir).multiplyScalar(atk.speed);
         p.life = (atk.range * 1.6) / atk.speed + 0.5;
         p.radius = kind === 'enemyPuff' ? 0.5 : kind === 'lightning' ? 0.3 : 0.15;
@@ -521,7 +536,7 @@ export class ProjectileSystem {
     hs.py = tmpHit.y;
     hs.pz = tmpHit.z;
     const killed = sim.damageEnemy(m, hs);
-    if (reversed && !killed && m.kind === 'wisp') sim.dropToOpening(m, 1.55);
+    if (reversed && !killed && m.kind === 'wisp') sim.dropToOpening(m, 1.55, true);
   }
 
   private explode(p: Proj): void {

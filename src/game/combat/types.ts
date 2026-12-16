@@ -24,6 +24,8 @@ export type ArenaAction = 'rootvault_turn_wind' | 'gull_louvers' | 'crown_gale_v
 export interface HazardView {
   readonly id: number;
   readonly kind: HazardKind;
+  /** Attacker ID for directional warnings, including effects that outlive the caster. */
+  readonly sourceId: number;
   /** Origin (ring/gust/strike centre; line start). */
   readonly pos: Vector3;
   /** Line direction (unit, xz). */
@@ -33,7 +35,7 @@ export interface HazardView {
   readonly maxR: number;
   /** Band width (ring/line). */
   readonly width: number;
-  /** Strike: seconds left before it fires (≤ 0 = fired). */
+  /** Seconds until a delayed strike or shockwave starts (≤ 0 = started). */
   readonly delay: number;
   readonly age: number;
   readonly alive: boolean;
@@ -170,6 +172,7 @@ export class Hazard implements HazardView {
   tall = false;
   hit = false;
   source: Mob | null = null;
+  get sourceId(): number { return this.source?.id ?? 0; }
   threat = false;
   startedAt = 0;
 }

@@ -379,7 +379,9 @@ describe('smoke / performance', () => {
         expect(Number.isFinite(e.pos.x + e.pos.y + e.pos.z + e.hp + e.yaw)).toBe(true);
       }
     });
-    expect(player.hits.length).toBeGreaterThan(5);
+    const committed = new Set(h.of('enemyAttack').filter(({ phase }) => phase === 'windup').map(({ enemy }) => enemy.kind));
+    expect(committed.size).toBeGreaterThanOrEqual(6);
+    expect(player.hits.length).toBeGreaterThan(0);
     for (const p of combat.projectiles) expect(Number.isFinite(p.pos.x + p.pos.y + p.pos.z)).toBe(true);
   });
 

@@ -367,7 +367,8 @@ export class Sim {
       bossAfterDamage(this, m);
       return false;
     }
-    const interrupt = !def.superArmor || hs.big || hs.tag === 'fan_reversal';
+    const eliteOpening = m.rank === 'elite' && m.state === 'recover';
+    const interrupt = !def.superArmor || hs.big || hs.tag === 'fan_reversal' || eliteOpening;
     // kite raider shot out of its glide
     if (m.state === 'spawn' && m.kinematic) {
       m.kinematic = false;
@@ -409,7 +410,7 @@ export class Sim {
   }
 
   /** Deflate into a grounded opening, measured from touchdown. */
-  dropToOpening(m: Mob, duration: number): void {
+  dropToOpening(m: Mob, duration: number, carryShove = false): void {
     if (!m.flying || !m.alive) return;
     if (m.grounded) {
       m.groundOpeningUntil = Math.max(m.groundOpeningUntil, this.time + duration);
@@ -422,8 +423,11 @@ export class Sim {
     m.tumble = true;
     m.kinematic = false;
     m.leftGroundY = m.airPeakY = m.pos.y;
+    const vx = carryShove ? m.kv.x * 0.35 : 0;
+    const vz = carryShove ? m.kv.z * 0.35 : 0;
+    const landing = this.world.groundY(m.pos.x + vx * 0.45, m.pos.z + vz * 0.45, g + 1.2, 2.4);
     m.kv.set(0, 0, 0);
-    m.vel.set(0, -3, 0);
+    m.vel.set(landing === null ? 0 : vx, -3, landing === null ? 0 : vz);
     m.fx.groundedOpening = 0;
   }
 
@@ -518,8 +522,14 @@ export class Sim {
         if (h.delay < -0.4) h.alive = false;
         continue;
       }
+      let travelTime = dt;
+      if (h.delay > 0) {
+        h.delay -= dt;
+        if (h.delay > 0) continue;
+        travelTime = -h.delay;
+      }
       const prevR = h.r;
-      h.r = Math.min(h.maxR, h.r + h.speed * dt);
+      h.r = Math.min(h.maxR, h.r + h.speed * travelTime);
       if (!h.hit) {
         const dy = p.y - h.pos.y;
         // jumpable unless tall: the player must be near the ground plane
@@ -576,7 +586,7 @@ export class Sim {
     m.pos.copy(pos);
     m.yaw = this.rng() * Math.PI * 2;
     const gr = o.group?.g.radius ?? 0;
-    m.leashR = Math.max(def.leashRange, gr * 2.5);
+    m.leashR = o.group?.g.leash ?? Math.max(def.leashRange, gr * 2.5);
     if (def.flying) {
       const g = this.world.groundY(pos.x, pos.z, pos.y + 2, 12);
       m.pos.y = (g ?? pos.y) + Math.max(2, def.hover * 0.6);
@@ -630,12 +640,16 @@ export class Sim {
   }
 
   clearThreats(m: Mob): void {
+    this.clearThreatEffects((source) => source === m);
+  }
+
+  clearThreatEffects(matches: (source: Mob) => boolean): void {
     for (const h of this.hazards) {
-      if (h.source !== m) continue;
+      if (!h.source || !matches(h.source)) continue;
       h.alive = false;
       this.finishHazardThreat(h);
     }
-    this.proj.clearFrom(m);
+    this.proj.clearFrom(matches);
   }
 
   private finishHazardThreat(h: Hazard): void {

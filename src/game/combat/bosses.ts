@@ -379,8 +379,8 @@ function bossMove(sim: Sim, m: Mob, dt: number): void {
 function resetBoss(sim: Sim, m: Mob): void {
   const b = m.boss!;
   const adds = `${m.spawnId}:adds`, zep = `${m.spawnId}:zephra`;
+  sim.clearThreatEffects((source) => source === m || source.spawnId === adds || source.spawnId === zep);
   for (const o of sim.mobs) if (o.spawnId === adds || o.spawnId === zep) sim.despawn(o);
-  sim.clearThreats(m);
   m.hp = m.maxHp;
   b.seq = 0;
   b.poise = b.poiseMax;

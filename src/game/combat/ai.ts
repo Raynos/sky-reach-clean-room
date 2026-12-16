@@ -142,7 +142,7 @@ function idleStep(sim: Sim, m: Mob, dt: number): void {
 }
 
 function canAggro(sim: Sim, m: Mob): boolean {
-  if (!sim.playerTargetable()) return false;
+  if (!sim.playerTargetable() || !insideLocalLeash(sim, m, 0)) return false;
   const p = sim.player.pos;
   const range = m.def.aggroRange;
   const d2 = m.pos.distanceToSquared(p);
@@ -162,6 +162,14 @@ function seesPlayer(sim: Sim, m: Mob): boolean {
 const tmpEye = new Vector3();
 const tmpTgt = new Vector3();
 
+function insideLocalLeash(sim: Sim, m: Mob, margin: number): boolean {
+  const group = m.group;
+  if (!group || group.g.leash === undefined) return true;
+  const p = sim.player.pos, home = group.home;
+  const x = p.x - home.x, z = p.z - home.z;
+  return x * x + z * z <= (group.g.leash + margin) ** 2;
+}
+
 // ───────────────────────── combat ─────────────────────────
 
 function combatStep(sim: Sim, m: Mob, dt: number): void {
@@ -176,7 +184,7 @@ function combatStep(sim: Sim, m: Mob, dt: number): void {
   const dy = p.y - m.pos.y;
   const homeD = Math.hypot(m.pos.x - m.home.x, m.pos.z - m.home.z);
   const lose = Math.max(m.def.aggroRange * 2.5, 45);
-  if ((homeD > m.leashR || d > lose) && !sim.held(m)) {
+  if ((homeD > m.leashR || d > lose || !insideLocalLeash(sim, m, 1.5)) && !sim.held(m)) {
     sim.disengage(m);
     sim.setState(m, 'flee', 0, 'home');
     return;
@@ -202,7 +210,8 @@ function attackReachable(sim: Sim, m: Mob, a: AttackDef, d: number, dy: number):
   if (a.shape === 'projectile') {
     if (m.kind === 'gunner' ? !m.hasFiringPosition : !seesPlayer(sim, m)) return false;
   }
-  const melee = a.shape === 'arc' || a.shape === 'charge' || a.shape === 'hop' || a.shape === 'circle';
+  const melee = a.shape === 'arc' || a.shape === 'charge' || a.shape === 'dash' ||
+    a.shape === 'hop' || a.shape === 'circle' || a.shape === 'sweep';
   if (melee && !m.flying && (dy > 2.5 || dy < -2.5)) return false;
   if (a.id === 'puff') {
     const ground = wispPerchY(sim, m.pos.x, m.pos.z);

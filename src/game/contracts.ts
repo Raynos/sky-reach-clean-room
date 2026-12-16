@@ -201,6 +201,8 @@ export interface Projectile {
   readonly id: number;
   readonly kind: ProjectileKind;
   readonly fromPlayer: boolean;
+  /** Enemy that launched this live threat, or zero for player shots. */
+  readonly sourceId?: number;
   pos: Vector3;
   vel: Vector3;
   /** 0..1 charge (bolt pumps), or generic strength. */
@@ -227,6 +229,8 @@ export interface SpawnGroup {
   center: Vector3;
   /** Enemies wander within this radius and leash at ~2.5x. */
   radius: number;
+  /** Local pursuit radius from the group centre in metres. */
+  leash?: number;
   count: number;
   level: number;
   /** Seconds until a dead member respawns; 0 = never (dungeon / scripted). */

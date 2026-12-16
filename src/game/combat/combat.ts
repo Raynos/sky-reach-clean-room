@@ -77,8 +77,10 @@ export function createCombat(deps: CombatDeps): Combat {
 
   function despawnGroupMobs(rt: GroupRt, includeAdds: boolean): void {
     const prefix = `${rt.g.id}:`;
+    const belongs = (m: Mob) => m.group === rt || (includeAdds && m.spawnId.startsWith(prefix));
+    sim.clearThreatEffects(belongs);
     for (const m of sim.mobs) {
-      if (m.group === rt || (includeAdds && m.spawnId.startsWith(prefix))) sim.despawn(m);
+      if (belongs(m)) sim.despawn(m);
     }
     for (const s of rt.slots) s.mob = null;
   }

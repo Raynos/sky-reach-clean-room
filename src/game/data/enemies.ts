@@ -102,9 +102,15 @@ export interface AttackDef {
   /** Distance in front of the body for 'circle' AoEs; overrun for charges/swoops. */
   offset: number;
   projectile?: ProjectileKind;
+  /** Radians between neighboring projectiles in a volley. */
+  spread?: number;
+  /** The flyer gives its whole recovery after touching down on walkable ground. */
+  groundRecover?: boolean;
+  /** A delayed ground discharge at the committed end of a dive. */
+  aftershock?: { radius: number; delay: number; dmg: number };
   /** Shockwave spawned on impact. */
   ring?: { speed: number; maxR: number; width: number; dmg: number };
-  line?: { speed: number; length: number; width: number; dmg: number };
+  line?: { speed: number; length: number; width: number; dmg: number; echoAfter?: number };
 }
 
 export interface EnemyDef {
@@ -287,7 +293,7 @@ const WISP = base({
   attacks: [
     atk('puff', 'projectile', {
       range: 8.5, minRange: 1.9, windup: 0.75, active: 0.1, recover: 1.55, dmg: 0.5, knock: 9, lift: 2.8, cooldown: 3.5,
-      telegraph: 'inflate', hitKind: 'blast', airOk: true, speed: 7, projectile: 'enemyPuff', aoe: 0.5,
+      telegraph: 'inflate', hitKind: 'blast', airOk: true, speed: 7, projectile: 'enemyPuff', aoe: 0.5, groundRecover: true,
     }),
   ],
 });
@@ -677,16 +683,94 @@ elite('elite_butterhorn', 'Old Butterhorn', 4, {
     { ...GOAT.attacks[1], windup: 0.7 },
   ],
 }, 'goat');
-elite('elite_meg', 'Whistling Meg', 5, WISP, 'wisp');
-elite('elite_jory', 'Red Jory', 6, KITE_RAIDER, 'kite_raider');
-elite('elite_tollkeeper', 'The Tollkeeper', 8, SENTINEL, 'sentinel');
-elite('elite_mothergloom', 'Mother Gloom', 8, GLOOMWING, 'gloomwing');
-elite('elite_sunscale', 'Sunscale', 9, SKYRAY, 'skyray');
-elite('elite_pell', 'Gunnery Sergeant Pell', 10, GUNNER, 'gunner');
-elite('elite_skyrender', 'Skyrender', 11, STORMCROW, 'stormcrow');
-elite('elite_ember', 'Emberjaw', 9, BRUTE, 'brute');
-elite('elite_gale', 'Galecaller', 10, STORMCROW, 'stormcrow');
-elite('elite_echo', 'The Echoing Warden', 10, SENTINEL, 'sentinel');
+elite('elite_meg', 'Whistling Meg', 5, {
+  ...WISP,
+  attacks: [
+    { ...WISP.attacks[0], hits: 2, spread: 0.67, windup: 1.08, recover: 1.9, cooldown: 4.4 },
+  ],
+}, 'wisp');
+elite('elite_jory', 'Red Jory', 6, {
+  ...KITE_RAIDER,
+  superArmor: true,
+  attacks: [
+    atk('crosscut', 'dash', {
+      range: 9.5, minRange: 3, windup: 0.9, recover: 1.45, dmg: 1.15, knock: 10, lift: 2.2,
+      reach: 0.85, speed: 13.5, offset: 1.8, cooldown: 4.4, telegraph: 'line',
+    }),
+    { ...KITE_RAIDER.attacks[0], windup: 0.65, hits: 2, active: 0.58, recover: 0.95 },
+  ],
+}, 'kite_raider');
+elite('elite_tollkeeper', 'The Tollkeeper', 8, {
+  ...SENTINEL,
+  attacks: [
+    { ...SENTINEL.attacks[1], windup: 1.2, range: 14, recover: 1.9, line: { speed: 16, length: 17, width: 2.3, dmg: 0.8 } },
+    { ...SENTINEL.attacks[0], shape: 'sweep', telegraph: 'arc', range: 3.4, reach: 3.5, arcDeg: 175, active: 0.52 },
+  ],
+}, 'sentinel');
+elite('elite_mothergloom', 'Mother Gloom', 8, {
+  ...GLOOMWING,
+  attacks: [
+    atk('brood_screech', 'wave', {
+      range: 8.5, windup: 0.96, active: 0.2, recover: 1.7, dmg: 0.62, knock: 7, lift: 2.4,
+      reach: 10.5, speed: 9, aoe: 1.35, cooldown: 4.8, telegraph: 'ring', hitKind: 'blast', groundRecover: true,
+    }),
+    { ...GLOOMWING.attacks[0], windup: 0.62, recover: 0.8 },
+  ],
+}, 'gloomwing');
+elite('elite_sunscale', 'Sunscale', 9, {
+  ...SKYRAY,
+  attacks: [
+    { ...SKYRAY.attacks[0], windup: 1.1, reach: 1.35, speed: 22, offset: 3.0, recover: 1.9, groundRecover: true },
+  ],
+}, 'skyray');
+elite('elite_pell', 'Gunnery Sergeant Pell', 10, {
+  ...GUNNER,
+  keepMin: 8,
+  keepMax: 15,
+  attacks: [
+    { ...BOMBARDIER.attacks[0], range: 13, windup: 1.05, dmg: 0.8, aoe: 2.8, cooldown: 6 },
+    { ...GUNNER.attacks[1], windup: 1.05, recover: 1.2 },
+    GUNNER.attacks[0],
+  ],
+}, 'gunner');
+elite('elite_skyrender', 'Skyrender', 11, {
+  ...STORMCROW,
+  attacks: [
+    {
+      ...STORMCROW.attacks[0], windup: 1.04, offset: 4, speed: 23, recover: 1.6,
+      aftershock: { radius: 2.5, delay: 0.88, dmg: 0.6 },
+    },
+    STORMCROW.attacks[1],
+  ],
+}, 'stormcrow');
+elite('elite_ember', 'Emberjaw', 9, {
+  ...BRUTE,
+  attacks: [
+    { ...BRUTE.attacks[0], range: 5.5, windup: 1.48, recover: 1.85, ring: { speed: 10, maxR: 13, width: 1.45, dmg: 0.65 } },
+    { ...BRUTE.attacks[1], windup: 0.95, arcDeg: 160 },
+  ],
+}, 'brute');
+elite('elite_gale', 'Galecaller', 10, {
+  ...STORMCROW,
+  hover: 7,
+  attacks: [
+    atk('shrine_gust', 'wave', {
+      range: 15, windup: 1.18, recover: 1.6, active: 0.25, reach: 17, speed: 10, aoe: 2.25,
+      cooldown: 6, dmg: 0.52, knock: 14, lift: 3.2, telegraph: 'ring', hitKind: 'blast', heavy: true, airOk: true,
+    }),
+    STORMCROW.attacks[0],
+  ],
+}, 'stormcrow');
+elite('elite_echo', 'The Echoing Warden', 10, {
+  ...SENTINEL,
+  attacks: [
+    {
+      ...SENTINEL.attacks[1], windup: 1.35, recover: 2.12, range: 12,
+      line: { speed: 12, length: 14, width: 1.7, dmg: 0.7, echoAfter: 0.65 },
+    },
+    SENTINEL.attacks[0],
+  ],
+}, 'sentinel');
 
 add('boss_keelwarden', 'The Keelwarden', 'boss', [6, 6], KEELWARDEN);
 add('boss_grask', 'Bosun Grask Ironlung', 'boss', [10, 10], GRASK);

@@ -113,6 +113,32 @@ describe('shared attack budget', () => {
     expect(h.of('enemyAttack').some((e) => e.enemy === goat && e.phase === 'active')).toBe(false);
   });
 
+  it('removing an encounter clears its missile view and slot even after the caster’s body is gone', () => {
+    h = harness({ R: 60, level: 2 });
+    const { combat, player } = h;
+    const t = trace();
+    combat.addSpawnGroup({
+      id: 'puff_training', defId: 'wisp', center: v(8, ISLAND_Y, 0), radius: 1,
+      count: 1, level: 2, respawn: 0, rareChance: 0,
+    });
+    combat.activateGroup('puff_training');
+    h.run(1.4);
+    const wisp = combat.enemies[0];
+    const puff = combat.projectiles.find((shot) => shot.sourceId === wisp.id)!;
+    expect(puff).toBeDefined();
+    player.pos.z = 2;
+    h.stats.meleePower = 10000;
+    strike(h, wisp.pos.x, wisp.pos.z, 1);
+    h.run(0.95);
+    expect(combat.enemies.includes(wisp)).toBe(false);
+    expect(puff.alive).toBe(true);
+    expect(t.live.has(wisp)).toBe(true);
+    combat.removeSpawnGroup('puff_training');
+    expect(puff.alive).toBe(false);
+    expect(t.live.has(wisp)).toBe(false);
+    expect(h.of('projectileRemoved').map(({ p }) => p)).toContain(puff);
+  });
+
   it('keeps shockwaves across an add-phase transition within the same budget', () => {
     h = harness({ R: 40, level: 6, px: 0, pz: 17 });
     const { combat, player } = h;
