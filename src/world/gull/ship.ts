@@ -1,4 +1,5 @@
-import { body, halfW, sheer } from './body';
+import { prow } from './prow';
+import { body, halfW } from './body';
 import { C, type Kit } from '../kit';
 import { V } from '../kitewick/craft';
 import { floor, ramp, PLANKS } from './deck';
@@ -355,13 +356,7 @@ export function buildGull(z: Zone) {
     // the jump stages, one each side of the main deck
     for (const s of [-1, 1]) jumpStage(k, s);
 
-    // ── the prow: a gull's skull in brass, lit from within ──
-    b.push().translate(0, sheer(54) + 0.6, 55).rotateX(-0.35);
-    b.blob(1.8, 1.6, 3.4, 2, { color: [0xd89a3a, 0xffe090], kind: 7 });
-    b.cone(0.7, 5.2, 6, { color: [0xe0b050, 0xfff0b0], kind: 7 }, 0, 0, 2.8).rotateX(0);
-    for (const s of [-1, 1]) b.sphere(0.5, 8, 6, { color: [0xff7a2a, 0xffe0a0], kind: 4, emissive: 3 }, s * 1.1, 0.6, 1.6);
-    b.pop();
-    b.beam(V(0, sheer(52), 52), V(0, sheer(52) + 5, 66), 0.36, { color: [0x6a4434, 0xa87850] });
+    prow(k);
 
     // ── things on the decks ──
     for (const s of [-1, 1]) {
