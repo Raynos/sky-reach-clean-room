@@ -9,6 +9,7 @@ import { clamp, damp, smoothstep } from '../util/noise';
 import { zephyrling } from './bestiary/zephyrling';
 import { cragram } from './bestiary/cragram';
 import { wingSkin } from './bestiary/wing';
+import { gloomwing } from './bestiary/gloomwing';
 import { driftray } from './bestiary/driftray';
 import type { Builder } from './bestiary/form';
 import { Pose, Rig, kf, type BoneSpec } from './rig';
@@ -305,52 +306,48 @@ const BAT: BoneSpec[] = [
   { name: 'l2', parent: 'l1', pos: [0.52, 0.4, 0] },
   { name: 'r1', parent: 'body', pos: [-0.12, 0.36, 0] },
   { name: 'r2', parent: 'r1', pos: [-0.52, 0.4, 0] },
+  {name:'head',parent:'body',pos:[0,.36,.034]},
+  {name:'jaw',parent:'head',pos:[0,.387,.146]},
+  {name:'earL',parent:'head',pos:[.109,.499,.042]},
+  {name:'earR',parent:'head',pos:[-.109,.499,.042]},
+  {name:'feet',parent:'body',pos:[0,.17,-.061]},
 ];
 
 export class Gloomwing extends Creature {
-  readonly modelHeight = 0.5;
-  constructor(ember = false) {
-    super(BAT, (b, bone) => {
-      const fur: Paint = { color: ember ? [0xc2503a, 0xf09a50] : [0x6a4a90, 0x9a78c0], lump: [0.03, 7] };
-      const skin: Paint = { color: ember ? 0xffb060 : 0xc07aa8, sss: 0.9 };
-      const eye: Paint = { color: 0xffd060, kind: KIND.glow, emissive: 1.6 };
-      bone('body');
-      b.blob(0.17, 0.2, 0.17, 2, fur, 0, 0.26, 0);
-      b.blob(0.14, 0.13, 0.14, 1, fur, 0, 0.44, 0.06);
-      b.blob(0.07, 0.05, 0.06, 1, skin, 0, 0.41, 0.19);
-      for (const s of [1, -1]) {
-        b.push().translate(0.09 * s, 0.52, 0.02).rotateZ(-0.35 * s).cone(0.06, 0.24, 4, skin).pop();
-        b.sphere(0.035, 6, 5, eye, 0.065 * s, 0.47, 0.17);
-        b.push().translate(0.03 * s, 0.37, 0.2).rotateX(Math.PI).cone(0.012, 0.05, 4, { color: 0xfff4e0 }).pop();
-        b.blob(0.03, 0.05, 0.03, 1, skin, 0.07 * s, 0.07, 0.03);
-      }
-      const wing = (n1: string, n2: string, s: number) => {
-        bone(n1);
-        b.pole(V(0.1 * s, 0.37, 0.02), V(0.52 * s, 0.42, 0.04), 0.018, 4, fur);
-        b.quad(V(0.1 * s, 0.37, 0.03), V(0.52 * s, 0.42, 0.04), V(0.5 * s, 0.26, -0.3), V(0.1 * s, 0.17, -0.12), skin, true);
-        bone(n2);
-        b.pole(V(0.52 * s, 0.42, 0.04), V(1.0 * s, 0.4, -0.06), 0.014, 4, fur);
-        b.tri(V(0.52 * s, 0.42, 0.04), V(1.0 * s, 0.4, -0.06), V(0.78 * s, 0.26, -0.3), skin, true);
-        b.tri(V(0.52 * s, 0.42, 0.04), V(0.78 * s, 0.26, -0.3), V(0.5 * s, 0.26, -0.3), skin, true);
-      };
-      wing('l1', 'l2', 1);
-      wing('r1', 'r2', -1);
-    }, ember ? 'bat_ember' : 'bat');
+  readonly modelHeight = .5;
+  private dart = 0;
+  private call = 0;
+  private shore = 0;
+
+  constructor(ember=false,mother=false) {
+    super(BAT,gloomwing(ember,mother),mother?'motherGloom':ember?'bat_ember':'bat',true,wingSkin(2,.12,.52,.06,.144));
   }
   protected animate(e: Enemy, dt: number): void {
-    const p = this.pose;
-    const dart = e.state === 'attack';
-    this.phase += dt * (dart ? 26 : 15);
-    const f = Math.sin(this.phase);
-    const f2 = Math.sin(this.phase - 1.0);
-    const tuck = dart ? 0.7 : e.state === 'windup' ? -0.4 : 0;
-    p.set(2, 0, -tuck, f * 0.85 + 0.1).set(3, 0, -tuck * 0.5, f2 * 0.9);
-    p.set(4, 0, tuck, -f * 0.85 - 0.1).set(5, 0, tuck * 0.5, -f2 * 0.9);
-    const sp = Math.hypot(e.vel.x, e.vel.z);
-    p.set(1, clamp(sp * 0.09, 0, 0.9) + (e.state === 'windup' ? -0.5 : 0), 0, -this.turn * 0.12);
-    p.off.y = -f * 0.05 + Math.sin(this.t * 3.3) * 0.06;
-    p.off.x = Math.sin(this.t * 4.7) * 0.05;
-    if (e.state === 'stagger' || e.state === 'airborne' || e.state === 'dying') p.add(1, this.t * 12, 0, 0.6);
+    const p=this.pose,cry=e.attackId==='brood_screech',attack=e.state==='attack',wind=e.state==='windup';
+    const charge=wind?smoothstep(.03,.91,e.stateTime/Math.max(.01,e.stateDur)):0;
+    this.dart=damp(this.dart,attack&&!cry?1:0,22,dt);
+    this.call=damp(this.call,attack?1:charge,wind?19:24,dt);
+    this.shore=damp(this.shore,e.fx.groundedOpening?1:0,15,dt);
+    this.phase+=dt*(14.42+this.dart*8-3.24*this.shore-3.6*charge);
+    const f=Math.sin(this.phase),wave=Math.sin(this.phase-.842);
+    const strength=(1-this.dart*.57)*(1-this.call*.35)*(1-.91*this.shore);
+    const tuck=this.dart*.619+this.shore*.81-.209*charge;
+    const flap=f*.795*strength+.14+.448*charge-.34*this.shore;
+    for(const s of [-1,1]){
+      const j=s>0?2:4;
+      p.set(j,-.135*f*strength,s*(tuck-.074*wave),s*flap);
+      p.set(j+1,.212*wave*strength,s*tuck*.56,s*(wave*.896*strength-.15-.419*this.shore));
+      p.set(s>0?8:9,-.08*f-.491*this.dart,.116*s*wave,s*(.17*charge-.232*this.call+.069*Math.sin(this.t*7+s)));
+    }
+    const speed=Math.hypot(e.vel.x,e.vel.z);
+    this.pitch=damp(this.pitch,clamp(speed*.113,0,.98)-charge*.367+this.shore*.213,13,dt);
+    p.set(1,this.pitch,0,clamp(-this.turn*.129,-.58,.58));
+    p.set(6,-this.pitch*.73-.193*this.call-.073*wave,.117*Math.sin(this.t*2.6)*(1-this.call),.062*f);
+    p.set(7,(cry?1.17:.82)*this.call+.027*(1+f));
+    p.set(10,.174*wave+this.pitch*.28);
+    p.off.y=(-f*.052+Math.sin(this.t*3.3)*.068)*(1-this.shore)-.07*this.shore;
+    p.off.x=Math.sin(this.t*4.7)*.05*(1-this.shore);
+    if (e.state==='stagger'||e.state==='airborne'||e.state==='dying')p.add(1,this.t*12,0,.63);
   }
 }
 
