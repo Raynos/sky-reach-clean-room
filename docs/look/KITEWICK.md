@@ -124,3 +124,9 @@ Facing each wake point leaves the central view clear. At the wake camera (−4.6
 ## Berths and travelling shops
 
 Use §5.9 geometry for floorboards, axle ends and cabin ribs, §4.9 staggered deck courses and §2.10 translucent fabric on the two lifting envelopes. The old ferry is a box below a long sphere with six more intersecting spheres pretending to be stripes. The merchant's basket is closed and the collision remains fixed while the airship leaves. Restore the double-ended ferry's clear approaches and cargo station, fit scalloped gores and lashing bands to an actual shaped envelope and keep the basket as a live moving platform. The first merchant layout is 6.4 × 6.8 m with floor Y zero. The front opening faces +Z. Make the buyer's standing area accessible from either side of the counter. Keep it aligned while the shop moves.
+
+## The Orchard climb
+
+A rider’s view of the cut coast at world (−170.7, 248.8, 12.2) showed a band of flat green covering the first metre of the cliff, especially bright above the exposed grey undercut. Use the actual first row of the cliff as the anchor for loose §4.3 stone, §5 small foliage with hanging stems, tiny late meadow flowers and blades pressed back from the road. Leave the face low enough to see the route between the arches. Check the clearance along the moving board and the flight line again with this dressing in place.
+
+The first pass showed square leaves and dark, loose blocks. The next uses folded ivy leaves with a curved silhouette and stones receding into the cliff. The new lip stayed outside 1.8 m of the rider in the 142-interval scratch sweep. At (−170.7, 248.8, 12.2) facing (−164, 251.56, 15), 68° desktop, the counters were 371 / 169 / 13 calls, 1,688,296 / 1,327,435 / 26 triangles. The 82° portrait crop gave 239 / 146 / 13 calls, 1,210,860 / 1,233,923 / 26 triangles. Those counts include the world in active development, along with new bridge traffic and air currents.
