@@ -609,7 +609,8 @@ export class Island {
       this.bands={full,light:distant.length,body:count};
     }
     const geo = new BufferGeometry();
-    geo.setAttribute('position', new BufferAttribute(new Float32Array(P), 3));
+    const positions = new Float32Array(P);
+    geo.setAttribute('position', new BufferAttribute(positions, 3));
     geo.setAttribute('normal', new BufferAttribute(nor, 4, true));
     geo.setAttribute('color', new BufferAttribute(col, 4, true));
     geo.setAttribute('aMat', new BufferAttribute(mat, 4, true));
@@ -618,7 +619,8 @@ export class Island {
     geo.computeBoundingBox();
     this.geometry = geo;
     this.detail(0);
-    this.colliderVerts = new Float32Array(P.slice(0, colliderVertCount * 3));
+    // The fringe is appended after the solid vertices. Both readers use the same positions.
+    this.colliderVerts = positions.subarray(0, colliderVertCount * 3);
     this.colliderIndices = new Uint32Array(colliderIdx);
     this.bottomY = bottom;
     this.topMaxY = topMax;

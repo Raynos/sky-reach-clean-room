@@ -26,6 +26,11 @@ export interface IslandView {
   grass: Group | null;
 }
 
+interface TerrainCollider {
+  vertices: Float32Array;
+  indices: Uint32Array;
+}
+
 const _n = new Vector3();
 
 export class World {
@@ -40,8 +45,6 @@ export class World {
   readonly trunkColliders: TrunkCollider[] = [];
   /** Per-island no-grow zones registered by structures before dressing. */
   readonly clearings = new Map<string, Clearing[]>();
-  /** Trimesh soups of the drifting rocks (for physics). */
-  readonly rockIslands: Island[] = [];
   private terrainMats = new Map<string, ShaderMaterial>();
   grassDensity = 1;
   /** Every grass cell, island and rock alike: shown only when within the fade distance. */
@@ -82,8 +85,8 @@ export class World {
     ));
   }
 
-  /** Create meshes. Call after structures have registered their clearings. */
-  dress(): void {
+  /** Create meshes after structures register their clearings, and return the rock colliders for physics. */
+  dress(): TerrainCollider[] {
     for (const isl of this.islands) {
       const def = isl.def;
       const terrain = new Mesh(isl.geometry, this.terrainMat(def.biome, isl));
@@ -120,7 +123,7 @@ export class World {
       if (grass) this.addGrass(grass);
       this.views.push({ island: isl, terrain, props, grass });
     }
-    this.buildRocks();
+    return this.buildRocks();
   }
 
   private addGrass(g: Group): void {
@@ -173,7 +176,8 @@ export class World {
   }
 
   /** The loose rocks: tiny islands merged into a few meshes per tier. */
-  private buildRocks(): void {
+  private buildRocks(): TerrainCollider[] {
+    const colliders: TerrainCollider[] = [];
     const biomeOf = { low: 'underglow', road: 'meadow', high: 'crag', crown: 'storm' } as const;
     const buckets = new Map<string, { geos: BufferGeometry[]; biome: Biome; isl: Island }>();
     const propB = new Map<string, MeshBuilder>();
@@ -196,7 +200,7 @@ export class World {
       };
       const isl = new Island(def);
       isl.build();
-      this.rockIslands.push(isl);
+      colliders.push({ vertices: isl.colliderVerts, indices: isl.colliderIndices });
       const key = `${r.tier}:${r.x > 0 ? 1 : 0}:${r.z > 0 ? 1 : 0}`;
       let bk = buckets.get(key);
       if (!bk) buckets.set(key, (bk = { geos: [], biome, isl }));
@@ -241,6 +245,7 @@ export class World {
         if (gm) this.addGrass(gm);
       }
     }
+    return colliders;
   }
 
   /** Per-frame: hide grass cells wholly beyond the fade distance (the shader has shrunk them to nothing). */
