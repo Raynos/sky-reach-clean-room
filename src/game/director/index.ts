@@ -161,6 +161,7 @@ export class Director {
     this.journey = opts.journey;
     this.host.rpg.saveTogether = this.saveTogether;
     this.host.combat.setCrownCheckpoint(this.host.rpg.crownCheckpoint);
+    this.syncRamFence();
     this.spawner = new Spawner(host, this.bus, opts.ambient ?? AMBIENT_SPAWNS);
     this.campaign = new Campaign(host, this.spawner, this.bus);
     this.loot = new LootOrbs(host, this.bus, this.rng);
@@ -212,6 +213,23 @@ export class Director {
     on('playerFell', () => this.beginRespawn('fell'));
     on('playerDied', () => this.beginRespawn('died'));
     on('bossPhase', (p) => this.onBossPhase(p.enemy, p.phase));
+    on('rpgRestored', () => this.syncRamFence());
+    on('ramFenceBroken', ({ enemy, point }) => {
+      const fence = this.host.sites.pos('butterhorn_fence');
+      const { rpg } = this.host;
+      if (enemy.defId !== 'elite_butterhorn' || !fence || fence.distanceToSquared(point) > 0.25 || rpg.flag('butterhorn_fence_broken')) return;
+      rpg.flagEvent('butterhorn_fence_broken');
+      this.syncRamFence();
+      this.saveSoon(0.5);
+    });
+    on('graskAnchorCaught', ({ enemy, point }) => {
+      const ring = this.host.sites.pos('gull_louvers');
+      const { rpg } = this.host;
+      if (enemy.defId !== 'boss_grask' || !ring || ring.distanceToSquared(point) > 1 || rpg.flag('gull_louvers')) return;
+      rpg.flagEvent('gull_louvers');
+      rpg.flagEvent('grask_anchor_caught');
+      this.saveSoon(0.5);
+    });
     on('zephraLockBroken', () => {
       this.host.combat.setCrownCheckpoint(this.host.rpg.crownCheckpoint);
       this.save();
@@ -231,6 +249,11 @@ export class Director {
       if (p.id === 'kite_raid' && this.host.rpg.ferry.status === 'lost' && !this.host.rpg.quests.isActive('sq_ferry')) this.spawner.disarm('ferry_escort');
       if (p.id === 'starfall') this.starfall.stop();
     });
+  }
+
+  private syncRamFence(): void {
+    const { combat, rpg, sites } = this.host;
+    combat.setRamFence(rpg.flag('butterhorn_fence_broken') ? null : sites.pos('butterhorn_fence'));
   }
 
   dispose(): void {

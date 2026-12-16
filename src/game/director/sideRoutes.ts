@@ -75,7 +75,7 @@ function installFishingLanding(zone: Zone): void {
     from: { place: 'kitewick', pos: approach }, to: { place: pad.id, pos: point }, open: rehang,
   });
   zone.ways.add({
-    id: 'nan:net_lift', kind: 'vent', oneWay: true, noun: 'Use the net’s hoist',
+    id: 'nan:net_lift', kind: 'mover', oneWay: true, noun: 'Use the net’s hoist',
     from: { place: pad.id, pos: pad.pos }, to: { place: 'fisher_cove', pos: exit }, open: rehang,
   });
   sites.addInteractable({

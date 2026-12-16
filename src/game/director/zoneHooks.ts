@@ -44,6 +44,8 @@ export function installCampaignHooks(zone: Zone): Site[] {
   fixed.push(sites.set('westgate_duel', shoulder, { radius: 6, halfHeight: 5 }));
   onIsland('goatfell', 3, 18, { id: 'windglass_line_1', name: 'Singing Broken Line', verb: 'Take windglass from' });
   onIsland('goatfell', -7, 13, { id: 'windglass_line_2', name: 'Split Windglass Thread', verb: 'Take windglass from' });
+  onIsland('goatfell', -23, -5.8, { id: 'butterhorn_cache', name: 'Shepherd’s Cache', verb: 'Open' });
+  installButterhornFence(zone);
   beside('windfall_lookout', 9, 1, { id: 'windfall_raider_sail', name: 'Raider Sail', verb: 'Turn' });
 
   beside('rootvault_g1', 5, 2, { id: 'rootvault_air_1', name: 'Root Gallery Vane', verb: 'Open' });
@@ -95,6 +97,21 @@ export function installCampaignHooks(zone: Zone): Site[] {
   onIsland('highmeadow', 10, -5, { id: 'crew_salvage_drop_2', name: 'Upper Meadow Windglass', verb: 'Gather' });
   onIsland('shrine_echo', -9, 10, { id: 'crew_song_pipe', name: 'Leeward Listening Pipe', verb: 'Listen at', radius: 4 });
   return fixed;
+}
+
+function installButterhornFence(zone: Zone): void {
+  const { world, physics, sites } = zone.h;
+  const ground = zone.pt('goatfell', -23, -8.5, 0.05);
+  world.addClearing('goatfell', ground.x, ground.z, 5.4);
+  sites.set('butterhorn_fence', ground);
+  const putFence = () => physics.addBox(ground.x, ground.y + 0.65, ground.z, 2.25, 0.65, 0.19, 0, { surface: 'wood' });
+  let fence: ReturnType<typeof putFence> | null = putFence();
+  zone.ticks.push((_dt, { rpg }) => {
+    if (rpg.flag('butterhorn_fence_broken')) {
+      if (fence) physics.removeCollider(fence);
+      fence = null;
+    } else if (!fence) fence = putFence();
+  });
 }
 
 function installBrisaHomeRoad(zone: Zone): void {

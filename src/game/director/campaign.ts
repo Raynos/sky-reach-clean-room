@@ -83,6 +83,7 @@ export class Campaign {
     if (SHRINE_CONTROL[id] && sites.interactable(SHRINE_CONTROL[id])) return rpg.flag(`${id}_ready`) > 0;
     switch (id) {
       case 'windfall_raider_sail': return this.step('mq04', 'raid');
+      case 'butterhorn_cache': return !!rpg.flag('butterhorn_fence_broken') && !rpg.flag('butterhorn_cache_open');
       case 'rootvault_air_1':
       case 'rootvault_air_2':
       case 'rootvault_air_3': return this.step('mq05', 'galleries') && !rpg.flag(id);
@@ -117,6 +118,11 @@ export class Campaign {
     if (FERRY_SALVAGE.some((parcel) => it.id === parcel)) rpg.ferry.salvage(it.id);
     switch (it.id) {
       case 'windfall_raider_sail': this.divert(it.id, 'windfall_raid', 54); break;
+      case 'butterhorn_cache':
+        rpg.flagEvent('butterhorn_cache_open');
+        rpg.loot.spawn(it.pos, { marks: 32, drops: [{ itemId: 'goat_horn', count: 2, rarity: 'common' },
+          { itemId: 'tonic', count: 1, rarity: 'common' }] });
+        break;
       case 'mossback_approach_line': this.divert(it.id, 'mossback_boarding', 150); break;
       case 'rootvault_air_1':
       case 'rootvault_air_2':
@@ -251,6 +257,7 @@ export class Campaign {
 
   update(dt: number, canStartHappening: boolean): void {
     const { rpg, combat, player, sites } = this.host;
+    combat.setGraskAnchorRing(this.step('mq09', 'grask') && !rpg.flag('gull_louvers') ? sites.pos('gull_louvers') : null);
     this.updateFerry(dt, canStartHappening);
     this.updateListening(dt);
     for (const [id, age] of this.ringing) {

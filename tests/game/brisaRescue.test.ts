@@ -43,7 +43,7 @@ async function rescueWorld() {
       if (stop?.()) break;
     }
   };
-  return { ...world, player, rpg, director, input, rig, run };
+  return { ...world, combat, player, rpg, director, input, rig, run };
 }
 
 describe('Brisa and Corwin', () => {
@@ -228,6 +228,41 @@ describe('Route rewards', () => {
       run(2.4);
       expect(player.grounded).toBe(true);
       expect(player.pos.distanceTo(sites.pos('fisher_cove')!)).toBeLessThan(24);
+    } finally {
+      director.dispose();
+      rpg.dispose();
+    }
+  });
+
+  it('opens the shepherd’s cache when Butterhorn’s live charge hits the fence', async () => {
+    const { sites, physics, combat, player, rpg, director, input, run } = await rescueWorld();
+    try {
+      rpg.dev.setLevel(7);
+      const fence = sites.pos('butterhorn_fence')!;
+      const cache = sites.pos('butterhorn_cache')!;
+      const start = fence.clone().add(new Vector3(0, 0, -7.5));
+      start.y = physics.groundY(start.x, start.z, fence.y + 8, 18)!;
+      player.resetRide(cache.clone().add(new Vector3(0, 0, 1.8)), Math.PI);
+      run(0.3);
+      expect(director.prompt?.id).not.toBe('butterhorn_cache');
+      expect(physics.isOpenGround(fence)).toBe(false);
+      const horn = combat.spawnOne('elite_butterhorn', start, 4, { engaged: true });
+      expect(horn).toBeDefined();
+      run(18, () => !!rpg.flag('butterhorn_fence_broken'));
+      expect(rpg.flag('butterhorn_fence_broken'), `ram at ${horn?.pos.toArray()} · ${horn?.state}`).toBe(1);
+      expect(physics.isOpenGround(fence)).toBe(true);
+      player.resetRide(cache, Math.PI);
+      run(0.3);
+      expect(director.prompt?.id).toBe('butterhorn_cache');
+      input.interact = true;
+      run(DT);
+      input.interact = false;
+      expect(rpg.flag('butterhorn_cache_open')).toBe(1);
+      expect(rpg.loot.snapshot().items.some((item) => item.itemId === 'goat_horn') || rpg.inventory.count('goat_horn') > 0).toBe(true);
+      expect(director.save()).toBe(true);
+      expect(director.load()).toBe(true);
+      expect(rpg.flag('butterhorn_cache_open')).toBe(1);
+      expect(rpg.inventory.count('goat_horn')).toBe(2);
     } finally {
       director.dispose();
       rpg.dispose();

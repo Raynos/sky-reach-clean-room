@@ -187,7 +187,7 @@ export class Spawner {
   add(rec: GroupRec): boolean {
     rec.removeAt = -1;
     if (rec.added) return true;
-    if (rec.untilFlag && this.host.rpg.flag(rec.untilFlag)) return false;
+    if (rec.untilFlag && this.host.rpg?.flag(rec.untilFlag)) return false;
     if (rec.site) {
       const site = this.host.sites.get(rec.site);
       if (!site) return false;
@@ -225,7 +225,7 @@ export class Spawner {
     this.time += dt;
     for (const rec of this.siteAmbient) if (!rec.added && !rec.untilFlag) this.add(rec);
     for (const rec of this.seasonal) {
-      if (this.host.rpg.flag(rec.untilFlag!)) this.remove(rec);
+      if (this.host.rpg?.flag(rec.untilFlag!)) this.remove(rec);
       else if (!rec.added) this.add(rec);
     }
     const sites = this.host.sites;
