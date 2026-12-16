@@ -182,7 +182,7 @@ function blank(b: MeshBuilder, color: number): void {
 function workshop(k: Kit): void {
   const b = k.b;
   // The short and long legs pair up at the vice under the heavy end of the table.
-  const z = 0.7;
+  const z = 1.38;
   b.box(3.68, 0.16, 0.98, redwood, 0, 0.84, z);
   b.box(3.74, 0.09, 1.02, { color: 0xda9560 }, 0, 0.939, z);
   for (const s of SIDES) {

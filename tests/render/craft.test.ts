@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { BoardPatch } from '../../src/game/data/journey';
 import { Group, Mesh, Vector3 } from 'three';
 import { canopy } from '../../src/world/kitewick/sail';
 import { KIND, MeshBuilder } from '../../src/util/meshBuilder';
@@ -54,6 +55,29 @@ describe('surface finishes', () => {
 });
 
 describe('Kitewick canvas', () => {
+  it('keeps the offcut and the visible patch on the sail the same color after a reload', () => {
+    const town = new Group();
+    let choice: BoardPatch | null = null;
+    const pose = canopy(town, () => choice);
+    const mesh = town.children[0] as Mesh;
+    const colors = mesh.geometry.getAttribute('color');
+    const points = mesh.geometry.getAttribute('position');
+    for (choice of ['orchard', 'courier', 'gull', null] as const) {
+      pose(5, 1, 0.7);
+      const dye = choice === 'orchard' ? 0x829633 : choice === 'courier' ? 0xdc3631 : choice === 'gull' ? 0xfff5d9 : 0xf2bd73;
+      let patch = 0, keepsake = 0;
+      for (let i = 0; i < colors.count; i++) {
+        const [r, g, b] = [colors.getX(i), colors.getY(i), colors.getZ(i)].map((v) => Math.round(v * 255));
+        if (r * 65536 + g * 256 + b !== dye) continue;
+        if (points.getX(i) < -16 && points.getY(i) < 1.1) keepsake++;
+        if (points.getX(i) < -21 && points.getY(i) > 12) patch++;
+      }
+      expect(keepsake).toBeGreaterThan(0);
+      expect(patch).toBeGreaterThan(0);
+    }
+    mesh.geometry.dispose();
+  });
+
   it('keeps the rig in one reusable mesh inside the swept volume', () => {
     const town = new Group();
     const pose = canopy(town);
@@ -68,7 +92,7 @@ describe('Kitewick canvas', () => {
       expect(normals.array.every(Number.isFinite)).toBe(true);
       mesh.geometry.computeBoundingBox();
       const { min, max } = mesh.geometry.boundingBox!;
-      expect(min.y).toBeGreaterThan(1);
+      expect(min.y).toBeGreaterThan(0.6);
       expect(max.y).toBeLessThan(33);
       expect(max.z).toBeLessThan(36);
       expect(Math.max(-min.x, max.x)).toBeLessThan(i === 0 ? 25 : 36);

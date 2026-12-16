@@ -7,7 +7,7 @@ export function planeGrip(time: number, unfurl: number, out: Vector3): Vector3 {
   const slip = ease(0.34, 0.57, unfurl);
   const work = (Math.sin(3.7 * time) - 0.25 * Math.sin(7.4 * time)) * 0.32;
   return out.set(-15.12 + work * (1 - slip) + slip * 0.56,
-    1.242 - 0.07 * slip - 0.97 * ease(0.53, 0.63, unfurl), -6.41 + 0.98 * slip);
+    1.242 - 0.07 * slip - 0.97 * ease(0.53, 0.63, unfurl), -5.73 + 0.98 * slip);
 }
 
 export function shearsGrip(time: number, unfurl: number, out: Vector3): Vector3 {
