@@ -6,6 +6,7 @@
 import { Vector3 } from 'three';
 import { KIND, MeshBuilder, type Paint } from '../util/meshBuilder';
 import { buildCottage, type CottageOptions, type WindowStyle } from './kitewick/cottage';
+import { contracts } from './kitewick/contracts';
 import { cargoCase, cask, cookFire, hayCart, lampPost, lantern, sack } from './kitewick/fittings';
 import { waymarks, type Waymark } from './kitewick/waymarks';
 import { gatehouse } from './kitewick/gatehouse';
@@ -385,25 +386,7 @@ export class Kit {
 
   /** A notice board; the face looks along +z. */
   noticeBoard(): this {
-    const b = this.b;
-    for (const s of [-1, 1]) b.boxOn(0.18, 3.0, 0.18, { color: [C.timberDark, C.timber] }, s * 1.5, -0.2, 0);
-    b.box(3.0, 1.7, 0.12, { color: C.woodPale, ao: 0.95 }, 0, 1.7, 0);
-    b.box(3.3, 0.16, 0.5, { color: C.timber }, 0, 2.75, 0.05);
-    for (const s of [-1, 1]) {
-      b.push().translate(0, 2.85, 0.05).rotateX(s * 0.5);
-      b.box(3.4, 0.07, 0.6, { color: ROOFS[1] }, 0, 0, s * 0.3);
-      b.pop();
-    }
-    const papers = [[-1.0, 2.0, 0.5, 0.66, 0xfff0d0], [-0.3, 1.6, 0.55, 0.7, 0xf8dca8], [0.45, 2.05, 0.5, 0.6, 0xfff0d0], [1.05, 1.55, 0.5, 0.66, 0xf0d0a0], [0.4, 1.3, 0.45, 0.5, 0xfff4e0]] as const;
-    papers.forEach(([x, y, pw, ph, col], i) => {
-      b.push().translate(x, y, 0.08).rotateZ((i % 2 ? 1 : -1) * 0.07);
-      b.box(pw, ph, 0.02, { color: col });
-      b.box(pw * 0.5, ph * 0.3, 0.025, { color: [C.red, C.plum, C.teal, C.red, C.mustard][i] }, 0, ph * 0.12, 0.005);
-      b.sphere(0.035, 5, 4, { color: C.red }, 0, ph / 2 - 0.05, 0.03);
-      b.pop();
-    });
-    this.lantern(1.75, 2.5, 0.2, 0.9);
-    this.solid(0, 1.4, 0, 1.6, 1.5, 0.14);
+    contracts(this);
     return this;
   }
 
