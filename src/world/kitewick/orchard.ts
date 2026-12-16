@@ -43,7 +43,7 @@ function arcade(k: Kit, x: number, y: number, z: number, r: number, height: numb
   const crown = height - (high ? 3.7 : 2.34);
   for (const s of SIDES) {
     const roots = [V(r * s, -1.6, 0), V(r * s, crown, 0),
-      V(s * r * 0.79, crown + (height - crown) * 0.61, 0), V(s * r * 0.48, height - 0.26, 0), V(0, height, 0)];
+      V(s * r * 0.79, crown + (height - crown) * 0.61, 0), V(s * r * (high ? 0.48 : 0.55), height - (high ? 0.26 : 0.088), 0), V(0, height, 0)];
     for (let j = 1; j < roots.length; j++) {
       const a = roots[j - 1], b1 = roots[j];
       b.beam(a, b1, high ? 0.47 : 0.28, redwood);
@@ -163,9 +163,17 @@ export function orchardWorks(z: Zone): void {
   const k = z.kit('orchard1');
   const n = run.recovery;
   catchNet(k, n);
-  // The winching beams converge below the bridge, with space above for the walking road.
+  // The descending board swings in from the wheel side of the bridge.
+  // Widen the first arch asymmetrically and clear the rider's head.
+  arcade(k, n.x - 3.98, n.y, n.z - 1.22, 5.65, 8.16, false);
+  arcade(k, n.x - 0.42, n.y, n.z, 4.43, 7.96, false);
+  k.at(n.x, n.y, n.z);
+  const west = V(-3.98, 0, -6.87), inner = V(-0.42, 0, -4.43);
+  k.b.beam(west, inner, 0.388, redwood);
+  k.b.beam(west, V(-3.98, 0, -4.42), 0.368, beam);
+  k.b.beam(V(-3.98, 1.77, -6.87), inner, 0.207, beam);
+  k.b.beam(V(-3.98, 0.09, -6.87), V(-3.98, 1.45, -4.43), 0.228, redwood);
   for (const s of SIDES) {
-    arcade(k, n.x + (s < 0 ? -3.98 : -0.42), n.y, n.z, 4.43, 7.82, false);
     k.at(0, 0, 0);
     k.b.box(8.53, 0.34, 0.34, beam, n.x, n.y, n.z + s * 4.43);
     k.b.beam(V(n.x - 3.98, n.y + 1.76, n.z + s * 4.43), V(n.x - 0.42, n.y, n.z + s * 4.43), 0.2, redwood);
