@@ -103,3 +103,23 @@ The scratch vertex-bookkeeping experiment saved a median 13 ms on desktop and 34
 `eb862bd` measures the rim of a static glide when a caller reads its entry. The position is then reused. A paired `228ec8c` desktop launch with full HUD put the first airborne route search at 38.4 ms before and 2.7 ms afterward. Peak complete-frame CPU work fell from 42.0 to 14.7 ms. The two runs used the same board, took the line in flight and landed near x 21 m, z 0.8 m on the moving Heights deck. The graph evaluates the original route costs and reads moving landings at their live positions. The paired fixes passed 58 focused tests, including all four physical campaign routes, low landings, ranged input, board handling and save migration.
 
 Raw runs, Chromium heap samples, stage stills, route logs and the analysis script are in `/tmp/skyreach-live-perf`. The opening frame series are `opening-{desktop,portrait}/frames.json`. The staged series are `stages-228ec8c-{desktop,portrait}/{launch,fight}.json`. The waypoint pair is `stages-228ec8c-route-{before,after}-desktop/launch.json`.
+
+## Late transfers and fights with the HUD
+
+These live traces used pinned `df3a051` with an active HUD on the same M5 Pro Chromium setup. The player opened the bridle, walked the deck, took both sampled broadside jumps, and used ordinary inputs in active staged fights. GPU values come from whole-frame timer queries. The peak triangles column includes shadow and post passes. Portrait uses touch emulation, and sustained performance on a physical handset still needs measurement.
+
+| Scene | Layout | Frame interval median / p95 | Game CPU median / p95 | GPU median / p95 | Peak submitted triangles |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Kitewick departure as passenger | Portrait | 16.6 / 22.7 ms | 3.3 / 3.8 ms | 9.46 / 17.34 ms | 4.19 M |
+| Starboard jump to Cinder Gull | Portrait | 16.7 / 22.7 ms | 2.7 / 3.5 ms | 8.30 / 13.70 ms | 3.23 M |
+| Port jump back to Kitewick | Portrait | 16.2 / 22.6 ms | 2.9 / 3.5 ms | 8.77 / 14.81 ms | 3.21 M |
+| Grask’s anchor fight | Portrait | 16.7 / 18.1 ms | 2.7 / 3.3 ms | 9.15 / 16.67 ms | 1.94 M |
+| Mossback raider boarding | Portrait | 16.6 / 22.7 ms | 2.6 / 3.3 ms | 8.39 / 15.03 ms | 3.78 M |
+| Zephra’s locks | Desktop | 16.7 / 20.1 ms | 1.8 / 2.3 ms | 9.77 / 18.42 ms | 1.31 M |
+| Harrow’s final gale | Portrait | 16.6 / 22.8 ms | 1.9 / 2.6 ms | 7.68 / 15.57 ms | 1.74 M |
+
+The lens and Warden probes stayed clear in all 1,009 passenger samples and in the 177 samples across the two broadside jumps. In a separate portrait 60 Hz replay, the Warden led through the high pilot wind, landed on the moving Kitewick deck at 18.67 seconds, and parked a simulation step later. All 353 samples in the pilot current kept the Warden visible and the lens clear. This stepped replay measures control and framing.
+
+Kitewick’s active passenger samples reached 289.2 MiB of JS heap and 375.3 MiB of backing storage without forced collection. After a forced collection, the three measured late arenas with active Harrow, Zephra or Mossback raiders held 119.7–123.3 MiB of JS heap and 343.5–353.1 MiB of backing storage. These are Chrome heap counters from individual runs. The raw traces are in `/tmp/skyreach-late-audit`. `tools/playtest/framing.mjs` can capture camera clearance, threats, live HUD pennants, draw submissions and heap counters from a local Studio build.
+
+A separate draw attribution pass sampled each departing or fighting view about every 0.73 seconds. At its 4.25 M triangle departure peak, the shadow pass took 2.22 M triangles across 216 draws and the scene took 2.03 M across 270. Static terrain, dressed scenery and loose landscape accounted for 1.61 M, grass for 329,322, and Kitewick’s hull and streets for 426,800 across the two passes. The largest street batch submitted 105,975 triangles in each pass. At the selected Zephra peak, her skinned body submitted 108,910 triangles in each pass and bypassed frustum culling. The animated body positions live in the bones, so a culling experiment needs bounds that follow the pose and a separate test for each pass. The exact object lists are in the `drawcost.json` files under `/tmp/skyreach-late-audit`.
