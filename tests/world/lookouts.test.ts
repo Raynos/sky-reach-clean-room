@@ -2,11 +2,14 @@ import { Vector3 } from 'three';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { audio } from '../../src/core/audio';
 import type { Input } from '../../src/core/input';
+import { createCombat } from '../../src/game/combat';
+import { createDirector } from '../../src/game/director';
 import { createRpg, type Rpg } from '../../src/game/rpg';
 import { memoryStorage } from '../../src/game/rpg/save';
 import type { CameraRig } from '../../src/player/camera';
 import { Player } from '../../src/player/player';
 import { bus } from '../../src/core/events';
+import { lookoutClimb } from '../../src/world/windfall/footpath';
 import { skiff, waterLevel } from '../../src/world/windfall/water';
 import { startAngle } from '../../src/world/windfall/lookout';
 import { bindStandIn, buildRealWorld, type BuiltWorld } from './harness';
@@ -25,18 +28,18 @@ const towers = [
   { id: 'highmeadow', kind: 'meadow', x: -14, z: 8, h: 8, r: 2.2, yaw: 1.1 },
 ] as const;
 
-function controls() {
+function controls(kit = rpg) {
   const { physics, flows } = world;
   const pad = {
-    move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, scheme: 'kbm',
-    pressed: () => false, held: () => false,
+    move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, scheme: 'kbm', interact: false,
+    pressed(action: string) { return action === 'interact' && this.interact; }, held: () => false,
   };
   const rig = {
     yaw: 0, pitch: -0.1, ads: 0, adsTarget: 0, fp: 0,
     position: new Vector3(0, -1e4, 0), camera: { fov: 60, aspect: 1 },
     look() {}, shake() {}, dip() {}, recoil() {}, snapBehind(yaw: number) { this.yaw = yaw; },
   };
-  const player = new Player(physics, pad as unknown as Input, rig as unknown as CameraRig, rpg);
+  const player = new Player(physics, pad as unknown as Input, rig as unknown as CameraRig, kit);
   player.flow = flows;
   const step = () => {
     physics.step(1/60);
@@ -44,6 +47,69 @@ function controls() {
   };
   return { player, rig, pad, step };
 }
+
+it('walks from the lake to Pim, then turns the sail on foot during the raid', () => {
+  const kit = createRpg({ storage: memoryStorage(), autoload: false });
+  const { player, rig, pad, step } = controls(kit);
+  const { sites, zone, physics } = world;
+  const combat = createCombat({ world: physics, player, stats: () => kit.combatStats() });
+  player.combat = combat;
+  const director = createDirector({ rpg: kit, combat, player, input: pad, sites, world: physics, islands: world.world.byId, ways: zone.ways },
+    { storage: memoryStorage(), ambient: [], happenings: false });
+  const pim = sites.interactable('pim')!;
+  const sail = sites.interactable('windfall_raider_sail')!;
+  const frame = () => {
+    step();
+    sites.update();
+    combat.update(1 / 60);
+    kit.update(1 / 60);
+    director.update(1 / 60);
+    pad.interact = false;
+  };
+  const walk = (to: Vector3, arrived: () => boolean, speed = 0.53) => {
+    for (let i = 0; i < 500 && player.alive && !arrived(); i++) {
+      rig.yaw = Math.atan2(to.x - player.pos.x, to.z - player.pos.z);
+      pad.move.y = speed;
+      frame();
+    }
+    pad.move.y = 0;
+    expect(arrived(), `at ${player.pos.toArray()} walking to ${to.toArray()}`).toBe(true);
+    expect(player.mode).toBe('foot');
+  };
+  try {
+    kit.dev.completeQuest('mq01');
+    kit.dev.completeQuest('mq02');
+    const path = lookoutClimb.pts.map(([x, z]) => zone.pt('windfall', x, z, 0.06));
+    for (const speed of [0.5, 0.72]) {
+      const start = path[0].clone().add(new Vector3(-2.5, 0, 1.3));
+      start.y = physics.groundY(start.x, start.z, start.y + 2, 5)! + 0.06;
+      expect(physics.surfaceOf(physics.lastHandle)).toBe('water');
+      player.resetRide(start, 0);
+      frame();
+      for (const point of path) {
+        walk(point, () => Math.hypot(player.pos.x - point.x, player.pos.z - point.z) < 0.7, speed);
+      }
+      walk(pim.pos, () => director.prompt === pim && player.grounded, speed);
+    }
+    pad.interact = true;
+    frame();
+    expect(kit.dialog.current?.npcId).toBe('pim');
+    kit.dialog.close();
+    for (let i = 0; i < 165; i++) frame();
+    expect(director.spawner.encounters.get('windfall_raid')?.state).toBe('running');
+    expect(director.prompt?.id).not.toBe('pim');
+
+    walk(sail.pos, () => director.prompt === sail && player.grounded);
+    pad.interact = true;
+    frame();
+    expect(kit.flag(sail.id)).toBe(1);
+    expect(director.spawner.encounters.get('windfall_raid')?.state).toBe('done');
+  } finally {
+    director.dispose();
+    player.dispose();
+    kit.dispose();
+  }
+}, 30_000);
 
 // Every slow approach used to stop at the 45 cm stair. Start in the
 // middle of each opening between pillars and keep the stick steady.
