@@ -1,7 +1,7 @@
 import { KIND, type MeshBuilder, type Paint } from '../../util/meshBuilder';
 import type { Kit } from '../kit';
 import { detail } from '../artDistance';
-import { P, PI, SIDES, V, beam, redwood, hemp, stay, brass } from './craft';
+import { P, PI, SIDES, V, beam, redwood, hemp, stay, brass, laundry } from './craft';
 
 const iron: Paint = { color: P.iron, kind: KIND.metal };
 const glass: Paint = { color: [0xc35a2f, 0xffce7c], kind: KIND.glow, emissive: 0.66, ao: [0.5, 1] };
@@ -261,12 +261,13 @@ export function galleries(k: Kit): void {
       const u = i / 6 + 1 / 12;
       const center = a * (2 * u - 1), top = y + 2.28 - 1.16 * u * (1 - u);
       const long = 0.54 + 0.37 * (0.5 + 0.5 * Math.cos(i * 2.7 + x));
-      const fabric = { color: i % 4 === 1 ? color : i % 3 ? P.ivory : P.sail, finish: 16, sss: 0.59 };
+      const fabric = i % 4 === 1 ? color : i % 3 ? P.ivory : P.sail;
+      const lift = long * .32;
       for (let j = 0; j < 4; j++) {
         const hem = (n: number, v: number) => V(center + (n - 2) * 0.141 + v * 0.024,
           top - long * v + (n % 2) * 0.031 * v, 0.88 + (n % 2) * 0.036 + 0.23 * v ** 2);
-        b.quad(hem(j, 0), hem(j + 1, 0), hem(j + 1, 0.94), hem(j, 0.94), fabric, true);
-        b.quad(hem(j, 0.94), hem(j + 1, 0.94), hem(j + 1, 1), hem(j, 1), { color: i % 4 === 1 ? P.sail : color }, true);
+        laundry(b, hem(j, 0), hem(j, .94), hem(j + 1, .94), hem(j + 1, 0), fabric, 0, lift * .93);
+        laundry(b, hem(j, .94), hem(j, 1), hem(j + 1, 1), hem(j + 1, .94), i % 4 === 1 ? P.sail : color, lift * .93, lift);
       }
       for (const t of SIDES) b.box(0.042, 0.19, 0.071, redwood, center + t * 0.21, top, 0.88);
     }

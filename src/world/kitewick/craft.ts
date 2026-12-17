@@ -47,6 +47,14 @@ export function panel(b: MeshBuilder, a: Vector3, c: Vector3, d: Vector3, e: Vec
   b.rawTri(start, start + 2, start + 3);
 }
 
+/** Give a vertical length of linen the same wind weight on each face.
+ * It can stay in the single-sided street batch even with a free hem. */
+export function laundry(b: MeshBuilder, a: Vector3, c: Vector3, d: Vector3, e: Vector3,
+  color: number, pinned: number, loose: number): void {
+  panel(b, a, c, d, e, color, pinned, loose, .64);
+  panel(b, e, d, c, a, color, pinned, loose, .64);
+}
+
 /** Bake the two material buckets once. All local occlusion travels with its prop. */
 export function bake(parent: Group, k: Kit, name: string, shadow = true, levels?: TierSwitch[]): Group {
   const g = new Group();

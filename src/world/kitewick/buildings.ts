@@ -3,6 +3,7 @@ import { type MeshBuilder } from '../../util/meshBuilder';
 import { Rng } from '../../util/rng';
 import { Kit } from '../kit';
 import { detail } from '../artDistance';
+import { drapes, frontage, plaster, rear, threshold, trim, type Trade } from './homes';
 import { planeGrip } from './tools';
 import { blockPlane, furnish, shoe, stock } from './atelier';
 import { PI, P, SIDES, V, brass, beam, redwood, hemp, boards, bell, bake, ease, type Pose } from './craft';
@@ -113,10 +114,10 @@ function lean(k: Kit, w: number, d: number, h: number, rise: number, color: numb
 }
 
 export function house(k: Kit, x: number, z: number, yaw: number, w: number, d: number, h: number, color: number, rise: number,
-  shape: 'gable' | 'cross' | 'shed' = 'gable'): void {
+  trade: Trade, shape: 'gable' | 'cross' | 'shed' = 'gable'): void {
   k.at(x, 0, z, yaw);
   const b = k.b;
-  b.boxOn(w - 0.23, h, d - 0.23, { color: [0xd39168, P.chalk], ao: [0.72, 1] });
+  b.boxOn(w - 0.23, h, d - 0.23, plaster(trade));
   k.solid(0, h / 2, 0, w / 2, h / 2, d / 2);
   const floors = h > 5 ? 2 : 1;
   for (const s of SIDES) {
@@ -128,21 +129,27 @@ export function house(k: Kit, x: number, z: number, yaw: number, w: number, d: n
     eaves();
     b.push().rotateY(s === 1 ? 0 : PI).translate(0, 0, d / 2 - 0.11);
     b.box(w, 0.34, 0.22, redwood, 0, 0.2, 0);
+    if (s === 1) frontage(b, trade, w, h, rise);
+    else rear(b, trade, w, h, rise);
     for (let j = 0; j < floors; j++) {
       const y = h * j / floors;
       b.box(w + 0.12, 0.26, 0.26, beam, 0, h * (j + 1) / floors - 0.13, 0);
+      if (trade === 'fans' && s === 1 && j === 1) continue;
       for (const t of SIDES) {
         if (j === 0 && t === -1 && s === 1) {
           b.push().translate(-w * 0.22, 0, 0);
           b.boxOn(1.49, 2.44, 0.24, beam);
           const door = detail(b, 'throughMid');
-          for (let q = 0; q < 7; q++) b.boxOn(0.171, 2.22, 0.075, { color, ao: [0.53, 1] }, (q - 3) * 0.18, 0, 0.15);
+          for (let q = 0; q < 7; q++) b.boxOn(0.171, 2.22, 0.075, { color: trim(trade), grain: 'y', ao: [0.53, 1] }, (q - 3) * 0.18, 0, 0.15);
           b.sphere(0.082, 6, 4, brass, 0.43, 1.1, 0.21);
           door();
+          threshold(b, trade);
           b.pop();
         } else {
           b.push().translate(t * w * 0.216, y + h * 0.52 / floors, 0);
-          windowBay(b, Math.min(w * 0.247, 1.5), 1.39, color, s * t < 0 || j > 0);
+          const width = Math.min(w * .247, 1.5);
+          windowBay(b, width, 1.39, trim(trade), s * t < 0 || j > 0 || trade === 'post');
+          drapes(b, width, 1.39, trade, .45 + .27 * s * t);
           b.pop();
         }
       }
@@ -154,7 +161,9 @@ export function house(k: Kit, x: number, z: number, yaw: number, w: number, d: n
       const head = h * (j + 1) / floors;
       b.box(d, 0.22, 0.25, beam, 0, head - 0.13, 0);
       b.push().translate(0, head - h * 0.48 / floors, 0);
-      windowBay(b, Math.min(d * 0.38, 1.6), 1.44, color, s === 1);
+      const width = Math.min(d * .38, 1.6);
+      windowBay(b, width, 1.44, trim(trade), s === 1);
+      drapes(b, width, 1.44, trade, j ? .79 : .293);
       b.pop();
       const bracing = detail(b, 'throughMid');
       for (const t of SIDES) b.beam(V(t * (d / 2 - 0.1), head - 1.42, 0.07), V(t * 0.79, head, 0.07), 0.12, beam);
