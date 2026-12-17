@@ -1,5 +1,7 @@
 # Performance in the production build
 
+[December 17 release measurements](release/PERFORMANCE.md) cover the sailing town, market street, inn and Crown in three layouts. The comparisons below trace how the earlier builds changed.
+
 The original `ad83760`, an early V2 build `2d2ffa6`, and the V2 comparison build `2c51538` were sampled in Chromium on an Apple M5 Pro. Portrait used 402×874 at DPR 2, landscape used 874×402 at DPR 2, and desktop used 1440×900 at DPR 1. Each viewport selected its quality tier before construction. The governor was disabled for these fixed comparisons. Each shot advanced 42 frames at a fixed simulation step from the same starting pose. Draw counts and submitted triangles include the shadow and post passes.
 
 | Build | Cold usable frame | Warm usable frame | Local production build |
