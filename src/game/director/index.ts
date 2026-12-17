@@ -1109,7 +1109,12 @@ export class Director {
     if (!leg) return;
     // out on the way (or carried on from it, not yet set down anywhere): show where it comes out
     if (!here && (finishRiver || ways.onSpan(leg, p, span))) this.legRode = true;
-    const on = !here && this.legRode;
+    // The fixed town ramps sit above the wharf but inside its footprint.
+    // Once a walker is climbing, point up the ramp even while the map
+    // still identifies the ground below them as the old wharf.
+    const climbingGangway = standing && leg.kind === 'rope' && leg.to.place === 'kitewick_deck' &&
+      p.y > leg.from.pos.y + 1.2 && ways.onSpan(leg, p, span);
+    const on = climbingGangway || (!here && this.legRode);
     // lifted to the top of an updraft and held there: the wind has done its part, the marker goes on to the objective itself
     // (and stays there while she glides down to it; sunk well below it, she needs the wind again)
     if (!on || leg.kind !== 'updraft' || p.y < Math.min(wp.target.y, leg.to.pos.y) - 15) this.legTop = false;

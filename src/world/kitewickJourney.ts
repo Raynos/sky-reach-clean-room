@@ -7,6 +7,7 @@ import { clamp, damp, lerp, smoothstep } from '../util/noise';
 import type { River } from './flow';
 import type { Solid } from './kit';
 import { CREW_VOYAGES, KITEWICK_BERTH, KITEWICK_BROADSIDE, KITEWICK_BROADSIDE_PORT, KITEWICK_HOME, KITEWICK_PATHS, KITEWICK_PILOT_ROUTES, type BoardingSide, type CrewVoyage, type KitewickRoute } from './kitewickRoutes';
+import { KITEWICK_RAMP_HALF_WIDTH } from './kitewick/wharf';
 import type { Zone } from './zone';
 import { skiffMesh } from './zoneExtras';
 
@@ -269,8 +270,8 @@ export class KitewickJourney {
     const edge = sites.get('kitewick_boarding_edge')!;
     const west = sites.get('kitewick_boarding_west')!;
     const westWharf = this.zone.pt('kitewick', -39, 0, 0.14);
-    this.zone.ways.add({ id: 'kitewick:gangway_west', kind: 'rope', noun: 'Gangway', from: { place: 'kitewick', pos: westWharf }, to: { place: 'kitewick_deck', pos: west.pos }, open: () => this.state.phase === 'moored' });
-    this.zone.ways.add({ id: 'kitewick:gangway', kind: 'rope', noun: 'Gangway', from: { place: 'kitewick', pos: wharf.pos }, to: { place: 'kitewick_deck', pos: edge.pos }, open: () => this.state.phase === 'moored' });
+    this.zone.ways.add({ id: 'kitewick:gangway_west', kind: 'rope', noun: 'Gangway', width: KITEWICK_RAMP_HALF_WIDTH, from: { place: 'kitewick', pos: westWharf }, to: { place: 'kitewick_deck', pos: west.pos }, open: () => this.state.phase === 'moored' });
+    this.zone.ways.add({ id: 'kitewick:gangway', kind: 'rope', noun: 'Gangway', width: KITEWICK_RAMP_HALF_WIDTH, from: { place: 'kitewick', pos: wharf.pos }, to: { place: 'kitewick_deck', pos: edge.pos }, open: () => this.state.phase === 'moored' });
     this.zone.ways.add({ id: 'kitewick:skiff', kind: 'skiff', oneWay: true, from: { place: 'kitewick', pos: wharf.pos }, to: { place: 'kitewick_deck', pos: edge.pos }, open: () => this.canFerry });
     this.ferryMooring = wharf.pos.clone().add(v(2.4, -0.74, -4.8));
     this.ferryBoat = this.zone.piece(skiffMesh);

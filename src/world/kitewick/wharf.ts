@@ -3,13 +3,15 @@ import { dispatchBoard } from './dispatch';
 import type { Zone } from '../zone';
 import { PI, P, SIDES, V, brass, beam, redwood, hemp, stay } from './craft';
 
+export const KITEWICK_RAMP_HALF_WIDTH = 2.64;
+
 /** Slipway stays on stone. Walkable surface is a single continuous slope,
  * with the top course ending flush against the timber town at X=±25. */
 function approach(z: Zone, side: number): void {
   const start = z.pt('kitewick', side * 39, 0, -0.32);
   const k = z.kit('kitewick').at(start.x, start.y, start.z, -side * PI / 2);
   const b = k.b, rise = 258 - start.y;
-  const run = 14.08, w = 2.64;
+  const run = 14.08, w = KITEWICK_RAMP_HALF_WIDTH;
   const left = V(-w, 0, 0), right = V(w, 0, 0), endL = V(-w, rise, run), endR = V(w, rise, run);
   k.walk.quad(left, endL, endR, right, { color: P.oak });
   const length = Math.hypot(rise, run);

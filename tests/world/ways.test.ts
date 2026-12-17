@@ -279,6 +279,18 @@ describe('the ways across (real world, headless)', () => {
     expect(rpg.quests.progress('mq01')?.step).toBe(3);
     expect(wp.kind).toBe('rope');
     expect(wp.finalLabel).toBe('Speak with Reeve Maren in Kitewick');
+    for (const id of ['kitewick:gangway', 'kitewick:gangway_west']) {
+      const ramp = W.ways.find((way) => way.id === id)!;
+      player.teleport(ramp.from.pos.clone().add(new Vector3(0, 0.05, 0)));
+      run(0.3);
+      expect(director.waypoint).toMatchObject({ wayId: id, onWay: false });
+      const onRamp = ramp.from.pos.clone().lerp(ramp.to.pos, 0.52).add(new Vector3(0, 0, 2.1));
+      onRamp.y = B.physics.groundY(onRamp.x, onRamp.z, onRamp.y + 2, 6)! + .05;
+      player.teleport(onRamp);
+      run(0.3);
+      expect(director.waypoint).toMatchObject({ wayId: id, onWay: true });
+      expect(director.waypoint!.pos.distanceTo(ramp.to.pos)).toBeLessThan(0.01);
+    }
     standOn('kitewick_deck');
     run(0.3);
     wp = director.waypoint!;
@@ -387,6 +399,7 @@ describe('the ways across (real world, headless)', () => {
     const attuned = [...rpg.core.state.shrines];
     try {
       unlocks.splice(unlocks.indexOf('board'), 1);
+      rpg.core.state.shrines.splice(0, rpg.core.state.shrines.length, 'westgate');
       standOn('windfall');
       run(0.3);
       expect(rpg.unlocked('board')).toBe(false);
