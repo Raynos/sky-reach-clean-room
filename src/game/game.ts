@@ -40,6 +40,8 @@ import { Zone } from '../world/zone';
 import { defaultStorage, purgeLegacySaves } from './rpg/save';
 import { buildWorld } from './buildWorld';
 
+export type GameCreationStage = 'physics' | 'world';
+
 export class Game {
   readonly engine: Engine;
   readonly sky: Sky;
@@ -94,8 +96,11 @@ export class Game {
   /** The stamp of the solid world, taken once after it is built and before any save is read (docs/SAVES.md). */
   readonly worldStamp: string;
 
-  static async create(canvas: HTMLCanvasElement, root: HTMLElement, quality?: Quality): Promise<Game> {
+  static async create(canvas: HTMLCanvasElement, root: HTMLElement, quality?: Quality,
+      announce?: (stage: GameCreationStage) => void | Promise<void>): Promise<Game> {
+    await announce?.('physics');
     const physics = await Physics.create(ZONE.cloudY);
+    await announce?.('world');
     return new Game(canvas, root, physics, quality);
   }
 

@@ -30,6 +30,8 @@ Each cell below gives the maximum triangles submitted in a sampled frame, maximu
 
 Raw performance samples are in `/tmp/skyreach-v2/engine-perf/samples-v1-current.json`. The comparable build logs are `build-v1.log` and `build-v2.log` inside `/tmp/skyreach-v2/playtest-audit`.
 
+The arrival card paints before movement setup, island construction and the first rendered view. On an emulated 402 × 874 screen, adding 1.5 seconds to the main script request brought the title up in 4.29 seconds. The next visit displayed it in 2.37 seconds. Both visits painted all three labels, accepted the ordinary Begin or Continue tap and started Web Audio. A forced error on the first script load exposed Try again, which reopened Continue from the same scratch profile. A browser tab left behind another tab finished while hidden. Studio with a pre-frozen frame clock reached its first render at frame zero and wrote no campaign keys. The traces are in `/tmp/skyreach-v2/story-boot-qa` and the adjacent `story-boot-qa-r2.log` and `story-boot-qa-r4.log`.
+
 ## New journey through browser inputs
 
 `node tools/playtest/touch.mjs http://127.0.0.1:5394/ /tmp/touch-proof` opens two disposable browser sessions. It presses the title button, swipes the actual camera surface, drags the stick to Oda, taps her prompt, finishes the dialogue and mounts and dismounts using the HUD button. Its page readers inspect the camera, prompt, position, support and objective. It runs on the real game clock and starts from empty browser storage. Pass `--legacy` for the frozen game, where Oda gives the fan and the board comes later.

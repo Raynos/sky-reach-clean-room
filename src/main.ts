@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import { Game } from './game/game';
+import { Game, type GameCreationStage } from './game/game';
 import { audio } from './core/audio';
 import { bus } from './core/events';
 import { hasDirectorSave } from './game/director';
@@ -8,8 +8,30 @@ import { endingStats, showEnding, showTitle } from './hud/title';
 
 const canvas = document.getElementById('gl') as HTMLCanvasElement;
 const root = document.getElementById('app') as HTMLElement;
+const loadingLabels: Record<GameCreationStage, string> = {
+  physics: 'Preparing movement',
+  world: 'Raising the islands',
+};
 
-export async function boot(step: (label:string) => void) {
+/** Let the arrival card paint before a synchronous build or first render. */
+function waitForArrivalPaint(): Promise<void> {
+  if (document.hidden) return Promise.resolve();
+  return new Promise((resolve) => {
+    let frame = 0;
+    const finish = () => {
+      clearTimeout(timeout);
+      cancelAnimationFrame(frame);
+      document.removeEventListener('visibilitychange', visibility);
+      resolve();
+    };
+    const visibility = () => { if (document.hidden) finish(); };
+    const timeout = window.setTimeout(finish, 100);
+    document.addEventListener('visibilitychange', visibility);
+    frame = requestAnimationFrame(() => { frame = requestAnimationFrame(finish); });
+  });
+}
+
+export async function boot(step: (label: string) => void) {
   const t0 = performance.now();
   const params = new URLSearchParams(location.search);
   const studio = (import.meta.env.DEV || import.meta.env.MODE === 'studio') && params.has('studio');
@@ -17,10 +39,13 @@ export async function boot(step: (label:string) => void) {
   // Only that entry can continue or replace an existing journey. Keep every
   // workshop, capture and instant-start link isolated from its storage.
   const shortcut = ['fresh', 'continue', 'play'].some(key => params.has(key));
+  const showArrivalStages = !studio && !params.has('media') && !shortcut;
+  const announce = (label: string) => {
+    step(label);
+    return showArrivalStages ? waitForArrivalPaint() : undefined;
+  };
   if (studio || params.has('media') || (import.meta.env.MODE === 'studio' && shortcut)) useMemorySaveStorage();
-  step('Raising the islands');
-  const game = await Game.create(canvas, root);
-  step('Opening the market');
+  const game = await Game.create(canvas, root, undefined, (stage) => announce(loadingLabels[stage]));
   console.log(`boot ${(performance.now() - t0).toFixed(0)}ms`);
   const unlock = () => audio.unlock();
   addEventListener('pointerup', unlock);
@@ -64,7 +89,7 @@ export async function boot(step: (label:string) => void) {
       showEnding(hudRoot, { stats: endingStats(game.rpg, game.director.discovered.size), onClose: () => overlay(false) });
     }, 2600);
   });
-  step('Catching the wind');
+  await announce('Preparing the first view');
   game.frame(0);
   game.start();
 
