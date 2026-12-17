@@ -42,6 +42,7 @@ const GAP: Partial<Record<SfxName, number>> = {
   enemy_die: 0.05, knock_off: 0.1, explosion: 0.06, wisp_puff: 0.08, lightning: 0.1, chain_break: 0.2,
   pirate_shout: 1.4, goat_bleat: 0.6, bat_squeak: 0.25, root_burst: 0.15, golem_step: 0.3, crow_caw: 0.6,
   kite_flap: 0.3, elite_roar: 2, boss_roar: 1, eel_cry: 1, gun_fire: 0.06, bomb_fuse: 0, thunder: 0.15,
+  practice_kite_hit: 0,
   xp: 0.35, level_up: 0.5, coin: 0.12, loot: 0.08, loot_rare: 0.15, hurt: 0.15, quest_update: 0.4,
   ui_equip: 0.1, talk_blip: 0.08, tonic: 0.2,
 };
@@ -184,6 +185,9 @@ export function bindAudio(audio: AudioSink, bus: Emitter<GameEvents> = defaultBu
   on('ramFenceBroken',({point})=>play('rail_split',point));
   on('puffReversed',({origin})=>play('wind_return',origin,{pitch:1.126}));
   on('kiteRaiderLanded', ({enemy, point}) => play('kite_touchdown', point, { power: enemy.platform ? 1 : 0.25 }));
+  on('practiceKiteHit', ({ pos, index, charge }) => {
+    play('practice_kite_hit', pos, { power: 0.45 + charge * 0.55, pitch: 1 + (index % 3) * 0.076 });
+  });
   on('arenaMechanismOpened', ({action, point}) => {
     const gale = action === 'crown_gale_vane';
     play('rigging_latch', point, { power: 1, pitch: gale ? 1.05 : 0.72 });

@@ -142,6 +142,16 @@ describe('bindAudio: combat', () => {
     expect(audio.names().slice(-2)).toEqual(['chain_break','chime_tides']);
     expect(audio.calls.at(-1)?.opts.pos).toEqual(pos);
   });
+  it('gives each accepted practice kite hit its own spatial note', () => {
+    const { bus, audio } = rig();
+    const dir = new Vector3(1, 0, 0);
+    const first = new Vector3(8, 108, -12), second = new Vector3(10, 111, 9);
+    bus.emit('practiceKiteHit', { index: 0, pos: first, dir, kind: 'spark', charge: 1 });
+    bus.emit('practiceKiteHit', { index: 1, pos: second, dir, kind: 'bolt', charge: 0.12 });
+    expect(audio.names()).toEqual(['practice_kite_hit', 'practice_kite_hit']);
+    expect(audio.calls.map(({ opts }) => opts.pos)).toEqual([first, second]);
+    expect(audio.calls[1].opts.pitch).toBeGreaterThan(audio.calls[0].opts.pitch!);
+  });
   it('spawns, boss phases, Zephra chain-locks', () => {
     const { bus, audio, tick } = rig();
     bus.emit('enemySpawned', { enemy: enemy('kiteRaider', { fx: { kite: 1 } }) });

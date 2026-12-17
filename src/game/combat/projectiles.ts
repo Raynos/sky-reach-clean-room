@@ -8,7 +8,8 @@ import { bus } from '../../core/events';
 import type { HitKind, MeleeSweep, PlayerShot, Projectile, ProjectileKind } from '../contracts';
 import type { AttackDef } from '../data/enemies';
 import { ZEPHRA_LOCK_R, damageLock, zephraLockPos } from './bosses';
-import { clamp, pointSegDistSq, segOut, segSegDistSq } from './math';
+import { clamp, movingSphereEntry, pointSegDistSq, segOut, segSegDistSq } from './math';
+import { PRACTICE_KITE_RADIUS, PRACTICE_KITE_RANGE, practiceKitePosition, type PracticeKite } from './practiceKites';
 import type { Sim } from './sim';
 import type { Mob } from './types';
 
@@ -39,6 +40,7 @@ export class Proj implements Projectile {
   life = 2;
   speed = 0;
   target: Mob | null = null;
+  practiceKite: PracticeKite | null = null;
   big = false;
   bounced = false;
   resting = false;
@@ -63,6 +65,10 @@ const tmpHit = new Vector3();
 const tmpN = new Vector3();
 const tmpA = new Vector3();
 const sweepForward = new Vector3();
+const kiteStart = new Vector3();
+const kiteEnd = new Vector3();
+const kiteAtContact = new Vector3();
+const kiteHitPos = new Vector3();
 
 export class ProjectileSystem {
   readonly active: Proj[] = [];
@@ -70,8 +76,15 @@ export class ProjectileSystem {
   private nextId = 1;
   private seq = 0;
   private liveCount = 0;
+  private practiceKites: readonly PracticeKite[] = [];
+  private kiteTime = 0;
 
   constructor(private sim: Sim) {}
+
+  setPracticeKites(kites: readonly PracticeKite[], time: number): void {
+    this.practiceKites = kites;
+    this.kiteTime = time;
+  }
 
   clearFrom(matches: (owner: Mob) => boolean): void {
     for (const p of this.active) if (p.owner && matches(p.owner)) this.kill(p);
@@ -107,6 +120,7 @@ export class ProjectileSystem {
     p.life = 2;
     p.speed = 0;
     p.target = null;
+    p.practiceKite = null;
     p.big = false;
     p.bounced = false;
     p.resting = false;
@@ -132,6 +146,7 @@ export class ProjectileSystem {
     p.alive = false;
     this.liveCount--;
     p.target = null;
+    p.practiceKite = null;
     if (p.owner && !p.fromPlayer) this.sim.releaseEffect(p.owner);
     p.owner = null;
     bus.emit('projectileRemoved', { p });
@@ -198,6 +213,7 @@ export class ProjectileSystem {
         p.life = 9;
         p.radius = 0.35;
         p.speed = 26;
+        p.practiceKite = this.aimedKite(shot.origin, tmpDir);
         break;
       }
     }
@@ -248,15 +264,36 @@ export class ProjectileSystem {
     return count;
   }
 
-  private dive(p: Proj, forced: boolean): void {
+  private aimedKite(origin: Vector3, dir: Vector3): PracticeKite | null {
+    let aimed: PracticeKite | null = null;
+    let first = Infinity;
+    kiteEnd.copy(origin).addScaledVector(dir, PRACTICE_KITE_RANGE);
+    for (const kite of this.practiceKites) {
+      if (!kite.alive) continue;
+      practiceKitePosition(kite, this.kiteTime, kiteStart);
+      const at = movingSphereEntry(origin, kiteEnd, kiteStart, kiteStart, PRACTICE_KITE_RADIUS);
+      if (at < 0 || at >= first || !this.sim.world.lineOfSight(origin, kiteStart)) continue;
+      aimed = kite;
+      first = at;
+    }
+    return aimed;
+  }
+
+  private dive(p: Proj, forced: boolean): boolean {
     const t = this.sim.nearest(p.pos, 40);
+    const kite = p.practiceKite;
+    const canDiveAtKite = !t && !!kite?.alive &&
+      this.sim.world.lineOfSight(p.pos, practiceKitePosition(kite, this.kiteTime, kiteStart));
+    if (!t && !canDiveAtKite && !forced) return false;
     p.fx.phase = 1;
     p.diveAt = p.age;
     p.target = t;
-    if (!t && forced) {
+    if (!canDiveAtKite) p.practiceKite = null;
+    if (!t && !canDiveAtKite && forced) {
       // nothing to hunt: fly off along its heading and fade
       p.life = p.age + 1.5;
     }
+    return true;
   }
 
   // ───────────────────────── enemies ─────────────────────────
@@ -323,6 +360,8 @@ export class ProjectileSystem {
 
   update(dt: number): void {
     const sim = this.sim;
+    const kiteFrameStart = this.kiteTime;
+    this.kiteTime += dt;
     const list = this.active;
     const n = list.length;
     for (let i = 0; i < n; i++) {
@@ -345,7 +384,7 @@ export class ProjectileSystem {
         continue;
       }
       if (p.kind === 'hawk' && p.fx.phase === 0) continue; // circling: no collisions
-      this.collide(p);
+      this.collide(p, kiteFrameStart);
     }
     // compact
     let w = 0;
@@ -368,20 +407,17 @@ export class ProjectileSystem {
         tmpDir.set((tx - p.pos.x) * 6, (ty - p.pos.y) * 6, (tz - p.pos.z) * 6);
         if (tmpDir.lengthSq() > 16 * 16) tmpDir.setLength(16);
         p.vel.lerp(tmpDir, Math.min(1, 8 * dt));
-        if (p.age >= HAWK_CIRCLE_T) {
-          const t = sim.nearest(p.pos, 40);
-          if (t) this.dive(p, false);
-          else if (p.age > 6) this.kill(p);
-        }
+        if (p.age >= HAWK_CIRCLE_T && !this.dive(p, false) && p.age > 6) this.kill(p);
         return;
       }
       let t = p.target;
       if (t && !sim.targetable(t)) {
         t = p.target = sim.nearest(p.pos, 25);
       }
-      if (t) {
-        sim.aimPoint(t, p.pos, tmpA);
-        tmpDir.copy(tmpA).sub(p.pos);
+      const kite = p.practiceKite;
+      const aim = t ? sim.aimPoint(t, p.pos, tmpA) : kite?.alive ? practiceKitePosition(kite, this.kiteTime, tmpA) : null;
+      if (aim) {
+        tmpDir.copy(aim).sub(p.pos);
         const d = tmpDir.length();
         if (d > 1e-3) {
           tmpDir.multiplyScalar(p.speed / d);
@@ -403,7 +439,7 @@ export class ProjectileSystem {
     }
   }
 
-  private collide(p: Proj): void {
+  private collide(p: Proj, kiteFrameStart: number): void {
     const sim = this.sim;
     const ax = p.prev.x, ay = p.prev.y, az = p.prev.z;
     const bx = p.pos.x, by = p.pos.y, bz = p.pos.z;
@@ -417,8 +453,10 @@ export class ProjectileSystem {
     if (wt >= 0) bestT = wt;
     // targets
     let hitMob: Mob | null = null;
+    let hitKite: PracticeKite | null = null;
     let lockIdx = -1;
     let hitPlayer = false;
+    const kiteShot = p.kind === 'bolt' || p.kind === 'spark' || p.kind === 'hawk' ? p.kind : null;
     if (p.fromPlayer) {
       for (const m of sim.mobs) {
         if (!sim.targetable(m)) continue;
@@ -446,6 +484,23 @@ export class ProjectileSystem {
           lockIdx = -1;
         }
       }
+      if (kiteShot) {
+        const reach = len + PRACTICE_KITE_RADIUS + 3; // the kite bobs less than 3 metres from its base
+        for (const kite of this.practiceKites) {
+          if (!kite.alive || p.prev.distanceToSquared(kite.base) > reach * reach) continue;
+          practiceKitePosition(kite, kiteFrameStart, kiteStart);
+          practiceKitePosition(kite, this.kiteTime, kiteEnd);
+          const s = movingSphereEntry(p.prev, p.pos, kiteStart, kiteEnd, PRACTICE_KITE_RADIUS);
+          if (s < 0 || s * len >= bestT) continue;
+          kiteAtContact.copy(kiteStart).lerp(kiteEnd, s);
+          if (sim.player.pos.distanceToSquared(kiteAtContact) > PRACTICE_KITE_RANGE ** 2 ||
+              !sim.world.lineOfSight(p.prev, kiteAtContact)) continue;
+          bestT = s * len;
+          hitKite = kite;
+          hitMob = null;
+          kiteHitPos.copy(kiteAtContact);
+        }
+      }
     } else if (p.kind !== 'enemyBomb' && sim.playerTargetable() && (p.airOk || !sim.playerAir()) && !sim.player.invulnerable) {
       const s = sim.segHitsPlayer(ax, ay, az, bx, by, bz, p.radius);
       if (s >= 0 && s * len <= bestT) {
@@ -455,6 +510,13 @@ export class ProjectileSystem {
     }
     if (bestT === Infinity) return;
     tmpHit.set(ax + tmpDir.x * bestT, ay + tmpDir.y * bestT, az + tmpDir.z * bestT);
+    if (hitKite && kiteShot) {
+      p.pos.copy(tmpHit);
+      hitKite.alive = false;
+      hitKite.impact = { pos: kiteHitPos.clone(), dir: tmpDir.clone(), kind: kiteShot, charge: p.charge };
+      this.kill(p);
+      return;
+    }
     if (hitMob) {
       this.hitEnemy(p, hitMob, lockIdx);
       return;

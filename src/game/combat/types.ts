@@ -14,6 +14,7 @@ import type {
 } from '../contracts';
 import type { AttackDef, EnemyDef } from '../data/enemies';
 import type { CrownCheckpoint } from '../data/crown';
+import type { PracticeKite } from './practiceKites';
 
 // ───────────────────────── public API ─────────────────────────
 
@@ -70,6 +71,8 @@ export interface Combat {
   setRamFence(point: Vector3 | null): void;
   setShoulderApple(point: Vector3 | null): void;
   setGraskAnchorRing(point: Vector3 | null): void;
+  /** Dock targets and the clock corresponding to their current world pose. */
+  setPracticeKites(kites: readonly PracticeKite[], time: number): void;
   groupAlive(id: string): number;
   spawnOne(
     defId: string,

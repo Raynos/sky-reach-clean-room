@@ -644,6 +644,9 @@ export function createCombat(deps: CombatDeps): Combat {
     setGraskAnchorRing(point) {
       sim.graskRing = point ? (sim.graskRing ?? new Vector3()).copy(point) : null;
     },
+    setPracticeKites(kites, time) {
+      proj.setPracticeKites(kites, time);
+    },
     groupAlive,
     spawnOne(defId: string, pos: Vector3, level: number, opts?: { spawnId?: string; platform?: Platform | null; engaged?: boolean }) {
       return sim.spawnMob(defId, pos, level, {

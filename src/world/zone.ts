@@ -8,6 +8,7 @@ import { Group, Mesh, Vector3, type BufferGeometry, type Object3D, type Scene } 
 import { growLeaves } from '../render/canopy';
 import { bus, type GameEvents } from '../core/events';
 import type { Combat } from '../game/combat';
+import { practiceKitePosition, type PracticeKite } from '../game/combat/practiceKites';
 import { QUESTS } from '../game/data/quests';
 import type { Rpg } from '../game/rpg';
 import { COL, type Fx } from '../fx/fx';
@@ -89,13 +90,10 @@ interface Vent {
   open?: () => boolean;
 }
 
-interface Target {
+interface Target extends PracticeKite {
   node: Object3D;
   pos: Vector3;
-  base: Vector3;
-  alive: boolean;
   t: number;
-  phase: number;
 }
 
 export const V = (x: number, y: number, z: number) => new Vector3(x, y, z);
@@ -597,35 +595,36 @@ export class Zone {
         ctx.fx.burst(_a.copy(v.pos).setY(v.pos.y + 0.6), 26, COL.cyan, 9, 0.09, 0.7, -4);
       }
     }
-    // practice kites bob on the wind; a bolt pops them
-    for (const t of this.targets) {
-      if (!t.alive) {
-        t.t -= dt;
-        if (t.t <= 0) {
-          t.alive = true;
-          t.node.visible = true;
-          ctx.fx.burst(t.pos, 10, COL.white, 3, 0.06, 0.4);
-        }
+    // Projectile substeps resolve the contact against cover and other targets.
+    for (let index = 0; index < this.targets.length; index++) {
+      const t = this.targets[index];
+      const impact = t.impact;
+      if (impact) {
+        t.impact = undefined;
+        t.t = 7;
+        t.pos.copy(impact.pos);
+        t.node.position.copy(t.pos);
+        t.node.visible = false;
+        ctx.fx.burst(t.pos, 30, COL.gold, 8, 0.1, 0.8, 6);
+        ctx.fx.flutter(t.pos, 14, COL.petal, 4, 0.8);
+        ctx.fx.ring(t.pos, 0.3, 2.6, 0.35, COL.warm, 0.4);
+        bus.emit('practiceKiteHit', { ...impact, index });
+        bus.emit('questFlag', { flag: 'kite_target_shot' });
         continue;
       }
-      t.pos.set(t.base.x + Math.sin(this.time * 0.5 + t.phase) * 1.6, t.base.y + Math.sin(this.time * 0.8 + t.phase * 2) * 1.0, t.base.z + Math.cos(this.time * 0.37 + t.phase) * 2.2);
+      const returning = !t.alive;
+      if (returning) {
+        t.t = Math.max(0, t.t - dt);
+        if (t.t > 0) continue;
+        t.alive = true;
+        t.node.visible = true;
+      }
+      practiceKitePosition(t, this.time, t.pos);
       t.node.position.copy(t.pos);
       t.node.rotation.z = Math.sin(this.time * 1.1 + t.phase) * 0.2;
-      if (p.pos.distanceToSquared(t.pos) > 90 * 90) continue;
-      for (const pr of ctx.combat.projectiles) {
-        if (!pr.fromPlayer || !pr.alive) continue;
-        if (pr.pos.distanceToSquared(t.pos) < 1.5 * 1.5) {
-          t.alive = false;
-          t.t = 7;
-          t.node.visible = false;
-          ctx.fx.burst(t.pos, 30, COL.gold, 8, 0.1, 0.8, 6);
-          ctx.fx.flutter(t.pos, 14, COL.petal, 4, 0.8);
-          ctx.fx.ring(t.pos, 0.3, 2.6, 0.35, COL.warm, 0.4);
-          bus.emit('questFlag', { flag: 'kite_target_shot' });
-          break;
-        }
-      }
+      if (returning) ctx.fx.burst(t.pos, 10, COL.white, 3, 0.06, 0.4);
     }
+    ctx.combat.setPracticeKites(this.targets, this.time);
     for (const f of this.ticks) f(dt, ctx);
   }
 }

@@ -1,4 +1,5 @@
 /** Allocation-free geometry helpers for the combat simulation. */
+import type { Vector3 } from 'three';
 
 export const TAU = Math.PI * 2;
 /** Gravity for ballistic enemies (m/s²). */
@@ -83,4 +84,19 @@ export function pointSegDistSq(
   segOut.s = s;
   const cx = ax + dx * s - px, cy = ay + dy * s - py, cz = az + dz * s - pz;
   return cx * cx + cy * cy + cz * cz;
+}
+
+/** First contact of a moving point with a moving sphere, on the same interval. */
+export function movingSphereEntry(from: Vector3, to: Vector3, centerFrom: Vector3, centerTo: Vector3, radius: number): number {
+  const x = from.x - centerFrom.x, y = from.y - centerFrom.y, z = from.z - centerFrom.z;
+  const beyond = x * x + y * y + z * z - radius * radius;
+  if (beyond <= 0) return 0;
+  const dx = to.x - centerTo.x - x, dy = to.y - centerTo.y - y, dz = to.z - centerTo.z - z;
+  const speedSq = dx * dx + dy * dy + dz * dz;
+  const toward = x * dx + y * dy + z * dz;
+  if (speedSq < 1e-12 || toward >= 0) return -1;
+  const discriminant = toward * toward - speedSq * beyond;
+  if (discriminant < 0) return -1;
+  const contact = (-toward - Math.sqrt(discriminant)) / speedSq;
+  return contact <= 1 ? contact : -1;
 }

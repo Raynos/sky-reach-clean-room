@@ -185,6 +185,15 @@ export const SFX: Record<SfxName, Recipe> = {
       click(v, 2700, 0.03, 0.27, 0.14);
     },
   },
+  practice_kite_hit: {
+    vol: 0.62, rev: 0.16, vary: 0.018,
+    fn(v, p) {
+      snap(v, 3200, 0.024, 0.26 + 0.12 * p);
+      v.bell(740, [1, 0.87, 0.39, 2.012, 0.25, 0.18, 2.76, 0.13, 0.075], 0.33);
+      whoosh(v, 1350, 2580, 780, 0.032, 0.21, 0.35, 1.1, 0.018);
+      v.noise({ kind: 'pink', ft: 'bandpass', f: 1480, q: 1.4, a: 0.017, d: 0.14, g: 0.18, at: 0.085 });
+    },
+  },
   collar_impact: {
     vol: 0.51, rev: 0.18, vary: 0.035,
     fn(v, p) {
