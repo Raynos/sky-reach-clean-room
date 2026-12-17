@@ -127,3 +127,15 @@ A projectile or shockwave carries its attacking enemy’s `sourceId` for its who
 The HUD checks broad solid cover as well as the edge of the camera. At the outer Crown pillar, the same portrait replay showed Harrow’s warning for all 99 sampled frames between the first eligible tell and the hit. The previous build showed it for zero. Both replays took 33 damage at 3.90 seconds and the warning cleared on impact. A nearby view with Harrow and his ring visible around the corner stayed quiet. Grask’s open louver aisle also stayed quiet where the collision skin spans a visible opening. Long-lived waves use the advancing front for visibility, and Zephra’s active breath uses the moving contact point. Paired views and the impact frame are in `/tmp/skyreach-late-audit/pair-pillar-{before,final}`.
 
 On the `df3a051` late playtest, the Warden and Harrow shared the frame in 337 of 360 engaged portrait samples, including all 155 with an eligible tell. The Warden and Grask shared all 297 sampled frames of the anchor encounter. During the Mossback boarding wave, scripted free turns kept the Warden visible and the primary raider shared 279 of 466 engaged frames. A pennant appeared in all 57 samples with a direct threat beyond the camera edge. The Zephra desktop run exercised the first-person view through live breath, rain and tail tells with the locks intact. The separate clear above covers the complete collar sequence.
+
+## Eight beats on the slate
+
+The Crown Vane had been paying for a correct read with a brief interruption at the far end of a long run. At `b8f4e83` the gale carries Harrow back to reach. At `0e8a0a3` he leaves his feet, falls hard and braces on one knee. Each of the eight illuminated marks on the slate buys another second to attack. The last goes dark with the opening. The wheel itself deals zero damage.
+
+| Launched | Reach him | Last beat |
+| --- | --- | --- |
+| ![Harrow blown back above the slate](lanterns/fight.webp) | ![First fan hit following touchdown](lanterns/floor.webp) | ![Harrow remains staggered while the last mark is lit](lanterns/end.webp) |
+
+The twice-played controlled final phase on 402 × 874 touch at 30 Hz and desktop at 60 Hz used the live counter, walked into range and attacked. The slate caught Harrow about 0.83 and 0.90 seconds after the turn. His eight seconds began on the floor. One sampled opening at 30 Hz yielded 18 hits for 1,680 damage. At 60 Hz the sample reached 23 hits for 2,100 damage. Health remained 520. Input cadence and the number of hits differ between these trials. This fixture measures reachability, timing and agency in the opening. Use the campaign for total difficulty.
+
+[Landing search](../../src/game/combat/crownCounter.ts) · [Live arena tests](../../tests/combat/liveArena.test.ts) · [Phase rules](../../tests/combat/bosses.test.ts)

@@ -4,6 +4,9 @@
 
 ## Read receipts
 
+- [Lantern Tide](look/TIDE.md) · [The Crown counter](look/COMBAT.md#eight-beats-on-the-slate) · [Music](look/SOUND.md) · [Island underworks](look/ISLANDS-V2.md) · [Playthroughs](look/PLAYTEST.md)
+
+
 - §§5, 6 and 9 | [Speaking cast](#the-westgate-exchange) | 24, 30, 60 and 90 Hz delivery, 1.54 m back fitting, both mesh densities. UV in the sway and transmission bytes for plain finishes 29–31. No new material, draw or atlas.
 - §§2, 8 and 11 | [Return after a hit](#after-a-fall) | full 2.6 s knockout or 0.7 s cloud catch, three normal HUD sizes, one recovery clock.
 
