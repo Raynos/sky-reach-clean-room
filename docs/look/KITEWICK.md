@@ -256,3 +256,17 @@ Camera positions in the table are relative to the island’s central ground. Por
 | Westgate (−14.5, 2.814, 0), 62° | 542 / 179 / 13 | 2,227,105 / 1,256,681 / 26 | 380 / 166 / 13 | 1,705,257 / 1,199,836 / 26 |
 | Orchard Steps (−5.371, 2.466, 1.092), 63° | 472 / 199 / 13 | 2,114,960 / 1,564,264 / 26 | 334 / 167 / 13 | 1,465,092 / 1,384,576 / 26 |
 | Kitewick (−55.662, 3.172, −9.122), 64° | 454 / 198 / 13 | 2,080,428 / 1,645,240 / 26 | 317 / 169 / 13 | 1,545,091 / 1,479,917 / 26 |
+
+The new cart tracks, steps, planks and fittings preserved every surveyed bridge endpoint and tree position. A 17-test run covering road wear and routes passed. Tests include the road texture boundary, separation from seeded tree placement and contact on the rendered ground across six islands. The combined grayscale texture data stays under 2 MiB before mipmaps. The same staged angles now gave these figures.
+
+| Place | Desktop calls | Desktop triangles | Portrait calls | Portrait triangles |
+|---|---|---|---|---|
+| Westgate | 542 / 179 / 13 | 2,296,644 / 1,331,243 / 26 | 380 / 166 / 13 | 1,771,265 / 1,273,998 / 26 |
+| Orchard Steps | 471 / 199 / 13 | 2,191,781 / 1,661,750 / 26 | 334 / 167 / 13 | 1,537,633 / 1,480,278 / 26 |
+| Kitewick | 454 / 198 / 13 | 2,122,975 / 1,743,966 / 26 | 317 / 169 / 13 | 1,583,096 / 1,578,123 / 26 |
+
+## Banks and hanging strata
+
+The exposed turf at Orchard Steps forms a band cut off from the cliff. Where the ridge turns, these two edges follow different curves. A large area of level olive paint sits just below the topsoil. Apply §§5.2–5.8 and 6.1–6.5 at the lip. Work down the same triangle faces that carry the stone. Form the soil and attached roots around the edge, opening the layers in runs with natural vertical breaks. Below, use the same bedding direction as the ledges and the grooves beneath the shadow line. Retain the cut for the Orchard dive, the lift and gallery clearance at Anchorhold, every landing, and the tested flying lanes. Keep fine growth close to the camera.
+
+The first bank view at (−12.51, .947, −4.234) from Orchard Steps at 58° gave 421 / 197 / 13 and 2,071,257 / 1,623,492 / 26. Portrait 72° gave 311 / 165 / 13 and 1,503,227 / 1,441,652 / 26. From (−25.186, −11.423, 15.864) for the two Orchard keels at 64°, desktop gave 527 / 194 / 13 and 2,325,383 / 1,580,098 / 26, and portrait 78° gave 385 / 163 / 13 and 1,731,623 / 1,398,654 / 26.
