@@ -486,6 +486,25 @@
   color: var(--ink-mute);
   font-weight: 800;
 }
+/* Give every filter a full target, including Quest on a narrow phone.
+   A count on a second line leaves room for the longer item names. */
+#hud.portrait .pack-chips {
+  display:grid;
+  grid-template-columns:.8fr 1fr 1.14fr 1.48fr 1fr;
+  gap:clamp(3px,1vw,6px);
+}
+#hud.portrait .pack-chips .chip {
+  min-width:44px;
+  min-height:46px;
+  flex-direction:column;
+  padding:3px 1px;
+  gap:2px;
+  border-radius:13px;
+  font-size:clamp(11px,3.23vw,13px);
+  line-height:1.14;
+}
+#hud.portrait .pack-chips .chip small { color:#edd8c8; font-variant-numeric:tabular-nums; }
+#hud.portrait .pack-chips .chip.on small { color:var(--plum-deep); }
 #hud .mbx.chip.on {
   color: var(--plum-deep);
   background: linear-gradient(#ffe6a6, var(--gold) 55%, var(--gold-deep));

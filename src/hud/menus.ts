@@ -911,7 +911,7 @@ class MenuSystem implements Menus {
     sp.list.append(doll);
 
     sp.list.append(this.secHead('Pack', `${rpg.inventory.used()} / ${rpg.inventory.capacity()}`));
-    const chips = h('div', 'chips');
+    const chips = h('div', 'chips pack-chips');
     for (const f of BAG_FILTERS) {
       const n = f.id === 'all' ? items.length : items.filter((it) => filterOk(f.id, it)).length;
       chips.append(btn(`chip${this.bagFilter === f.id ? ' on' : ''}`, `${f.label}<small>${n}</small>`, () => {
