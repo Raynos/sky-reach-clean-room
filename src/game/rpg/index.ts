@@ -629,6 +629,7 @@ export class Rpg {
     this.happenings.clear();
     this.reach.clear();
     this.courier.cancel();
+    this.crew.restore();
     this.ferry.restore();
     this.vitals.respawn();
     this.core.state.hp = Math.min(this.core.state.hp, this.vitals.maxHp);

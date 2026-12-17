@@ -1,5 +1,5 @@
 /** Happenings: timed public-event style objectives started by the world layer. */
-import { HAPPENINGS, type HappeningDef, type HappeningTier } from '../data/quests';
+import { HAPPENINGS, SALVAGE_STARFALL, type HappeningDef, type HappeningTier } from '../data/quests';
 import { RANK_RULES } from '../data/loot';
 import type { RpgCore } from './core';
 import { rollGear } from './loot';
@@ -52,11 +52,21 @@ export class Happenings {
   /** Start a happening (world layer decides when/where). Returns false if unknown or already running. */
   start(id: string, announcement?: HappeningAnnouncement): boolean {
     const def = HAPPENINGS[id];
-    if (!def || this.running.has(id)) return false;
-    this.running.set(id, { def, have: 0, timeLeft: def.duration, tier: -1 });
+    return !!def && this.begin(def, announcement);
+  }
+
+  startSalvageStarfall(alreadyGathered: number, announcement?: HappeningAnnouncement): boolean {
+    if (!this.begin(SALVAGE_STARFALL, announcement)) return false;
+    this.creditSalvageGather(alreadyGathered);
+    return true;
+  }
+
+  private begin(def: HappeningDef, announcement?: HappeningAnnouncement): boolean {
+    if (this.running.has(def.id)) return false;
+    this.running.set(def.id, { def, have: 0, timeLeft: def.duration, tier: -1 });
     this.version++;
     // no toast: the HUD shows a banner with the description from this event
-    this.core.emit('happeningStarted', { id, title: def.title, description: def.description, duration: def.duration, announcement });
+    this.core.emit('happeningStarted', { id: def.id, title: def.title, description: def.description, duration: def.duration, announcement });
     return true;
   }
 
@@ -86,11 +96,11 @@ export class Happenings {
     return false;
   }
 
-  private progress(r: Running, n: number): void {
+  private progress(r: Running, n: number, grantItems = true): void {
     const need = happeningNeed(r.def);
     if (r.have >= need) return;
     r.have = Math.min(need, r.have + n);
-    if (r.def.perTick) this.core.inventory.add(r.def.perTick.item, (r.def.perTick.count ?? 1) * n, { silent: true });
+    if (grantItems && r.def.perTick) this.core.inventory.add(r.def.perTick.item, (r.def.perTick.count ?? 1) * n, { silent: true });
     let tier = -1;
     r.def.tiers.forEach((t, i) => {
       if (r.have >= t.at) tier = i;
@@ -115,6 +125,11 @@ export class Happenings {
   advance(id: string, n: number): void {
     const r = this.running.get(id);
     if (r && n > 0) this.progress(r, n);
+  }
+
+  creditSalvageGather(n = 1): void {
+    const r = this.running.get('starfall');
+    if (r?.def === SALVAGE_STARFALL && n > 0) this.progress(r, n, false);
   }
 
   onKill(e: KillLike): void {

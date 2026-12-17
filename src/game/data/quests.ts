@@ -1020,6 +1020,16 @@ export const HAPPENINGS: Readonly<Record<string, HappeningDef>> = {
   },
 };
 
+/** The outing uses the same Starfall, with a small order instead of the public prize tiers. */
+export const SALVAGE_STARFALL: HappeningDef = {
+  ...HAPPENINGS.starfall,
+  description: 'Corwin needs two pieces of windglass. Catch them in the return wind or gather them from Highmeadow.',
+  objective: { type: 'flag', flag: 'starfall_glass', count: 2 },
+  objectiveText: 'Catch windglass for Corwin',
+  tiers: [{ at: 2, name: 'Salvaged', xpKills: 2, marks: 12 }],
+  rewardOnce: true,
+};
+
 // ───────────────────────── collectibles ─────────────────────────
 
 export interface CollectibleMilestone {

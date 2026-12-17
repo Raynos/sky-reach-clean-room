@@ -4,6 +4,7 @@ import type { RpgCore } from './core';
 const SELECTION = 'crew_voyage';
 const ASHORE = 'crew_voyage_ashore';
 const BONUS = 'crew_voyage_happening';
+const SALVAGE_AIR = 'crew_salvage_air_catches';
 
 /** Short outings can be repeated. The town owns travel and reports actual arrivals. */
 export class CrewOutings {
@@ -14,8 +15,15 @@ export class CrewOutings {
   get ready(): boolean { return this.ashore && this.nextTask === null; }
   get hasHappening(): boolean { return this.core.flag(BONUS) > 0; }
   get ownsHappening(): boolean { return this.core.flag(BONUS) === 1; }
+  get salvageCount(): number {
+    return CREW_JOBS.salvage.sites.filter(({ id }) => this.core.flag(id) > 0).length;
+  }
 
   noteHappening(startedForVoyage: boolean): void { this.core.setFlag(BONUS, startedForVoyage ? 1 : 2); }
+  restore(): void {
+    // Public events restart independently of a saved voyage and its delivery progress.
+    if (this.hasHappening) this.core.setFlag(BONUS, 0);
+  }
   get nextTask(): { id: string; label: string } | null {
     const voyage = this.selected;
     if (!voyage || !this.ashore) return null;
@@ -28,6 +36,7 @@ export class CrewOutings {
       for (const { id } of job.sites) if (this.core.flag(id)) this.core.setFlag(id, 0);
     }
     if (this.hasHappening) this.core.setFlag(BONUS, 0);
+    if (this.core.flag(SALVAGE_AIR)) this.core.setFlag(SALVAGE_AIR, 0);
     this.core.setFlag(SELECTION, voyage ? CREW_VOYAGES.indexOf(voyage) + 1 : 0);
     this.changed();
     return true;
@@ -46,9 +55,23 @@ export class CrewOutings {
   }
 
   doTask(id: string): boolean {
+    return this.finishTask(id, 'shore');
+  }
+
+  /** Starfall has already supplied the shard. Credit the next part of Corwin's order. */
+  catchSalvageGlass(airborne: boolean): void {
+    if (this.selected !== 'salvage') return;
+    const next = this.nextTask;
+    if (next) this.finishTask(next.id, airborne ? 'airborne' : 'caught');
+  }
+
+  private finishTask(id: string, source: 'shore' | 'caught' | 'airborne'): boolean {
     if (!this.hasTask(id)) return false;
     this.core.setFlag(id);
-    if (id.startsWith('crew_salvage_drop')) this.core.inventory.add('windglass');
+    if (source !== 'shore') {
+      if (source === 'airborne') this.core.addFlag(SALVAGE_AIR);
+      if (!this.ready) this.core.toast('One catch for Corwin. Catch one more or look in the meadow.', 'quest');
+    } else if (id.startsWith('crew_salvage_drop')) this.core.inventory.add('windglass');
     if (this.ready) this.core.toast('The crew is ready. Take the line when you get back to Kitewick.', 'quest');
     this.changed();
     return true;
@@ -56,10 +79,14 @@ export class CrewOutings {
 
   returnHome(voyage: CrewVoyage): boolean {
     if (voyage !== this.selected || !this.ready) return false;
+    const aloft = voyage === 'salvage' ? this.core.flag(SALVAGE_AIR) : 0;
+    if (aloft >= CREW_JOBS.salvage.sites.length) this.core.addFlag('crew_home:salvage_aloft');
     this.core.setFlag(ASHORE, 0);
     this.core.addFlag(`crew_home:${voyage}`);
     this.select(null);
-    this.core.toast(CREW_JOBS[voyage].home, 'info');
+    const home = aloft >= CREW_JOBS.salvage.sites.length ? 'Two clean catches from the return wind. Ilse will want to hear about that.'
+      : aloft > 0 ? 'One from the meadow and one from the wind. Ilse can use both.' : CREW_JOBS[voyage].home;
+    this.core.toast(home, 'info');
     return true;
   }
 

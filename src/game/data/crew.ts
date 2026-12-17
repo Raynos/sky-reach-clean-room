@@ -8,8 +8,8 @@ export const CREW_JOBS = {
   },
   salvage: {
     title: 'Salvage Starfall with Corwin', berth: 'kitewick_voyage_salvage',
-    departure: 'Starfall left glass caught along the Highmeadow ridge. Come help me lift it before the grass grows over.',
-    welcome: 'Two bright catches in the grass. Ease the glass out from the roots. Leave the meadow where you found it.',
+    departure: 'Starfall’s on the Highmeadow ridge. We need two pieces, from the roots or from the return wind.',
+    welcome: 'Lift two pieces of glass from the grass, or catch them on your board in the wind back to Kitewick.',
     home: 'There’s the old wharf. We’ll give Ilse first pick of the glass.',
     sites: [
       { id: 'crew_salvage_drop_1', label: 'Lift the windglass caught in the lower meadow' },
@@ -28,6 +28,7 @@ export const CREW_JOBS = {
 export type CrewVoyage = keyof typeof CREW_JOBS;
 
 export const CREW_VOYAGES = ['mail', 'salvage', 'song'] as const;
+export const SALVAGE_RETURN_WIND = `${CREW_JOBS.salvage.berth}:return`;
 
 export function isCrewVoyage(id: string | undefined): id is CrewVoyage {
   return CREW_VOYAGES.some((voyage) => voyage === id);

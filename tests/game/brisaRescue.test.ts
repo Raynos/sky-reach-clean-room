@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { bus } from '../../src/core/events';
 import type { Input } from '../../src/core/input';
 import { createCombat } from '../../src/game/combat';
+import { SALVAGE_RETURN_WIND } from '../../src/game/data/crew';
 import { MAIN_QUEST_IDS } from '../../src/game/data/quests';
 import { createDirector } from '../../src/game/director';
 import { OdaJourney } from '../../src/game/director/odaJourney';
@@ -523,6 +524,59 @@ describe('Route rewards', () => {
       expect(director.shards.every((shard) => !shard.active)).toBe(true);
       expect(rpg.reach.calls.find((call) => call.id === 'starfall')?.active).toBe(false);
       expect(zone.ways.ways.find(({ id }) => id === 'kite_run')?.open()).toBe(true);
+    } finally {
+      director.dispose();
+      rpg.dispose();
+    }
+  }, WORLD_TEST_TIMEOUT);
+
+  it('fills Corwin’s order in the Highmeadow return wind and carries it home', async () => {
+    const { zone, sites, flows, player, rpg, director, input, rig, run } = await rescueWorld();
+    const town = zone.kitewick!;
+    const road = flows.river(SALVAGE_RETURN_WIND)!;
+    try {
+      for (const id of MAIN_QUEST_IDS) rpg.dev.completeQuest(id);
+      expect(rpg.crew.select('salvage')).toBe(true);
+      town.restore({ phase: 'berth', voyage: 'salvage' });
+      expect(rpg.crew.ashore).toBe(true);
+      const mouth = road.pts[0];
+      const forward = road.curve.getTangentAt(0);
+      player.resetRide(mouth, Math.atan2(forward.x, forward.z));
+      const glass = rpg.inventory.count('windglass');
+      run(2.1);
+      expect(rpg.crewVoyageReady).toBe(false);
+      expect(rpg.happenings.isActive('starfall')).toBe(true);
+      expect(sites.pos('starfall_road_mouth')?.distanceTo(mouth)).toBeLessThan(0.05);
+
+      player.toggleBoard();
+      input.move.y = 0.72;
+      run(0.42);
+      input.move.y = 0;
+      run(9, () => player.platform?.id === 'kitewick_deck');
+      expect(player.platform?.id, `at ${player.pos.toArray()}`).toBe('kitewick_deck');
+      expect(rpg.crewVoyageReady).toBe(true);
+      expect(rpg.flag('crew_salvage_air_catches')).toBe(2);
+      expect(rpg.inventory.count('windglass') - glass).toBe(rpg.flag('starfall_glass'));
+      player.toggleBoard();
+      run(0.35);
+      const helm = sites.pos('kitewick_helm')!;
+      for (let n = 0; n < 40 && director.prompt?.id !== 'kitewick_helm'; n++) {
+        rig.yaw = Math.atan2(helm.x - player.pos.x, helm.z - player.pos.z);
+        input.move.y = 0.7;
+        run(0.16);
+      }
+      input.move.y = 0;
+      expect(director.prompt?.id, `at ${player.pos.toArray()}, helm ${helm.toArray()}`).toBe('kitewick_helm');
+      input.interact = true;
+      run(DT);
+      input.interact = false;
+      expect(town.state.phase).toBe('returning');
+      run(37, () => town.state.phase === 'moored');
+      expect(town.state.phase).toBe('moored');
+      expect(rpg.crewVoyage).toBeNull();
+      expect(rpg.flag('crew_home:salvage_aloft')).toBe(1);
+      expect(rpg.flag('crew_home:salvage')).toBe(1);
+      expect(rpg.flag('crew_salvage_air_catches')).toBe(0);
     } finally {
       director.dispose();
       rpg.dispose();

@@ -24,6 +24,7 @@ import type { RespawnReason } from './events';
 import { QUESTS, type Objective } from '../data/quests';
 import { NPCS } from '../data/npcs';
 import { ENEMY_DEFS } from '../data/enemies';
+import { SALVAGE_RETURN_WIND } from '../data/crew';
 import { AMBIENT_SPAWNS, HELD_BY } from '../data/spawns';
 import { STARTER_RAM_FLAG, WINDGLASS_LINES } from '../data/journey';
 import type { NpcMarker, StorageLike } from '../rpg';
@@ -1307,7 +1308,10 @@ export class Director {
     if (!this.canStartHappening() || rpg.happenings.isActive(id)) return false;
     if (id === 'kite_raid') return this.campaign.startFerryWarning();
     if (id === 'ferry_watch') return this.campaign.ferryWatch.offer();
-    return rpg.happenings.start(id, id === 'starfall' ? this.starfall.prepare() : undefined);
+    if (id !== 'starfall') return rpg.happenings.start(id);
+    const salvage = rpg.crew.selected === 'salvage' && rpg.crew.ashore && !rpg.crew.ready;
+    const announcement = this.starfall.prepare(salvage);
+    return this.starfall.forSalvageOrder ? rpg.happenings.startSalvageStarfall(rpg.crew.salvageCount, announcement) : rpg.happenings.start(id, announcement);
   }
 
   private canStartHappening(): boolean {
@@ -1324,8 +1328,9 @@ export class Director {
     const target = sites.pos(crew.nextTask.id);
     if (!target || target.distanceToSquared(player.pos) > 48 ** 2) return;
     const id = crew.selected === 'salvage' ? 'starfall' : 'mossback_song';
-    if (rpg.happenings.isActive(id)) crew.noteHappening(false);
-    else if (!rpg.happenings.active.length && this.startHappening(id)) crew.noteHappening(true);
+    if (rpg.happenings.isActive(id)) {
+      if (id !== 'starfall' || this.starfall.courseId === SALVAGE_RETURN_WIND) crew.noteHappening(false);
+    } else if (!rpg.happenings.active.length && this.startHappening(id)) crew.noteHappening(true);
   }
 
   /** The merchant balloon (and Bartleby) can be used only while its happening runs. */

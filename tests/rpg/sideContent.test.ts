@@ -3,7 +3,7 @@ import { DIALOG } from '../../src/game/data/dialog';
 import { ITEMS } from '../../src/game/data/items';
 import { KIND_DROPS, RARE_DROPS, SIGNATURE_DROPS } from '../../src/game/data/loot';
 import { NPCS } from '../../src/game/data/npcs';
-import { HAPPENINGS, QUEST_LIST, SIDE_QUEST_IDS } from '../../src/game/data/quests';
+import { HAPPENINGS, MAIN_QUEST_IDS, QUEST_LIST, SIDE_QUEST_IDS } from '../../src/game/data/quests';
 import { SHOPS } from '../../src/game/data/shops';
 import { makeHarness } from './helpers';
 
@@ -277,6 +277,52 @@ describe('happenings', () => {
     expect(h.rpg.inventory.count('windglass')).toBeGreaterThanOrEqual(8);
     expect(h.events('happeningEnded')).toEqual([{ id: 'starfall', success: true, tier: 2 }]);
     h.rpg.dispose();
+  });
+
+  it('keeps a partial aerial salvage order through Continue and accepts a ground piece to finish', () => {
+    const { rpg } = makeHarness();
+    try {
+      for (const id of MAIN_QUEST_IDS) rpg.dev.completeQuest(id);
+      expect(rpg.crew.select('salvage')).toBe(true);
+      rpg.crew.arrive('salvage', 'kitewick_voyage_salvage');
+      rpg.crew.noteHappening(true);
+      expect(rpg.happenings.startSalvageStarfall(0)).toBe(true);
+      const glass = rpg.inventory.count('windglass');
+      rpg.flagEvent('starfall_glass');
+      rpg.crew.catchSalvageGlass(true);
+      expect(rpg.inventory.count('windglass')).toBe(glass + 1);
+      expect(rpg.crew.nextTask?.id).toBe('crew_salvage_drop_2');
+
+      expect(rpg.load(rpg.savePayload())).toBe(true);
+      expect(rpg.crew.ashore).toBe(true);
+      expect(rpg.crew.hasHappening).toBe(false);
+      expect(rpg.crew.nextTask?.id).toBe('crew_salvage_drop_2');
+      expect(rpg.flag('crew_salvage_air_catches')).toBe(1);
+      const marks = rpg.marks;
+      expect(rpg.happenings.startSalvageStarfall(rpg.crew.salvageCount)).toBe(true);
+      expect(rpg.happenings.active[0]).toMatchObject({ have: 1, need: 2 });
+      expect(rpg.crew.doTask('crew_salvage_drop_1')).toBe(false);
+      expect(rpg.crew.doTask('crew_salvage_drop_2')).toBe(true);
+      rpg.happenings.creditSalvageGather();
+      expect(rpg.inventory.count('windglass')).toBe(glass + 2);
+      expect(rpg.marks).toBe(marks + 12);
+      expect(rpg.crew.returnHome('salvage')).toBe(true);
+      expect(rpg.flag('crew_home:salvage')).toBe(1);
+      expect(rpg.flag('crew_home:salvage_aloft')).toBe(0);
+      expect(rpg.crew.select('salvage')).toBe(true);
+      rpg.crew.arrive('salvage', 'kitewick_voyage_salvage');
+      expect(rpg.crew.nextTask?.id).toBe('crew_salvage_drop_1');
+      expect(rpg.flag('crew_salvage_air_catches')).toBe(0);
+      expect(rpg.happenings.startSalvageStarfall(0)).toBe(true);
+      for (let i = 0; i < 2; i++) {
+        expect(rpg.crew.doTask(rpg.crew.nextTask!.id)).toBe(true);
+        rpg.happenings.creditSalvageGather();
+      }
+      expect(rpg.marks).toBe(marks + 12);
+      expect(rpg.inventory.count('windglass')).toBe(glass + 4);
+    } finally {
+      rpg.dispose();
+    }
   });
 
   it('merchant balloon opens its shop only while running', () => {

@@ -4,6 +4,7 @@ import type { Emitter, GameEvents } from '../../core/events';
 import type { Rarity } from '../contracts';
 import type { LootEntry } from '../rpg';
 import { RARITY_ORDER } from '../data/items';
+import { SALVAGE_RETURN_WIND } from '../data/crew';
 import type { HappeningAnnouncement } from '../rpg/events';
 import type { Way } from '../../world/ways';
 import { ZONE } from '../../world/layout';
@@ -162,7 +163,7 @@ const SHARD_LIFE = 25;
 const SHARD_CATCH_R = 1.8;
 const STARFALL_ROADS = new Set([
   'orchard_overpass', 'kite_run', 'road:practice', 'kite_return',
-  'gale_ring_1', 'gale_ring_2', 'gale_ring_3', 'gale_ring_4', 'kitewick_voyage_salvage:return',
+  'gale_ring_1', 'gale_ring_2', 'gale_ring_3', 'gale_ring_4', SALVAGE_RETURN_WIND,
 ]);
 const STARFALL_MOUTH = 'starfall_road_mouth';
 
@@ -179,6 +180,7 @@ export class Starfall {
   private t = 0;
   private spawned = 0;
   private course: Way | null = null;
+  private salvageOrder = false;
 
   constructor(private host: DirectorHost, private bus: Emitter<GameEvents>, private rng: () => number) {
     for (let i = 0; i < SHARD_COUNT; i++) {
@@ -187,15 +189,21 @@ export class Starfall {
     }
   }
 
-  prepare(): HappeningAnnouncement | undefined {
+  prepare(salvageVoyage = false): HappeningAnnouncement | undefined {
     const { ways, player, sites } = this.host;
     this.course = null;
+    this.salvageOrder = false;
     if (!ways) return;
     let nearest = 130 ** 2;
     for (const way of ways.ways) {
       if (!STARFALL_ROADS.has(way.id) || !way.open() || way.path.length < 2) continue;
       if (Math.abs(player.pos.y - way.from.pos.y) > 66) continue;
       const distance = player.pos.distanceToSquared(way.from.pos);
+      if (salvageVoyage && way.id === SALVAGE_RETURN_WIND && distance < 130 ** 2) {
+        this.course = way;
+        this.salvageOrder = true;
+        break;
+      }
       if (distance >= nearest) continue;
       nearest = distance;
       this.course = way;
@@ -204,12 +212,16 @@ export class Starfall {
     const { from, to } = this.course;
     sites.set(STARFALL_MOUTH, from.pos);
     const target = to.place ? ways.place(to.place)?.name : undefined;
-    const text = target ? `Glass is falling across the road to ${target}. Catch it where the current slows it.`
+    const text = this.salvageOrder
+      ? 'Catch two falling shards on the board wind back to Kitewick, or lift two pieces from the meadow.'
+      : target ? `Glass is falling across the road to ${target}. Catch it where the current slows it.`
       : 'Glass is falling across the wind road. Catch it where the current slows it.';
     return { site: STARFALL_MOUTH, text };
   }
 
   get mouth(): string | null { return this.course ? STARFALL_MOUTH : null; }
+  get courseId(): string | null { return this.course?.id ?? null; }
+  get forSalvageOrder(): boolean { return this.salvageOrder; }
 
   start(): void {
     this.running = true;
@@ -222,6 +234,7 @@ export class Starfall {
   stop(): void {
     this.running = false;
     this.course = null;
+    this.salvageOrder = false;
     for (const s of this.shards) s.active = false;
   }
 
@@ -249,10 +262,12 @@ export class Starfall {
 
   private spawnCourse(way: Way): void {
     const path = way.path;
-    for (let i = 0; i < this.shards.length; i++) {
+    const count = this.salvageOrder ? 2 : this.shards.length;
+    for (let i = 0; i < count; i++) {
       const slot = this.shards[i] as ShardRt;
       if (slot.active) continue;
-      const index = (path.length - 1) * (0.09 + 0.82 * i / (this.shards.length - 1));
+      const fraction = this.salvageOrder ? 0.25 + 0.43 * i : 0.09 + 0.82 * i / (count - 1);
+      const index = (path.length - 1) * fraction;
       const segment = Math.floor(index);
       slot.pos.lerpVectors(path[segment], path[segment + 1], index - segment);
       const offset = Math.sin(i * 2.1) * 0.85;
@@ -300,9 +315,14 @@ export class Starfall {
         continue;
       }
       if (playerAlive && s.pos.distanceToSquared(p) < SHARD_CATCH_R * SHARD_CATCH_R + (s.landed ? 0 : 4)) {
+        const player = this.host.player;
+        const airborneSalvage = !s.landed && this.courseId === SALVAGE_RETURN_WIND && player.mode === 'board' &&
+          !player.grounded && player.currentRiver === SALVAGE_RETURN_WIND;
+        const forSalvage = this.salvageOrder || airborneSalvage;
         s.active = false;
         this.bus.emit('starfallShard', { pos: s.pos, caught: true });
         this.bus.emit('questFlag', { flag: 'starfall_glass' });
+        if (forSalvage) this.host.rpg.crew.catchSalvageGlass(airborneSalvage);
       }
     }
   }

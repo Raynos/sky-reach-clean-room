@@ -264,9 +264,11 @@ export class Campaign {
         this.bus.emit('odaRideStarted', { repeat: this.odaRide === 'repeat' });
         break;
       case 'departure_bell': rpg.dialog.openDepartureBell(); break;
-      case 'crew_mail_post':
+      case 'crew_mail_post': rpg.crew.doTask(it.id); break;
       case 'crew_salvage_drop_1':
-      case 'crew_salvage_drop_2': rpg.crew.doTask(it.id); break;
+      case 'crew_salvage_drop_2':
+        if (rpg.crew.doTask(it.id)) rpg.happenings.creditSalvageGather();
+        break;
       case 'mossback_listen':
       case 'crew_song_pipe':
         this.listening = { id: it.id, seconds: 0 };
