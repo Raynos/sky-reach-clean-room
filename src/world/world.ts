@@ -5,7 +5,8 @@
 import { Group, Mesh, Vector3, type BufferGeometry, type InstancedBufferGeometry, type Scene, type ShaderMaterial } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Island, type Biome } from './island';
-import { stoneDef } from './remnant';
+import { ledgePlant, stoneDef } from './remnant';
+import { colonise, gardensOfTheAir, type Colony } from './driftGarden';
 import { buildLayout, ZONE, type ZoneLayout } from './layout';
 import { makeTerrainMaterial, propMaterial } from '../render/materials';
 import { growLeaves } from '../render/canopy';
@@ -187,6 +188,7 @@ export class World {
   /** The loose rocks: tiny islands merged into a few meshes per tier. */
   private buildRocks(): TerrainCollider[] {
     const colliders: TerrainCollider[] = [];
+    const growth: Colony = { b: new MeshBuilder(), samples: [] };
     const buckets = new Map<string, { geos: BufferGeometry[]; biome: Biome; isl: Island }>();
     const propB = new Map<string, MeshBuilder>();
     const grassT = new Map<string, { tufts: GrassTuft[]; isl: Island }>();
@@ -205,16 +207,17 @@ export class World {
       const rng = new Rng(r.seed * 97 + 3);
       let pb = propB.get(key);
       if (!pb) propB.set(key, (pb = new MeshBuilder()));
+      colonise(growth, isl, pb);
       if (r.r > 2 && rng.chance(0.5)) {
-        const p = isl.randomPoint(rng, 0.5);
+        const p = ledgePlant(isl, rng, 0.61);
         bush(pb, rng, p.x, p.y, p.z, rng.range(0.6, 1.1), { lo: 0x4f8f3a, hi: 0xb4d254 });
       }
       let gt = grassT.get(key);
       if (!gt) grassT.set(key, (gt = { tufts: [], isl }));
       const n = Math.round(Math.PI * r.r * r.r * 1.3 * this.grassDensity);
       for (let i = 0; i < n; i++) {
-        const p = isl.randomPoint(rng, 0.95);
-        gt.tufts.push({ x: p.x, y: p.y - 0.04, z: p.z, scale: rng.range(0.4, 0.8), rot: rng.range(0, 6.28), tint: rng.range(0.3, 0.8), nx: 0, nz: 0 });
+        const p = ledgePlant(isl, rng, 0.84);
+        gt.tufts.push({ x: p.x, y: p.y - 0.093, z: p.z, scale: rng.range(0.34, 0.71), rot: rng.range(0, 6.28), tint: rng.range(0.3, 0.8), nx: 0, nz: 0 });
       }
     }
     for (const [key, bk] of buckets) {
@@ -240,6 +243,7 @@ export class World {
         if (gm) this.addGrass(gm);
       }
     }
+    gardensOfTheAir(growth, this);
     return colliders;
   }
 

@@ -2,7 +2,8 @@ import { Ray, Vector3 } from 'three';
 import { expect, it } from 'vitest';
 import { Island } from '../../src/world/island';
 import { buildLayout } from '../../src/world/layout';
-import { stoneDef } from '../../src/world/remnant';
+import { Rng } from '../../src/util/rng';
+import { ledgePlant, stoneDef } from '../../src/world/remnant';
 
 /** A compressed bed may turn through an adjacent face even when both
  * ends of a wall column have fallen. Test every edge against the other
@@ -64,4 +65,36 @@ it('keeps the rock chain landings closed, with one turf edge and no folded faces
   expect(shortest).toBeGreaterThan(0.07);
   expect(widestGap).toBe(0);
   expect(triangles / stones.length).toBeLessThan(200);
+});
+
+it('seats grass on the actual ground triangles, right out to the rim', () => {
+  const rng = new Rng(44);
+  const down = new Vector3(0, -1, 0),
+    ray = new Ray(new Vector3(), down),
+    hit = new Vector3();
+  let misses = 0,
+    gap = 0;
+  for (const source of buildLayout().rocks.filter((s) => s.seed % 9 === 0)) {
+    const rock = new Island(stoneDef(source));
+    rock.build();
+    const points = Array.from({ length: rock.colliderVerts.length / 3 }, (_, i) =>
+      new Vector3().fromArray(rock.colliderVerts, i * 3),
+    );
+    const idx = rock.colliderIndices;
+    for (let i = 0; i < 12; i++) {
+      const p = ledgePlant(rock, rng, 0.988);
+      ray.origin.set(p.x, p.y + 1, p.z);
+      let found = false;
+      for (let j = 0; j < idx.length; j += 3) {
+        if (!ray.intersectTriangle(points[idx[j]], points[idx[j + 1]], points[idx[j + 2]], true, hit)) continue;
+        gap = Math.max(gap, Math.abs(p.y - hit.y));
+        found = true;
+        break;
+      }
+      if (!found) misses++;
+    }
+    rock.geometry.dispose();
+  }
+  expect(misses).toBe(0);
+  expect(gap).toBeLessThan(0.0001);
 });

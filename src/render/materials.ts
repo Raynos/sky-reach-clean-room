@@ -121,6 +121,18 @@ void main(){
   float groove=(.176+.299*shale.r)*seam*(1.-smoothstep(.041,.156,pixels))
     +lace*(.042+.151*shale.a)*(1.-smoothstep(.018,.072,pixels));
   r*=grade*(.924+.26*(shale.g-.5)+edge*.221-groove);
+  // Small landing stones split along a run of iron-rich beds. The
+  // deposit follows the broken lip, including the sheltered underside.
+  if (vTint.g > .5) {
+    float run = under + .053 * (n3 - .5) + .031 * (shale.r - .5);
+    float wash = smoothstep(.17, .42, run);
+    float seam = 1. - smoothstep(.006, .061, abs(run - .285));
+    float overhang = smoothstep(.29, .333, run) * (1. - smoothstep(.34,.495, run));
+    float dry = clamp(.36*deposit + .32*mineral + .44*shale.g,0.,1.);
+    r *= mix(vec3(.87,.66,.59),vec3(1.13,1.04,.89),dry);
+    r *= 1. - overhang * (.69 - .38 * n2) + seam * (.14 + .63 * dry);
+    r *= mix(vec3(1.), vec3(.52,.81,.87), wash * smoothstep(.11,.87, shale.r));
+  }
   // moss and sun-bleach catching the up-facing chips
   r = mix(r, mix(r, uGrass * 0.9, 0.55), smoothstep(0.55, 0.9, fN.y) * (1.0 - under) * 0.6 * step(0.5, n2 + 0.2));
   // the shaft of a ring island (flagged by fringe on bare rock): tight beds, water-worn flutes,

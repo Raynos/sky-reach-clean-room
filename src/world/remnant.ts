@@ -194,3 +194,29 @@ export function remnant(
   }
   return emit(a * lean, crown - height * cut.core, b * lean, 0.267, 0.466, 1, 0, 1, 0);
 }
+
+/** A stone has as few as two rings of ground. Between them a smooth
+ * height sample can leave a blade in the air. Interpolate the precise
+ * triangles, including the narrow fan at the centre. */
+export function ledgePlant(isl: Island, rng: Rng, reached: number) {
+  const vertices = isl.colliderVerts;
+  const n = isl.flank.segments;
+  const levels = (isl.flank.rings[0] - 1) / n;
+  const along = rng.range(0, n);
+  const i = Math.floor(along),
+    next = (i + 1) % n;
+  const radial = levels * Math.pow(rng.next() * reached * reached, 0.5 / 0.92);
+  const row = Math.floor(radial),
+    t = radial - row,
+    s = along - i;
+  const previous = (row - 1) * n + 1,
+    edge = previous + n;
+  const a = row ? previous + i : 0;
+  const b = row && s > t ? previous + next : edge + i;
+  const c = edge + next;
+  const wb = row ? Math.abs(t - s) : t * (1 - s);
+  const wc = row ? Math.min(s, t) : t * s;
+  const pick = (axis: number) =>
+    vertices[a * 3 + axis] * (1 - wb - wc) + vertices[b * 3 + axis] * wb + vertices[c * 3 + axis] * wc;
+  return { x: pick(0), y: pick(1), z: pick(2) };
+}

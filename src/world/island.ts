@@ -354,7 +354,8 @@ export class Island {
         x-=Math.max(0,x-3.78)*byPass*smoothstep(250.38,249.81,y);
       }
       P.push(d.x + x, y, d.z + z);
-      C.push(tint, tint, tint, ao);
+      // At arm’s length the little outcrops expose a finer weathering seam.
+      C.push(tint, small ? 1 : 0, tint, ao);
       M.push(rock, path, under, fringe);
       return P.length / 3 - 1;
     };
