@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
+import { bus } from '../../src/core/events';
 import type { Input } from '../../src/core/input';
 import type { MovingPlatform } from '../../src/core/physics';
 import { createCombat } from '../../src/game/combat';
@@ -267,7 +268,14 @@ describe('Kitewick in flight', () => {
     town.restore({ phase: 'berth', variant: 'passenger' });
     rpg!.flagEvent('shrine_order:gale', berth === 'port' ? 3 : 1);
     rpg!.flagEvent('shrine_order:echo', berth === 'port' ? 1 : 3);
-    expect(town.dock()).toBe(true);
+    const announcements: string[] = [];
+    const off = bus.on('toast', ({ text }) => announcements.push(text));
+    try {
+      expect(town.dock()).toBe(true);
+    } finally {
+      off();
+    }
+    expect(announcements).toEqual(berth === 'port' ? ['Maren: We’ll hold here until the Gull comes round to our west rail.'] : []);
     run(48, () => town.state.phase === 'broadside');
     expect(town.state.phase).toBe('broadside');
     expect(town.state.side).toBe(berth);

@@ -157,8 +157,15 @@ export class KitewickJourney {
   dock(side?: BoardingSide): boolean {
     if (this.journey.phase !== 'berth' || this.journey.voyage) return false;
     this.journey.side = side ?? (this.zone.ctx?.rpg.shrineOrder.at(-1) === 'gale' ? 'port' : 'starboard');
+    if (this.journey.side === 'port' && !this.gullReadyAtPort) {
+      this.zone.ctx?.rpg.core.toast('Maren: We’ll hold here until the Gull comes round to our west rail.', 'info');
+    }
     this.begin(this.journey.side === 'port' ? KITEWICK_PATHS.broadsidePort : KITEWICK_PATHS.broadside, 'broadside', false, 'sailing');
     return true;
+  }
+
+  private get gullReadyAtPort(): boolean {
+    return (this.zone.h.sites.pos('cinder_gull')?.x ?? Infinity) <= -151;
   }
 
   sailHome(): boolean {
@@ -635,8 +642,7 @@ export class KitewickJourney {
         const speed = lerp(22, 6.5, smoothstep(9, 25, gap));
         wind.speed = damp(wind.speed, speed, 4.8, dt);
       }
-      const gull = this.zone.h.sites.get('cinder_gull')?.pos;
-      const waitingForGull = this.destination === 'broadside' && state.side === 'port' && state.progress === 0 && (!gull || gull.x > -151);
+      const waitingForGull = this.destination === 'broadside' && state.side === 'port' && state.progress === 0 && !this.gullReadyAtPort;
       this.pace = damp(this.pace, this.pauseHandoff ? 0 : 1 + lead * 1.21, 2.8, dt);
       if (!waitingForGull) this.elapsed = Math.min(this.duration, this.elapsed + dt * this.pace);
       const u = clamp(this.elapsed / this.duration, 0, 1);
