@@ -715,6 +715,46 @@ it('lands below the Low Road and rides the lower net’s recovery vent to the Be
   expect(rpg!.marks).toBe(marks);
 });
 
+it('travels the lower isles and returns to Fisher’s Cove before the Great Updraft opens', async () => {
+  const { flows, physics, player, pad, run, world, zone } = await flightWorld();
+  rpg!.grantStarterKit();
+  const ways = zone.ways.ways.filter((way) => way.id.startsWith('deep_'));
+  const circuit = ['fisher_cove', 'driftwood', 'mushroom_terraces', 'lowmere', 'smugglers_hollow', 'rootfall', 'fisher_cove'];
+  expect(flows.updraft('great_updraft')?.active).toBe(false);
+  expect(ways.map((way) => way.from.place)).toEqual(circuit.slice(0, -1));
+  expect(ways.map((way) => way.to.place)).toEqual(circuit.slice(1));
+  for (const way of ways) {
+    const river = flows.river(way.id);
+    const from = way.from.pos;
+    const bearing = (river?.curve.getTangentAt(0) ?? way.to.pos.clone().sub(from)).setY(0).normalize();
+    const yaw = Math.atan2(bearing.x, bearing.z);
+    const start = from.clone().addScaledVector(bearing, -3.6);
+    const surface = physics.groundY(start.x, start.z, from.y + 4, 10);
+    expect(surface, way.id).not.toBeNull();
+    start.y = surface! + .06;
+    player.resetRide(start, yaw);
+    run(.12);
+    if (river) player.toggleBoard();
+    const riding = () => river ? player.currentRiver === way.id : player.launched;
+    pad.move.y = river ? .83 : .62;
+    run(2.4, riding);
+    expect(riding(), way.id).toBe(true);
+    pad.move.y = 0;
+    let embedded = false;
+    run(22, () => {
+      embedded ||= physics.embeddedSpot(player.pos);
+      if (player.currentRiver || player.launched) return false;
+      const floor = physics.groundY(player.pos.x, player.pos.z, player.pos.y + .15, 6);
+      return floor !== null && world.islandAt(player.pos.x, player.pos.z, floor)?.def.id === way.to.place;
+    });
+    if (player.mode === 'board') player.toggleBoard();
+    run(.8);
+    expect(embedded, way.id).toBe(false);
+    expect(player.grounded, way.id).toBe(true);
+    expect(world.islandAt(player.pos.x, player.pos.z, player.pos.y)?.def.id, way.id).toBe(way.to.place);
+  }
+});
+
 it('leaves the Great Updraft and lands on Mossback’s back', async () => {
   const { rig, player, pad, run, zone, sites, flows } = await flightWorld();
   const { x, z } = GREAT_UPDRAFT;

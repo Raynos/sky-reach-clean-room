@@ -15,6 +15,7 @@ import { galleryControls } from './rootvault/controls';
 import { mosaic } from './rootvault/mosaic';
 import { chimeNode } from './rootvault/chimes';
 import { Vector3 } from 'three';
+import { buildUnderglowWays } from './trails/underglow';
 import { GREAT_UPDRAFT } from './layout';
 import { C, ROOFS } from './kit';
 import { TAU, V, type Zone } from './zone';
@@ -28,6 +29,7 @@ export function buildDeep(z: Zone): void {
   hollow(z);
   lowWinds(z);
   lake(z,'lowmere');
+  buildUnderglowWays(z);
 }
 
 // ───────────────────────── the Rootvault ─────────────────────────
