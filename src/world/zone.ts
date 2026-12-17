@@ -27,6 +27,7 @@ import type { Island } from './island';
 import { C, Kit } from './kit';
 import { stageIslandArt, stageMobileArt } from './artDistance';
 import { buildWindShrine } from './kitewick/shrine';
+import { practiceBird } from './kitewick/practiceBird';
 import { fitSpan } from './trails/landings';
 import { buildWestgate } from './kitewick/westgate';
 import { Lamps } from '../render/lamps';
@@ -501,19 +502,12 @@ export class Zone {
   }
 
   /** A paper kite to shoot for practice; pops and comes back. */
-  kiteTarget(pos: Vector3, c1: number, c2: number): void {
-    const node = this.piece((k) => {
-      const c = k.cloth;
-      const pa = (col: number) => ({ color: col, kind: 3 as const, sway: 0.2, sss: 0.9, ao: 1 });
-      c.tri(V(0, 1.1, 0), V(-0.75, 0.2, 0), V(0, 0.2, 0), pa(c1), true);
-      c.tri(V(0, 1.1, 0), V(0, 0.2, 0), V(0.75, 0.2, 0), pa(c2), true);
-      c.tri(V(-0.75, 0.2, 0), V(0, -1.1, 0), V(0, 0.2, 0), pa(c2), true);
-      c.tri(V(0, 0.2, 0), V(0, -1.1, 0), V(0.75, 0.2, 0), pa(c1), true);
-      k.b.cyl(0.26, 0.26, 0.05, 10, { color: 0xfff4e0 }, 0, 0.2, 0.03).cyl(0.14, 0.14, 0.06, 10, { color: C.red, kind: 4, emissive: 1.2 }, 0, 0.2, 0.05);
-      for (let i = 0; i < 4; i++) c.tri(V(-0.12, -1.3 - i * 0.45, 0), V(0.12, -1.3 - i * 0.45, 0), V(0, -1.6 - i * 0.45, 0), { ...pa(i % 2 ? c1 : c2), sway: 0.9 }, true);
-    }, false);
-    // face the dock (west)
-    node.rotation.y = -Math.PI / 2;
+  kiteTarget(pos: Vector3, c1: number, c2: number, yaw: number): void {
+    const index = this.targets.length;
+    const node = this.piece((k) => practiceBird(k, c1, c2, index), false);
+    node.rotation.y = yaw;
+    node.rotation.x = 0.31;
+    node.rotation.order = 'YXZ';
     node.position.copy(pos);
     this.targets.push({ node, pos: pos.clone(), base: pos.clone(), alive: true, t: 0, phase: this.targets.length * 1.7 });
   }
@@ -618,6 +612,12 @@ export class Zone {
         if (t.t > 0) continue;
         t.alive = true;
         t.node.visible = true;
+        t.t = -0.42;
+      }
+      if (t.t < 0) {
+        t.t = Math.min(0, t.t + dt);
+        const f = -t.t / 0.42;
+        t.node.scale.x = 1 + f * f * (1.54 - 2.4 * f);
       }
       practiceKitePosition(t, this.time, t.pos);
       t.node.position.copy(t.pos);

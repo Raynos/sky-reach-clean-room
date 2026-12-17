@@ -19,6 +19,7 @@ import { buildOuterRoads } from './trails/outer';
 import { millhouse } from './mill/house';
 import { installMillstone } from './mill';
 import { orchardWorks } from './kitewick/orchard';
+import { layOutKites } from './kitewick/range';
 import { installKitewick } from './kitewickJourney';
 import { lamplighter } from './keepsakes/lamplighter';
 import { TAU, V, type Zone } from './zone';
@@ -31,14 +32,7 @@ export function buildRoadTier(z: Zone): void {
   const kw = z.isl('kitewick').def;
 
   // ───────── sky roads out of Kitewick ─────────
-  // practice kites off the dock
-  const dock = z.h.sites.get('kitewick_dock')!.pos;
-  const cols: [number, number][] = [[C.red, 0xfff0d8], [C.teal, C.mustard], [C.plum, C.rose], [C.mustard, C.red], [C.sky, 0xfff0d8], [C.rose, C.teal]];
-  cols.forEach(([c1, c2], i) => {
-    const a = -0.9 + i * 0.36;
-    z.kiteTarget(V(dock.x + 30 + Math.cos(a) * 9 + (i % 2) * 6, dock.y + 5 + (i % 3) * 3.2, dock.z + Math.sin(a) * 24), c1, c2);
-  });
-
+  layOutKites(z);
   // glow bridge: Kitewick → Anchorhold, a low arc of light south of the dock,
   // well clear of the pier and the ferry's berth and crossing
   {
