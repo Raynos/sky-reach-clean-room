@@ -49,7 +49,10 @@ const HAND: Hand[] = [
   {
     id: 'windfall', name: 'The Windfall', x: 22, y: 270, z: -72, r: 47, biome: 'lake', hill: 4, rough: 0.6, elong: 1.2, rot: -0.4, depth: 70,
     ponds: [{ x: -4, z: 2, r: 17, depth: 3.4 }],
-    mounds: [{ x: 26, z: -16, r: 14, h: 9 }],
+    // A worn shoulder below the tower. Room to talk, dodge and turn
+    // round on dry ground, including arrivals on the lake side of Pim.
+    mounds: [{ x: 25.5, z: -15, r: 17, h: 8.65 }],
+    pads: [{ x: 25.6, z: -13.6, r: 6.1, h: 9.83 }],
     // From the shrine round the west shore, outside the raiders' tents.
     paths: [{ pts: [[-19.66, -7.25], [-25, 10], [-29, 17], [-33.5, 23], [-37.5, 33], [-39.08, 36.55]], w: 2.69 }],
   },

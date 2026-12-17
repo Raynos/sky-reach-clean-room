@@ -5,6 +5,7 @@
  */
 import { homeward, unmarked, windCup } from './windfall/shore';
 import { raiderSail } from './windfall/raiders';
+import { bearings } from './windfall/bearings';
 import { moor } from './windfall/skiff';
 import { lake } from './windfall/water';
 import { galePosts } from './crown/signal';
@@ -164,8 +165,12 @@ export function buildRoadTier(z: Zone): void {
     z.put(id, 21.5, -17.5, 0, 1).signpost([
       ['LOOKOUT', 7.5, -2, 0x774047], ['SHRINE', -45.5, 9.5, 0x34666e],
     ]);
-    z.put(id, 27, -10.5, 0.3).lampPost();
-    const sp = z.put(id, 22, -11, 0.4, 1.2);
+    z.put(id, 29.7, -16.92, 0.3).lampPost();
+    bearings(z);
+    const lookout=z.pt(id,25.6,-13.6),brow=z.pt(id,17,-12.3);
+    z.h.world.addClearing(id, lookout.x, lookout.z, 5.6);
+    z.h.world.addClearing(id, brow.x, brow.z, 5.9);
+    const sp = z.put(id, 23, -17.4, 0.4, 1.2);
     sp.crate(0.7).barrel(0.9, 0, -0.2);
     z.shrine(id, -24, -8, 'windfall', 50, 1.4, 'Windfall Shrine');
     // an updraft off the lake shore lifts you to the lookout's hill
