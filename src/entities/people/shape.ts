@@ -1,6 +1,6 @@
 /** Fitted surfaces in bind space. Smooth seams have one vertex between faces.
  * Hard edges on leather and armour are made by adding a second contour. */
-import { Vector3 } from 'three';
+import { Matrix4, Vector3 } from 'three';
 import { hexRgb, KIND, type MeshBuilder, type Paint } from '../../util/meshBuilder';
 import { clamp } from '../../util/noise';
 
@@ -26,6 +26,7 @@ export function mix(a:number,b:number,t:number){
 export type BoneSetter=(name:string)=>number;
 export type Spot={p:Vector3; color?:number; ao?:number; bone?:number};
 type Ink=Paint&{color:number};
+const identity=new Matrix4();
 const X = new Vector3(), Y=new Vector3(), N=new Vector3();
 /** A contour grid, wound along U then V. No duplicated seam vertices. */
 export function patch(b:MeshBuilder, width:number,height:number, paint:Paint,
@@ -35,6 +36,12 @@ export function patch(b:MeshBuilder, width:number,height:number, paint:Paint,
   const bone=b.bone;
   const printed=paint.finish!==undefined && paint.finish>=SCARF && paint.finish<=QUILT;
   for(let j=0;j<=height;j++)for(let i=0;i<w;i++)points.push(sample(i,j,i/width,j/height));
+  // Raw vertices bypass MeshBuilder.add. Apply the same local transform
+  // as the surrounding hardware before deriving the surface normals.
+  if(!b.m.equals(identity)){
+    for(const point of points)point.p=point.p.clone().applyMatrix4(b.m);
+    if(b.m.determinant()<0)reverse=!reverse;
+  }
   const base=b.vertexCount;
   const color=paint.color as number;
   const rgb=hexRgb(color);

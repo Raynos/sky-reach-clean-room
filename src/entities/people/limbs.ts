@@ -1,5 +1,6 @@
 import type { MeshBuilder } from '../../util/meshBuilder';
 import type { HumanLook } from '../humanoid';
+import { marshalSleeve } from './marshal';
 import { shoulder, pilotBoots, pilotCuffs } from './pilotDress';
 import type { Features } from './profile';
 import { type BoneSetter, type Section, cloth, ellipse, leather, loft, metal, mix, patch, piping, skin, strap, stud, sweep, tint, v } from './shape';
@@ -67,6 +68,7 @@ export function arms(b:MeshBuilder,bone:BoneSetter,L:HumanLook,k:Features,close:
           return {color:j===1?band:tint(sleeve,.66)};
         });
     }
+    if(k.name==='oda')marshalSleeve(b,x,f,pin,close);
     if(pin){
       // Oda's sleeve folds back under a hammered clasp.
       loft(b,[[1.168,.008,.004,.186,.066],[1.193,.043,.018,.184,.059,.006],[1.234,.060,.031,.194,.05,.004],[1.273,.069,.037,.201,.036,.003]],r,cloth(tint(L.top,.68)));

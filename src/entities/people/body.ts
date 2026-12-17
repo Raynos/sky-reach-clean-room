@@ -13,6 +13,7 @@ import { arms, legs } from './limbs';
 import { gullDress } from './gull';
 import { insignia } from './trade';
 import { pilotGear } from './pilotDress';
+import { marshalCoat } from './marshal';
 import { trappings } from './dress';
 
 /** Weight contours on either side of a joint identically. This avoids the
@@ -174,6 +175,7 @@ export function tailoredBody(b:MeshBuilder,bone:BoneSetter,look:HumanLook,close:
       p.y-=Math.max(0,Math.cos(theta))**4*(.048-.018*(1-t));
       return {color:j===3?L.trim:tint(major,.60)};
     });
+  if(k.name==='oda')marshalCoat(b,front,close);
   const beltTone=L.bandolier??mix(L.boots,0x42242b,.20);
   const buckle=front(1.004,0)+.007;
   const br=waist*1.12;

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { HERO_LOOK, Humanoid } from '../../src/entities/humanoid';
 import { Delivery } from '../../src/entities/people/delivery';
 import { LIP, MANTLE, QUILT, SCARF } from '../../src/entities/people/shape';
+import { MeshBuilder } from '../../src/util/meshBuilder';
+import { cloth, patch, v } from '../../src/entities/people/shape';
 import { NPC_LOOKS } from '../../src/world/npcs';
 
 const reading = (line: string, hz = 60, id = 'oda') => {
@@ -76,6 +78,19 @@ describe('dialogue at conversation distance', () => {
 });
 
 describe('the cloth on the road', () => {
+  it('keeps the feathers on the brooch when the badge is offset, rotated and mirrored', () => {
+    const b = new MeshBuilder();
+    b.push().translate(.20, 1.41, .10).rotateY(.21).scale(-1, 1, 1);
+    patch(b, 6, 3, cloth(0xffdf90), (_i, _j, u, t) => ({ p: v(.040 * u, .015 * t, 0) }));
+    b.pop();
+    const g = b.build(), p = g.getAttribute('position'), n = g.getAttribute('normal');
+    expect(p.getX(0)).toBeCloseTo(.20);
+    expect(p.getX(6)).toBeCloseTo(.20 - .04 * Math.cos(.21));
+    expect(p.getZ(6)).toBeCloseTo(.10 + .04 * Math.sin(.21));
+    expect(p.getY(27)).toBeCloseTo(1.425);
+    expect(n.getZ(0)).toBeCloseTo(Math.cos(.21));
+  });
+
   it.each([
     { look: HERO_LOOK, finish: SCARF },
     { look: { ...NPC_LOOKS.oda, id: 'oda' }, finish: MANTLE },
