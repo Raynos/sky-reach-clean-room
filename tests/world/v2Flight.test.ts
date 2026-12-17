@@ -21,7 +21,7 @@ const WORLD_TEST_TIMEOUT = 30_000;
 let rpg: Rpg | null = null;
 afterEach(() => { rpg?.dispose(); rpg = null; });
 
-async function flightWorld() {
+async function flightWorld(dt = DT) {
   const world = await buildRealWorld();
   const { physics, flows, sites, zone } = world;
   rpg = createRpg({ storage: memoryStorage(), rng: seeded(5), now: () => 0, autoload: false });
@@ -41,13 +41,13 @@ async function flightWorld() {
   player.combat = combat;
   zone.bind({ player, combat, rpg, fx: new Proxy({}, { get: () => () => {} }) as ZoneCtx['fx'] });
   const run = (seconds: number, each?: () => boolean | void) => {
-    for (let i = 0; i < Math.round(seconds / DT); i++) {
-      physics.step(DT);
-      player.update(DT);
+    for (let i = 0; i < Math.round(seconds / dt); i++) {
+      physics.step(dt);
+      player.update(dt);
       sites.update();
-      combat.update(DT);
-      rpg!.update(DT);
-      zone.update(DT);
+      combat.update(dt);
+      rpg!.update(dt);
+      zone.update(dt);
       if (each?.()) break;
     }
   };
@@ -302,6 +302,40 @@ describe('Kitewick in flight', () => {
       expect(player.grounded).toBe(true);
       expect(player.platform?.id).toBe(town.platform.id);
     }
+  });
+
+  it.each([30, 60])('board-jumps out of Kitewick toward Echo without being pulled back at %s Hz', async (hz) => {
+    const { player, pad, rig, run, town, sites, zone, world } = await flightWorld(1 / hz);
+    town.restore({ phase: 'berth', variant: 'handoff' });
+    run(0.13);
+    const edge = sites.pos('kitewick_boarding_edge')!;
+    const echo = zone.ways.ways.find(way => way.id === 'kitewick:echo')!.to.pos;
+    const direction = echo.clone().sub(edge).setY(0).normalize();
+    const start = edge.clone().addScaledVector(direction, -1.1).add(new Vector3(0, 0.08, 0));
+    rig.yaw = Math.atan2(direction.x, direction.z);
+    rig.pitch = -0.18;
+    player.resetRide(start, rig.yaw);
+    run(0.16);
+    expect(player.platform).toBe(town.platform);
+    player.toggleBoard();
+    pad.move.y = 1;
+    run(0.3);
+    pad.jump = true;
+    run(1 / hz);
+    pad.jump = false;
+    let reversed = player.currentRiver === 'kitewick_echo_return';
+    const near = () => Math.hypot(player.pos.x - echo.x, player.pos.z - echo.z) < 4;
+    run(4.0, () => {
+      if (player.currentRiver === 'kitewick_echo_return') reversed = true;
+      return near();
+    });
+    expect(reversed, `Reached ${player.pos.toArray().join(',')}`).toBe(false);
+    expect(near(), `Echo lip ${echo.toArray().join(',')}, rider ${player.pos.toArray().join(',')}`).toBe(true);
+    pad.move.y = 0;
+    player.toggleBoard();
+    run(1.2);
+    expect(player.grounded).toBe(true);
+    expect(world.islandAt(player.pos.x, player.pos.z, player.pos.y)?.def.id).toBe('shrine_echo');
   });
 
   it('gives a live victory a breath before opening the home current', async () => {

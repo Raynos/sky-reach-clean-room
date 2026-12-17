@@ -291,7 +291,9 @@ export class KitewickJourney {
       const pickup = lip.clone().lerp(approach, 0.28).setY(lip.y + 1.3);
       // Start over walkable rock so the current has the board before the climb.
       const pts = [entry, lip, pickup, approach.clone().add(v(5, 2.4, 0)), approach.clone().add(v(-7, 0.75, 0))];
-      const river = this.zone.h.flows.addRiver('kitewick_echo_return', pts, 5.8, 17, this.state.phase === 'berth', { draft: true, exitSpeed: 8.5 });
+      const river = this.zone.h.flows.addRiver('kitewick_echo_return', pts, 5.8, 17, this.state.phase === 'berth', {
+        draft: true, exitSpeed: 8.5, alignedEntry: true,
+      });
       this.echoReturn = river;
       this.zone.h.world.clearFlyingRocks(river.pts, 4.5);
       this.zone.ways.add({

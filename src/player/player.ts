@@ -19,7 +19,7 @@ import { angleDelta, clamp, damp, dampAngle, lerp, smoothstep } from '../util/no
 import { gustDrop } from './gustDrop';
 import type { CameraRig } from './camera';
 import { BOARD_TUNES, type BoardHandling } from './boardHandling';
-import type { FlowField, FlowSample } from '../world/flow';
+import type { FlowField, FlowRider, FlowSample } from '../world/flow';
 import { StuckWatch, type StuckReason } from './unstuck';
 import { NO_PROGRESS, NoProgressWatch } from '../core/unstuck-shared';
 
@@ -110,6 +110,7 @@ const _n = new Vector3();
 const _down = new Vector3(0, -1, 0);
 const _up = new Vector3(0, 1, 0);
 const _flow: FlowSample = { strength: 0, vel: new Vector3(), kind: null, id: '', center: new Vector3(), lookAhead: new Vector3() };
+const _flowRider: FlowRider = { heading: new Vector3(), current: '' };
 
 /** A craft the hero can fly. The player moves it while piloting; the world owns it otherwise. */
 /** Where an unstuck put her: the nearest open ground, her last safe spot, her shrine, or nowhere (none to go to: she stays). */
@@ -1261,7 +1262,15 @@ export class Player implements PlayerPort {
   private wind(): void {
     if (!this.flow) return;
     const diving = this.mode === 'board' && this.rig.pitch < -0.48 && this.input.move.y > 0.45;
-    this.flow.sample(this.pos, _flow, diving ? 'orchard_underpass' : undefined);
+    const onBoard = this.mode === 'board';
+    const heading = _flowRider.heading;
+    heading.copy(onBoard && _move.lengthSq() > 0.16 ? _move : this.vel).setY(0);
+    if (heading.lengthSq() < 1) {
+      const yaw = onBoard ? this.boardYaw : this.yaw;
+      heading.set(Math.sin(yaw), 0, Math.cos(yaw));
+    } else heading.normalize();
+    _flowRider.current = this.inFlow;
+    this.flow.sample(this.pos, _flow, diving ? 'orchard_underpass' : undefined, _flowRider);
     if (_flow.kind !== 'updraft' || _flow.strength <= 0) return;
     // (nor lift her into the belly of one passing overhead: she waits under it until it has gone by)
     _brink.set(this.pos.x, this.pos.y + 0.5, this.pos.z);

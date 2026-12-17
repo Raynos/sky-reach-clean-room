@@ -23,7 +23,13 @@ export interface FlowSample {
 }
 
 export interface FlowField {
-  sample(p: Vector3, out: FlowSample, preferred?: string): FlowSample;
+  sample(p: Vector3, out: FlowSample, preferred?: string, rider?: FlowRider): FlowSample;
+}
+
+export interface FlowRider {
+  /** Unit horizontal direction of travel or committed steering. */
+  heading: Vector3;
+  current: string;
 }
 
 export interface River {
@@ -47,6 +53,8 @@ export interface River {
   exitFade: number;
   /** Give another crossing priority at the mouth unless the rider selects this one. */
   secondaryMouth: boolean;
+  /** A return lane beside an opposing departure only takes riders moving with it. */
+  alignedEntry: boolean;
 }
 
 export interface Updraft {
@@ -71,7 +79,9 @@ export class Flows implements FlowField {
   readonly ambient = new Vector3(0.86, 0, 0.5);
   ambientSpeed = 2.2;
 
-  addRiver(id: string, points: Vector3[], radius = 7, speed = 26, active = true, options: { curve?: CatmullRomCurve3; draft?: boolean; exitSpeed?: number; exitFade?: number; secondaryMouth?: boolean } = {}): River {
+  addRiver(id: string, points: Vector3[], radius = 7, speed = 26, active = true, options: {
+    curve?: CatmullRomCurve3; draft?: boolean; exitSpeed?: number; exitFade?: number; secondaryMouth?: boolean; alignedEntry?: boolean;
+  } = {}): River {
     const closed = points.length > 3 && points[0].distanceToSquared(points[points.length - 1]) < 1;
     const curve = options.curve ?? new CatmullRomCurve3(closed ? points.slice(0, -1) : points, closed, 'catmullrom', 0.5);
     const length = curve.getLength();
@@ -89,6 +99,7 @@ export class Flows implements FlowField {
       id, curve, radius, speed, length, pts, active, closed, min, max,
       draft: options.draft ?? false, exitSpeed: options.exitSpeed ?? speed, exitFade: options.exitFade ?? 0,
       secondaryMouth: options.secondaryMouth ?? false,
+      alignedEntry: options.alignedEntry ?? false,
     };
     this.rivers.push(r);
     return r;
@@ -112,7 +123,7 @@ export class Flows implements FlowField {
     return this.updrafts.find((u) => u.id === id);
   }
 
-  sample(p: Vector3, out: FlowSample, preferred?: string): FlowSample {
+  sample(p: Vector3, out: FlowSample, preferred?: string, rider?: FlowRider): FlowSample {
     out.lookAhead?.set(0, 0, 0);
     out.strength = 0;
     out.kind = null;
@@ -160,6 +171,8 @@ export class Flows implements FlowField {
         const i = r.closed ? (j < 0 ? last : j > last ? 0 : j) : j;
         if (i < 0 || i > last) continue;
         _a.copy(pts[i + 1]).sub(pts[i]);
+        if (r.alignedEntry && rider && rider.current !== r.id &&
+            _a.dot(rider.heading) < Math.hypot(_a.x, _a.z) * 0.12) continue;
         const len2 = _a.lengthSq();
         const t = Math.max(0, Math.min(1, _b.copy(p).sub(pts[i]).dot(_a) / len2));
         _c.copy(pts[i]).addScaledVector(_a, t);
