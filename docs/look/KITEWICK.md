@@ -206,3 +206,19 @@ The sail marker is on grass dropping nearly one metre per metre run. The willow 
 After the raid rig went in, the view from (47.15, 281.785, −84.761), 60° desktop, gave 124 / 197 / 13 calls and 1,072,630 / 1,453,547 / 26 triangles. At 74° portrait it gave 86 / 168 / 13 and 689,228 / 1,345,188 / 26. From the winding wheel at (54.991, 276.151, −82.315), 51° desktop gave 115 / 200 / 12 and 947,507 / 1,476,231 / 24. The 65° portrait gave 72 / 170 / 13 and 573,070 / 1,367,680 / 26. The wheel stays just over half a metre from the settled marker. The restore test checks both bearings after a fresh load.
 
 On the same west path, the first new sign fell outside portrait framing. It now stands farther round the bend. The portrait after that change gave 178 / 173 / 12 and 1,327,690 / 1,502,120 / 24. The updraft at 63° desktop gave 172 / 201 / 12 and 1,198,419 / 1,556,871 / 24. Quill's case at 55° desktop gave 186 / 200 / 12 and 1,398,604 / 1,631,929 / 24. Taking the case leaves the same solid lower crates.
+
+## The Gale Heights
+
+I reread the Gale Heights beats, the shrine controls and the V2 look target at the three beacons. A quiet dock becomes home on the way back from the high loop. The opening crest and profile should identify each shrine from a voyage away. The underside bells already give the glass its division into eight, five and three. Use that in the ground inlay, bearing posts, vane count, bells and central mechanisms. Use the masonry and material guidance in §§4.3–4.4, 5.9 and 5.11, weighted prayer cloth from §§2.10 and 6.4 and the flare of brass at the low key. Give the stair noses a worn leading edge and the sheltered side of the stone a deep patina. Anchor every hanging object at a real weight-bearing point. Leave the tow, circuit, all three listening sites and actual arrival and departure approaches open.
+
+Before work the courtyard camera sat at (−2.887, 3.204, 7.353) in the frame of the stone drum, looking at (0, 3.928, 0). Yaw at Ember, Gale and Echo was 0, 0.7 and 1.4 radians. FOV was 63° on desktop and 77° in portrait. The counters are scene / shadow / post.
+
+| Place | Desktop calls | Desktop triangles | Portrait calls | Portrait triangles |
+|---|---|---|---|---|
+| Ember | 72 / 180 / 13 | 361,802 / 1,082,749 / 26 | 64 / 157 / 12 | 312,021 / 994,253 / 24 |
+| Gale | 89 / 112 / 12 | 462,640 / 718,227 / 24 | 65 / 101 / 12 | 355,800 / 679,345 / 24 |
+| Echo | 95 / 70 / 12 | 438,311 / 451,317 / 24 | 62 / 60 / 12 | 351,534 / 343,319 / 24 |
+
+At Heights Dock with the camera (11.069, 8.336, 13.311) from island center, desktop 64° gave 511 / 123 / 12 and 1,782,740 / 751,723 / 24. Portrait 78° gave 351 / 106 / 12 and 1,332,778 / 697,947 / 24. These wide shots include the view through to the road deck below.
+
+The old islands had nine columns with luminous strips, two horizontal rings, a few flags and almost identical open silhouettes. At 37% of stick travel on level ground, all nine inward approaches at all three shrines stopped at radius 7.7. The old step there is 45 cm high. Keep the three floor elevations, match ramps to a flight of shallower stone risers and run the same movement inputs again.
