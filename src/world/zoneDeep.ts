@@ -5,6 +5,8 @@
  */
 import { buildTower, TOWER_TURN } from './belfry/tower';
 import { instrument } from './belfry/instrument';
+import { fishersPost } from './cove/post';
+import { dryingRack } from './cove/rack';
 import { davit } from './cove/davit';
 import { apron, signal } from './cove/jetty';
 import { lake } from './windfall/water';
@@ -156,10 +158,9 @@ function fisherCove(z: Zone): void {
   // Nan's hut and the drying racks
   z.put(id, 6, -2, -0.9, 5).cottage(rng, { w: 4.8, d: 4.2, floors: 1, roof: ROOFS[0], thatch: false, sign: C.sky });
   z.npc('nan', id, 2.4, 3.2, -0.4);
+  fishersPost(z);
   const rk = z.put(id, -2, 7.5, 0.3, 2.5);
-  for (const s of [-1, 1]) rk.b.cyl(0.07, 0.09, 2.6, 5, { color: C.timber }, s * 2.2, 0, 0);
-  rk.b.box(4.5, 0.07, 0.07, { color: C.timber }, 0, 2.5, 0).box(4.5, 0.07, 0.07, { color: C.timber }, 0, 1.6, 0);
-  for (let i = 0; i < 6; i++) rk.cloth.quad(V(-2 + i * 0.7, 2.5, 0), V(-2 + i * 0.7, 1.3, 0.1), V(-1.5 + i * 0.7, 1.3, 0.1), V(-1.5 + i * 0.7, 2.5, 0), { color: i % 2 ? 0xd8c8a0 : 0xa8c8c0, sway: 0.2, kind: 3, sss: 0.6, ao: 1 }, true);
+  dryingRack(z, rk);
   // a pier out over the cloud, lamps on poles, a net boom
   const edge = z.rim(id, z.isl(id).def.x + 300, z.isl(id).def.z + 60, 0.9);
   const yaw = Math.atan2(300, 60);
