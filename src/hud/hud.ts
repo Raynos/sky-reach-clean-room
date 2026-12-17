@@ -381,19 +381,26 @@ export class Hud {
     });
     bus.on('toast', (e) => {
       if (e.kind === 'loot') return;
+      // These exact titles are already announced by the lifecycle
+      // events below. Keep the feed for characters, hints and rewards.
+      if (e.kind === 'quest' && /^(?:Quest complete|(?:Main q|Q)uest started): /.test(e.text)) return;
       if (isHapOverToast(e.text)) return; // the happeningEnded result line says it once
       this.toast(e.text, e.kind === 'warn' ? 'var(--danger)' : e.kind === 'quest' || e.kind === 'reward' ? 'var(--gold)' : e.kind === 'discovery' ? 'var(--cyan)' : '',e.kind==='warn');
     });
     bus.on('levelUp', (e) => this.announce('Level up', `Level ${e.level}`, 'level'));
-    bus.on('questStarted', (e) => this.announce('Quest begun', e.title));
-    bus.on('questCompleted', (e) => this.announce('Quest complete', e.title));
+    bus.on('questStarted', (e) => {
+      if(e.questId!=='mq07')this.announce('Quest begun', e.title);
+    });
+    bus.on('questCompleted', (e) => {
+      if(e.questId!=='mq06')this.announce('Quest complete', e.title);
+    });
     bus.on('questStepChanged', () => {
       this.tracker.classList.remove('flash');
       void this.tracker.offsetWidth;
       this.tracker.classList.add('flash');
     });
     bus.on('unlocked', (e) => {
-      const what: Record<string, string> = { board: 'Hoverboard', gust: 'Gust', great_updraft: 'The Great Updraft wakes', cinder_gull: 'The Cinder Gull is revealed' };
+      const what: Record<string, string> = { board: 'Hoverboard', gust: 'Gust', great_updraft: 'The Great Updraft', cinder_gull: 'The Cinder Gull is revealed' };
       if (what[e.id]) this.announce('Unlocked', what[e.id]);
       // the new button glows until you try it
       if (e.id === 'board' || e.id === 'gust') this.fresh = e.id === 'board' ? 'board' : 'skill';

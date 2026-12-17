@@ -144,3 +144,9 @@
   visibility:hidden;
   animation-play-state:paused;
 }
+
+/* One moment of open sky for the first peal. The live objective comes
+   back as the board clears the frame. Movement and aim stay available. */
+#hud.peal :is(.note,.banner,.wp,.tracker,.feed > :not(.warning)){
+  visibility:hidden;
+}

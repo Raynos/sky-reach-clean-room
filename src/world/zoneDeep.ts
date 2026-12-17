@@ -3,6 +3,8 @@
  * Underglow (Fisher's Cove, the Sunken Belfry and the Great Updraft,
  * Smugglers' Hollow) with the low winds that tie them together.
  */
+import { buildTower, TOWER_TURN } from './belfry/tower';
+import { instrument } from './belfry/instrument';
 import { lake } from './windfall/water';
 import { basin, keel, rootFoot, currentGate } from './rootvault/heart';
 import { refuge } from './rootvault/shelter';
@@ -190,36 +192,7 @@ function belfry(z: Zone): void {
   const rng = z.rng;
   const g = GREAT_UPDRAFT;
   z.shrine(id, -17, 10, 'sunken_belfry', 38, 2.0, 'Belfry Shrine');
-  // the drowned tower: four leaning legs, the great bell hung low between them
-  const k = z.put(id, 0, 0, 0.3, 9);
-  const b = k.b;
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * TAU + Math.PI / 4;
-    const x = Math.cos(a) * 5.2;
-    const zz = Math.sin(a) * 5.2;
-    const h = [15, 11, 17, 8][i];
-    b.push().translate(x, -0.6, zz).rotateY(-a).rotateZ(0.07);
-    b.cyl(1.0, 1.35, h, 7, { color: C.stoneCool, kind: 2, ao: [0.45, 1], jitter: 0.06 });
-    b.cyl(1.5, 1.2, 0.7, 7, { color: C.stoneDark, kind: 2 }, 0, h, 0);
-    b.box(0.2, 2.2, 0.5, { color: C.glowCyan, kind: 4, emissive: 1.5 }, -1.0, h * 0.45, 0);
-    b.pop();
-    k.solid(x, 5, zz, 1.0, 6, 1.0, 'stone');
-  }
-  // the beam ring that carries the bell
-  for (let i = 0; i < 4; i++) {
-    const a0 = (i / 4) * TAU + Math.PI / 4;
-    const a1 = ((i + 1) / 4) * TAU + Math.PI / 4;
-    b.beam(V(Math.cos(a0) * 5, 7.6, Math.sin(a0) * 5), V(Math.cos(a1) * 5, 7.6, Math.sin(a1) * 5), 0.5, { color: [C.timberDark, C.timber] });
-  }
-  b.beam(V(-3.6, 7.8, -3.6), V(3.6, 7.8, 3.6), 0.45, { color: C.timber });
-  b.cyl(0.08, 0.08, 2.2, 5, { color: C.iron }, 0, 5.5, 0);
-  // the bell itself: big, bronze, humming with light
-  b.lathe([[0.01, 2.2], [1.9, 0.0], [2.1, 0.0], [1.55, 1.2], [1.3, 2.8], [0.7, 3.6], [0.01, 3.6]], 16, { color: [0xc8862f, 0xffd878], kind: 7, ao: [0.7, 1] }, 0, 2.0, 0);
-  b.ring(2.05, 0.1, 6, 28, { color: C.glowCyan, kind: 4, emissive: 2.2 }, 0, 2.05, 0);
-  b.sphere(0.34, 8, 6, { color: C.iron }, 0, 1.9, 0);
-  b.cyl(3.2, 3.6, 0.5, 16, { color: C.stone, kind: 2, ao: [0.6, 1] }, 0, -0.1, 0);
-  b.ring(3.0, 0.08, 5, 30, { color: C.glowCyan, kind: 4, emissive: 1.8 }, 0, 0.42, 0);
-  k.light(0, 3.4, 0, 4, C.glowCyan);
+  buildTower(z.put(id,0,0,TOWER_TURN,9));
   // fallen blocks and a second, broken arch
   for (let i = 0; i < 7; i++) {
     const a = rng.range(0, TAU);
@@ -229,11 +202,13 @@ function belfry(z: Zone): void {
   z.put(id, 14, -9, 0.8, 3).ruinArch(rng, 6, 4, false);
   z.put(id, -10, -14, 2.2, 3).ruinArch(rng, 5, 3.6, true);
   const c = z.pt(id, 0, 0);
+  const strike=instrument(z,c);
   z.questObject('belfry_bell', V(c.x + 2.9, c.y + 1.0, c.z + 1.6), 'The Belfry Bell', 'Ring', {
     radius: 4,
     onUse: () => {
       const ctx = z.ctx;
       if (!ctx) return;
+      strike();
       z.previewWind('great_updraft');
       const p = V(c.x, c.y + 3, c.z);
       for (let i = 0; i < 4; i++) ctx.fx.ring(p, 1 + i * 2, 14 + i * 10, 1.2 + i * 0.4, [0.6, 2.4, 2.8], 0.6);

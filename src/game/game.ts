@@ -32,6 +32,8 @@ import { createJourneySaveAdapter } from './director/journeySave';
 import { ReachTravel } from './director/reachTravel';
 import { OdaJourney } from './director/odaJourney';
 import { guideLift } from '../hud/handoff';
+import { listen } from '../world/belfry/answer';
+import { lureBells } from '../world/belfry/lures';
 import { Hud } from '../hud/hud';
 import { createMenus } from '../hud/menus';
 import { FerryWatchView } from '../fx/ferryWatch';
@@ -178,6 +180,8 @@ export class Game {
     this.hud = new Hud({ root: root.querySelector('#hud') as HTMLElement, input: this.input, rpg: this.rpg, player: this.player, rig: this.rig, combat: this.combat, world: this.world, sites: this.sites });
     this.hud.director = this.director;
     guideLift(this);
+    this.onUpdate.push(listen(this));
+    lureBells(this.zone);
     this.menus = createMenus({
       root: this.hud.root, rpg: this.rpg, director: this.director, world: this.world, sites: this.sites, player: this.player, input: this.input, audio,
       quality: () => this.engine.quality.name,
