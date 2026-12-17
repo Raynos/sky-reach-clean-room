@@ -122,6 +122,11 @@ window.MEDIA_ADAPTER = {
       if (A._fov) { g.engine.baseFov = A._fov; g.engine.applyFov(); }
       if (!A._shake) g.rig.trauma = 0;
     };
+    // Kitewick's overheard lines (src/world/kitewick/overheard.ts) float over
+    // whoever speaks; in a still they read as a caption for the wrong thing
+    const css = document.createElement('style');
+    css.textContent = '#hud .neighbour-call{display:none!important}';
+    document.head.appendChild(css);
   },
 
   /** p portrait touch, l landscape touch, d desktop mouse: the HUD reads input.scheme and the window */
@@ -203,6 +208,18 @@ window.MEDIA_ADAPTER = {
     const s = this.g.sites.get(id);
     if (!s) throw new Error('no site ' + id);
     return s.pos;
+  },
+
+  /**
+   * Kitewick, the town that flies (src/world/kitewickJourney.ts), through
+   * the game's own save path: 'berth' snaps it aloft at the Heights saddle,
+   * 'broadside' alongside the Cinder Gull, 'moored' back on its stone bed.
+   * The town's sites (kitewick_square, kitewick_helm ...) move with it.
+   */
+  town(phase = 'berth', side = 'starboard') {
+    const k = this.g.zone.kitewick;
+    k.restore(phase === 'moored' ? null : { phase, side });
+    return k;
   },
 
   /** the hero at (x, z) facing yaw, on the ground (searching down from `from`) unless y is given */
@@ -326,7 +343,7 @@ window.MEDIA_ADAPTER = {
       const A = window.MEDIA_ADAPTER, g = A.g;
       if (g) { g.rig.cineTarget = 0; A._fov = null; A.stick(null); }
     },
-    card: { title: 'SKY REACH', sub: 'Islands over the clouds', end: 'The wind is a road' },
+    card: { title: 'SKY REACH', sub: 'Bring the wind home', end: 'The wind is a road' },
     async cardScene(M, A) {
       A.clear();
       A.place(-110, 20, Math.PI / 2);

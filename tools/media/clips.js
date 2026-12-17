@@ -7,7 +7,7 @@
 
 /** a clip: `setup` stages, `act` runs on camera; cap [what, where, why] */
 const CL = (name, title, secs, setup, act, cap, o = {}) => ({
-  id: 'clips/' + name, title, secs, views: o.views ?? ['p'], poster: o.poster, keep: o.keep,
+  id: 'clips/' + name, title, secs, views: o.views ?? ['p'], poster: o.poster, keep: o.keep, crf: o.crf,
   async setup(M, A) { await setup(M, A); },
   act,
   what: cap[0], where: cap[1], why: cap[2],
@@ -28,11 +28,10 @@ const MEDIA_CLIPS = [
   CL('the-kite-run', 'Riding the Kite Run', 8, async (M, A) => {
     A.progress('mq05'); A.clear();
     FS.riverAt(A, 'kite_run', 0.05);
-    A.stick({ x: 0, y: 1 });
     M.camFree();
     await M.secs(0.3);
-  }, async (M, A) => { await M.secs(8); A.stick(null); },
-  ['Eight seconds on the board down the Kite Run: the wind river carries the hero off Kitewick\'s dock, out over the gap and along to the Windfall, ribbons of wind streaming past.', 'The Kite Run, from Kitewick Sky Dock toward the Windfall.', 'Movement is the heart of the zone; wind rivers are its roads (ZONE-DESCRIPTION.md, Movement; kite_run in src/world/zoneRoad.ts).'], { views: ['p', 'l'] }),
+  }, wait(8),
+  ['Eight seconds on the board down the Kite Run: the wind river carries the hero off Kitewick, out over the gap and along toward the Windfall, ribbons of wind streaming past.', 'The Kite Run, from Kitewick toward the Windfall.', 'Wind rivers are the zone\'s roads, and in V2 the first one is where Brisa tries the road you leave (ZONE-DESCRIPTION.md, Movement; kite_run in src/world/zoneRoad.ts).'], { views: ['p', 'l'] }),
   CL('glow-bridge-crossing', 'Across a glow bridge', 6, async (M, A) => {
     A.progress('mq05'); A.clear();
     A.board(-93, 252.5, 60, MS.ang(-93, 60, -91, 90), 12);
@@ -81,7 +80,7 @@ const MEDIA_CLIPS = [
     M.camFree();
     await M.secs(0.3);
   }, async (M, A) => { A.stick({ x: 0, y: 1 }); await M.secs(4); A.stick({ x: 0.5, y: 1 }); await M.secs(4); A.stick(null); },
-  ['The hero takes the windskiff off Kitewick\'s dock and flies her low over the meadows toward Anchorhold, whose place banner comes up as she arrives.', 'Skiff 0 at Kitewick (-38, 252, 12).', 'A flyer for anywhere under the Heights (skiff in src/world/zoneExtras.ts).']),
+  ['The hero takes the windskiff off Kitewick\'s wharf and flies it first person, low over the meadows toward Anchorhold.', 'Skiff 0 at Kitewick\'s wharf (-38, 252, 12).', 'A flyer for anywhere under the Heights; V2 keeps a skiff as a way back to the town wherever it has flown (src/world/zoneExtras.ts; docs/V2-FULL-REMAKE-PLAN.md, No forced tour).']),
   CL('the-gale-ring', 'The Gale Ring', 8, async (M, A) => {
     A.progress('mq08'); A.clear();
     FS.riverAt(A, 'gale_ring_1', 0.2);
@@ -89,7 +88,7 @@ const MEDIA_CLIPS = [
     M.camFree();
     await M.secs(0.3);
   }, async (M, A) => { await M.secs(8); A.stick(null); },
-  ['The board in the Gale Ring high in the Gale Heights, the wind river sweeping between high isles and setting the hero down at the Shrine of Embers, its place banner up.', 'Gale Ring leg 1, Heights Dock to the Shrine of Embers.', 'Wilder the higher you climb (ZONE-DESCRIPTION.md); HEIGHT_LEGS in src/world/layout.ts.'], { views: ['p', 'l'] }),
+  ['The board in the Gale Ring high in the Gale Heights: the wind river sweeps the hero between the high isles over the cloud sea, Old Mossback swimming by below near the end.', 'Gale Ring leg 1, Heights Dock to the Shrine of Embers.', 'Wilder the higher you climb (ZONE-DESCRIPTION.md); HEIGHT_LEGS in src/world/layout.ts.'], { views: ['p', 'l'] }),
   CL('the-gale-road', 'Up the Gale Road', 8, async (M, A) => {
     A.progress('mq10'); A.clear();
     FS.riverAt(A, 'gale_road', 0.3);
@@ -97,7 +96,7 @@ const MEDIA_CLIPS = [
     M.camFree();
     await M.secs(0.3);
   }, async (M, A) => { await M.secs(8); A.stick(null); },
-  ['The Gale Road: the last wind river climbing past the high isles toward the Storm Crown at the top of the cube; near the top the place banner names the Cinder Gull as she passes close.', 'The Gale Road from the Shrine of Gales, main quest at "The Storm Crown".', 'The road the main quest opens to the final fight (gale_road in src/world/zoneCrown.ts).']),
+  ['The Gale Road: the last wind river climbing past the high isles toward the Storm Crown at the top of the cube, the Stormwall\'s wind lines streaming past.', 'The Gale Road from the Shrine of Gales, main quest at "The Storm Crown".', 'The road the main quest opens to the final fight (gale_road in src/world/zoneCrown.ts).']),
   CL('into-the-rootvault', 'Into the Rootvault', 8, async (M, A) => {
     A.progress('mq05'); A.clear();
     A.place(30, 72, Math.PI, null, 262);
@@ -129,7 +128,7 @@ const MEDIA_CLIPS = [
     ['Two strings of fan swings and a dodge among three Cragrams, then the gust skill blasting them back.', 'Goatfell Meadows (-166, 265, -80). Staged: Cragrams spawned, the hero cannot be hurt.', 'The fan is the hero\'s first weapon and the gust its skill (MELEE.fan in src/player/player.ts).']),
   CLB('the-keelwarden', 'The Keelwarden', 8, ['boss_keelwarden'], [21, 37], { yaw: Math.PI / 4, from: 150, r: 11, boss: true, level: 6, turn: 0, pitch: -0.08, wait: 0.5 },
     swings(2, async (M, A) => { await A.tap('skill', M, 3); await M.secs(2); }),
-    ['The Keelwarden lumbering at the hero on the Heart of the Keel\'s rune floor, the hero swinging, dodging and bursting her gust, the boss bar ticking down.', 'Heart of the Keel (30, 136, 46). Staged: the boss spawned, the hero cannot be hurt.', 'The first boss (boss_keelwarden in src/game/data/enemies.ts; mq05).']),
+    ['The Keelwarden lumbering at the hero on the Heart of the Keel\'s rune floor, the hero swinging and dodging, then his slam: his fist fills the lens and throws her far back. Weak: the last seconds face her where she lands, not him; his slam throws her that far even when he is spawned unengaged, so no held lens kept both in frame for eight seconds.', 'Heart of the Keel (30, 136, 46). Staged: the boss spawned, the hero cannot die.', 'The first boss (boss_keelwarden; mq05); in V2 he braces into the wind until you turn the vane to expose his side.']),
   CLB('glaive-whirl', 'A glaive among rootlings', 8, ['rootling', 'rootling', 'rootling', 'rootling'], [-60, -100], { yaw: -1.2, from: 190, r: 4, gear: ['glaive_keel'], wait: 0.3 },
     swings(2, async (M, A) => { await A.tap('skill', M, 3); await M.secs(2); }),
     ['The Keelstone Glaive in use among Rootlings on the Mushroom Terraces: long sweeping strings, a dodge, then the whirl.', 'The Mushroom Terraces (-60, 162, -100). Staged: rootlings spawned, the glaive equipped.', 'Glaives sweep and whirl (MELEE.glaive in src/player/player.ts).']),
@@ -140,16 +139,29 @@ const MEDIA_CLIPS = [
     await MEDIA_SHOTS.find((s) => s.id === 'combat/bosun-grask').setup(M, A);
   }, swings(3),
   ['Fighting Bosun Grask Ironlung in the Gull\'s lantern-lit hold: fan strings and dodges, his boss bar dropping.', 'The Cinder Gull\'s hold, main quest at "The bosun"; the game spawns him.', 'The flying dungeon\'s boss (boss_grask; mq09).']),
-  CLB('captain-vane-harrow', 'Captain Vane Harrow', 8, ['boss_vane'], [-8, -22], { yaw: 0.6, from: 490, boss: true, level: 12, quest: 'mq10', r: 10, wait: 0.3 },
+  CLB('captain-vane-harrow', 'Captain Vane Harrow', 8, ['boss_vane'], [-8, -22], { yaw: 0.6, from: 490, boss: true, level: 12, quest: 'mq10', r: 10, wait: 0.3, turn: 0.45, dist: 1.6 },
     swings(2, async (M, A) => { await A.tap('skill', M, 3); await M.secs(2); }),
-    ['The final fight on the Storm Crown: Captain Vane Harrow closing on the hero across the rune floor, strings, dodges and the gust.', 'The Storm Crown arena (-8, 463, -22). Staged: Vane spawned, the hero cannot be hurt.', 'The last boss (boss_vane; mq10).']),
+    ['The final fight on the Storm Crown: Captain Vane Harrow closing on the hero across the rune floor, strings, dodges and the gust.', 'The Storm Crown arena (-8, 463, -22). Staged: Harrow spawned, the hero cannot be hurt.', 'The last boss: "Harrow owns the rim" (boss_vane; mq10; docs/V2-FULL-REMAKE-PLAN.md, The final exam).']),
   // ---------------------------------------------------------------- happenings
   CL('starfall', 'Starfall', 8, async (M, A) => {
     A.progress('mq05'); A.clear();
-    A.place(-100, 12, -1.6, null, 270);
+    A.place(-72, 22, MS.ang(-72, 22, -110, 20), null, DECK);
+    await M.frames(4);
+    A.hideClutter();
     A.g.director.startHappening('starfall');
-    M.cam({ yaw: -1.6, pitch: 0.3, dist: 1.4 });
+    M.cam({ yaw: MS.ang(-72, 22, -110, 20), pitch: 0.3, dist: 1.4 });
     await M.secs(0.3);
   }, wait(8),
-  ['The Starfall happening over Kitewick: its card and timer come up over the square and faint streaks of windglass fall behind them. Weak: the card stays in the middle of the frame for the whole clip and the falling windglass is hard to see.', 'Kitewick square; started with director.startHappening.', 'A happening (starfall in src/game/data/quests.ts).'], { keep: true }),
+  ['The Starfall happening over Kitewick: its card and timer come up and streaks of windglass fall across the sky over the town\'s east stairs. Weak: the card sits in the middle of the frame for its first seconds.', 'Kitewick\'s east stairs (-72, 258, 22); started with director.startHappening.', 'A happening (starfall in src/game/data/quests.ts).'], { keep: true }),
+  // ---------------------------------------------------------------- the town that flies
+  CL('kitewick-casts-off', 'Kitewick casts off', 9, async (M, A) => {
+    A.progress('mq08', 2); A.clear();
+    const s = A.site('kitewick_square');
+    A.place(s.x + 2, s.z + 4, 0, null, DECK);
+    const k = A.g.zone.kitewick;
+    M.cam({ pos: [-40, 282, 84], at: () => { const n = k.node.position; return [n.x, n.y + 10, n.z]; }, fov: 55 });
+    await M.secs(0.5);
+    A.hideClutter();
+  }, async (M, A) => { const k = A.g.zone.kitewick; k.launch('handoff', 'high'); k.takeLine(); await M.secs(9); },
+  ['Kitewick casts off: the great kite unfurls over the roofs, the line comes taut, and the whole timber town lifts off its stone island and climbs away into the wind lanes. Weak: the HUD is busy here, with Tam\'s line "Follow the gold thread to the pier" on screen throughout and a talk prompt in the first second.', 'Kitewick (-110, 258, 20), main quest at "Cast off" (mq08); the launch is the game\'s own (zone.kitewick.launch and takeLine), the lens fixed south-east of the town.', 'The heart of V2: "Kitewick is a kite. You\'re holding the line" (docs/V2-FULL-REMAKE-PLAN.md, The launch of Kitewick; src/world/kitewickJourney.ts).'], { views: ['l'] }),
 ];

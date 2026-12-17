@@ -44,19 +44,24 @@
       await M.secs(0.2);
     } },
     { name: 'kitewick', trailer: true, dur: 4.5, async setup(M, A) {
-      A.progress('mq05'); A.clear();
-      A.place(-118, 8, 0.5);
-      orbit(M, [-110, 254, 20], T.pick(78, 92), 34, 3.4, 3.9, 4.8, T.pick(50, 64));
+      // V2: the town under its kite sail at the high berth (the game's own journey save)
+      A.progress('mq08', 3); A.clear();
+      const k = A.town('berth');
+      await M.frames(2);
+      const s = A.site('kitewick_square');
+      A.place(s.x, s.z, 0, s.y + 0.3);
+      const c = k.node.position;
+      orbit(M, [c.x, c.y + 4, c.z], T.pick(85, 100), 22, 0.55, 1.05, 4.8, T.pick(50, 64));
       await M.secs(0.2);
     } },
     { name: 'kite-run', trailer: true, dur: 4.5, async setup(M, A) {
       A.progress('mq05'); A.clear();
       const w = A.g.zone.ways.ways.find((x) => x.id === 'kite_run').path, a = w[3], b = w[4];
       A.board(a.x, a.y, a.z, ang(a.x, a.z, b.x, b.z), 16);
-      A.stick({ x: 0, y: 1 });
+      // no stick: in touch it steers by the camera, and on V2's river that runs the board into rock
       M.camFree();
       await M.secs(0.8);
-    }, async after(M, A) { A.stick(null); } },
+    } },
     { name: 'vent', trailer: true, dur: 4, async setup(M, A) {
       A.progress('mq05'); A.clear();
       const w = A.g.zone.ways.ways.find((x) => x.id === 'vent:kitewick-goatfell').from.pos;
@@ -70,11 +75,12 @@
       M.camFree();
       await M.secs(1.2);
     }, async action(M, A) { await M.secs(1.6); await A.tap('board', M, 3); A.stick({ x: 0, y: 1 }); }, async after(M, A) { A.stick(null); } },
+    // one lens for both aspects: portrait's own, farther out, sat inside a meadow isle
     { name: 'mossback', trailer: true, dur: 4.5, async setup(M, A) {
       A.progress('mq07'); A.clear();
       const q = A.site('mossback');
       A.place(q.x, q.z, 0, null, q.y + 40);
-      M.cam({ pos: () => { const s = A.site('mossback'); return [s.x + T.pick(80, 95), s.y + 6, s.z + T.pick(70, 85)]; }, at: () => { const s = A.site('mossback'); return [s.x, s.y - 8, s.z]; }, fov: T.pick(50, 66) });
+      M.cam({ pos: () => { const s = A.site('mossback'); return [s.x + 80, s.y + T.pick(6, 12), s.z + 70]; }, at: () => { const s = A.site('mossback'); return [s.x, s.y - 8, s.z]; }, fov: T.pick(50, 66) });
       await M.secs(0.5);
     } },
     { name: 'fight', trailer: true, dur: 4, async setup(M, A) {
@@ -84,13 +90,17 @@
       await fight(M, A, ['boss_keelwarden'], 21, 37, Math.PI / 4, { from: 150, r: 11, boss: true, level: 6, turn: 0, pitch: -0.08 });
     }, async action(M, A) { await swing(M, A, 3); await A.tap('skill', M, 3); } },
     { name: 'gull', trailer: true, dur: 4.5, async setup(M, A) {
+      // V2's broadside: Kitewick under sail alongside the Cinder Gull, the lens drifting in from the side
       A.progress('mq09'); A.clear();
-      await crown(M, A);
-      await M.until(() => A.site('gull_deck').y > 300, 900);
-      const f = () => { const q = A.site('gull_deck'); const dx = q.x, dz = q.z + 10, l = Math.hypot(dx, dz) || 1; return [q, dx / l, dz / l]; };
-      const out = T.pick(60, 75), side = 30;
-      M.cam({ pos: () => { const [q, ux, uz] = f(); return [q.x + ux * out - uz * side, q.y + 10, q.z + uz * out + ux * side]; }, at: () => { const [q] = f(); return [q.x, q.y + 4, q.z]; }, fov: T.pick(50, 64) });
-      await M.secs(1);
+      const k = A.town('broadside', 'starboard');
+      await M.frames(2);
+      const s = A.site('kitewick_square');
+      A.place(s.x, s.z, 0, s.y + 0.3);
+      const t = k.node.position, g = A.site('gull_deck');
+      const mx = (t.x + g.x) / 2, my = (t.y + g.y) / 2, mz = (t.z + g.z) / 2, dx = g.x - t.x, dz = g.z - t.z, l = Math.hypot(dx, dz) || 1;
+      const out = T.pick(110, 130), nx = -dz / l, nz = dx / l;
+      move(M, [mx + nx * (out + 25), my + 26, mz + nz * (out + 25)], [mx + nx * out, my + 18, mz + nz * out], [mx, my - 2, mz], 4.8, T.pick(55, 68));
+      await M.secs(0.2);
     } },
     { name: 'grask', trailer: true, dur: 4, async setup(M, A) {
       A.progress('mq09', 3); A.god(true); A.clear();
@@ -117,7 +127,7 @@
       await M.secs(0.8);
     }, async after(M, A) { A.stick(null); } },
     { name: 'vane', trailer: true, dur: 4, async setup(M, A) {
-      await fight(M, A, ['boss_vane'], -8, -22, 0.6, { from: 490, r: 10, boss: true, level: 12, quest: 'mq10', turn: 0.3 });
+      await fight(M, A, ['boss_vane'], -8, -22, 0.6, { from: 490, r: 10, boss: true, level: 12, quest: 'mq10', turn: 0.45, dist: 1.6 });
     }, async action(M, A) { await swing(M, A, 3); await A.tap('dodge', M); await A.tap('skill', M, 3); } },
     { name: 'crown', trailer: true, dur: 4.5, async setup(M, A) {
       A.progress('mq10'); A.clear();
