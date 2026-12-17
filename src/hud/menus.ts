@@ -307,7 +307,7 @@ function tile(d: ItemDef | null, opts: { count?: number; glyph?: string; big?: b
   if (d) {
     t.style.setProperty('--r', RCOL(d.rarity));
     t.innerHTML = itemIcon(d.icon);
-    if (d.weaponClass || d.slot === 'board') t.dataset.tool = d.id;
+    if (d.weaponClass || d.slot === 'board' || d.kind === 'charm') t.dataset.tool = d.id;
     t.title = d.name;
     if (opts.count && opts.count > 1) t.append(h('b', 'n', String(opts.count)));
   } else if (opts.glyph) {
@@ -844,7 +844,7 @@ class MenuSystem implements Menus {
     if (rpg.inventory.quickSlot() === d.id) badges.push('<em class="b-q">Quick-slot</em>');
     head.append(h('div', 'dt-name', `<h3>${esc(d.name)}</h3><p>${RARITY_LABEL[d.rarity]} ${esc(kindLabel(d))}${d.kind !== 'quest' && d.kind !== 'material' ? ` · Level ${d.level}` : ''}</p>${badges.length ? `<div class="dt-badges">${badges.join('')}</div>` : ''}`));
     target.append(head);
-    if (this.d.renderer && (d.kind === 'weapon' || d.kind === 'board')) {
+    if (this.d.renderer && (d.kind === 'weapon' || d.kind === 'board' || d.kind === 'charm')) {
       this.inspection ??= new Inspection(this.d.renderer, this.el, this.win);
       this.inspection.show(target,d,rpg);
     }

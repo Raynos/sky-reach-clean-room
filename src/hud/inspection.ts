@@ -107,7 +107,7 @@ export class Inspection {
     room.setAttribute('role','dialog');
     room.setAttribute('aria-modal','true');
     room.setAttribute('aria-labelledby','inspect-name');
-    room.innerHTML=`<header><p>${this.item.kind==='board'?'Hoverboard':'Armoury'}</p><h2 id="inspect-name"></h2></header><footer><span>Drag to turn</span></footer>`;
+    room.innerHTML=`<header><p>${this.item.kind==='board'?'Hoverboard':this.item.kind==='charm'?'Charms':'Armoury'}</p><h2 id="inspect-name"></h2></header><footer><span>Drag to turn</span></footer>`;
     room.querySelector('h2')!.textContent=this.item.name;
     const bar=room.querySelector('footer')!;
     const action=(node:HTMLElement,label:string,body:string,run:()=>void)=>{

@@ -307,6 +307,12 @@ function sortingBag(b:MeshBuilder,bone:BoneSetter,L:HumanLook,close:boolean){
     }
   }
   const clasp=pos(0,-.011,.097);
+  // The outer brass eye accepts a keepsake. It stays on the pouch
+  // when the player lends, sells or swaps the piece that hangs here.
+  if(close){
+    const p=pos(.061,.012,.086);
+    sweep(b,[p,v(-.241,.955,-.168),v(-.246,.935,-.177),v(-.229,.917,-.183),pos(.061,-.035,.088)],.006,gold,6);
+  }
   b.push().translate(clasp.x,clasp.y,clasp.z).rotateY(a).rotateZ(-.108);
   b.box(.027,.112,.009,deep,0,.002,-.002);
   b.torus(.016,.0038,6,15,gold,0,.006,.003);

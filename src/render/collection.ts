@@ -7,8 +7,9 @@ import { Box3, Color, DoubleSide, Group, OrthographicCamera, Scene, ShaderMateri
 import type { ItemDef } from '../game/data/items';
 import type { BoardFitting, BoardPatch } from '../game/data/journey';
 import { makeBoard, makeCrossbow, makeFan, makeFlintlock, makeGlaive, makeHawkLauncher,
-  makeMaul, BOARD_STYLES, FAN_STYLES } from '../entities/weapons';
+  makeMaul, slingTool, BOARD_STYLES, FAN_STYLES } from '../entities/weapons';
 import { disposeHeldTool } from '../entities/armament/dispose';
+import { makeCharm, wearCharm } from '../entities/armament/charms';
 import { Humanoid, type HumanLook } from '../entities/humanoid';
 import { openFan } from '../entities/foldingFan';
 import { DECK_TOP } from '../entities/board/stance';
@@ -93,12 +94,14 @@ interface Selection {
 }
 export interface ModelKit {
   melee?: ItemDef;
+  charm?: ItemDef;
   board?: ItemDef;
   patch: BoardPatch | null;
   fitting: BoardFitting | null;
 }
-export type StudyPose='bust'|'standing'|'riding';
+export type StudyPose='bust'|'standing'|'riding'|'charm';
 export function itemStudy(d:ItemDef,patch:BoardPatch|null=null,fit:BoardFitting|null=null):Selection|null{
+  if(d.kind==='charm')return {model:makeCharm(d.id,true),family:'charm',cached:false};
   if(d.slot==='board'&&BOARD_STYLES[d.id])return {model:makeBoard(BOARD_STYLES[d.id],patch,fit),family:'board',cached:true};
   const id=d.id,family=d.weaponClass;
   let model:Object3D;
@@ -130,6 +133,7 @@ export class Collection {
   private id='';
   private actor?:Humanoid;
   private worn?:Object3D;
+  private charm?:Object3D;
   constructor(private renderer:WebGLRenderer){
     this.scene.add(this.stand);
     this.scene.overrideMaterial=this.light;
@@ -173,12 +177,11 @@ export class Collection {
         const fan=tool.family==='fan';
         this.worn=tool.model;
         man.back.add(tool.model);
-        tool.model.rotation.z=fan?2.05:.39;
-        tool.model.position.set(fan?-.103:.022,fan?-.034:-.156,-.033);
-        tool.model.scale.setScalar(fan?.72:tool.family==='glaive'?.60:.91);
+        slingTool(tool.model,tool.family,!!kit.charm);
         if(fan)openFan(tool.model,.096);
       }
     }
+    if(kit?.charm&&pose!=='bust')this.charm=wearCharm(man,kit.charm.id);
     for(let i=0;i<14;i++)man.update(1/30);
   }
   animate(dt:number) {
@@ -188,6 +191,7 @@ export class Collection {
     if(!this.selected)return;
     const {model,cached}=this.selected;
     if(this.worn){disposeHeldTool(this.worn);this.worn=undefined}
+    if(this.charm){disposeHeldTool(this.charm);this.charm=undefined}
     if(this.actor){this.actor.rig.dispose();this.actor=undefined}
     // Board pieces share their buffers with the hero and the couriers.
     if(cached)model.removeFromParent();
@@ -199,11 +203,13 @@ export class Collection {
     if(this.actor){
       const s=this.actor.scale;
       const bust=family==='bust',ride=family==='riding';
-      const h=(bust?.263:ride?Math.max(1.024,1.31/aspect):Math.max(1.02,.49/aspect))*s/zoom;
+      const pendant=family==='charm'?this.charm:null;
+      const h=(pendant?Math.max(.243,.241/aspect):bust?.263:ride?Math.max(1.024,1.31/aspect):Math.max(1.02,.49/aspect))*s/zoom;
       const centre=(bust?1.576:ride?.689:.905)*s;
       const lens=this.camera;
       this.stand.rotation.set(pitch,yaw,0,'XYZ');
-      this.centre.set(0,centre,0).applyQuaternion(this.stand.quaternion);
+      if(pendant)pendant.localToWorld(this.centre.set(0,-.097,0));
+      else this.centre.set(0,centre,0).applyQuaternion(this.stand.quaternion);
       lens.left=-h*aspect;lens.right=h*aspect;lens.top=h;lens.bottom=-h;
       lens.position.copy(this.centre);lens.position.z+=10;
       lens.updateProjectionMatrix();
@@ -211,6 +217,7 @@ export class Collection {
     }
     const upright=aspect<.9;
     const angles:Record<string,[number,number,number]>={
+      charm:[.088,-.247,.046],
       fan:[-.219,.167,-.104],flintlock:[.383,1.156, .11],
       hawk:upright?[.86,2.938,-.196]:[.797,2.173,-.28],crossbow:upright?[1.04,2.719,.57]:[.899,2.807,-.063],
       board:upright?[.99,2.97,-.149]:[.933,1.688,.183],

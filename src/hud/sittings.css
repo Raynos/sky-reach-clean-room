@@ -38,13 +38,13 @@
   transform:scaleY(-1); cursor:grab; touch-action:none; filter:drop-shadow(0 -4px 5px #38183199);
 }
 #hud .ft-sitting canvas:active {cursor:grabbing}
-#hud .ft-sitting[data-pose=bust] .ft-flare {display:none}
+#hud .ft-sitting:is([data-pose=bust],[data-pose=charm]) .ft-flare {display:none}
 #hud .ft-seal {position:absolute; left:14px; top:15px; pointer-events:none; text-shadow:0 1px 3px #271028,0 1px 9px #190c24}
 #hud .ft-seal :is(small,strong,i) {display:block}
 #hud .ft-seal small {color:#ffdc90; font:750 10px/1.4 system-ui,sans-serif; text-transform:uppercase; letter-spacing:.14em}
 #hud .ft-seal strong {color:#fff4d5; font:660 16px/1.3 var(--serif)}
 #hud .ft-seal i {margin-top:3px; color:#fff0d7; font-size:11px}
-#hud .ft-sitting[data-pose=bust] .ft-seal {display:none}
+#hud .ft-sitting:is([data-pose=bust],[data-pose=charm]) .ft-seal {display:none}
 #hud .ft-tabs {
   position:absolute; inset:auto 0 0; display:flex; justify-content:center; gap:0;
   background:linear-gradient(#3818354a,#311830); border-top:1px solid #ffcb7352;
@@ -56,6 +56,7 @@
 #hud .ft-tabs button:hover { background:#582f51; }
 #hud .ft-tabs button[aria-pressed=true] { background:linear-gradient(#ffdf923d,#d984352b); box-shadow:inset 0 2px #ffdf89; color:#ffdf90; }
 #hud.touch .ft-tabs button { min-height:46px; }
+#hud.touch .ft-tabs:has([data-pose=charm]) button {font-size:13px;padding-inline:2px}
 #hud.portrait .ft-sitting {height:clamp(318px,42vh,542px)}
 #hud.landscape .ft-sitting {height:clamp(248px,65vh,443px)}
 #hud.touch .ft-seal {left:10px;top:10px;max-width:30%}

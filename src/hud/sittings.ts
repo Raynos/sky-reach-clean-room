@@ -100,6 +100,7 @@ export class Sitting {
     this.tabs.className='ft-tabs';
     const buttons:[StudyPose,string][]=[['standing','On foot'],['bust','Portrait']];
     if(rpg.equipped.board)buttons.splice(1,0,['riding','On board']);
+    if(rpg.equipped.charm)buttons.push(['charm','Charm']);
     for(const [pose,text] of buttons){
       const button=document.createElement('button');
       button.type='button';button.textContent=text;button.dataset.pose=pose;
@@ -128,11 +129,11 @@ export class Sitting {
   private turn(pose:StudyPose){
     const eq=this.rpg.equipped;
     this.pose=pose;
-    this.yaw=pose==='bust'?-.31:pose==='riding'?.88:-.46;
+    this.yaw=pose==='charm'?2.486:pose==='bust'?-.31:pose==='riding'?.88:-.46;
     this.stage.dataset.pose=pose;
     for(const b of this.tabs.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.pose===pose));
     this.viewer.portrait({...HERO_LOOK,outfit:this.rpg.outfit},pose,{
-      melee:eq.melee?.def,board:eq.board?.def,patch:this.rpg.boardPatch,fitting:this.rpg.boardFitting,
+      melee:eq.melee?.def,charm:eq.charm?.def,board:eq.board?.def,patch:this.rpg.boardPatch,fitting:this.rpg.boardFitting,
     });
     this.dirty=true;
   }
@@ -149,6 +150,7 @@ export class Sitting {
     if(!this.dirty&&(this.still||this.elapsed<1/24))return;
     if(!this.still)this.viewer.animate(Math.min(this.elapsed,.08));
     const pitch=this.pose==='riding'?.157:.018;
+    if(this.pose==='charm')this.yaw=Math.max(1.368,Math.min(3.837,this.yaw));
     this.viewer.draw(this.canvas,this.yaw,pitch);
     this.dirty=false;this.elapsed=0;
   }

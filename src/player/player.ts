@@ -11,11 +11,12 @@ import type { Combat } from '../game/combat';
 import type { Rpg } from '../game/rpg';
 import { audio } from '../core/audio';
 import { disposeHeldTool } from '../entities/armament/dispose';
+import { CharmSwing, wearCharm } from '../entities/armament/charms';
 import { DECK_TOP } from '../entities/board/stance';
 import { Humanoid, HERO_LOOK } from '../entities/humanoid';
 import { GroundGait } from '../entities/movement/gait';
 import { openFan } from '../entities/foldingFan';
-import { BOARD_STYLES, FAN_STYLES, turnBoard, makeBoard, makeCrossbow, makeFan, makeFlintlock, makeGlaive, makeHawkLauncher, makeMaul, type RangedModel } from '../entities/weapons';
+import { BOARD_STYLES, FAN_STYLES, turnBoard, makeBoard, makeCrossbow, makeFan, makeFlintlock, makeGlaive, makeHawkLauncher, makeMaul, slingTool, type RangedModel } from '../entities/weapons';
 import { HERO_AT, NEAR_FADE } from '../render/materials';
 import { LAYER_SHADOW } from '../render/engine';
 import { angleDelta, clamp, damp, dampAngle, lerp, smoothstep } from '../util/noise';
@@ -167,6 +168,8 @@ export class Player implements PlayerPort {
   private boardMesh: Group;
   private boardId = '';
   private meleeMesh: Object3D | null = null;
+  private charm: Group | null = null;
+  private charmSwing = new CharmSwing();
   private meleeId = '';
   private rangedId = '';
   private rangedOutfit = '';
@@ -340,6 +343,7 @@ export class Player implements PlayerPort {
     for (const off of this.offBus) off();
     this.offBus.length = 0;
     disposeHeldTool(this.meleeMesh);
+    disposeHeldTool(this.charm);
     disposeHeldTool(this.vmWeapon?.root);
     this.meleeMesh = null;
     this.vmWeapon = null;
@@ -385,6 +389,12 @@ export class Player implements PlayerPort {
   /** Swap meshes when equipment changes. */
   refreshGear(): void {
     this.hero.setDetail(true, this.rpg.outfit);
+    const charmId = this.rpg.equipped.charm?.itemId;
+    if (charmId !== this.charm?.name) {
+      disposeHeldTool(this.charm);
+      this.charm = charmId ? wearCharm(this.hero, charmId) : null;
+      this.charmSwing.reset();
+    }
     const m = this.rpg.weapon('melee');
     const mid = m?.itemId ?? '';
     if (mid !== this.meleeId) {
@@ -433,32 +443,24 @@ export class Player implements PlayerPort {
     const st = this.rpg.combatStats();
     this.maxBoosts = Math.max(1, st.boardBoosts || 2);
     this.maxStamina = 100 * (1 + (st.staminaBonus || 0));
-    this.placeMelee();
+    this.placeMelee(true);
   }
 
-  private placeMelee(): void {
+  private placeMelee(refit=false): void {
     const m = this.meleeMesh;
     if (!m) return;
     const inHand = this.weaponOut === 'melee' && (this.mode === 'foot' || this.mode === 'mount') && (this.guardT > 0 || this.isSwinging);
     const parent = inHand ? this.hero.gripR : this.hero.back;
-    if (m.parent !== parent) {
-      parent.add(m);
+    if (m.parent !== parent || refit) {
+      if(m.parent !== parent) parent.add(m);
       m.position.set(0, 0, 0);
       m.rotation.set(0, 0, 0);
       if (!inHand) {
-        // slung across the back
-        const cls = this.meleeClass;
-        // The fan folds flat on the sling. Keep the sash lane and
-        // the moving scarf clear on a bank, a sprint and a hard stop.
-        const fan = cls === 'fan';
-        m.rotation.set(0, 0, fan ? 2.05 : .39);
-        m.position.set(fan ? -.103 : .022, fan ? -.034 : -.156, -.033);
-        if (fan) {
-          m.scale.setScalar(.72);
+        slingTool(m,this.meleeClass,!!this.charm);
+        if (this.meleeClass==='fan') {
           this.fanSpread=.096;
           openFan(m,this.fanSpread);
         }
-        else m.scale.setScalar(cls === 'glaive' ? .60 : .91);
       } else {
         m.scale.setScalar(1);
       }
@@ -2327,6 +2329,10 @@ export class Player implements PlayerPort {
       this.mode === 'foot' && this.grounded && !this.arc && !this.ridingSkiff,
       this.platform, this.physics.result.groundNormal, this.physics, !a.action && !a.guard && !this.frozen && !fpNow);
     this.hero.update(dt, this.gait);
+    if (this.charm) {
+      this.charm.visible = !fpNow && squeeze < .7 && fade < .22;
+      this.charmSwing.update(this.charm, dt);
+    }
     const hit = this.gait.contact;
     if (hit && this.gait.speed > 1.5) {
       const surface = hit.handle < 0 ? this.surface : this.physics.surfaceOf(hit.handle);

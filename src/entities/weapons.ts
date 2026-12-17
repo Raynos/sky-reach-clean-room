@@ -5,7 +5,7 @@
  * Melee weapons: grip at the origin, blade along +Y, flat in the XY plane.
  * Ranged weapons: grip at the origin, barrel along +Z.
  */
-import { Mesh } from 'three';
+import { Mesh, type Object3D } from 'three';
 import { foldHawk } from './silkHawk';
 import { fanSilk, hingeFan } from './foldingFan';
 import { MeshBuilder } from '../util/meshBuilder';
@@ -16,6 +16,15 @@ import { DoubleSide } from 'three';
 import { bomb, bolt, cutlass } from './armament/blades';
 import { forgeGlaive } from './armament/glaives';
 import { forgeMaul } from './armament/mauls';
+
+/** Cinch the fan one notch higher when a charm hangs over the bag.
+ * The same sling is fitted on the character page and on the road. */
+export function slingTool(tool:Object3D, family:string|null, hasCharm:boolean){
+  const fan=family==='fan';
+  tool.rotation.set(0,0,fan?(hasCharm?1.736:2.05):.39);
+  tool.position.set(fan?-.103:.022,fan?(hasCharm?.012:-.034):-.156,-.033);
+  tool.scale.setScalar(fan?.72:family==='glaive'?.60:.91);
+}
 
 function finish(b: MeshBuilder, shadow = true): Mesh {
   const m = new Mesh(b.build(), makePropMaterial({ side: DoubleSide }));
