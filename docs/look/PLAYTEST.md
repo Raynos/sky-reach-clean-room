@@ -54,6 +54,10 @@ The Westgate marker now follows the ram while the rider is on Westgate’s groun
 
 The opening route now keeps its ranged Orchard wisps back until the player chooses a patch. A single grazer remains beyond the second rope. The later Orchard hunt and the five Windglass hand-in still accept the same sliver sources.
 
+A fresh HUD-only run on `9a0de42` turned the road ram at 35.3 seconds. That same ram charged again while the reviewer lined up the rope, took 32 HP before the run onto the bridge and led to a fall. The follow-up build `99eb2c6` gives the player time to leave after a clean reversal. A second fresh HUD-only run followed the rope at full health, read the painted **CALL BOARD** arrow, mounted, pressed forward briefly and landed on the market deck at 128.4 seconds. It coasted to the old wharf, walked back up and spoke with Maren at 216.9 seconds. The last frame at 278.2 seconds shows the Warden by Tam’s counter, still before the patch choice. A spontaneous Merchant Balloon card appeared at roughly 257 seconds in that build. Scheduled events now wait for patch selection. The traces are in `/tmp/skyreach-v2/story-hud-v2-9a0de42` and `/tmp/skyreach-v2/story-hud-v2-99eb2c6`.
+
+The opening trace also shows the gangway marker pointing back to the wharf halfway up the steps. The follow-up `3a9c4c7` started separate staged touch approaches at both physical ramps. Each marker pointed uphill on the slope and changed to Maren on the deck. The stills and read-only trace are in `/tmp/skyreach-v2/story-gangway-3a9c4c7-r2`. [Ways regression](../../tests/world/ways.test.ts)
+
 For assisted diagnosis, run `URL=http://127.0.0.1:5394/ tools/playtest/play.sh opening "" 1000`. Every invocation starts a private browser and writes to its own printed run directory. `PLAYTEST_FIXTURE` accepts an explicit file for assisted Continue. The runner transfers just Sky Reach’s save and journal keys and leaves all other origin storage alone.
 
 ### Continuous journey by touch
