@@ -30,12 +30,18 @@ function rider() {
 }
 
 it('rides from the hold to the upper gallery in the moving frame, including both rendezvous', () => {
-  const { physics, sites } = world;
+  const { physics, sites, zone } = world;
   const ship = sites.get('cinder_gull')!.platform as MovingPlatform;
   const hull = ship.object;
   const origin = hull.position.clone(), turn = hull.quaternion.clone();
   const { player, rpg } = rider();
   const local = new Vector3(), ahead = new Vector3();
+  const combat = createCombat({ world: physics, player, stats: () => rpg.combatStats() });
+  zone.bind({ player, rpg, combat, fx: new Proxy({}, { get: () => () => {} }) as ZoneCtx['fx'] });
+  rpg.flagEvent('gull_louvers');
+  rpg.flagEvent('boss_defeated:grask');
+  zone.onUnlock('cinder_gull');
+  const vent = sites.interactable('gull_vent')!;
   try {
     for (const [turns, travel, offset] of [[0.28, 1 / 300, 0], [0.411, 0.045, 0], [0.5, 0, 0], [0.5, 0, -94]]) {
       const step = (i: number) => {
@@ -50,13 +56,19 @@ it('rides from the hold to the upper gallery in the moving frame, including both
         physics.step(dt);
       };
       step(0);
-      const target = new Vector3(-8.32, 0.086, -28.7);
-      player.resetRide(hull.localToWorld(new Vector3(0, -10.951, -46)), hull.rotation.y);
-      player.rideGust(hull.localToWorld(target.clone()), 15.8, 1.84, true, ship);
+      sites.update();
+      const target = sites.get('gull_vent_gallery')!.local!;
+      player.resetRide(vent.pos, hull.rotation.y);
+      expect(vent.canUse?.()).toBe(true);
+      vent.onUse?.();
+      expect(player.launched).toBe(true);
+      expect(vent.canUse?.()).toBe(false);
+      vent.onUse?.();
       for (let i = 1; i < 124; i++) {
         step(i);
         player.update(dt);
         hull.worldToLocal(local.copy(player.pos));
+        if (i < 111) expect(physics.embeddedSpot(player.pos)).toBe(false);
         if (i === 54) expect(local.y).toBeGreaterThan(9.6);
         if (i === 111) expect(local.distanceTo(target)).toBeLessThan(0.02);
       }
@@ -64,6 +76,7 @@ it('rides from the hold to the upper gallery in the moving frame, including both
       expect(player.platform).toBe(ship);
     }
   } finally {
+    player.dispose();
     rpg.dispose();
     hull.position.copy(origin);
     hull.quaternion.copy(turn);

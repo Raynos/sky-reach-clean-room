@@ -54,6 +54,7 @@ const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
 const SIDES: BoardingSide[] = ['starboard', 'port'];
 const STARBOARD_WAKE = [v(-85.8, 454, -23), v(-82, 456.4, -23.5), v(-77, 461.4, -26.5), v(-72, 464.2, -32), v(-66, 464.7, -37), v(-60, 462.8, -37)];
 const WAKES = { starboard: STARBOARD_WAKE, port: STARBOARD_WAKE.map((p) => v(-215 - p.x, p.y, p.z - 22)) };
+const STARBOARD_RETURN = [v(-71.3, 450.3, -21), v(-75.5, 452.8, -21), v(-81.2, 455.1, -21), v(-91.5, 452.1, -21)];
 const VICTORY_PAUSE = 2.4;
 
 export class KitewickJourney {
@@ -86,6 +87,7 @@ export class KitewickJourney {
   private pilotFlows: River[] = [];
   private echoReturn: River | null = null;
   private gullRide = new Map<BoardingSide, River>();
+  private gullBack = new Map<BoardingSide, River>();
   private gullDeparture = new Map<BoardingSide, River>();
   private crownReturn = new Map<BoardingSide, River>();
   private crewWinds = new Map<CrewVoyage, River>();
@@ -312,7 +314,9 @@ export class KitewickJourney {
       const stage = side === 'port' ? west : edge;
       const suffix = side === 'port' ? '_port' : '';
       const from = { place: 'kitewick_deck', pos: stage.pos };
-      const river = this.zone.h.flows.addRiver(`kitewick_gull_wake${suffix}`, WAKES[side], 4.2, 17, false, { exitSpeed: 7 });
+      const river = this.zone.h.flows.addRiver(`kitewick_gull_wake${suffix}`, WAKES[side], 6.8, 17, false, {
+        draft: true, alignedEntry: true, exitSpeed: 7,
+      });
       this.gullRide.set(side, river);
       this.zone.ways.add({
         id: `kitewick:gull${suffix}`, kind: 'mover', needs: 'board', noun: 'Jump', speed: 5,
@@ -322,6 +326,22 @@ export class KitewickJourney {
         id: river.id, kind: 'river', needs: 'board', oneWay: true, noun: 'Gull’s wake',
         from, to: { place: 'cinder_gull', pos: rigging.pos }, path: river.pts,
         speed: river.speed, width: river.radius, open: () => river.active,
+      });
+      // The town’s lip is higher than the Gull’s jump stage. A short
+      // return wake picks up quiet riders as well as a boosted jump.
+      const backId = `kitewick_gull_wake_return${suffix}`;
+      const backPath = side === 'port' ? STARBOARD_RETURN.map((p) => v(-215 - p.x, p.y, p.z - 22)) : STARBOARD_RETURN;
+      this.zone.river(backId, backPath, 5.15, 17, false, { local: true });
+      const back = this.zone.h.flows.river(backId)!;
+      back.alignedEntry = true;
+      back.draft = true;
+      back.exitSpeed = 7.5;
+      back.exitFade = 5;
+      this.gullBack.set(side, back);
+      this.zone.ways.add({
+        id: backId, kind: 'river', needs: 'board', oneWay: true, noun: 'Return wake',
+        from: { place: 'cinder_gull', pos: gull.pos }, to: { place: 'kitewick_deck', pos: stage.pos },
+        path: back.pts, speed: back.speed, width: back.radius, open: () => back.active,
       });
       // Use the western stage on either alignment, with the port berth routing behind Kitewick.
       const jump = sites.get('gull_off_starboard')!;
@@ -490,6 +510,11 @@ export class KitewickJourney {
     const cleared = this.crownCurrentAt !== null && this.age >= this.crownCurrentAt;
     const chimes = this.zone.ctx?.rpg.quests.isComplete('mq09');
     for (const [berth, river] of this.gullRide) river.active = phase === 'broadside' && side === berth;
+    for (const [berth, river] of this.gullBack) {
+      // After the Chime, the same jump stage opens onto the departing gale.
+      const open = phase === 'broadside' && side === berth && !chimes;
+      if (river.active !== open) this.zone.setWind(river.id, open);
+    }
     for (const [berth, river] of this.gullDeparture) river.active = phase === 'broadside' && side === berth && !!chimes;
     for (const [berth, river] of this.crownReturn) river.active = phase === 'broadside' && side === berth && cleared;
     for (const [leg, river] of this.crewWinds) river.active = phase === 'berth' && voyage === leg;

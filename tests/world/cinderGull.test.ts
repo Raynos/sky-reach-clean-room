@@ -12,9 +12,14 @@
  * above her), and on the main deck it stands on the jump stage (gull_off_*)
  * facing the landing of the glide off her, the other one as she turns.
  */
-import { Vector3 } from 'three';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
+import type { Input } from '../../src/core/input';
 import { G, type MovingPlatform } from '../../src/core/physics';
+import { CameraRig } from '../../src/player/camera';
+import { Player } from '../../src/player/player';
+import type { Engine } from '../../src/render/engine';
+import { foreZ } from '../../src/world/gull/forecastle';
 import { buildRealWorld, bindStandIn, type Bound, type BuiltWorld } from './harness';
 
 // her deck heights, in her own frame (zoneCrown.ts)
@@ -160,6 +165,46 @@ describe('the marker on her decks with the Storm Crown to reach (mq10)', () => {
           if (hit >= 0) throw new Error('Deck blocks gust at ' + at.toArray().join(', '));
         }
       }
+    }
+  });
+
+  it('keeps the portrait camera clear of the spars while backing across the main deck and looking up from the rigging', () => {
+    const hull = gull.object;
+    const camera = new PerspectiveCamera(56, 402 / 874, .12, 6000);
+    const rig = new CameraRig({ camera, baseFov: 56, applyFov() {} } as unknown as Engine, B.physics);
+    const pad = { move: { x: 0, y: -.43 }, look: { x: 0, y: 0 }, scheme: 'touch', held: () => false, pressed: () => false };
+    const rider = new Player(B.physics, pad as unknown as Input, rig, S.rpg);
+    try {
+      const anim = () => rig.update(1 / 60, { pos: rider.pos, vel: rider.vel, yaw: rider.yaw, eye: 1.64 }, Math.abs(pad.move.y));
+      rider.resetRide(hull.localToWorld(new Vector3(0, MAIN_Y + .06, 2.6)), hull.rotation.y + Math.PI);
+      let contracted = false;
+      let furthest = -Infinity;
+      S.run(2.5, () => {
+        rider.update(1 / 60);
+        anim();
+        const body = hull.worldToLocal(rider.pos.clone());
+        const eye = hull.worldToLocal(camera.position.clone());
+        furthest = Math.max(furthest, body.z);
+        expect(eye.z, `camera at ${eye.toArray()}`).toBeLessThan(6 - .53);
+        contracted ||= eye.z - body.z < 2;
+      });
+      expect(rider.platform).toBe(gull);
+      expect(furthest).toBeGreaterThan(6 - 2.3);
+      expect(furthest).toBeLessThan(6 - .55);
+      expect(contracted).toBe(true);
+
+      pad.move.y = 0;
+      const footing = new Vector3(6.7, RIG_Y + .06, foreZ - 2.3);
+      const away = Math.atan2(footing.x - 8.2, footing.z - foreZ);
+      rider.resetRide(hull.localToWorld(footing), hull.rotation.y + away);
+      S.run(.35, () => { rider.update(1 / 60); anim(); });
+      const eye = hull.worldToLocal(camera.position.clone());
+      expect(rider.platform).toBe(gull);
+      expect(Math.hypot(eye.x - 8.2, eye.z - foreZ)).toBeGreaterThan(.49);
+      expect(eye.z).toBeLessThan(foreZ - .39);
+      expect(camera.position.distanceTo(rider.pos.clone().add(new Vector3(0, 1.85, 0)))).toBeLessThan(2.7);
+    } finally {
+      rider.dispose();
     }
   });
 

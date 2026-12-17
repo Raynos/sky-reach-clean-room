@@ -257,6 +257,15 @@ it('mq01 → mq10 is reachable through the director', () => {
   expect(step(rig)).toBe('mq09/grask');
   rig.goto('gull_hold');
   rig.run(1);
+  bus.emit('playerFell', {});
+  rig.run(1);
+  expect(step(rig)).toBe('mq09/grask');
+  expect(rpg.flag('gull_yard')).toBe(1);
+  for (const id of ['gull_rigging', 'gull_deck', 'gull_gundeck']) {
+    expect(rig.director.spawner.galleries.find((gallery) => gallery.def.id === id)?.cleared).toBe(true);
+  }
+  rig.goto('gull_hold');
+  rig.run(1);
   rig.bossKill('gull_hold');
   rig.use('gull_louvers');
   rig.use('chime_gale');

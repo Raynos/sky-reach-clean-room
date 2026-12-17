@@ -144,6 +144,7 @@ function cinderGull(z: Zone): void {
   let drop = false;
   let cue = 0;
   let beacon = 0;
+  let finishingWake = 0;
   z.listen('playerMode', (e) => {
     if (e.prev === 'board' && (e.mode === 'foot' || e.mode === 'dive')) drop = true;
   });
@@ -168,6 +169,9 @@ function cinderGull(z: Zone): void {
     if (!rig) return;
     const d = Math.hypot(rig.x - pl.pos.x, rig.z - pl.pos.z);
     const above = pl.pos.y - rig.y;
+    if (pl.currentRiver === 'kitewick_gull_wake' || pl.currentRiver === 'kitewick_gull_wake_port') finishingWake = 1.2;
+    else finishingWake = Math.max(0, finishingWake - dt);
+    if (finishingWake && pl.platform === plat && Math.abs(above) < 2 && pl.holdBoardOnDeck()) finishingWake = 0;
     const over = above > 14 && above < 60;
     if (drop) {
       drop = false;

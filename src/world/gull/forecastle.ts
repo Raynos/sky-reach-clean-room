@@ -13,6 +13,7 @@ function foremast(k: Kit, s: number): void {
   const b = k.b;
   const x = 8.2 * s;
   k.solid(x, 2.5, 27, 0.6, 2.6, 0.6);
+  k.solid(x, 15.6, foreZ, 0.49, 2.6, 0.49);
   const foot = V(x, 7.36, 27), neck = V(x, 12.337, foreZ);
   b.pole(V(x, 0, 27), foot, 0.611, 9, chestnut, 0.507);
   b.pole(foot, neck, 0.523, 8, chestnut, 0.467);

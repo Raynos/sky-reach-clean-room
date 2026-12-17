@@ -259,7 +259,10 @@ describe('Kitewick in flight', () => {
     expect(town.node.position.y).toBeGreaterThan(265);
   });
 
-  it.each(['starboard', 'port'] as const)('crosses onto the Cinder Gull at %s, then boards Kitewick again', async (berth) => {
+  it.each([
+    ['starboard', .44, false], ['starboard', 1, true],
+    ['port', .44, false], ['port', 1, true],
+  ] as const)('crosses onto the Cinder Gull at %s with %s stick and boost %s, then boards Kitewick again', async (berth, move, boost) => {
     const { player, pad, run, town, sites } = await flightWorld();
     town.restore({ phase: 'berth', variant: 'passenger' });
     rpg!.flagEvent('shrine_order:gale', berth === 'port' ? 3 : 1);
@@ -277,9 +280,11 @@ describe('Kitewick in flight', () => {
     player.resetRide(townLip, yaw);
     run(0.12);
     player.toggleBoard();
-    pad.move.y = 1;
+    pad.move.y = move;
+    pad.boost = boost;
     pad.jump = true;
     run(DT);
+    pad.boost = false;
     pad.jump = false;
     const rigging = sites.get('gull_rigging')!;
     const east = berth === 'starboard' ? 1 : -1;
@@ -300,9 +305,11 @@ describe('Kitewick in flight', () => {
     run(0.1);
     expect(player.platform?.id).toBe('cinder_gull');
     player.toggleBoard();
-    pad.move.y = 1;
+    pad.move.y = move;
+    pad.boost = boost;
     pad.jump = true;
     run(DT);
+    pad.boost = false;
     pad.jump = false;
     run(3, () => {
       if (east * (player.pos.x - landing.x) < -5) pad.move.y = -1;
@@ -312,7 +319,7 @@ describe('Kitewick in flight', () => {
   });
 
   it.each(['starboard', 'port'] as const)('rides the departing gale from %s into the Shrine of Gales', async (side) => {
-    const { player, pad, run, town, sites, flows, world } = await flightWorld();
+    const { player, pad, run, town, sites, flows, physics, world } = await flightWorld();
     for (const quest of MAIN_QUEST_IDS) {
       rpg!.dev.completeQuest(quest);
       if (quest === 'mq09') break;
@@ -321,6 +328,7 @@ describe('Kitewick in flight', () => {
     run(0.2);
     const wind = flows.river(side === 'port' ? 'gull_departure_port' : 'gull_departure')!;
     expect(wind.active).toBe(true);
+    expect(flows.river(side === 'port' ? 'kitewick_gull_wake_return_port' : 'kitewick_gull_wake_return')?.active).toBe(false);
     const rail = sites.get('gull_off_starboard')!.pos.clone().add(new Vector3(0, 0.08, 0));
     const direction = wind.curve.getTangentAt(0);
     player.resetRide(rail, Math.atan2(direction.x, direction.z));
@@ -330,7 +338,12 @@ describe('Kitewick in flight', () => {
     pad.move.y = 1;
     run(0.35);
     pad.move.y = 0;
-    run(13, () => player.pos.distanceTo(wind.pts.at(-1)!) < 4);
+    let embedded = false;
+    run(13, () => {
+      embedded ||= physics.embeddedSpot(player.pos);
+      return player.pos.distanceTo(wind.pts.at(-1)!) < 4;
+    });
+    expect(embedded).toBe(false);
     expect(player.pos.distanceTo(wind.pts.at(-1)!)).toBeLessThan(5);
     if (player.mode === 'board') player.toggleBoard();
     run(1.5);
