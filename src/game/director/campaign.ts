@@ -1,4 +1,5 @@
 import type { Emitter, GameEvents } from '../../core/events';
+import type { Vector3 } from 'three';
 import { SIDE_ENDINGS, WINDGLASS_LINES } from '../data/journey';
 import { FERRY_SALVAGE } from '../rpg/ferry';
 import { objectiveNeed } from '../rpg/quests';
@@ -99,6 +100,31 @@ export class Campaign {
     }
     if (id === 'chime_gale' && sites.interactable('gull_louvers') && !rpg.flag('gull_louvers')) return 'gull_louvers';
     return id;
+  }
+
+  /** The departing wind starts at the jump stage above the two enclosed decks. */
+  gullDepartureGuide(out: Vector3): string | null {
+    const { player, sites } = this.host;
+    const hold = sites.get('gull_hold_way');
+    if (!hold?.anchor || hold.platform !== player.platform) return null;
+    const local = hold.anchor.worldToLocal(player.pos.clone());
+    for (const [stairs, upper, label] of [
+      [hold.local, sites.get('gull_gundeck')?.local, 'Climb from the hold to the gun deck'],
+      [sites.get('gull_gundeck_way')?.local, sites.get('gull_deck')?.local, 'Climb from the gun deck to the open deck'],
+    ] as const) {
+      if (!stairs || !upper || local.y >= upper.y - 0.95) continue;
+      out.copy(stairs);
+      if (local.z < stairs.z - 1 && Math.abs(local.x - stairs.x) > 2) {
+        out.y = local.y;
+        out.z = local.z;
+      } else {
+        out.y = upper.y;
+        out.z += 5;
+      }
+      hold.anchor.localToWorld(out);
+      return label;
+    }
+    return null;
   }
 
   flagTarget(flag: string): string | null {

@@ -459,6 +459,20 @@ describe('the ways across (real world, headless)', () => {
           run(0.3);
           expect(director.waypoint!.wayId).toBe('kitewick_echo_return');
           rpg.dev.completeStep(id);
+        } else if (key === 'mq10/crown') {
+          for (const [deck, label] of [
+            ['gull_hold', 'Climb from the hold to the gun deck'],
+            ['gull_gundeck', 'Climb from the gun deck to the open deck'],
+          ]) {
+            const site = B.sites.get(deck)!;
+            player.teleport(site.pos);
+            player.platform = site.platform;
+            run(0.3);
+            expect(director.waypoint!.wayId).toBe('gull_departure');
+            expect(director.waypoint!.label).toBe(label);
+            expect(director.waypoint!.pos.y).toBeGreaterThan(player.pos.y + 2);
+          }
+          rpg.dev.completeStep(id);
         } else if (key === 'mq05/galleries') {
           for (const [gallery, next] of [['rootvault_g1', 'rootvault_g2'], ['rootvault_g2', 'rootvault_g3'], ['rootvault_g3', 'rootvault_heart']]) {
             const vent = W.ways.find((way) => way.id === `vent:${gallery}-${next}`)!;

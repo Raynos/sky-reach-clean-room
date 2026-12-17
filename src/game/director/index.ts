@@ -1060,6 +1060,10 @@ export class Director {
     wp.exit.copy(leg.to.pos);
     wp.legs = legs;
     wp.onWay = on;
+    if (!on && leg.way.id.startsWith('gull_departure')) {
+      const ascent = this.campaign.gullDepartureGuide(wp.pos);
+      if (ascent) wp.label = ascent;
+    }
   }
 
   private resolve(o: Objective, prog: number, hint: string | null, out: Vector3): boolean {
