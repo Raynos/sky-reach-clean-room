@@ -33,7 +33,7 @@ export interface AudioSettings {
 
 export const SFX_NAMES = [
   // movement
-  'step_grass', 'step_wood', 'step_stone', 'jump', 'air_jump', 'land', 'land_hard', 'dodge',
+  'step_grass', 'step_wood', 'step_stone', 'step_water', 'jump', 'air_jump', 'land', 'land_hard', 'dodge',
   // board / flight
   'board_mount', 'board_dismount', 'board_boost', 'glow_enter', 'windriver_enter', 'updraft',
   'dive_start', 'catch', 'cloud_catch',

@@ -141,7 +141,16 @@ export class GameFx {
     });
     bus.on('playerStep', (e) => {
       const p = this.player.pos;
-      if (e.surface === 'grass') {
+      if (e.surface === 'water') {
+        // Sun on droplets, backed by the water surface's foot rings.
+        for (let j = 0; j < 6; j++) {
+          const a = j * 1.047 + Math.random() * .39;
+          const v = .5 + Math.random() * 1.3;
+          fx.parts.glow.emit({ x:p.x+Math.cos(a)*.114, y:p.y+.19, z:p.z+Math.sin(a)*.114,
+            vx:Math.cos(a)*v, vy:1.44+Math.random()*.853, vz:Math.sin(a)*v, life:.365, gravity:11,
+            size:.041, size1:.012, r:.484, g:1.17, b:1.372, a:.69, kind:P.streak, stretch:.024 });
+        }
+      } else if (e.surface === 'grass') {
         if (Math.random() < 0.5) fx.flutter(p, 1, COL.leaf, 1.6, 0.3);
       } else fx.dust(p, 1, 0.55);
     });
@@ -457,9 +466,15 @@ export class GameFx {
       for (let i = 0; i < n; i++) {
         glow.emit({ x: p.pos.x + bx * 0.7 + (Math.random() - 0.5) * 0.2, y: p.pos.y + 0.05, z: p.pos.z + bz * 0.7 + (Math.random() - 0.5) * 0.2, vx: bx * 1.5, vy: -0.4, vz: bz * 1.5, life: 0.45 + boost * 0.3, size: 0.16 + boost * 0.1, size1: 0.02, r: COL.cyan[0] * 0.8, g: COL.cyan[1] * 0.8, b: COL.cyan[2] * 0.8, a: 0.6 });
       }
-      if (this.trailT > 0.05) {
+      if (this.trailT > .071 && hs > 7) {
         this.trailT = 0;
-        soft.emit({ x: p.pos.x + bx * 0.9, y: p.pos.y - 0.2, z: p.pos.z + bz * 0.9, vx: (Math.random() - 0.5) * 1.5, vy: 0.3, vz: (Math.random() - 0.5) * 1.5, life: 0.7, size: 0.2, size1: 0.9, r: COL.cloud[0], g: COL.cloud[1], b: COL.cloud[2], a: 0.22, kind: P.puff, spin: 1 });
+        const side = Math.random() < .5 ? -1 : 1;
+        // Follow the slipstream to either side. A descending ribbon used
+        // to hang between the rider and the lens as the board slowed down.
+        const power = Math.min(1, (hs - 7) / 12);
+        soft.emit({ x: p.pos.x + bx*.9 + bz*side*.241, y:p.pos.y-.217, z:p.pos.z+bz*.9-bx*side*.241,
+          vx:bz*side*2.47, vy:Math.min(.12,p.vel.y*.561), vz:-bx*side*2.47,
+          life:.48, size:.106, size1:.548, r:COL.cloud[0], g:COL.cloud[1], b:COL.cloud[2], a:.121*power, kind:P.puff, spin:1 });
       }
     }
     // speed and falling: the air streaks past

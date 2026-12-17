@@ -1098,7 +1098,8 @@ export class Player implements PlayerPort {
       this.stepT += dt * (2.1 + hs * 0.42);
       if (this.stepT >= 1) {
         this.stepT -= 1;
-        const s = this.surface === 'wood' ? 'step_wood' : this.surface === 'stone' ? 'step_stone' : 'step_grass';
+        const s = this.surface === 'water' ? 'step_water'
+          : this.surface === 'wood' ? 'step_wood' : this.surface === 'stone' ? 'step_stone' : 'step_grass';
         audio.play(s, { volume: 0.5 + hs * 0.05 });
         bus.emit('playerStep', { surface: this.surface });
       }

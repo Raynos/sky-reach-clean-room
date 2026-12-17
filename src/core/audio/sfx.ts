@@ -152,6 +152,19 @@ export const SFX: Record<SfxName, Recipe> = {
       v.noise({ kind: 'brown', ft: 'lowpass', f: 260, d: 0.07, g: 0.4 });
     },
   },
+  step_water: {
+    vol: .29, vary: .113, cool: .04, rev: .091,
+    fn: (v) => {
+      // Heel breaks the water, then a little spray and rising bubbles.
+      thump(v, 213, 89, .084, .384);
+      v.noise({ kind:'brown', ft:'bandpass', f:633, f2:207, q:.72, a:.006, d:.154, g:.67 });
+      v.noise({ kind:'white', ft:'bandpass', f:1343, f2:4778, q:1.713, at:.015, a:.027, d:.122, g:.246 });
+      for (let n = 0; n < 4; n++) {
+        const f = rand(436, 1230);
+        v.tone({ f, f2:f*1.87, glide:.031, a:.004, d:.034, g:.092, at:.037+n*.034+rand(0,.024) });
+      }
+    },
+  },
   step_stone: {
     vol: 0.26, vary: 0.1, cool: 0.04,
     fn: (v) => {
