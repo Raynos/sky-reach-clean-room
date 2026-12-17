@@ -5,6 +5,7 @@ import type { Input } from '../../src/core/input';
 import { createCombat } from '../../src/game/combat';
 import { MAIN_QUEST_IDS } from '../../src/game/data/quests';
 import { createDirector } from '../../src/game/director';
+import { OdaJourney } from '../../src/game/director/odaJourney';
 import { ReachTravel } from '../../src/game/director/reachTravel';
 import { createRpg } from '../../src/game/rpg';
 import { memoryStorage } from '../../src/game/rpg/save';
@@ -34,12 +35,14 @@ async function rescueWorld(withResidents = false) {
   const director = createDirector({ rpg, player, combat, input, sites, ways: zone.ways, world: physics, ground: physics, islands: world.world.byId },
     { storage: memoryStorage(), ambient: [], happenings: false });
   const travel = withResidents ? new ReachTravel(rpg, sites, physics, zone.windRoads, zone.brisaRescue) : null;
+  const oda = travel ? new OdaJourney(zone, player, rpg, director, travel) : null;
   zone.bind({ player, combat, rpg, fx: new Proxy({}, { get: () => () => {} }) as ZoneCtx['fx'] });
   const run = (seconds: number, stop?: () => boolean) => {
     for (let i = 0; i < Math.round(seconds / DT); i++) {
       physics.step(DT);
       player.update(DT);
       sites.update();
+      oda?.update(DT);
       travel?.update(DT, zone.kitewick?.state.phase);
       combat.update(DT);
       rpg.update(DT);
@@ -48,8 +51,52 @@ async function rescueWorld(withResidents = false) {
       if (stop?.()) break;
     }
   };
-  return { ...world, combat, player, rpg, director, input, rig, run, travel };
+  return { ...world, combat, player, rpg, director, input, rig, run, travel, oda };
 }
+
+describe('Oda’s opening', () => {
+  it.each([true, false])('keeps the starter kit and controls when accepting Oda’s talk is %s', async (talk) => {
+    const { oda, player, rpg, director, sites, travel, input, rig, run } = await rescueWorld(true);
+    try {
+      const post = sites.interactable('oda')!;
+      player.resetRide(post.pos.clone().add(new Vector3(-1.45, 0, 0)), Math.PI / 2);
+      run(0.35);
+      expect(oda!.state.kite).toMatchObject({ visible: true, holder: 'oda' });
+      expect(rpg.core.inventory.owned('board_plank')).toBe(1);
+      expect(rpg.core.inventory.owned('fan_reed')).toBe(1);
+      if (talk) {
+        expect(director.prompt?.id).toBe('oda');
+        input.interact = true;
+        run(DT);
+        input.interact = false;
+        run(0.3);
+        expect(rpg.dialog.current?.npcId).toBe('oda');
+        expect(oda!.state.kite.holder).toBe('warden');
+        rpg.dialog.close();
+      }
+      let kickSeen = false;
+      run(2.4, () => {
+        if (oda!.state.brisa === 'kick' && oda!.state.spareBoard.pos.y > player.pos.y + 0.15) kickSeen = true;
+        return false;
+      });
+      expect(kickSeen).toBe(true);
+      expect(oda!.state.spareBoard.kicked).toBe(true);
+      expect(oda!.state.spareBoard.rotation.length()).toBeCloseTo(1);
+      expect(travel!.pose('brisa')?.motionOverride).toBeTruthy();
+      rig.yaw = Math.PI / 2;
+      input.move.y = 0.8;
+      const oldX = player.pos.x;
+      run(1.3);
+      expect(player.pos.x).toBeGreaterThan(oldX + 3);
+      expect(player.mode).toBe('foot');
+      expect(player.launched).toBe(false);
+      expect(rpg.core.inventory.owned('board_plank')).toBe(1);
+    } finally {
+      director.dispose();
+      rpg.dispose();
+    }
+  }, WORLD_TEST_TIMEOUT);
+});
 
 describe('Brisa and Corwin', () => {
   it('lets the starter board take the Orchard rescue line onto Corwin’s moving skiff', async () => {
@@ -210,8 +257,8 @@ describe('Brisa and Corwin', () => {
     }
   }, WORLD_TEST_TIMEOUT);
 
-  it('repeats Oda’s physical Orchard ride with a side ending earned after the story', async () => {
-    const { flows, sites, player, rpg, director, input, run } = await rescueWorld();
+  it.each(['orchard_overpass', 'orchard_underpass'] as const)('repeats Oda’s physical %s ride after the story', async (laneId) => {
+    const { flows, sites, player, rpg, director, input, rig, run, oda, travel, zone } = await rescueWorld(true);
     const rides: { repeat: boolean; sideEndings: string[] }[] = [];
     const off = bus.on('odaRideFinished', (event) => rides.push(event));
     try {
@@ -229,19 +276,39 @@ describe('Brisa and Corwin', () => {
       input.interact = false;
       expect(rpg.flag('oda_repeat_ride')).toBe(0);
 
-      const first = flows.river('orchard_overpass')!;
+      const first = flows.river(laneId)!;
+      const bridge = zone.ways.ways.find(way => way.from.place === 'westgate' && way.to.place === 'orchard1')!;
+      const offBridge = bridge.to.pos.clone().add(new Vector3(2.4, 0, 0));
+      for (const point of [...bridge.path, offBridge, zone.orchardRun.start]) {
+        for (let i = 0; i < 32 && Math.hypot(player.pos.x - point.x, player.pos.z - point.z) > 0.72; i++) {
+          rig.yaw = Math.atan2(point.x - player.pos.x, point.z - player.pos.z);
+          input.move.y = 0.77;
+          run(0.17);
+        }
+      }
+      input.move.y = 0;
+      expect(player.pos.distanceTo(zone.orchardRun.start), player.pos.toArray().join(',')).toBeLessThan(2.4);
       const aim = first.curve.getTangentAt(0);
-      player.resetRide(first.pts[0], Math.atan2(aim.x, aim.z));
+      rig.yaw = Math.atan2(aim.x, aim.z);
+      rig.pitch = laneId === 'orchard_underpass' ? -0.65 : -0.12;
       player.toggleBoard();
       input.move.y = 0.65;
-      run(0.45);
+      run(0.68);
       input.move.y = 0;
-      run(15, () => rides.length > 0);
+      let rodeWithOda = false;
+      run(15, () => {
+        const pose = travel!.pose('oda');
+        if (pose?.motion === 'board' && pose.pos.distanceTo(player.pos) < 15) rodeWithOda = true;
+        return rides.length > 0;
+      });
+      expect(rodeWithOda, `Oda ${travel!.pose('oda')?.pos.toArray()}, player ${player.pos.toArray()}`).toBe(true);
       expect(rides).toEqual([{ repeat: true, sideEndings: ['ora_chimes_arranged'] }]);
       expect(rpg.flag('oda_repeat_ride')).toBe(1);
       expect(rpg.inventory.count('hawk_gilded')).toBe(1);
       expect(rpg.marks).toBe(marks);
-      run(1.5);
+      run(3.5);
+      expect(oda!.state.phase).toBe('landed');
+      expect(travel!.pose('oda')?.motion).toBe('idle');
       expect(rides).toHaveLength(1);
     } finally {
       off();

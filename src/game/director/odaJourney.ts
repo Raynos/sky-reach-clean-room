@@ -69,7 +69,8 @@ export class OdaJourney {
     this.previousState = rpg.core.state;
     this.home = zone.h.sites.interactable('oda')!.pos.clone();
     this.watch = this.floor(zone.pt('westgate', 7.8, 0.65, 0.04));
-    this.kitePost = this.floor(zone.h.sites.pos('oda_ride_start')!.clone().add(v(-0.9, 0, 0.65)));
+    // Leave the Kite prompt in front of Oda on the approach from the village.
+    this.kitePost = this.floor(zone.h.sites.pos('oda_ride_start')!.clone().add(v(1.65, 0, 0.82)));
     this.skid = this.floor(zone.pt('westgate', 15.2, 1.5, 0.04));
     this.boardRest = this.floor(zone.pt('westgate', 10.4, 0.28, 0.04));
     this.oda = resident(this.home, 0.5);
