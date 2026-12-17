@@ -129,6 +129,12 @@ void main(){
   vec3 albedo = mix(g, dirt, pathM * (1.0 - rockM));
   albedo = mix(albedo, r, rockM);
   N = normalize(mix(N, fN, rockM * 0.9));
+  if(fringe>.0 && vMat.x<.999){
+    // Torn earth on the hanging face of the sod, beneath the green shoots.
+    float tuft=texture2D(uDetailPlate,vec2(vWpos.x*.76+vWpos.z*.61,vWpos.y*.36)).g;
+    float soil=smoothstep(.078,.521,fringe+.641*(tuft-.5)+.35*(n3-.5));
+    albedo=mix(albedo,uDirt*vec3(.413,.321,.231)*(.42+.95*tuft),soil*(1.-smoothstep(.77,1.,fringe)));
+  }
 
   float ao = vTint.a;
   if(uPaint>.5) {

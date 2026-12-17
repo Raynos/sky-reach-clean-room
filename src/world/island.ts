@@ -8,6 +8,7 @@ import { fbm2, noise2, ridge2, smoothstep, clamp } from '../util/noise';
 import { Rng } from '../util/rng';
 import { Geology } from './geology';
 import { roads } from './trails/routes';
+import { turf } from './banks';
 import { cutCliffs } from './scarps';
 
 export type Biome =
@@ -531,41 +532,15 @@ export class Island {
     const before = P.length / 3;
     const blocks=idx.length;
     const distant:number[]=[];
-    cutCliffs(this, { pos:P, idx, ...this.flank, distant, vertex:pushV });
-    const endBlocks=idx.length;
+    const wall = { pos:P, idx, ...this.flank, distant, vertex:pushV };
+    cutCliffs(this, wall);
     // No work on the inner shaft can lower the authored gallery.
     for (let i=before*3+1; i<P.length; i+=3) bottom=Math.min(bottom,P[i]);
 
     const colliderVertCount = P.length / 3;
     const colliderIdx = idx.slice();
 
-    // ── turf fringe: scalloped grass hanging over the cliff ──
-    const fr0 = P.length / 3;
-    const sub = 3;
-    const fN = segs * sub;
-    for (let q = 0; q < fN; q++) {
-      const th = (q / fN) * TAU;
-      const j = Math.floor(q / sub);
-      const f = q / sub - j;
-      const yTop = rimY[j] + (rimY[(j + 1) % segs] - rimY[j]) * f;
-      const cosine = Math.cos(th), sine = Math.sin(th);
-      const R = this.radiusAt(th, cosine, sine);
-      const [lx, lz] = local(cosine, sine, R * 1.006 + 0.06);
-      const scallop = 0.3 + 0.7 * (0.5 + 0.5 * noise2(q * 1.93, 4.1, s + 61));
-      const len = (0.55 + d.r * 0.014) * (0.7 + 0.6 * (0.5 + 0.5 * noise2(th * 7, 1.3, s + 60))) * scallop + 0.25;
-      const [lx2, lz2] = local(cosine, sine, R * 1.012 + 0.16);
-      const tint = 0.5 + fbm2(lx * 0.045 + s, lz * 0.045, s + 40, 3) * 0.5;
-      pushV(lx, yTop + 0.04, lz, tint, 1, 0, 0, 0, 0.0);
-      pushV(lx2, yTop - len, lz2, tint * 0.9, 0.8, 0, 0, 0, 1.0);
-    }
-    for (let q = 0; q < fN; q++) {
-      const q1 = (q + 1) % fN;
-      const a = fr0 + q * 2;
-      const b = fr0 + q * 2 + 1;
-      const c = fr0 + q1 * 2 + 1;
-      const dd = fr0 + q1 * 2;
-      idx.push(a, c, b, a, dd, c);
-    }
+    turf(this, wall);
 
     // ── normals ──
     const n = P.length / 3;
@@ -605,9 +580,9 @@ export class Island {
     }
 
     if(distant.length) {
-      const full=endBlocks-blocks;
-      const count=idx.length-full;
-      const ordered=idx.slice(blocks,endBlocks).concat(idx.slice(0,blocks),idx.slice(endBlocks),distant);
+      const full=idx.length-blocks;
+      const count=blocks;
+      const ordered=idx.slice(blocks).concat(idx.slice(0,blocks),distant);
       idx.length=ordered.length;
       for(let i=0;i<ordered.length;i++)idx[i]=ordered[i];
       this.bands={full,light:distant.length,body:count};
