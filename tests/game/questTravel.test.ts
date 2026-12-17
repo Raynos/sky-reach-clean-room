@@ -1198,7 +1198,10 @@ function doObjective(questId: string, at: number, o: Objective, i: number, wp: W
         const road = B.zone.windRoads.definitions.get('practice');
         const flow = B.flows.river('line:practice:skyward');
         if (!road || !flow) throw new Error('the Kite Run pennant did not arm an opening line');
-        const trip = rideRiver({ id: flow.id, path: flow.pts }, road.to, 55, 2);
+        expect(player.mode).toBe('board');
+        for (let t = 0; !done() && !fellAt && t < 14; t += DT) frame();
+        if (!done() || fellAt) walkIssues.push(`${step}: the opening line did not weave after taking it at the pennant`);
+        const trip = landOn(road.to, 30);
         if (!trip.ok) walkIssues.push(`${step}: the opening line: ${trip.why}`);
         return;
       }

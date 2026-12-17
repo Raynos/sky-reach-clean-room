@@ -1339,6 +1339,63 @@ it('leaves the Great Updraft, parks a neutral board on Mossback and lets the rid
 }, WORLD_TEST_TIMEOUT);
 
 describe('wind roads', () => {
+  it.each([30, 60])('takes the first road from the pennant with one interact at %i Hz', async (hz) => {
+    const dt = 1 / hz;
+    const { physics, world, zone, sites, combat, player, rig, run } = await flightWorld(dt);
+    const roads = zone.windRoads;
+    const road = roads.definitions.get('practice')!;
+    const pennant = sites.interactable(road.pennant)!;
+    const tangent = road.lanes[0].curve.getTangent(0);
+    const yaw = Math.atan2(tangent.x, tangent.z);
+    rpg!.core.unlock('board');
+    rpg!.core.unlock('threaded_line');
+    let interact = false;
+    const director = createDirector({
+      rpg: rpg!, combat, player, sites, islands: world.byId, world: physics, ways: zone.ways,
+      input: { pressed: (action) => action === 'interact' && interact },
+    }, { storage: memoryStorage(), ambient: [], happenings: false });
+    let completed = 0;
+    try {
+      const starts = [road.start.clone()];
+      for (let i = 0; i < 12; i++) {
+        const direction = yaw + (i / 12) * Math.PI * 2;
+        starts.push(road.start.clone().add(new Vector3(Math.sin(direction), 0, Math.cos(direction)).multiplyScalar(pennant.radius - 0.05)));
+      }
+      for (const point of starts) {
+        const floor = physics.groundY(point.x, point.z, point.y + 2.4, 7);
+        if (floor === null) continue;
+        point.y = floor + 0.035;
+        player.resetRide(point, yaw + Math.PI);
+        rig.yaw = yaw + Math.PI;
+        run(0.12);
+        const at = player.pos.toArray().map(n => n.toFixed(2)).join(', ');
+        const distance = Math.hypot(player.pos.x - pennant.pos.x, player.pos.z - pennant.pos.z);
+        if (distance > pennant.radius || Math.abs(player.pos.y - pennant.pos.y) > 2.5) continue;
+        director.update(dt);
+        expect(director.prompt?.id, at).toBe(pennant.id);
+        const serial = Math.max(0, ...roads.rides.map(ride => ride.serial));
+        const oldRoad = roads.get(road.id);
+        interact = true;
+        director.update(dt);
+        interact = false;
+        expect(player.mode, at).toBe('board');
+        expect(roads.active?.started, at).toBe(true);
+        run(19, () => roads.rides.some(ride => ride.serial > serial && ride.arrived));
+        expect(roads.get(road.id), at).toBeDefined();
+        expect(roads.get(road.id), at).not.toBe(oldRoad);
+        expect(roads.rides.some(ride => ride.serial > serial && ride.arrived), at).toBe(true);
+        expect(rpg!.flag('first_road_drawn'), at).toBe(1);
+        expect(rpg!.flag('first_road_passenger'), at).toBe(1);
+        run(3);
+        const surface = physics.groundY(player.pos.x, player.pos.z, player.pos.y + 0.4, 2.5);
+        expect(surface, `landing from ${at} at ${player.pos.toArray()}`).not.toBeNull();
+        expect(world.islandAt(player.pos.x, player.pos.z, surface!)?.def.id, at).toBe(road.to);
+        completed++;
+      }
+      expect(completed).toBeGreaterThanOrEqual(7);
+    } finally { director.dispose(); }
+  }, WORLD_TEST_TIMEOUT);
+
   it('finishes the first road through normal board movement and sees its rider arrive', async () => {
     const { player, run, zone } = await flightWorld();
     const roads = zone.windRoads;

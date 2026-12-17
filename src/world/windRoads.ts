@@ -198,14 +198,29 @@ export class WindRoads {
     this.zone.h.sites.addInteractable({
       id: pennant, kind: 'object', pos: start, name, verb: millstone ? id === MILLSTONE_RETURN ? 'Turn the return vane' : 'Fan the sail' : 'Take the line', radius: 4.5,
       canUse: () => millstone ? this.millstone.canTurn(id) && (!this.draft || (this.draft.definition.id === id && !this.draft.started))
-        : this.draft === null && !!this.zone.ctx?.rpg.unlocked('threaded_line'),
-      onUse: () => { this.begin(id); },
+        : this.draft === null && !!this.zone.ctx?.rpg.unlocked('threaded_line') &&
+          this.zone.ctx.rpg.unlocked('board') && !this.zone.ctx.player.launched,
+      onUse: () => {
+        if (millstone) this.begin(id);
+        else this.takeLine(definition);
+      },
     });
   }
 
   setMode(mode: RoadMode): void { this.mode = mode; }
 
   get(id: string): WindRoad | undefined { return this.complete.get(id); }
+
+  private takeLine(definition: RoadDefinition): void {
+    const player = this.zone.ctx?.player;
+    if (!player || player.launched) return;
+    const heading = definition.lanes[0].curve.getTangent(0);
+    if (!player.mountBoard(Math.atan2(heading.x, heading.z))) return;
+    this.begin(definition.id);
+    // The pennant already checked the rider's starting position. Its range
+    // extends beyond the start sphere used for a rider who mounts separately.
+    if (this.draft) this.startDraft(this.draft, player.pos);
+  }
 
   begin(id: string, mode = this.mode): boolean {
     const definition = this.definitions.get(id);
@@ -238,6 +253,12 @@ export class WindRoads {
     this.draft = null;
   }
 
+  private startDraft(draft: Draft, pos: Vector3): void {
+    draft.started = true;
+    draft.previous.copy(pos);
+    draft.points.push(draft.definition.start.clone());
+  }
+
   sample(pos: Vector3, dt: number, riding = true): void {
     const draft = this.draft;
     if (!draft) return;
@@ -247,9 +268,7 @@ export class WindRoads {
 
     if (!draft.started) {
       if (!riding || pos.distanceToSquared(definition.start) > START_RADIUS * START_RADIUS) return;
-      draft.started = true;
-      draft.previous.copy(pos);
-      draft.points.push(definition.start.clone());
+      this.startDraft(draft, pos);
     }
 
     const frameDistance = draft.previous.distanceTo(pos);

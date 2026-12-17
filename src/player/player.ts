@@ -1387,15 +1387,21 @@ export class Player implements PlayerPort {
       bus.emit('playerCatch', { speed: fall });
       return;
     }
-    if (this.mode === 'foot') {
-      this.weaponOut = 'melee';
-      this.rig.adsTarget = 0;
-      this.setMode('board');
-      this.startAction('mount', 0.3);
-      if (this.grounded) this.vel.y = 3.5;
-      audio.play('board_mount');
-      bus.emit('questFlag', { flag: 'board_mounted' });
-    }
+    this.mountBoard();
+  }
+
+  /** Mount on foot, optionally pointing into an authored departure. */
+  mountBoard(yaw?: number): boolean {
+    if (!this.canBoard || this.mode !== 'foot') return false;
+    this.weaponOut = 'melee';
+    this.rig.adsTarget = 0;
+    this.setMode('board');
+    if (yaw !== undefined) this.boardHeading = this.boardYaw = this.yaw = yaw;
+    this.startAction('mount', 0.3);
+    if (this.grounded) this.vel.y = 3.5;
+    audio.play('board_mount');
+    bus.emit('questFlag', { flag: 'board_mounted' });
+    return true;
   }
 
   /** A swing may catch an incoming puff rather than an enemy. The HUD

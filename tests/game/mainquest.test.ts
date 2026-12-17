@@ -81,6 +81,7 @@ interface StandIn {
   revive(p: Vector3, yaw: number): void;
   die(): void;
   rideGust(to: Vector3, h: number, dur: number): void;
+  mountBoard(yaw?: number): boolean;
 }
 
 interface Walk {
@@ -145,6 +146,12 @@ function makeWalk(B: BuiltWorld, o: WalkOpts = {}): Walk {
       player.mode = 'dead';
     },
     rideGust() {},
+    mountBoard(yaw) {
+      if (player.mode !== 'foot' || !rpg.unlocked('board')) return false;
+      player.mode = 'board';
+      if (yaw !== undefined) player.yaw = yaw;
+      return true;
+    },
   };
   const combat = createCombat({ world: B.physics, player, stats: () => rpg.combatStats(), rng: seeded(16) });
   const noop = () => undefined;
@@ -429,7 +436,7 @@ function doFlag(questId: string, i: number, flag: string, hint: string | undefin
     use('kite_run_pennant');
     const lane = W.B.zone.windRoads.definitions.get('practice')!.lanes[0];
     W.player.platform = null;
-    W.player.mode = 'board';
+    expect(W.player.mode).toBe('board');
     for (const point of lane.curve.getSpacedPoints(Math.ceil(lane.curve.getLength()))) {
       W.player.teleport(point);
       run(DT);
