@@ -41,10 +41,10 @@ export class EncounterTrial {
       rpg.quests.track('mq03');
       g.reachTravel.resumeLookout();
       const post=sites.interactable('pim')!.pos,p=post.clone();
-      p.x-=.65;p.z+=1.7;
+      p.x-=.69;p.z-=.706;
       p.y=(physics.groundY(p.x,p.z,p.y+2,5)??p.y)+.05;
       player.resetRide(p,Math.atan2(post.x-p.x,post.z-p.z));
-      rig.snapBehind(player.yaw,-.08);
+      rig.snapBehind(-.952,-.143);
       if(player.firstPerson)player.swapWeapon();
       g.director.update(1/60);
       g.combat.update(1/60);

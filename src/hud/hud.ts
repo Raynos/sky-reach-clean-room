@@ -675,7 +675,7 @@ export class Hud {
       this.marksShown = rpg.marks;
       this.marks.textContent = `◈ ${rpg.marks}`;
     }
-    if (this.xpAccT > 0) {
+    if (this.xpAccT > 0 && !this.view) {
       this.xpAccT -= dt;
       if (this.xpAccT <= 0 && this.xpAcc > 0) {
         _v.copy(p.pos).setY(p.pos.y + 2.1);

@@ -89,6 +89,7 @@ export class Game {
   /** While the title card is up the camera cranes slowly over the Reach instead of sitting behind the hero. */
   titleCam = false;
   private talkCam = false;
+  private watchingRaid = false;
   private talkSide = 1;
   private talkAt = new Vector3();
   private titleT = 0;
@@ -162,7 +163,7 @@ export class Game {
     const miller = new MillerJourney(this.zone, this.reachTravel);
     const airways = new AirwayView(this.engine.scene, this.zone, this.player, this.reachTravel, miller);
     this.onLate.push(dt => airways.update(dt));
-    bindAudio(audio);
+    bindAudio(audio,bus,{presentLevel:play=>this.fx.queueLevel(play)});
 
     this.player.teleport(this.zone.start, this.zone.startYaw);
     this.rig.snapBehind(this.zone.startYaw, -0.1);
@@ -353,16 +354,18 @@ export class Game {
       this.rig.cinePos.set(who.x - fx * range + fz * side, who.y + 1.578*scale, who.z - fz * range - fx * side);
       this.rig.cineLook.set(who.x - fz * aim, who.y + 1.398*scale, who.z + fx * aim);
       this.rig.cineRate = 5.7;
-      if(actor!.id==='pim')this.vigil.frame(who,tall);
+      this.watchingRaid=actor!.id==='pim'&&this.vigil.frame(who,tall);
       this.rig.cineTarget = 1;
       this.talkCam = true;
-      p.yaw = dampAngle(p.yaw, Math.atan2(fx, fz), 8, real);
+      const yaw=this.watchingRaid ? -1.505 : Math.atan2(fx, fz);
+      p.yaw = dampAngle(p.yaw, yaw, 8, real);
     } else if (this.talkCam) {
       this.talkCam = false;
       this.rig.cineTarget = 0;
       // the follow camera picks up from behind the hero, looking the way they were talking
       this.rig.yaw = p.yaw;
-      this.rig.pitch = -0.12;
+      this.rig.pitch = this.watchingRaid ? (this.engine.camera.aspect<1?.092:.145) : -.12;
+      this.watchingRaid=false;
     }
     // lowering a ranged weapon: the view you were aiming with (often up at the sky) settles back behind the shoulder
     if (this.wasFp && !p.firstPerson) this.settleT = 0.7;
@@ -421,7 +424,7 @@ export class Game {
     this.enemyViews.update(dt, this.engine.camera.position, real);
     this.orbView.update(dt);
     this.happenView.update(dt);
-    this.fx.update(dt, real);
+    this.fx.update(dt, real, !!this.talkingTo || this.director.windfallStillness>.001);
     for (const f of this.onLate) f(dt);
     this.hud.update(real);
     this.menus.update(real);

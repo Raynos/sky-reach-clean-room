@@ -248,6 +248,10 @@ function mossback(z: Zone): void {
   const shoal = .067;
   // Lookout Rock looks west across the lower half of the lap.
   const lookout = .57;
+  let crosswind=0;
+  z.listen('questCompleted', e=>{
+    if(e.questId==='mq03')crosswind=8.83;
+  });
   let heard = false;
   let calledWest = false;
   let comparing = false;
@@ -266,6 +270,7 @@ function mossback(z: Zone): void {
   // A Continue after visiting Maren starts with his homeward swim
   // already complete. On a live lap only pace changes, never position.
   z.onBind.push(({ rpg }) => z.listen('rpgRestored', () => {
+    crosswind=0;
     calledWest = comparing = answering = heard = false;
     if (rpg.flag('kitewick_launch_ready') && !rpg.flag('kitewick_launched')) ready();
     else if(!rpg.flag('mossback_landed')){
@@ -288,9 +293,13 @@ function mossback(z: Zone): void {
     // The herd call draws him above Goatfell while Tam fits the heart.
     // He drifts there until the red sails drive him on. No jump in
     // position at the conversation, and no delay to a rider on his back.
+    // His next full stroke comes once the stern clears his jaw.
+    // A summon or someone boarding him takes priority.
+    crosswind=Math.max(0,crosswind-dt);
+    const drifting=crosswind>0&&u>.535&&u<.63;
     const pausing = !everLanded && !called && !comparing && player.platform!==plat &&
       !rpg.happenings?.isActive('mossback_song') &&
-      (!!rpg.quests.progress('mq02') || !!rpg.quests.progress('mq03'));
+      (drifting || !!rpg.quests.progress('mq02') || !!rpg.quests.progress('mq03'));
     if(listening||pausing)dwell=0;
     if (holdUp && dwell > 0 && Math.abs(u - STOP_UP) > 1e-6) dwell = 0;
     // Leaving Heights Dock on the homeward wind calls him over. The
@@ -328,7 +337,7 @@ function mossback(z: Zone): void {
       }
       if(pausing){
         const toLookout=u>=lookout&&u<lookout+.029 ? 0 : (lookout-u+1)%1;
-        want=Math.min(2.52,toLookout*LAP/12);
+        want=drifting?.16:Math.min(2.52,toLookout*LAP/12);
       }
       if (escort) {
         // He can beat the rider home but must let the town catch up.

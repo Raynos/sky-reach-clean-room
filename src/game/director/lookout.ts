@@ -24,12 +24,14 @@ export class LookoutPass {
     for(const r of this.riders)r.visible=false;
   }
 
-  private prow(rock:Vector3,t:number){
+  // Pass east of Mossback's head and west of Highmeadow. The stem
+  // points along the line of travel, even before the first kite leaves.
+  prow(rock:Vector3,t:number){
     this.hull.copy(rock);
-    this.hull.x+=-141.5+8*sin(t*.211);
+    this.hull.x+=-132.5+11.4*t;
     this.hull.y+=23+1.56*sin(t*.98)+.28*t*t;
     this.hull.z+=96-27*t;
-    this.bank.set(-.018-.015*t,PI-.113*cos(t*.211),-.072*sin(.912*t),'YXZ');
+    this.bank.set(-.018-.015*t,PI-Math.atan2(11.4,27),-.072*sin(.912*t),'YXZ');
   }
 
   begin(rock:Vector3){

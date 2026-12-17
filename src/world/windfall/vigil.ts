@@ -30,6 +30,7 @@ export class WindfallVigil {
   private flight:ReturnType<typeof glide>[]=[];
   private silk:ReturnType<typeof streamers>;
   private pass?:Group;
+  private approach=-18;
   private age=-1;
   private held=false;
 
@@ -37,6 +38,7 @@ export class WindfallVigil {
     this.silk=streamers(g.zone);
     g.zone.listen('rpgRestored',()=>{
       this.age=-1;
+      this.approach=-18;
       this.held=false;
       if(this.pass)this.pass.visible=false;
       for(const v of this.flight)v.node.visible=false;
@@ -68,7 +70,15 @@ export class WindfallVigil {
     zone.npcs.horizon=this.held?Math.max(0,t):rpg.quests.isActive('mq03')?0:-1;
     // The long hems take another beat to settle under their own weight.
     this.silk(Math.min(calm,Math.max(0,(t-.316)/1.667)));
-    if(t<0||rpg.unlocked('cinder_gull')){
+    const coming=t<0&&rpg.quests.isActive('mq03');
+    if(coming){
+      // The prow is already peeking past the crag on the walk up.
+      // Walking back downhill cannot make her sail backwards.
+      const rock=zone.h.sites.pos('windfall_lookout')!;
+      this.approach=Math.max(this.approach,Math.min(0,(12-player.pos.distanceTo(rock))*.109));
+      lookout.prow(rock,this.approach);
+    }
+    if((t<0&&!coming)||rpg.unlocked('cinder_gull')){
       if(this.pass)this.pass.visible=false;
       for(const v of this.flight)v.node.visible=false;
       return;
@@ -77,6 +87,10 @@ export class WindfallVigil {
     boat.visible=t<27;
     boat.position.copy(lookout.hull);
     boat.rotation.copy(lookout.bank);
+    if(coming){
+      boat.position.y+=.35*Math.sin(zone.time*.487);
+      return;
+    }
     if(prev<.27&&t>=.27){
       at.copy(lookout.hull).sub(player.pos).normalize().multiplyScalar(16).add(player.pos);
       audio.play('bridge_creak',{pos:at,volume:.742,pitch:.752});
@@ -111,13 +125,20 @@ export class WindfallVigil {
 
   /** A shared sightline with the lookout, over the crest of the hill. */
   frame(who:Vector3,portrait:boolean){
-    if(!this.held||this.age<0)return;
+    if(!this.held||this.age<0)return false;
     const {rig}=this.g;
     const sweep=1-Math.exp(-this.age*.832);
-    const d=portrait?1.9:1.39;
-    rig.cinePos.set(who.x+d+1.11*sweep,who.y+(portrait?1.434:1.235)+.258*sweep,who.z+(portrait?-.159:.513)+(portrait?.028:.335)*sweep);
-    rig.cineLook.set(who.x-9,who.y+(portrait?1.68:2.31)+.515*sweep,who.z+(portrait?-1.305:1.19)-.542*sweep);
+    // The path rises nearly two metres between the last crate and
+    // Pim. Keep the valley visible over a rider standing at the crest.
+    const p=this.g.player.pos;
+    const rise=Math.max(0,Math.min(1,(p.y-who.y+1.01)*.847));
+    const d=(portrait?1.9:1.39)+1.11*sweep+rise*(portrait?.847:1.667);
+    const y=who.y+(portrait?1.434:1.235)+.258*sweep+rise*(portrait?.841:.594);
+    const offset=portrait?-.159+.028*sweep:.513+.335*sweep-.807*rise;
+    rig.cinePos.set(who.x+d,y,who.z+offset);
+    rig.cineLook.set(who.x-9,y+(portrait?.305:.881)+.311*sweep-(portrait?0:.296*rise),who.z+(portrait?-1.305:1.19)-.542*sweep+.576*rise);
     rig.cineRate=7.6;
+    return true;
   }
 }
 

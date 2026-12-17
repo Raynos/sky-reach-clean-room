@@ -165,12 +165,15 @@ export class World {
       isl.normalAt(x, z, _n);
       if (_n.y < 0.8) continue; // steep = bare rock
       const tall = 0.5 + 0.5 * noise2(x * 0.11, z * 0.11, d.seed + 2);
+      // The watch shifts trample the brow between Pim and the stairs.
+      // Keep every root in place so the seeded verge stays intact.
+      const tread=d.id==='windfall'?Math.min(1,.164+.316*Math.max(0,Math.hypot(lx-26,lz+14)-3.23)):1;
       const y = p ? isl.heightLocal(p.lx, p.lz, p.r01) : d.y;
       tufts.push({
         x,
         y: y - 0.04,
         z,
-        scale: (0.36 + tall * 0.4) * rng.range(0.8, 1.25) * ((p?.r01 ?? 0) > 0.9 ? 0.75 : 1),
+        scale: tread * (0.36 + tall * 0.4) * rng.range(0.8, 1.25) * ((p?.r01 ?? 0) > 0.9 ? 0.75 : 1),
         rot: rng.range(0, Math.PI * 2),
         tint: 0.5 + fbm2(lx * 0.045 + d.seed, lz * 0.045, d.seed + 40, 3) * 0.5,
         nx: _n.x * 0.8,

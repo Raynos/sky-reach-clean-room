@@ -30,6 +30,8 @@ interface ProjView {
 export class GameFx {
   readonly fx: Fx;
   private pending: Pending[] = [];
+  private levelPhrase?:()=>void;
+  private afterTalk=false;
   private projs = new Map<number, ProjView>();
   private pools: Record<string, Object3D[]> = { bolt: [], hawk: [], hawkSilk: [], hawkGold: [], bomb: [] };
   private seenHazards = new Map<number, number>();
@@ -290,12 +292,12 @@ export class GameFx {
       }
     });
 
-    // ── progress ──
-    bus.on('levelUp', () => {
-      fx.pillar(this.player.pos, COL.gold, 7, 70);
-      this.after(0.25, () => fx.ring(_v.copy(this.player.pos).setY(this.player.pos.y + 0.2), 0.5, 8, 0.8, COL.gold, 0.8));
-    });
+    bus.on('rpgRestored',()=>{this.levelPhrase=undefined;this.afterTalk=false;});
   }
+
+  // XP and health change immediately. Let a close conversation finish
+  // before sounding the level chord or filling the frame with gold.
+  queueLevel(phrase:()=>void){this.levelPhrase=phrase;}
 
   private after(t: number, fn: () => void): void {
     if (t <= 0) fn();
@@ -335,8 +337,24 @@ export class GameFx {
     this.projs.delete(p.id);
   }
 
-  update(dt: number, real: number): void {
+  update(dt: number, real: number, talking=false): void {
     const fx = this.fx;
+    if(this.levelPhrase){
+      if(talking)this.afterTalk=true;
+      else if(dt>0&&(!this.afterTalk||this.rig.cine<.1)){
+        this.levelPhrase();
+        this.levelPhrase=undefined;
+        if(this.afterTalk){
+          // Conversation rewards often coincide with an incoming threat.
+          fx.ring(this.player.pos,.31,3.23,.727,COL.gold,.61);
+          fx.burst(this.player.pos,22,COL.gold,2.63,.051,.667,1.5);
+        }else{
+          fx.pillar(this.player.pos,COL.gold,7,70);
+          this.after(.25,()=>fx.ring(_v.copy(this.player.pos).setY(this.player.pos.y+.2),.5,8,.8,COL.gold,.8));
+        }
+        this.afterTalk=false;
+      }
+    }
     const glow = fx.parts.glow;
     const soft = fx.parts.soft;
     for (let i = this.pending.length - 1; i >= 0; i--) {

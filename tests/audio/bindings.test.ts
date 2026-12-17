@@ -177,6 +177,20 @@ describe('bindAudio: combat', () => {
 });
 
 describe('bindAudio: rpg + world', () => {
+  it('lets the renderer wait for the conversation to finish before the level phrase', () => {
+    const bus = new Emitter<GameEvents>();
+    const audio = fakeAudio();
+    const pending: (()=>void)[]=[];
+    const off=bindAudio(audio,bus,{presentLevel:play=>pending.push(play)});
+    bus.emit('levelUp',{level:3,maxHp:193});
+    expect(audio.names()).toEqual([]);
+    expect(audio.stings).toEqual([]);
+    pending[0]();
+    expect(audio.names()).toEqual(['level_up']);
+    expect(audio.stings).toEqual(['levelUp']);
+    off();
+  });
+
   it('level, xp, loot by rarity, coins (not on top of a loot pickup)', async () => {
     const { bus, audio, tick } = rig();
     bus.emit('levelUp', { level: 2, maxHp: 156 });

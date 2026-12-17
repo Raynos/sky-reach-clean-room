@@ -32,6 +32,8 @@ export type AudioSink = Pick<GameAudio, 'play' | 'sting'>;
 export interface BindAudioOptions {
   /** Seconds; defaults to performance.now() / 1000. */
   now?: () => number;
+  /** Play the level phrase together with the visible celebration. */
+  presentLevel?: (play:()=>void)=>void;
 }
 
 /** Minimum seconds between two plays of the same sound from these bindings. */
@@ -251,10 +253,11 @@ export function bindAudio(audio: AudioSink, bus: Emitter<GameEvents> = defaultBu
     play('chain_break', pos, { power: 1 });
     if (CHIMES[index]) play(CHIMES[index], pos, { volume: 1.15 });
   });
-  on('levelUp', () => {
+  const levelPhrase=()=>{
     audio.sting('levelUp');
     play('level_up');
-  });
+  };
+  on('levelUp', () => opts.presentLevel ? opts.presentLevel(levelPhrase) : levelPhrase());
   on('xpGained', () => play('xp'));
   on('lootCollected', (p) => {
     sawLoot = true;
