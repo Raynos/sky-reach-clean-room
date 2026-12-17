@@ -123,3 +123,23 @@ The lens and Warden probes stayed clear in all 1,009 passenger samples and in th
 Kitewick’s active passenger samples reached 289.2 MiB of JS heap and 375.3 MiB of backing storage without forced collection. After a forced collection, the three measured late arenas with active Harrow, Zephra or Mossback raiders held 119.7–123.3 MiB of JS heap and 343.5–353.1 MiB of backing storage. These are Chrome heap counters from individual runs. The raw traces are in `/tmp/skyreach-late-audit`. `tools/playtest/framing.mjs` can capture camera clearance, threats, live HUD pennants, draw submissions and heap counters from a local Studio build.
 
 A separate draw attribution pass sampled each departing or fighting view about every 0.73 seconds. At its 4.25 M triangle departure peak, the shadow pass took 2.22 M triangles across 216 draws and the scene took 2.03 M across 270. Static terrain, dressed scenery and loose landscape accounted for 1.61 M, grass for 329,322, and Kitewick’s hull and streets for 426,800 across the two passes. The largest street batch submitted 105,975 triangles in each pass. At the selected Zephra peak, her skinned body submitted 108,910 triangles in each pass and bypassed frustum culling. The animated body positions live in the bones, so a culling experiment needs bounds that follow the pose and a separate test for each pass. The exact object lists are in the `drawcost.json` files under `/tmp/skyreach-late-audit`.
+
+## Directional shadow submissions
+
+`0234786` extends the camera’s view volume toward the sun and skips rigid casters entirely outside it in the shadow pass. The margin covers the shadow filter, normal bias, and grass roots near a screen edge. Merged loose rocks use the union of their source bounds. The live light frustum still selects the casters that can reach its own fixed shadow map.
+
+The paired samples held the pose, lighting, viewport and quality tier fixed. GPU timings are medians of 39 interleaved shadow-pass draws per variant on Apple M5 Pro Chromium. The Kitewick poses were 14.83 seconds after departure. The Harrow pose included a completed gale impact.
+
+| Scene | Layout | Shadow triangles before → after | Shadow draws before → after | Shadow GPU before → after |
+| --- | --- | ---: | ---: | ---: |
+| Kitewick departure | Portrait | 2,420,830 → 1,538,037 | 219 → 135 | 1.294 → 0.917 ms |
+| Kitewick departure | Landscape | 2,420,866 → 1,722,040 | 219 → 154 | 1.182 → 0.876 ms |
+| Kitewick departure | Desktop | 2,524,966 → 1,688,696 | 244 → 160 | 1.195 → 0.820 ms |
+| Harrow’s final gale | Portrait | 526,613 → 331,939 | 68 → 28 | 0.398 → 0.265 ms |
+| Zephra’s locks | Desktop | 670,920 → 413,732 | 78 → 27 | 0.431 → 0.286 ms |
+
+The final pinned revision matched every output pixel in 159 paired WebGL frames over all three layouts, including full turns during a Kitewick departure, Grask on Cinder Gull, Harrow, Zephra and the static Kite Camp view. The exact output matched through moving props, projected weapon shadows and active boss effects. Kite Camp’s portrait view dropped from 966,147 to 556,038 shadow triangles. The desktop view dropped from 1,158,356 to 704,548.
+
+In a separate real-time portrait passenger take, alternating the filter across the middle of the climb gave 240 frames per variant. Median shadow submissions went from 2.20 M to 1.59 M triangles and from 211 to 128 draws. Renderer CPU was 1.5 ms in both groups. Whole-frame GPU medians were 9.92 and 10.21 ms across 27 and 26 timer samples respectively.
+
+The loose-rock partition experiment saved another 127,962 triangles and added six draws at the peak portrait departure pose. Its whole-frame GPU median was 11.94 ms, up from 11.55 ms. Cropping the shadow raster also gave little benefit at departure and changed four output pixels in the sampled scenes. The render pass ships the conservative caster filter and source bounds. Raw frame pairs, timer queries and experimental controls are in `/tmp/skyreach-shadow-study`.
