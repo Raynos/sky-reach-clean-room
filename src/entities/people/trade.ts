@@ -2,6 +2,7 @@ import { MeshBuilder, KIND, type Paint } from '../../util/meshBuilder';
 import { Rng, hashStr } from '../../util/rng';
 import type { HumanLook } from '../humanoid';
 import type { Features } from './profile';
+import { tideRegalia } from './tides';
 import { type BoneSetter, HAIR, cloth, ellipse, leather, loft, metal, mix, patch, piping, skin, stud, sweep, tint, v, TAU } from './shape';
 
 const brass=metal(0xd59143), lip=metal(0xffda83), dark=leather(0x502530);
@@ -188,6 +189,7 @@ export function insignia(b:MeshBuilder,bone:BoneSetter,L:HumanLook,k:Features,cl
     b.pop();
   }
   if(id==='suli'){
+    tideRegalia(b,bone,close);
     bone('chest');
     for(let j=0;j<(close?11:5);j++){
       const s=j%2?1:-1;

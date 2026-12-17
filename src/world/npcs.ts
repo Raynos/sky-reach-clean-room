@@ -32,7 +32,7 @@ export const NPC_LOOKS: Record<string, HumanLook> = {
   pim: { height: 0.7, skin: 0xf6ccaa, hair: 0xe0a04a, hairStyle: 'tuft', top: 0x4a7a9a, trim: 0xf0c060, pants: 0x6a5a4a, boots: 0x5a4030, coat: 0x4a7a9a, hat: 'cap', hatColor: 0x3a5a7a },
   dell: { height: 1.0, bulk: 1.25, skin: 0xc8875c, hair: 0x6a4a34, hairStyle: 'short', top: 0xd8c8a0, trim: 0x8a5a3a, pants: 0x6a7a4a, boots: 0x5a4030, hat: 'straw', hatColor: 0xe8c870, belly: 0.4, bandolier: 0x8a5a3a },
   nan: { height: 0.92, skin: 0xc89a7a, hair: 0xd8d0c0, hairStyle: 'bun', top: 0xc8a03a, trim: 0x6a5a3a, pants: 0x5a5a4a, boots: 0x4a4038, coat: 0xd0a83a, hat: 'hood', hatColor: 0xd0a83a },
-  suli: { height: 1.14, bulk: 0.9, skin: 0xe8c4a8, hair: 0xf4f0ec, hairStyle: 'long', top: 0xfaf4ea, trim: 0x8ae8f0, pants: 0xe8e0d4, boots: 0xd8c8b0, coat: 0xfaf4ea, cape: 0xf4ece0 },
+  suli: { height: 1.14, bulk: 0.9, skin: 0xe8c4a8, hair: 0xf4f0ec, hairStyle: 'long', top: 0xf5ead8, trim: 0xc5924e, pants: 0x243258, boots: 0x492b44, coat: 0xeee4e4, cape: 0x1b3e60, scarf: 0x185268 },
   hesk: { height: 1.04, skin: 0xd8a070, hair: 0xd8a070, hairStyle: 'bald', top: 0xe89a3a, trim: 0x9a9498, pants: 0x9a8a84, boots: 0x7a6a5a, coat: 0xe89a3a, scarf: 0xb0a8a8 },
   fenn: { height: 0.9, bulk: 0.95, skin: 0xe8c0a0, hair: 0xf4f0ec, hairStyle: 'short', top: 0x6a7a5a, trim: 0xf0c060, pants: 0x5a4a40, boots: 0x4a3830, beard: 0xf4f0ec, hat: 'cap', hatColor: 0x8a6a4a },
   brisa: { height: 1.0, bulk: 0.9, skin: 0xd8a078, hair: 0x3a2a34, hairStyle: 'tail', top: 0x7a5a4a, trim: 0xf0c060, pants: 0x4a5a6a, boots: 0x5a4030, scarf: 0xe04a3a, goggles: true, hat: 'aviator', hatColor: 0x8a5a3a, gloves: 0x6a4630 },
