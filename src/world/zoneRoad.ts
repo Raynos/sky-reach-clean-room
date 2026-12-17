@@ -12,6 +12,7 @@ import { Vector3 } from 'three';
 import { parapet, vaultSign } from './rootvault/gate';
 import { C, ROOFS } from './kit';
 import { buildKitewick, crew } from './kitewick';
+import { millhouse } from './mill/house';
 import { installMillstone } from './mill';
 import { orchardWorks } from './kitewick/orchard';
 import { installKitewick } from './kitewickJourney';
@@ -118,8 +119,7 @@ export function buildRoadTier(z: Zone): void {
   // ───────── Millstone: the farm ─────────
   {
     const id = 'millstone';
-    const hub = z.put(id, -8, -6, 0.5, 6.5).windmill();
-    z.windmills.push(makeSails(z, hub, 0.5));
+    millhouse(z, z.put(id, -8, -6, 0.5, 6.5));
     z.put(id, 4, -9, -0.3, 5.5).cottage(rng, { roof: ROOFS[1], floors: 2, porch: true });
     z.put(id, 12, 2, 1.2, 5).cottage(rng, { thatch: true, floors: 1, w: 6.4, d: 4.6, chimney: false });
     // fields
@@ -329,24 +329,4 @@ function gate(z: Zone, id: string, dx: number, dz: number, color: number): void 
   z.h.world.addClearing(id, ax, az, 6);
   z.kit(id).at(ax, gy, az, yaw).gateArch(color);
   z.roadOut(id, edge, dx, dz);
-}
-
-/** Windmill sails: four cloth vanes on a hub that turns. */
-function makeSails(z: Zone, hub: Vector3, yaw: number): import('three').Object3D {
-  const g = z.piece((k) => {
-    for (let i = 0; i < 4; i++) {
-      k.b.push().rotateZ((i * Math.PI) / 2);
-      k.cloth.push().rotateZ((i * Math.PI) / 2);
-      k.b.box(0.14, 6.4, 0.14, { color: C.timber }, 0, 3.2, 0);
-      for (let r = 0; r < 5; r++) k.b.box(1.5, 0.07, 0.07, { color: C.timber }, 0.75, 1.5 + r * 1.1, 0);
-      k.cloth.quad(V(0.1, 1.2, 0.02), V(1.5, 1.2, 0.02), V(1.5, 6.2, 0.02), V(0.1, 6.2, 0.02), { color: [0xf0dcb8, 0xfff4dc], sss: 0.6, ao: 1 }, true);
-      k.b.pop();
-      k.cloth.pop();
-    }
-    k.b.sphere(0.34, 8, 6, { color: C.brass, kind: 7 });
-  });
-  g.position.copy(hub);
-  g.rotation.order = 'YXZ';
-  g.rotation.y = yaw;
-  return g;
 }

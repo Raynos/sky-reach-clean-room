@@ -317,3 +317,28 @@ it('lets Gale’s five-note phrase travel between three harps only after liberat
     rpg.dispose();
   }
 });
+
+it('walks the flour ramp into Millstone and back down to Dell’s lane without jumping', () => {
+  const { player, rig, pad, step } = controls();
+  const { zone, physics } = world;
+  const p = zone.pt('millstone',-8,-6);
+  const fwd = new Vector3(Math.sin(.5),0,Math.cos(.5));
+  const right = new Vector3(fwd.z,0,-fwd.x);
+  const depth = () => player.pos.clone().sub(p).dot(fwd);
+  for (const bias of [0,-.53,.53]) for (const speed of [.37,1]) {
+    const start = p.clone().addScaledVector(fwd,9.767).addScaledVector(right,bias);
+    start.y=physics.groundY(start.x,start.z,p.y+1,6)!+.051;
+    player.resetRide(start,.5+Math.PI);
+    pad.move.y=0;
+    for(let i=0;i<9;i++)step();
+    pad.move.y=speed;
+    for(let i=0;i<540&&depth()>1.583;i++)step();
+    const where=()=>[bias,speed,...player.pos.toArray()].join(', ');
+    expect(depth(),where()).toBeLessThan(1.6);
+    expect(player.pos.y,where()).toBeGreaterThan(p.y+.216);
+    rig.yaw=.5;
+    for(let i=0;i<540&&depth()<9.334;i++)step();
+    expect(depth(),where()).toBeGreaterThan(9.32);
+    expect(player.pos.y,where()).toBeLessThan(p.y-1);
+  }
+});

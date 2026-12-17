@@ -377,23 +377,6 @@ export class Kit {
     return this;
   }
 
-  /** A windmill tower; the sails are a separate spinning object (see returned hub point). */
-  windmill(): Vector3 {
-    const b = this.b;
-    b.cyl(1.9, 2.9, 8.5, 10, { color: C.plaster, ao: [0.6, 1] }, 0, -0.5, 0);
-    b.cyl(3.0, 3.1, 0.6, 10, { color: C.stone, kind: KIND.rock }, 0, -0.5, 0);
-    b.cone(2.5, 2.6, 10, { color: ROOFS[1], ao: [0.75, 1] }, 0, 8.0, 0);
-    b.boxOn(1.0, 1.9, 0.14, { color: C.teal }, 0, 0.0, 2.72);
-    b.box(0.7, 0.8, 0.12, { color: C.glowWarm, kind: KIND.glow, emissive: 1.6 }, 0, 4.6, 2.3);
-    b.box(0.7, 0.8, 0.12, { color: C.glowWarm, kind: KIND.glow, emissive: 1.6 }, 0, 6.6, 2.02);
-    b.cyl(0.22, 0.22, 1.6, 6, { color: C.timber }, 0, 0, 0);
-    b.push().translate(0, 8.3, 1.4).rotateX(Math.PI / 2);
-    b.cyl(0.24, 0.24, 1.6, 8, { color: C.timber });
-    b.pop();
-    this.solid(0, 4, 0, 2.2, 4.5, 2.2, 'stone');
-    return this.world(0, 8.3, 3.05);
-  }
-
   /** A pirate / traveller tent. */
   tent(color: number, s = 1): this {
     pavilion(this,color,s);
