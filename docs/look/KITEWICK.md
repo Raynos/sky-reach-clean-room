@@ -390,3 +390,21 @@ The wind sounds nine stopped pipes on approach. Each string has its own pitch an
 The first four-crow patrol chased a level 10 player away from the strings within two seconds. The same four now patrol the lightning-scarred roost north of the ridge. Repeating the seven-second take left 447 of 447 HP after a full strum and two hand plucks. The 48 kHz stereo game mix peaked at 15,722 of 32,767 with zero clipped samples. Hardware listening is still open. Twenty-four lateral rides across six offsets at 30 and 60 Hz all played nine notes in order, twenty perpendicular passes cleared the frame and eighteen hand plucks sounded the selected note. Both frame rates are represented in the checked-in flight tests.
 
 The same southwest view measured 114 / 44 / 13 calls and 770,355 / 263,968 / 26 triangles on desktop, 102 / 42 / 12 calls and 690,481 / 251,270 / 24 triangles in portrait. The strings and collars update together in one non-shadow draw. The full scene remains over the phone triangle goal, mostly in its shadow pass.
+
+### Highmeadow, Skyfold and Crow’s Perch
+
+The battery has hollow bronze barrels, sights, recoil tackle and real carriages. Walking both sides of the four guns at 30 and 60 Hz found one blocked path beside the fourth gun. Moving the supply cases toward the tower cleared all sixteen paths and eight carriage jumps. At Skyfold the old landing line passed through the post and stopped in the powder. The raiders now store their kegs on a raised rack under sewn canvas. The mast stands beside them. A rider coasting without steering passes through the old herd gate and swings the bell once at either frame rate. Twenty-four walking approaches from either side passed.
+
+On Crow’s Perch an uphill view from (3.268, 2.271, −1.66) at 63° showed the high road under a bank of turf. Both the summit and shrine approaches now share the same survey as the ground. The shrine faces the signal fire and its wake point is on the shorter stair. The fallen pillar to the west leaves the walk open. The gate reads from both directions and a screen of broken brass feathers rises behind it.
+
+| Same view after | Desktop calls | Desktop triangles | Portrait calls | Portrait triangles |
+|---|---|---|---|---|
+| Highmeadow | 200 / 203 / 12 | 1,995,864 / 1,648,633 / 24 | 181 / 150 / 12 | 1,835,792 / 1,316,509 / 24 |
+| Skyfold | 54 / 657 / 13 | 509,264 / 2,331,805 / 26 | 49 / 490 / 12 | 480,734 / 1,932,687 / 24 |
+| Crow’s Perch | 55 / 94 / 12 | 273,259 / 393,338 / 24 | 49 / 54 / 12 | 270,579 / 285,443 / 24 |
+
+The cross-world views over both pastures still exceed the triangle target. In portrait, facing the powder from (15.371, 3.139, 16.522) gave 54 / 38 / 12 and 509,780 / 297,371 / 24. The Perch’s incoming gate gave 53 / 42 / 12 and 306,188 / 214,236 / 24. All 48 measured stair crossings passed at 30 and 60 Hz, with the shrine wake standing clear and a neutral board descending to the signal. The focused suite passed 15 cases including the full high road home, excursion landings and Corwin’s order.
+
+### Aerie hatch
+
+I returned to the nest, the stormcrow rig and the references for eyes, wings, weight, compression and positional sound in §§2, 4.3, 5.9 and 9.5. A visitor arriving by the hauling basket looks straight through the middle of a three-egg clutch on both layouts. From (4.663, 13.832, −1.766) towards (2.04, 12.549, −1.311) at 52° the desktop counters gave 74 / 312 / 12 and 499,282 / 1,349,013 / 24, portrait 66° gave 58 / 169 / 12 and 446,916 / 721,683 / 24. At (2.15, 17.418, −1.93) looking down on the eggs at 53° the desktop counters gave 74 / 161 / 12 and 499,158 / 779,233 / 24, portrait 67° gave 58 / 142 / 12 and 446,792 / 666,138 / 24. Fit a single late egg by the left side of the approach. Use the actual basket and visiting rider to wake it. Give the chick a warm eye, down, first unsteady flaps, a call and time to settle.
