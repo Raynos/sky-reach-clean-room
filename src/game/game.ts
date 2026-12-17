@@ -91,6 +91,7 @@ export class Game {
   /** While the title card is up the camera cranes slowly over the Reach instead of sitting behind the hero. */
   titleCam = false;
   private talkCam = false;
+  private roadTalk = false;
   private watchingRaid = false;
   private talkSide = 1;
   private talkAt = new Vector3();
@@ -343,6 +344,11 @@ export class Game {
       if (!this.talkCam) {
         const c = this.engine.camera.position;
         this.talkSide = (c.x - p.pos.x) * fz - (c.z - p.pos.z) * fx >= 0 ? 1 : -1;
+        // Oda stands off the road. Keep the player's view down the
+        // first bridge while the conversation turns the Warden to her.
+        this.roadTalk = this.talkingTo === 'oda' && this.zone.odaJourney?.state.phase === 'opening' &&
+          !this.rpg.flag('starter_ram') && !this.rpg.flag('opening_kitewick') &&
+          dz < 0 && Math.cos(this.rig.yaw - this.zone.startYaw) > .99;
       }
       const s = this.talkSide;
       // a tall frame is narrow: the view steps further round her shoulder so she is a sliver at the edge, never a back across the middle
@@ -365,8 +371,11 @@ export class Game {
       this.talkCam = false;
       this.rig.cineTarget = 0;
       // the follow camera picks up from behind the hero, looking the way they were talking
-      this.rig.yaw = p.yaw;
-      this.rig.pitch = this.watchingRaid ? (this.engine.camera.aspect<1?.092:.145) : -.12;
+      if (!this.roadTalk) {
+        this.rig.yaw = p.yaw;
+        this.rig.pitch = this.watchingRaid ? (this.engine.camera.aspect<1?.092:.145) : -.12;
+      }
+      this.roadTalk = false;
       // The first incoming shot comes from the flank. Let Suli's
       // farewell hand the player that bearing once, then release it.
       const line=this.director.mossbackLine;
