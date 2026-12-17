@@ -88,7 +88,8 @@ function leavesAtEye(b:MeshBuilder,r:Rng,from:P,a:number,s:number,pal:Paint){
   near();
 }
 export function broadTree(b:MeshBuilder,x:number,y:number,z:number,s:number,h:number,tip:P,radius:number,
-  pal:Paint,wood:Paint,style:'round'|'running'|'willow'){
+  pal:Paint,wood:Paint,style:'round'|'running'|'willow',
+  fruitSet?:(fork:P,top:P,radius:number,index:number)=>void){
   const r=season(x,y,z);
   const foot=V(x,y,z),angle=r.next()*TAU;
   const willow=style==='willow',swept=style==='running';
@@ -110,6 +111,7 @@ export function broadTree(b:MeshBuilder,x:number,y:number,z:number,s:number,h:nu
     const fork=bend.clone().lerp(top,.63).add(offset(a+1.8,-.116*s,.236*s));
     stem(b,[root,bend,fork,top],{r:s*(.142-f*.055),end:.028*s,sides:5,colour:wood.hi,ao:.84,grain:2,twist:.66,flex:.078});
     const radius=radiusAt*r.range(.58,.88);
+    fruitSet?.(fork,top,radius,i);
     tuft(b,r,top,radius,pal,swept?13:17,swept?.41:willow?.69:.91,swept?.83:.17);
     const mid=detail(b,'throughMid');
     const distal=point(fork,a+.98,.22*s,.51*radius);

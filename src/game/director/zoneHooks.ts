@@ -41,7 +41,13 @@ export function installCampaignHooks(zone: Zone): Site[] {
     add(hook, pos, base);
   }
 
-  const shoulder = zone.pt('kitewick', -46, -12, 0.05);
+  // Beyond the two bridge posts the entire head, horn and front hoof read
+  // against grass. Leave room either side to sidestep the first charge.
+  const shoulder = zone.pt('kitewick', -43, -11.27, 0.05);
+  const tree = zone.pt('kitewick', -39.7, -16.1);
+  world.addClearing('kitewick', tree.x, tree.z, 3.6);
+  zone.h.physics.addCylinder(tree.x, tree.y - .21, tree.z, .435, 2.58);
+  sites.set('westgate_apple', tree);
   world.addClearing('kitewick', shoulder.x, shoulder.z, 5);
   fixed.push(sites.set('westgate_duel', shoulder, { radius: 6, halfHeight: 5 }));
   onIsland('goatfell', 7, 17, { id: 'windglass_line_1', name: 'Singing Broken Line', verb: 'Take windglass from' });

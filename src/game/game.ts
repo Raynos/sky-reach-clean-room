@@ -150,7 +150,7 @@ export class Game {
       },
     );
     this.zone.odaJourney = new OdaJourney(this.zone, this.player, this.rpg, this.director, this.reachTravel);
-    const odaView = new OdaView(this.zone, this.player, this.fx.fx);
+    const odaView = new OdaView(this.zone, this.player, this.fx.fx, this.enemyViews);
     this.onLate.push(dt => odaView.update(dt));
     this.player.respawnPoint = (out) => this.director.shrinePoint(out);
     this.hud = new Hud({ root: root.querySelector('#hud') as HTMLElement, input: this.input, rpg: this.rpg, player: this.player, rig: this.rig, combat: this.combat, world: this.world, sites: this.sites });

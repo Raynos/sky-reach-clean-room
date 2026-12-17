@@ -4,6 +4,7 @@ import {
   DynamicDrawUsage, Group, Mesh, Quaternion, Sphere, Vector3, type BufferAttribute,
 } from 'three';
 import { makeBoard, turnBoard } from '../entities/board';
+import type { EnemyViews } from '../entities/enemyViews';
 import { palm, takeHold } from '../entities/people/reach';
 import { cloth, metal, sweep, v } from '../entities/people/shape';
 import type { Rig } from '../entities/rig';
@@ -14,6 +15,7 @@ import { damp, smoothstep } from '../util/noise';
 import { setOdaKiteAway } from '../world/kitewick/odaKite';
 import type { Zone } from '../world/zone';
 import { COL, type Fx } from './fx';
+import { RamKite } from './ramKite';
 
 const ropeSteps=28,ropeSides=5;
 const {sin,cos,PI}=Math;
@@ -24,7 +26,7 @@ function line(){
   const b=new MeshBuilder();
   sweep(b,Array.from({length:ropeSteps+1},(_,i)=>v(0,0,i/ropeSteps)),.009,cloth(0xffe3a6,.41),ropeSides);
   const g=b.build();
-  g.boundingSphere=new Sphere(v(),8);
+  g.boundingSphere=new Sphere(v(),18);
   const points=g.getAttribute('position') as BufferAttribute;
   points.setUsage(DynamicDrawUsage);
   const cord=new Mesh(g,propMaterialDouble());
@@ -85,6 +87,7 @@ export class OdaView {
   private tackle=new Group();
   private grip=reel();
   private string=line();
+  private snag:RamKite;
   private board=makeBoard();
   private weight=0;
   private beat='';
@@ -92,7 +95,8 @@ export class OdaView {
   private readonly target=v();
   private readonly knot=v();
 
-  constructor(private zone:Zone,private player:Player,private fx:Fx){
+  constructor(private zone:Zone,private player:Player,private fx:Fx,views:EnemyViews){
+    this.snag=new RamKite(zone,views);
     this.tackle.name='Oda • the first and last flight';
     this.tackle.visible=this.board.visible=false;
     this.tackle.add(this.grip,this.string.cord);
@@ -129,7 +133,17 @@ export class OdaView {
       oda.man.root.quaternion.copy(oda.board.quaternion);
       if(dt>0)oda.man.rig.bone('armR').quaternion.multiply(rotation.setFromAxisAngle(zAxis,-.38*twist));
     }
-    const wing=setOdaKiteAway(z,kite.visible);
+    const caught=this.snag.update(dt,this.knot,!!this.hand);
+    const wing=setOdaKiteAway(z,kite.visible||caught);
+    if(caught&&wing){
+      this.hand='';this.weight=0;
+      this.tackle.visible=true;
+      this.grip.visible=false;
+      this.string.aim(this.snag.horn,this.snag.knot,t,.39);
+      this.snag.pose(wing,t);
+      return;
+    }
+    if(wing)wing.node.scale.setScalar(1);
     this.tackle.visible=!!wing&&kite.visible;
     if(!kite.visible||!wing){
       this.hand='';this.weight=0;
