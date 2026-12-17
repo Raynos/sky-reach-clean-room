@@ -39,6 +39,7 @@ interface Route {
   anchor: Object3D | null;
   elapsed: number;
   motion: 'walk' | 'board';
+  offCrest: boolean;
   /** Moving destination for the final descent of a board trip. */
   end: Vector3 | null;
 }
@@ -148,7 +149,7 @@ export class ReachTravel {
     }
     this.shipment.prepare(phase);
     const atLookout = this.residents.get('brisa')?.target === BRISA_LOOKOUT_POST;
-    if (atLookout && this.rpg.dialog.current?.npcId === 'pim') this.lookoutHold = 3;
+    if (atLookout && this.rpg.dialog.current?.npcId === 'pim') this.lookoutHold = 2.17;
     else this.lookoutHold = Math.max(0, this.lookoutHold - dt);
     const calls = this.rpg.reach.calls;
     for (const [id, resident] of this.residents) {
@@ -287,8 +288,9 @@ export class ReachTravel {
     const desired = talking ? resident.target : this.targetFor(resident, call, dt, phase);
     if (!call) resident.request = null;
     if (resident.target !== desired || rejoiningWork) {
+      const leavingLookout = resident.target === BRISA_LOOKOUT_POST;
       resident.target = desired;
-      this.begin(resident, desired);
+      this.begin(resident, desired, leavingLookout);
     }
     const route = resident.route;
     if (!route) {
@@ -305,7 +307,10 @@ export class ReachTravel {
       pose.job = this.job(resident);
       return;
     }
-    if (!talking) route.elapsed += dt * (route.motion === 'board' ? 24 : 4.2);
+    // The first push starts from a standstill beside the player. Work up
+    // to road speed across the ledge instead of kicking off at 24 m/s.
+    if (!talking) route.elapsed += dt * (route.motion === 'walk' ? 4.2 :
+      route.offCrest ? Math.min(24, Math.sqrt(16 + 27 * route.elapsed)) : 24);
     const fraction = Math.min(1, route.elapsed / route.length);
     route.path.getPointAt(fraction, _next);
     route.path.getTangentAt(fraction, _prev);
@@ -333,7 +338,7 @@ export class ReachTravel {
     return workJob(id, resident.target);
   }
 
-  private begin(resident: Resident, id: string | null): void {
+  private begin(resident: Resident, id: string | null, leavingLookout: boolean): void {
     const site = id ? this.sites.get(id) : undefined;
     const it = this.sites.interactable(id ?? '');
     const dst = site?.pos ?? it?.pos;
@@ -359,10 +364,11 @@ export class ReachTravel {
     if (span < 0.5) return;
     const walkAnchor = fromTown && !mixed ? town : anchor;
     const firstLookout = id === BRISA_LOOKOUT_POST && resident.firstRide !== null;
-    const points = crossSky ? (firstLookout ? this.lookoutFlight(from, to) : this.flight(from, to))
+    const points = crossSky ? (firstLookout ? this.lookoutFlight(from, to) : this.flight(from, to, leavingLookout))
       : mixed ? this.wharfWalk(from, to, fromTown, town!) : this.walk(from, to, walkAnchor, id);
     const path = new CatmullRomCurve3(points);
     resident.route = { path, length: Math.max(0.5, path.getLength()), anchor: crossSky ? null : walkAnchor,
+      offCrest: leavingLookout && crossSky,
       motion: crossSky ? 'board' : 'walk', elapsed: 0, end: crossSky && support ? to : null };
   }
 
@@ -393,7 +399,7 @@ export class ReachTravel {
     return [start, start.clone().lerp(end, 0.5), end];
   }
 
-  private flight(from: Vector3, to: Vector3): Vector3[] {
+  private flight(from: Vector3, to: Vector3, offCrest = false): Vector3[] {
     const y = Math.max(from.y, to.y) + 48;
     const rise = from.clone().lerp(to, 0.06).setY(from.y + 15);
     const first = from.clone().lerp(to, 0.23).setY(y);
@@ -401,6 +407,11 @@ export class ReachTravel {
     first.z += 44;
     second.z += 36;
     const landing = from.clone().lerp(to, 0.97).setY(to.y + 12);
+    // Carve over open water to Pim's right. The direct route flies
+    // back across the Warden's head just as the raiders come into range.
+    if (offCrest) return [from, from.clone().add(new Vector3(-4.6, 1.28, -3.2)),
+      from.clone().add(new Vector3(-12, 5.9, -9.1)),
+      from.clone().add(new Vector3(-14, 15, -12)), first, second, landing, to];
     return [from, rise, first, second, landing, to];
   }
 
