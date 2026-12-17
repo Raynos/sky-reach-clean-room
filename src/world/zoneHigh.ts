@@ -3,6 +3,7 @@
  * shrines and the Gale Ring that carries you between them, the kite
  * pirates' camp and Crow's Perch.
  */
+import { echoCatch } from './heights/echoCatch';
 import { kiteMast, rack, tentWing } from './heights/kites';
 import { stakes } from './heights/stockade';
 import { powderStore } from './heights/powder';
@@ -41,6 +42,7 @@ export function buildHeights(z: Zone): void {
   beacon(z, 'shrine_ember', 'Shrine of Embers', 0xff9a3a, 0);
   beacon(z, 'shrine_gale', 'Shrine of Gales', 0x6ae8ff, 1);
   beacon(z, 'shrine_echo', 'Shrine of Echoes', 0xffe08a, 2);
+  echoCatch(z);
   galeRing(z);
   kiteCamp(z);
   crowsPerch(z);

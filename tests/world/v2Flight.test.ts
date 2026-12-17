@@ -1518,3 +1518,32 @@ describe('wind roads', () => {
     expect(roads.export()).toEqual(saved);
   }, WORLD_TEST_TIMEOUT);
 });
+
+it.each([30,60])('the three low pipes at Echo lift a missed crossing out from under the rim at %s Hz',async hz=>{
+  const { player, physics, world, run, town, rig }=await flightWorld(1/hz);
+  town.restore({phase:'berth',variant:'handoff'});
+  const marks=[
+    [-96.3,411.3,76.3],[-90.62,415.15,68.19],[-86.39,410.99,72.06],[-76.1,411,62.3],[-77.8,413.6,64.5],
+    [-75.467,408.97,68.358],
+  ];
+  for(const [x,y,z] of marks){
+    const start=new Vector3(x,y,z);
+    rig.yaw=.7;
+    player.resetRide(start,.7);
+    if(x===-90.62)player.toggleBoard();
+    player.vel.y=-9;
+    let caught=false,crest=-Infinity;
+    const hits:string[]=[];
+    run(3.33,()=>{
+      if(!player.launched)return;
+      caught=true;
+      crest=Math.max(crest,player.pos.y);
+      if(physics.embedded(player.pos))hits.push(player.pos.toArray().map(a=>a.toFixed(1)).join('/'));
+    });
+    const where=`${start.toArray()} → ${player.pos.toArray()}`;
+    expect(caught,where).toBe(true);
+    expect(hits,where).toEqual([]);
+    expect(crest,where).toBeGreaterThan(422);
+    expect(world.islandAt(player.pos.x,player.pos.z,player.pos.y)?.def.id,where).toBe('shrine_echo');
+  }
+},WORLD_TEST_TIMEOUT);

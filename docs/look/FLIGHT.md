@@ -26,3 +26,15 @@
 - **0A.** The launch and route recordings in `/tmp/skyreach-v2/flight-*` are V2 comparisons. For the V1 baseline use the original `ad83760` capture set. This pass did not complete the unaided five-minute baseline or the build, first-frame and per-pass budget readings.
 - **0B.** `tools/v2/take.mjs` drove browser input and read game state for measurement. The portrait and landscape touch runs verified Pilot and the Millstone freight branch from Studio fixtures, with keyboard runs for braking, carving and the post branch. A cold-start touch playthrough, menu release checks and physical phone checks remain. The fixture runs cover the isolated courses.
 - **0C.** The Belfry and Gale Road approaches now land the real Player in the built-world tests. Neither needed an altered destination. The later campaign simulation exposed a separate Cinder Gull departure gap and an unreachable Crown return mouth, both replaced by authored, physically reachable winds. The last logged campaign run passed every named travel leg, with Oda’s closing prompt still under campaign work. The clean browser journey and original bot comparison remain.
+
+## A missed turn at Echo
+
+The board jump from Kitewick has to leave room to glide below the shrine. The portrait campaign from `b5f212b` came off at a bad angle after talking to Brisa. The board crossed (−90.6, 415.1, 68.2) and settled at (−86.4, 411, 72.1). On foot the rider made it all the way to (−75.47, 408.97, 68.36) under the northern shelf. Both the walking controller and the map treated this pocket as open ground. Looking into rock, the route asked for a river 43 m away and 10 m above the rider. Two taps of Unstuck in Settings returned the test rider to her shrine.
+
+Three bronze mouths under the long pipes answer a blown turn here. A note blows you back over the lip. The second and third notes follow on the climb. The outer air is still open for a dive. The deepest pocket is so tight that a direct rise crosses rock. The first half-second of that recovery travels west along a narrow passage at walking height. A rider who loads a game already in that slot can see a dark wall for that half-second.
+
+| Old pocket in play | Mouth | Rebound | Dry landing |
+| --- | --- | --- | --- |
+| ![Old camera pushed against rock](highPipes/before.webp) | ![Blue wind coming out of a brass pipe](highPipes/throat.webp) | ![Board above the islands](highPipes/above.webp) | ![Inward landing on Echo grass](highPipes/drop.webp) |
+
+The last three frames start a controlled repeat at the recorded fall. The 30 and 60 Hz [built-world checks](../../tests/world/v2Flight.test.ts) sample six placements each, including the pocket, with no body embedded in fixed rock during the flight. The ordinary outward board jump and neutral return current still work. [Catch pipes and score](../../src/world/heights/echoCatch.ts)

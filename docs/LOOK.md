@@ -4,6 +4,11 @@
 
 ## Read receipts
 
+- §5.9 | SceneryBuilder hanging pipe mouths | Tie three stepped bronze resonators to the northwest face of Echo. Keep the openings below the lip of the shrine and clear of the board route.
+- §§9.1, 9.5b | updraftVisual and gustDrop | Follow the blue columns out from under the rock before cresting the chime island. Start with 5.12 m mouths and 2.24 seconds. Set the third to 6.3 m to reach the shelf. Recheck the ordinary board jump and both bearings by the cliff.
+- §§7.1–10 | Humanoid and takeHold | Dress the market from the same skeleton as the named cast. Use real hand contacts and head turns within 10 m, sample fewer poses outside the stalls. Check the sightline through a customer and a seller from the Warden’s shoulder.
+- §§5.9, 9.4 | MeshBuilder with moving goods | Start a throw at the seller’s hand and end at the buyer. Keep the interaction strip for the regulars, the main quest, the look input and the approach to the dock clear.
+
 - [Lantern Tide](look/TIDE.md) · [The Crown counter](look/COMBAT.md#eight-beats-on-the-slate) · [Music](look/SOUND.md) · [Island underworks](look/ISLANDS-V2.md) · [Playthroughs](look/PLAYTEST.md)
 
 
