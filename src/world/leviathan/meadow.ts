@@ -21,6 +21,7 @@ function track(x: number, z: number, x0: number, z0: number, dx: number, dz: num
 export function clearing(x: number, z: number): number {
   return min(
     Math.abs(x - spine(z)) - 1.18,
+    track(x, z, 0, -33.6, 0, 8.1) - 2.01,
     hypot(x, z - 4) - 3.02,
     hypot(x, z - 17) - 2.71,
     hypot(x + 9, z + 5) - 2.547,

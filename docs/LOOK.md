@@ -4,6 +4,8 @@
 
 ## Read receipts
 
+- §§5.9 and 6.4 | MeshBuilder, Kit, boards and laundry | A 3.50 m woven saddle path climbs the whale from the tail. Lay its three sections against the same four points as the walkable surface. Keep side lashings below the ankle and the opening at full width. Mark the ascent with gold wing tips, a pair of camp lights and dyed cloth with a free hem.
+
 - §2.4 | BufferGeometry, BufferAttribute and ShaderMaterial | Ground the soles of the hero and passers-by on the real floor. Start with 16 × 27 cm radii on each foot, a broader 52 cm pool in plum, a 22 m draw limit and a soft fade by 82 cm above ground. Fit a tangent plane to moving decks and ramps, share one dynamic draw and bound landing shadows for larger creatures.
 
 - §5.9 | SceneryBuilder hanging pipe mouths | Tie three stepped bronze resonators to the northwest face of Echo. Keep the openings below the lip of the shrine and clear of the board route.

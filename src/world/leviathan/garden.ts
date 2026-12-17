@@ -33,6 +33,9 @@ function soil(b: MeshBuilder, slices: number, layers: number) {
     const wear=1-smoothstep(-.62,.451,path+fine*.26);
     const bloom=smoothstep(-.78,.51,.72*acorn+.4*turf+.08*fine);
     const p=V(x,-5+5*earth+.044*turf-.028*wear-(earth>0?throat(x,z):0),z);
+    // The saddle compresses the turf. Without this shallow bed the
+    // rounded back pokes through the centre of the second timber run.
+    if(z<-28.2&&earth>0)p.y-=.237*(1-smoothstep(2.07,3.96,Math.abs(x)))*(1-smoothstep(-31,-28.2,z));
     const n=V(x/(24*24),earth/5,(z+2)/(32*32)).normalize();
     const dark=.57+.44*smoothstep(-.16,.49,earth);
     const green = mix(0x49713b, 0x96ac43, bloom);
@@ -55,7 +58,11 @@ function soil(b: MeshBuilder, slices: number, layers: number) {
 function shore(b:MeshBuilder,rng:Rng) {
   const leaf=canopy(b);
   for(let j=0;j<43;j++){
-    const a=tau*j/43+rng.range(-.038,.027);
+    // Part the roots either side of the saddle without changing the
+    // seed stream for all the leaf sprays around the other shore.
+    const raw=tau*j/43+rng.range(-.038,.027);
+    const delta=raw-tau*.75;
+    const a=raw+Math.sign(delta)*Math.max(0,.234-.268*Math.abs(delta));
     const dir=V(Math.cos(a),0,Math.sin(a)),along=V(-dir.z,0,dir.x);
     const foot=V(dir.x*23.6,-4.7,-2+dir.z*31.5);
     const toe=foot.clone().addScaledVector(dir,rng.range(.41,1.4));
@@ -164,7 +171,7 @@ export function backGarden(b:MeshBuilder,surface:Height){
     if(Math.abs(z-17)<2.77||Math.abs(z-4)<2.84)continue;
     const x=spine(z)+rng.range(-.29,.26);
     const slope=Math.atan((surface(x,z-1)-surface(x,z+1))*.5);
-    b.push().translate(x,surface(x,z)-.069,z).rotateX(slope).rotateY(rng.range(-.61,.44));
+    b.push().translate(x,surface(x,z)-(j===0?.303:.069),z).rotateX(slope).rotateY(rng.range(-.61,.44));
     b.blob(rng.range(.79,1.27),rng.range(.112,.17),rng.range(.56,.87),1,
       {color:[0x9e7859,j%3===0?0xeecc9d:0xdbb78c],kind:KIND.rock,lump:[.07,1.94]});
     for(const sign of [-1,1]){
