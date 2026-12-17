@@ -3,6 +3,7 @@
  * shrines and the Gale Ring that carries you between them, the kite
  * pirates' camp and Crow's Perch.
  */
+import { nestHaul } from './heights/haul';
 import { resident } from './heights/fledgling';
 import { cliffNests, highCradle } from './heights/rookery';
 import { homeSignal } from './heights/perch';
@@ -359,8 +360,6 @@ function aerie(z: Zone): void {
   const cg = z.put(id, -9, 2, 0.3, 2.4);
   cg.crate(0.9).crate(0.7, 1.0, 0, 0.2, 0.4);
   cg.b.blob(0.34, 0.46, 0.34, 1, { color: [0x9ae0f0, 0xf0ffff], kind: 4, emissive: 0.9 }, 0, 1.15, 0);
-  const ld = z.put(id, 4.4, -2, 0, 0);
-  for (const s of [-1, 1]) ld.b.beam(V(s * 0.35, 0, 0), V(s * 0.35 - 1.6, 10.4, 0), 0.09, { color: C.timber });
-  for (let i = 1; i < 14; i++) ld.b.beam(V(-0.35 - i * 0.118, i * 0.74, 0), V(0.35 - i * 0.118, i * 0.74, 0), 0.06, { color: C.timber });
+  nestHaul(z);
   for (let i = 0; i < 6; i++) z.put(id, rng.range(-16, 16), rng.range(-16, 16), rng.range(0, 6), 0).b.blob(0.5, 0.05, 0.16, 1, { color: [0x4a3a5a, 0x8a7aa0] }, 0, 0.06, 0);
 }

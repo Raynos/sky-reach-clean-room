@@ -784,6 +784,50 @@ it.each([30, 60])('lands every Heights excursion in the faced direction at %s Hz
   }
 }, WORLD_TEST_TIMEOUT);
 
+it('walks into the Aerie egg basket, steps onto the high nest and rides the waiting basket down', async () => {
+  const { zone, sites, player, rig, pad, run } = await flightWorld(1 / 30);
+  const floor = sites.get('aerie_haul')!;
+  const prompt = sites.interactable('aerie_haul')!;
+  const base = zone.pt('aerie', 0, 0);
+  const walk = (x: number) => {
+    const sign = Math.sign(base.x + x - player.pos.x);
+    rig.yaw = sign * Math.PI / 2;
+    pad.move.y = .39;
+    run(2, () => (player.pos.x - base.x - x) * sign >= 0);
+    pad.move.y = 0;
+    run(.3);
+    expect(player.grounded).toBe(true);
+    expect(Math.abs(player.pos.x - base.x - x)).toBeLessThan(.28);
+  };
+  const ride = (verb: string) => {
+    expect(prompt.verb).toBe(verb);
+    expect(prompt.canUse!()).toBe(true);
+    prompt.onUse!();
+    expect(prompt.canUse!()).toBe(false);
+    let unsupported = 0;
+    run(4.25, () => { if (player.platform !== floor.platform) unsupported++; });
+    expect(unsupported).toBe(0);
+    expect(prompt.canUse!()).toBe(true);
+    expect(Math.abs(player.pos.y - floor.pos.y)).toBeLessThan(.05);
+  };
+  for (const offset of [-.465, .465]) {
+    player.resetRide(zone.pt('aerie', 10.57, -2.31 + offset, .07), -Math.PI / 2);
+    run(.4);
+    expect(prompt.canUse!()).toBe(false);
+    walk(5.93);
+    ride('Ride up');
+    walk(2.941);
+    expect(player.platform).toBeFalsy();
+    expect(player.pos.y - base.y).toBeGreaterThan(11);
+    run(5);
+    walk(5.401);
+    ride('Ride down');
+    expect(player.pos.y - base.y).toBeLessThan(1.4);
+    walk(8.75);
+    expect(player.platform).toBeFalsy();
+  }
+}, WORLD_TEST_TIMEOUT);
+
 it('walks the low shoulder of the fishers’ pier at partial stick and boards the Low Road', async () => {
   const { zone, player, pad, rig, run, physics } = await flightWorld();
   const cove = zone.isl('fisher_cove').def;
