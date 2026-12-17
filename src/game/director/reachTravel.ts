@@ -8,15 +8,21 @@ import { QUESTS } from '../data/quests';
 import { REACH_CALLS, type ReachCallId } from '../data/reach';
 import type { Rpg } from '../rpg';
 import type { ReachCall } from '../rpg/reach';
+import type { BrisaRescueMotion } from './brisaRescueMotion';
 import { BRISA_CREW_POST, RESIDENT_WORKERS, installWorkPosts, workJob, workPartner, workTarget, type ResidentJob } from './reachWork';
 import { CORWIN_CLOTH_POST, ShipmentWork, type SailclothPose } from './shipmentWork';
 
-export interface ReachActorPose {
+export interface ReachMotion {
   readonly pos: Vector3;
   yaw: number;
   motion: 'idle' | 'walk' | 'board';
   canTalk: boolean;
+  readonly velocity?: Vector3;
+}
+
+export interface ReachActorPose extends ReachMotion {
   job: ResidentJob | null;
+  motionOverride?: Readonly<ReachMotion>;
   readonly keepsWatchFor: string | null;
 }
 
@@ -59,11 +65,12 @@ const _landing = new Vector3();
 /** Keeps one live talk point and pose for each resident who can answer calls. */
 export class ReachTravel {
   private readonly residents = new Map<string, Resident>();
+  private readonly motionSources = new Map<string, (dt: number) => Readonly<ReachMotion> | null>();
   private readonly shipment: ShipmentWork;
   private state: Rpg['core']['state'];
 
   constructor(private readonly rpg: Rpg, private readonly sites: Sites, private readonly physics: Physics,
-      private readonly roads?: Pick<WindRoads, 'rides'>) {
+      private readonly roads?: Pick<WindRoads, 'rides'>, rescue?: BrisaRescueMotion | null) {
     this.state = rpg.core.state;
     for (const npc of new Set([...RESIDENT_WORKERS, ...Object.values(REACH_CALLS).map((call) => call.npc)])) {
       const it = sites.interactable(npc);
@@ -78,10 +85,21 @@ export class ReachTravel {
       installWorkPosts(sites, it);
     }
     this.shipment = new ShipmentWork(rpg, sites);
+    if (rescue) {
+      this.setMotionSource('brisa', () => rescue.pose('brisa'));
+      this.setMotionSource('corwin', () => rescue.pose('corwin'));
+    }
   }
 
   pose(npc: string): Readonly<ReachActorPose> | null {
     return this.residents.get(npc)?.pose ?? null;
+  }
+
+  /** Temporarily lead the same resident through a committed crossing. A null
+   * pose hands them back to their normal schedule from their current position. */
+  setMotionSource(npc: string, source: ((dt: number) => Readonly<ReachMotion> | null) | null): void {
+    if (source) this.motionSources.set(npc, source);
+    else this.motionSources.delete(npc);
   }
 
   get sailcloth(): SailclothPose | null {
@@ -103,7 +121,18 @@ export class ReachTravel {
     for (const [id, resident] of this.residents) {
       if (reset) this.reset(resident);
       const request = calls.find((call) => call.npc === id && call.active && call.reply !== null);
-      if (id !== 'brisa' || !this.followFirstRoad(resident)) this.updateResident(resident, request, dt, phase);
+      const motion = this.motionSources.get(id)?.(dt);
+      const rejoiningWork = !!resident.pose.motionOverride && !motion;
+      const talking = this.rpg.dialog.current?.npcId === id;
+      if (talking && (rejoiningWork || motion?.canTalk === false)) {
+        resident.it.pos.copy(resident.pose.pos);
+        continue;
+      }
+      if (motion) this.followMotion(resident, motion);
+      else {
+        resident.pose.motionOverride = undefined;
+        if (id !== 'brisa' || !this.followFirstRoad(resident)) this.updateResident(resident, request, dt, phase, rejoiningWork);
+      }
       resident.it.pos.copy(resident.pose.pos);
     }
     this.shipment.finishStep(dt, ({ npc, site }) => {
@@ -127,7 +156,21 @@ export class ReachTravel {
     resident.pose.motion = 'idle';
     resident.pose.canTalk = true;
     resident.pose.job = workJob(resident.it.id, null);
+    resident.pose.motionOverride = undefined;
     this.homeWorld(resident, resident.pose.pos);
+  }
+
+  private followMotion(resident: Resident, motion: Readonly<ReachMotion>): void {
+    const { pose } = resident;
+    resident.target = null;
+    resident.route = null;
+    resident.rest = null;
+    pose.motionOverride = motion;
+    pose.pos.copy(motion.pos);
+    pose.yaw = motion.yaw;
+    pose.motion = motion.motion;
+    pose.canTalk = motion.canTalk;
+    pose.job = null;
   }
 
   private homeWorld(resident: Resident, out: Vector3): Vector3 {
@@ -194,13 +237,13 @@ export class ReachTravel {
     return work;
   }
 
-  private updateResident(resident: Resident, call: ReachCall | undefined, dt: number, phase: KitewickPhase): void {
+  private updateResident(resident: Resident, call: ReachCall | undefined, dt: number, phase: KitewickPhase, rejoiningWork: boolean): void {
     const { pose, it } = resident;
     const talking = this.rpg.dialog.current?.npcId === it.id;
     if (!talking) resident.workSeconds += dt;
     const desired = talking ? resident.target : this.targetFor(resident, call, dt, phase);
     if (!call) resident.request = null;
-    if (resident.target !== desired) {
+    if (resident.target !== desired || rejoiningWork) {
       resident.target = desired;
       this.begin(resident, desired);
     }

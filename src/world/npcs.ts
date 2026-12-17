@@ -48,6 +48,7 @@ interface Actor {
   home: number;
   seen: boolean;
   wave: number;
+  cheer: number;
   bench: boolean;
   pause: number;
   stopped: number;
@@ -60,6 +61,8 @@ interface Actor {
 const _p = new Vector3();
 const right=new Vector3(),left=new Vector3(),watch=new Vector3();
 const service=new Set(['tam','ilse','ora']);
+const CHEER_SECONDS=0.72;
+const CHEER_HEIGHT=0.59;
 
 export class NpcActors {
   readonly actors = new Map<string, Actor>();
@@ -109,13 +112,19 @@ export class NpcActors {
     (anchor ?? this.scene).add(node);
     man.anim.wind = 0.25;
     const it = this.sites.addInteractable({ id, kind: 'npc', pos, name: def?.name ?? id, verb: 'Talk', radius: 3.0, markerY: 2.25 * (man.scale || 1), anchor: anchor ?? null });
-    const a: Actor = { id, man, node, it, yaw, home: yaw, seen: false, wave: 0, bench:service.has(id), pause:0, stopped:0, stride:0, staff };
+    const a: Actor = { id, man, node, it, yaw, home: yaw, seen: false, wave: 0, cheer: 0, bench:service.has(id), pause:0, stopped:0, stride:0, staff };
     this.actors.set(id, a);
     return a;
   }
 
   get(id: string): Actor | undefined {
     return this.actors.get(id);
+  }
+
+  /** A planted hop and one wave at the resident's live feet position. */
+  celebrate(id: string): void {
+    const a = this.actors.get(id);
+    if (a && a.cheer === 0 && (!a.travel || a.travel.motion === 'idle')) a.cheer = CHEER_SECONDS;
   }
 
   /** The Director moves the real talk point. Project it onto its drawing
@@ -193,6 +202,14 @@ export class NpcActors {
       const talking=talkingTo===a.id;
       const pose=a.travel;
       const walking=pose?.motion==='walk',riding=pose?.motion==='board';
+      const controlled=pose?.motionOverride;
+      const velocity=controlled?.velocity;
+      const speed=velocity?Math.hypot(velocity.x,velocity.z):undefined;
+      const wasCheering=a.cheer>0;
+      const cheering=wasCheering&&!talking&&!walking&&!riding;
+      a.cheer=cheering?Math.max(0,a.cheer-dt):0;
+      const rise=cheering?1-a.cheer/CHEER_SECONDS:1;
+      a.man.root.position.y=CHEER_HEIGHT*4*rise*(1-rise);
       const shift=pose?.job;
       const atPost=shift==='launch'||shift==='inspection';
       const atBench=a.bench&&deck&&a.node.parent===deck.node;
@@ -228,15 +245,17 @@ export class NpcActors {
       const partner=atPost&&pose?.keepsWatchFor?this.actors.get(pose.keepsWatchFor):undefined;
       partner?.node.getWorldPosition(watch);
       const turn=partner?Math.atan2(watch.x-_p.x,watch.z-_p.z)-anchorYaw:a.home;
-      const workYaw=pose&&(walking||riding||shift==='cargo')?pose.yaw-anchorYaw:turn;
-      const want=near&&(talking||(!job&&!walking&&!riding&&passing<.05&&!atPost)||waiting)?gaze:workYaw;
+      const workYaw=pose&&(controlled||walking||riding||shift==='cargo')?pose.yaw-anchorYaw:turn;
+      const want=near&&(talking||(!controlled&&!job&&!walking&&!riding&&passing<.05&&!atPost)||waiting)?gaze:workYaw;
       const twist=angleDelta(a.yaw,want);
       a.yaw=dampAngle(a.yaw,want,riding?17:walking?12:talking?5.7:3.25,dt);
       a.node.rotation.y=a.yaw;
       anim.talking=talking;
       anim.mode=riding?'board':'foot';
-      anim.speed=walking?4.2:riding?21:0;
-      anim.grounded=!riding;
+      anim.speed=walking?4.2:riding?Math.min(28,speed??21):0;
+      anim.grounded=!riding&&!cheering;
+      anim.vy=cheering?CHEER_HEIGHT*4*(1-2*rise)/CHEER_SECONDS:clamp(velocity?.y??0,-15,15);
+      anim.pitch=damp(anim.pitch,riding&&velocity?clamp(anim.vy/12,-.82,.82):0,6,dt);
       anim.lean=damp(anim.lean,riding?clamp(-twist*1.75,-.76,.76):0,7,dt);
       if(a.board&&riding)a.board.rotation.z=anim.lean*.18;
       if(a.staff){
@@ -280,6 +299,7 @@ export class NpcActors {
         anim.action=a.wave<=0?'':'wave';
         anim.actionT=1-Math.max(0,a.wave)/1.1;
       }
+      if(wasCheering){anim.action=rise<1?'wave':'';anim.actionT=rise;}
       if(camD>60)continue;
       m.setDetail(camD<11);
       m.update(dt);

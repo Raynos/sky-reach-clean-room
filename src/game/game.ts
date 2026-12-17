@@ -113,7 +113,7 @@ export class Game {
 
     this.input = new Input({ canvas, root });
     this.rpg = createRpg({ autoload: false });
-    this.reachTravel = new ReachTravel(this.rpg, this.sites, physics, this.zone.windRoads);
+    this.reachTravel = new ReachTravel(this.rpg, this.sites, physics, this.zone.windRoads, this.zone.brisaRescue);
     this.rig = new CameraRig(this.engine, physics);
     this.player = new Player(physics, this.input, this.rig, this.rpg);
     this.player.flow = this.flows;
