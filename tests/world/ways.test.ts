@@ -15,6 +15,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { createCombat, type Combat } from '../../src/game/combat';
 import type { IncomingHit, Platform, PlayerMode } from '../../src/game/contracts';
 import { MAIN_QUEST_IDS, QUESTS } from '../../src/game/data/quests';
+import { AMBIENT_SPAWNS } from '../../src/game/data/spawns';
 import { createDirector, type Director } from '../../src/game/director';
 import { createRpg, type Rpg } from '../../src/game/rpg';
 import { memoryStorage } from '../../src/game/rpg/save';
@@ -123,7 +124,7 @@ describe('the ways across (real world, headless)', () => {
     B.zone.bind({ player: player as unknown as ZoneCtx['player'], combat, rpg, fx: new Proxy({}, { get: () => noop }) as ZoneCtx['fx'] });
     director = createDirector(
       { rpg, combat, sites: B.sites, player, input: { pressed: () => false }, islands: B.world.byId, world: B.physics, ways: W },
-      { storage: memoryStorage(), rng: seeded(28), happenings: false, ambient: [] },
+      { storage: memoryStorage(), rng: seeded(28), happenings: false, ambient: AMBIENT_SPAWNS.filter((g) => g.id === 'westgate_road') },
     );
     run(0.2);
   }, 120_000);
@@ -234,11 +235,16 @@ describe('the ways across (real world, headless)', () => {
   it('the waypoint names the first rope bridge while she is on Westgate, and the objective once across', () => {
     // Help Oda and turn the ram, then choose a crossing.
     rpg.dev.completeStep('mq01');
-    rpg.dev.completeStep('mq01');
     rpg.quests.track('mq01');
+    const first = W.ways.find((w) => w.id === 'rope:westgate-orchard1')!;
+    player.teleport(first.from.pos.clone().setY(first.from.pos.y + 0.05));
+    run(0.3);
+    expect(W.placeOf(player.pos)).toBe('westgate');
+    expect(director.waypoint?.kind).toBeNull();
+    expect(director.waypoint?.label).toBe('Turn a road ram with your fan or defeat it');
+    rpg.dev.completeStep('mq01');
     standOn('westgate');
     run(0.3);
-    const first = W.ways.find((w) => w.id === 'rope:westgate-orchard1')!;
     let wp = director.waypoint!;
     expect(wp.label).toBe('Rope bridge to Orchard Steps');
     expect(wp.finalLabel).toBe('Fly to Kitewick or take the rope bridges');
@@ -248,12 +254,24 @@ describe('the ways across (real world, headless)', () => {
     expect(wp.exit!.distanceTo(first.to.pos)).toBeLessThan(0.01);
     expect(wp.legs).toBe(2);
     expect(wp.target!.distanceTo(B.sites.get('kitewick')!.pos)).toBeLessThan(0.01);
-    // On Orchard Steps the planted board offers a current and the rope bridge still works on foot.
+    // Walking through the Orchard keeps the rope destination through the span.
     standOn('orchard1');
     run(0.3);
-    expect(director.waypoint!.label).toBe('Wind river to Kitewick');
-    expect(W.route('orchard1', ['kitewick'], { board: false })?.[0].kind).toBe('rope');
     expect(director.waypoint!.legs).toBe(1);
+    const toTown = W.ways.find((w) => w.id === 'rope:orchard1-kitewick')!;
+    expect(director.waypoint!.wayId).toBe(toTown.id);
+    const crossing = toTown.from.pos.clone().lerp(toTown.to.pos, 0.5);
+    crossing.y = (B.physics.groundY(crossing.x, crossing.z, crossing.y + 2, 6) ?? crossing.y) + 0.05;
+    player.teleport(crossing);
+    run(0.3);
+    expect(director.waypoint!.wayId).toBe(toTown.id);
+    expect(director.waypoint!.onWay).toBe(true);
+    // Mounting on the Steps chooses the visible flight entrance instead.
+    standOn('orchard1');
+    player.mode = 'board';
+    run(0.3);
+    expect(director.waypoint!.label).toBe('Wind river to Kitewick');
+    player.mode = 'foot';
     // Across: the Reeve's waypoint first leads up from the wharf to the deck.
     standOn('kitewick');
     run(0.5);

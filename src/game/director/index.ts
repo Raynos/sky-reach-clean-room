@@ -939,7 +939,8 @@ export class Director {
       wp.label = step.title;
     }
     if (found) {
-      this.routeWaypoint(wp, `${tq.id}#${tq.stepIndex}`);
+      const openingCrossing = tq.id === 'mq01' && (step.id === 'goats' || step.id === 'bridges');
+      this.routeWaypoint(wp, `${tq.id}#${tq.stepIndex}`, openingCrossing);
       this.stairsUp(wp);
     }
     this.waypoint = found ? wp : null;
@@ -1004,7 +1005,7 @@ export class Director {
    * instead. Between places (on a bridge, in a wind, in the air) the way she
    * set out on is kept, pointing at where it comes out once she is on it.
    */
-  private routeWaypoint(wp: Required<Waypoint>, key: string): void {
+  private routeWaypoint(wp: Required<Waypoint>, key: string, openingCrossing = false): void {
     wp.target.copy(wp.pos);
     wp.finalLabel = wp.label;
     wp.exit.copy(wp.pos);
@@ -1016,6 +1017,7 @@ export class Director {
     if (!ways) return;
     const pl = this.host.player;
     const p = pl.pos;
+    const board = this.host.rpg.unlocked('board') && (!openingCrossing || pl.mode !== 'foot');
     const span = { mode: pl.mode, launched: pl.launched };
     const movingWithRiver = this.leg?.kind === 'river' && this.leg.way.open() &&
       pl.currentRiver === this.leg.way.id && (pl.mode === 'board' || pl.mode === 'dive');
@@ -1038,7 +1040,6 @@ export class Director {
     let legs = 1;
     if (here) {
       const dest = ways.targetPlaces(wp.target);
-      const board = this.host.rpg.unlocked('board');
       const homeGangway = here === 'kitewick_deck' && dest.includes('westgate') && this.host.rpg.flag('kitewick_home')
         ? this.host.sites.pos('kitewick_boarding_west') : null;
       const route = dest.length ? ways.route(here, dest, {
@@ -1057,7 +1058,7 @@ export class Director {
       // carried straight from one way into the next without setting down (a glide that ends in an updraft): follow the next
       const dest = ways.targetPlaces(wp.target);
       const next = dest.length && leg.to.place ? ways.route(leg.to.place, dest, {
-        board: this.host.rpg.unlocked('board'),
+        board,
         shrines: this.host.rpg.shrines,
         inCombat: this.host.rpg.inCombat,
       })?.[0] : null;
@@ -1085,7 +1086,7 @@ export class Director {
         if (this.airTick-- <= 0) {
           this.airTick = 20;
           const r = ways.routeFromAir(p, ways.targetPlaces(wp.target), {
-            board: this.host.rpg.unlocked('board'),
+            board,
             shrines: this.host.rpg.shrines,
             inCombat: this.host.rpg.inCombat,
           });
@@ -1219,8 +1220,11 @@ export class Director {
         }
         if (o.flag === STARTER_RAM_FLAG) {
           const local = this.spawner.ambient.find((g) => g.g.id === 'westgate_road');
-          if (local && this.zone === 'westgate') {
-            if (!this.foePos([local], out)) out.copy(local.g.center);
+          const { ways, player } = this.host;
+          if (local && (this.zone === 'westgate' || ways?.placeOf(player.pos, player.platform?.id) === 'westgate')) {
+            if (!this.foePos([local], out) || (ways && !ways.targetPlaces(out).includes('westgate'))) {
+              out.copy(local.g.center);
+            }
             return true;
           }
           if (this.placePos(hint, out)) return true;

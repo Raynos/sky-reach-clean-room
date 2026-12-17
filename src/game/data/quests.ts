@@ -145,15 +145,12 @@ const MAIN: QuestDef[] = [
         id: 'tam', title: 'Visit the board-wright', hint: 'kitewick_boardwright',
         objectives: [{
           type: 'talk', npc: 'tam', text: 'Show Tam the spare board',
-          lines: [
-            'Brisa gave it away again? Go on, keep it. Pick a patch. I’ll save the offcut.',
-            'A heart needs five slivers of windglass. Two are still singing on the broken lines at Goatfell. Zephyrlings shed the rest. The ones in the Orchard count too.',
-          ],
+          lines: ['Brisa gave it away again? Go on, keep it. Which patch do you want?'],
         }],
       },
       {
         id: 'patch', title: 'Pick a patch', hint: 'kitewick_boardwright',
-        objectives: [{ type: 'flag', flag: 'board_patch', remember: true, text: 'Choose a patch at Tam’s bench' }],
+        objectives: [{ type: 'flag', flag: 'board_patch', remember: true, text: 'Talk to Tam to choose a patch' }],
       },
       {
         id: 'glass', title: 'Gather windglass', hint: 'goatfell',

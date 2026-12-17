@@ -74,10 +74,15 @@ export class DialogEngine {
     return { speaker: npc?.name ?? npcId, title: npc?.title ?? '' };
   }
 
+  private patchPending(npcId: string): boolean {
+    if (npcId !== 'tam' || this.core.flag('board_patch')) return false;
+    const board = this.quests.progress('mq02');
+    return !!board && this.quests.currentStep(board)?.id !== 'tam';
+  }
+
   private menuChoices(npcId: string, exclude?: string): DialogChoice[] {
     const out: DialogChoice[] = [];
-    const board = this.quests.progress('mq02');
-    if (npcId === 'tam' && board && this.quests.currentStep(board)?.id !== 'tam' && !this.core.flag('board_patch')) {
+    if (this.patchPending(npcId)) {
       for (const patch of BOARD_PATCHES) out.push({ id: `patch:${patch.id}`, label: patch.label, kind: 'more' });
     }
     if (npcId === 'maren' && this.core.flag('boss_defeated:vane') && !this.core.flag('kitewick_home') && !this.core.flag('kitewick_maren_home')) {
@@ -176,6 +181,9 @@ export class DialogEngine {
       }
       return this.set(this.make(npcId, lines.length ? lines : [this.greeting(npcId)], this.menuChoices(npcId)))!;
     }
+    if (this.patchPending(npcId)) {
+      return this.set(this.make(npcId, ['Which patch do you want?'], this.menuChoices(npcId)))!;
+    }
     if (npcId === 'wick' && this.bounties.hasTurnIn) {
       return this.set(this.bountyView(npcId, 'Ah. Proof. I like proof.'))!;
     }
@@ -239,7 +247,9 @@ export class DialogEngine {
         const patch = BOARD_PATCHES.find((p) => p.id === arg);
         if (!patch || !this.choosePatch(patch.id)) return cur;
         const spoken = this.quests.talk(npcId).flatMap((s) => s.lines);
-        return this.set(this.make(npcId, [patch.line, ...spoken], this.menuChoices(npcId)));
+        const direction = 'A heart needs five slivers of windglass. Two are on the broken lines at Goatfell. Zephyrlings shed the rest. The ones in the Orchard count too.';
+        const lines = spoken.length ? spoken : [direction];
+        return this.set(this.make(npcId, [patch.line, ...lines], this.menuChoices(npcId)));
       }
       case 'maren_home':
         this.core.setFlag('kitewick_maren_home');
