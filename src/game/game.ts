@@ -447,13 +447,22 @@ export class Game {
     audio.setListener(cam.x, cam.y, cam.z, this.rig.forward.x, this.rig.forward.z);
     if (audio.ready) {
       audio.setWind(p.speed01, clamp((p.pos.y - 12) / 430, 0, 1), 1 - this.director.windfallStillness);
-      audio.setBoard(p.mode === 'board', clamp(hs / 26, 0, 1), p.boostT > 0);
+      const drop = p.mode === 'board' && !p.platform ? clamp((-p.vel.y - 3) / 14, 0, 1) : 0;
+      audio.setBoard(p.mode === 'board', clamp(hs / 26, 0, 1), p.boostT > 0, drop);
       audio.setDive(p.mode === 'dive' ? clamp((-p.vel.y - 15) / 30, 0, 1) : 0);
     }
     const mc = this.moodCtx;
     mc.inCombat = this.combat.inCombat();
     mc.bossActive = !!this.director.boss;
-    mc.flying = p.mode === 'board' || p.mode === 'dive' || p.mode === 'vehicle';
+    mc.title = this.titleCam;
+    const town = this.zone.kitewick;
+    mc.inVillage = !!town && p.platform === town.platform;
+    mc.flying = (p.mode === 'board' && !mc.inVillage) || p.mode === 'dive' || p.mode === 'vehicle';
+    const gallery = this.sites.get('rootvault_g1');
+    const heart = this.sites.get('rootvault_heart');
+    const shaftRadius = gallery && heart ? Math.max(gallery.radius, heart.radius) + 2.8 : 0;
+    mc.inDungeon = !!gallery && !!heart && p.pos.y <= gallery.pos.y + gallery.halfHeight &&
+      p.pos.y >= heart.pos.y - 4 && (p.pos.x - gallery.pos.x) ** 2 + (p.pos.z - gallery.pos.z) ** 2 <= shaftRadius ** 2;
     mc.tier = p.pos.y > 440 ? 'crown' : p.pos.y > 300 ? 'high' : p.pos.y < 205 ? 'low' : 'road';
     if (audio.ready) audio.setMood(this.moods.update(real, mc));
     audio.update(real);

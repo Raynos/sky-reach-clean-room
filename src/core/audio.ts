@@ -255,13 +255,14 @@ export class GameAudio {
     b.wind.strength = clamp01(strength);
   }
 
-  /** Hoverboard hum / whirr; pitch follows speed. Call every frame. */
-  setBoard(active: boolean, speed01: number, boost: boolean): void {
+  /** Hoverboard hum. Speed, boost and descent shape its tone. */
+  setBoard(active: boolean, speed01: number, boost: boolean, descent01 = 0): void {
     const b = this.beds;
     if (!b) return;
     b.board.active = !!active;
     b.board.speed = clamp01(speed01 || 0);
     b.board.boost = !!boost;
+    b.board.descent = clamp01(descent01 || 0);
   }
 
   /** Free-fall roar. Call every frame. */

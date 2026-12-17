@@ -93,6 +93,12 @@ At a fixed 20 Hz, matched browser inputs on the earlier wharf layout went from z
 
 The stereo tracks came from the game’s Web Audio mix during scripted keyboard and emulated portrait play in staged scenes. The measured keg, gale, ring and ferry tracks had zero clipped PCM samples. The traces verify event timing, position and level. A headphone or handset listening review remains open. WAV files, clock traces and the waveform comparison are in `/tmp/skyreach-sound-pass`.
 
+## Travel sound
+
+The real title selects its original theme after browser audio unlock. Kitewick’s score follows the deck from the wharf into the climb, and the Rootvault score follows the shaft and Heart. The desktop title and passenger test retained the village score as the rider climbed from 258 m to 369 m. The existing launch cues played once as its kite unfurled and took the town’s weight.
+
+The East Ferry’s two warning bells precede castoff. Hemp and wood sound once from the ferry’s moving sling as it starts down the leg. The portrait capture recorded both warning voices and a single castoff at route time 16.33 seconds, with the Warden still carried on deck. On board, descent adds wind to the existing hum. Regaining support plays a touchdown pitched for the contact surface, while a hard side impact plays a shorter scrape. A staged 8 m keyboard drop reached the real hover support at 8.58 m/s and played one board contact on that frame. The title-to-town, ferry and board recordings had zero clipped samples and peaks of −6.49, −4.01 and −6.15 dBFS. The captures and timing traces are in `/tmp/skyreach-lifecycle-audio`.
+
 ## Named hunts
 
 | Hunt | Attack and opening |

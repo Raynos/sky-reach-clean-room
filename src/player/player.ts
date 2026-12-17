@@ -1934,14 +1934,15 @@ export class Player implements PlayerPort {
     if (res.hitWall && wanted > 1e-4 && moved < wanted * 0.55) {
       if (this.boardSpeed > 12) {
         this.rig.shake(0.35);
-        audio.play('land_hard', { power: 0.6 });
+        audio.play('board_scrub', { power: clamp(this.boardSpeed / 27, 0.4, 1) });
       }
       this.boardSpeed *= 0.55;
     }
     const supported = (hovering && this.boardAir <= 0 && !(flowed && _flow.kind === 'updraft')) || res.grounded;
     if (tune && supported && !this.boardSupported && fallSpeed > 4 && this.mountT <= 0) {
       this.rig.dip(clamp(fallSpeed * 0.012, 0.05, 0.2));
-      audio.play(fallSpeed > 13 ? 'land_hard' : 'land', { power: clamp(fallSpeed / 16, 0.25, 1) });
+      const surface = this.physics.surfaceOf(res.grounded ? res.groundHandle : handle);
+      audio.play('board_land', { power: clamp(fallSpeed / 16, 0.25, 1), pitch: surface === 'wood' ? 0.88 : surface === 'stone' ? 1.12 : 1 });
       bus.emit('playerLand', { speed: fallSpeed, hard: fallSpeed > 13 });
     }
     this.boardSupported = supported;

@@ -287,6 +287,23 @@ export const SFX: Record<SfxName, Recipe> = {
   },
 
   // ── board / flight ──
+  board_land: {
+    vol: 0.37, rev: 0.14, cool: 0.09,
+    fn(v, p) {
+      thump(v, 130 - 34 * p, 66 - 19 * p, 0.10 + 0.10 * p, 0.39 + 0.54 * p);
+      v.tone({ type: 'triangle', f: 268 - 52 * p, f2: 81, glide: 0.12, a: 0.007, d: 0.15, g: 0.15 + 0.2 * p });
+      whoosh(v, 1700, 770 + 620 * p, 420, 0.018, 0.12 + 0.08 * p, 0.37 + 0.25 * p, 1.7);
+      if (p > 0.75) v.duck(0.86, 0.10);
+    },
+  },
+  board_scrub: {
+    vol: 0.30, rev: 0.1, cool: 0.14,
+    fn(v, p) {
+      click(v, 2420, 0.022, 0.48);
+      v.noise({ kind: 'crackle', ft: 'bandpass', f: 2000 + p * 650, f2: 800, glide: 0.12, q: 1.2, d: 0.14, g: 0.68 });
+      thump(v, 170, 78, 0.12, 0.42 + 0.31 * p);
+    },
+  },
   board_mount: {
     vol: 0.36, rev: 0.2,
     fn: (v) => {
@@ -1125,6 +1142,19 @@ export const SFX: Record<SfxName, Recipe> = {
       v.bell(221.2, bronze, .12);
       v.bell(220, bronze, .084, .547);
       v.noise({ kind:'pink', ft:'bandpass', f:1570, q:1.7, d:.045, g:.22 });
+    },
+  },
+  ferry_castoff: {
+    vol: 0.42, rev: 0.17, cool: 1.4,
+    fn(v) {
+      // A wooden block takes weight, hemp draws through, and the bag pulls taut.
+      thump(v, 193, 104, 0.15, 0.6);
+      snap(v, 1630, 0.043, 0.34, 0.07);
+      for (const [at, pitch] of [[0.11, 154], [0.48, 127]] as const) {
+        v.tone({ type: 'triangle', f: pitch, f2: pitch * 0.83, glide: 0.19, at, a: 0.05, d: 0.27, g: 0.25 });
+        v.noise({ kind: 'crackle', ft: 'bandpass', f: 1140, f2: 590, glide: 0.25, at, a: 0.036, d: 0.27, q: 2.4, g: 0.33 });
+      }
+      whoosh(v, 410, 1320, 630, 0.36, 0.72, 0.27, 0.9, 0.28);
     },
   },
   ferry_horn: {

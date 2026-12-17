@@ -156,6 +156,7 @@ export class BoardBed extends Bed {
   active = false;
   speed = 0;
   boost = false;
+  descent = 0;
   private saw!: OscillatorNode;
   private sub!: OscillatorNode;
   private whirr!: OscillatorNode;
@@ -203,15 +204,16 @@ export class BoardBed extends Bed {
     const on = this.active ? 1 : 0;
     const s = this.speed;
     const b = this.boost && this.active ? 1 : 0;
-    const f = 62 + 75 * s + 20 * b;
+    const drop = this.descent;
+    const f = 62 + 75 * s + 20 * b - 8 * drop;
     glide(this.saw.frequency, f, now, 0.1);
     glide(this.sub.frequency, f * 0.5, now, 0.1);
     glide(this.whirr.frequency, f * 3.013, now, 0.1);
     glide(this.lp.frequency, 380 + 1800 * s + 1500 * b, now, 0.12);
     glide(this.trem.frequency, 9 + 14 * s, now, 0.2);
     glide(this.hum.gain, on * (0.1 + 0.08 * s + 0.05 * b), now, on ? 0.08 : 0.12);
-    glide(this.hissBP.frequency, 1100 + 2600 * s + 1000 * b, now, 0.12);
-    glide(this.hiss.gain, on * (0.02 + 0.12 * s * s + 0.16 * b), now, 0.1);
+    glide(this.hissBP.frequency, 1100 + 2600 * s + 1000 * b - 440 * drop, now, 0.12);
+    glide(this.hiss.gain, on * (0.02 + 0.12 * s * s + 0.16 * b + 0.15 * drop), now, 0.1);
   }
 }
 

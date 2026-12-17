@@ -97,8 +97,13 @@ function ferry(z: Zone): void {
       const previous = time - (t - last);
       last = t;
       const crossed = (at: number) => previous < at && time >= at;
-      if (time > previous && time - previous < 1 &&
-          (crossed(REST + leg.trip - 1.75) || crossed(REST - 3.5) || crossed(REST - 2.32))) ring();
+      if (time > previous && time - previous < 1) {
+        if (crossed(REST + leg.trip - 1.75) || crossed(REST - 3.5) || crossed(REST - 2.32)) ring();
+        if (crossed(REST + 0.32)) {
+          node.localToWorld(bellPos.set(4.067, 1.077, 5.859));
+          audio.play('ferry_castoff', { pos: bellPos });
+        }
+      }
       return;
     }
   };

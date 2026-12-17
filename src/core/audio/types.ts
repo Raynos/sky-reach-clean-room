@@ -35,7 +35,7 @@ export const SFX_NAMES = [
   // movement
   'step_grass', 'step_wood', 'step_stone', 'step_water', 'jump', 'air_jump', 'land', 'land_hard', 'dodge',
   // board / flight
-  'board_mount', 'board_dismount', 'board_boost', 'glow_enter', 'windriver_enter', 'updraft',
+  'board_mount', 'board_dismount', 'board_boost', 'board_land', 'board_scrub', 'glow_enter', 'windriver_enter', 'updraft',
   'dive_start', 'catch', 'cloud_catch',
   // melee
   'fan_swing1', 'fan_swing2', 'fan_swing3', 'fan_swing4', 'fan_hit', 'gust', 'glaive_swing',
@@ -54,7 +54,7 @@ export const SFX_NAMES = [
   // world
   'mill_sail', 'mill_roll', 'mill_cradle',
   'gale_strings', 'ember_hush', 'echo_whisper',
-  'bell_toll', 'shrine_light', 'chime_collect', 'chest_open', 'ferry_horn', 'ferry_bell', 'whale_song', 'whale_answer',
+  'bell_toll', 'shrine_light', 'chime_collect', 'chest_open', 'ferry_horn', 'ferry_bell', 'ferry_castoff', 'whale_song', 'whale_answer',
   'bridge_creak', 'door_stone', 'lightning', 'kitewright', 'village_lift', 'thread_taut',
   // rpg / ui
   'xp', 'level_up', 'loot', 'loot_rare', 'coin', 'quest_accept', 'quest_update', 'quest_complete',
