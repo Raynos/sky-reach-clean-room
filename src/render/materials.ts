@@ -4,6 +4,7 @@
  */
 import { Color, DoubleSide, FrontSide, ShaderMaterial, Vector3, Vector4, type Side } from 'three';
 import { GLSL_COMMON, GLSL_VCOMMON, withShared } from './shared';
+import { RAY_SKIN } from './raySkin';
 import { SAIL_PRINT } from './woven';
 import { KEEL_SHADOW, CLOTH_LIGHT } from './kitewickLight';
 import { detailPlate, SURFACE } from './detail';
@@ -264,6 +265,7 @@ export function makeTerrainMaterial(pal: BiomePalette, tread?: Tread): ShaderMat
 const PROP_VERT = /* glsl */ `
 #include <common>
 #include <skinning_pars_vertex>
+${RAY_SKIN}
 ${GLSL_VCOMMON}
 attribute vec4 aMat;
 varying vec3 vWpos;
@@ -288,6 +290,9 @@ void main(){
   #include <skinbase_vertex>
   #include <skinnormal_vertex>
   #include <skinning_vertex>
+  #ifdef BELLWING
+    swim(transformed,objectNormal);
+  #endif
   vec4 lp = vec4(transformed, 1.0);
   vec3 n = objectNormal;
   #ifdef USE_INSTANCING
@@ -318,6 +323,9 @@ void main(){
   vNormal = normalize(mat3(modelMatrix) * n);
   vColor = color;
   vMat = aMat;
+  #ifdef BELLWING
+    vMat.z*=.77+.42*sin(2.02*uFinBeat+position.z*1.97-abs(position.x)*1.11);
+  #endif
   gl_Position = projectionMatrix * viewMatrix * wp;
   #ifdef HELD_TOOL
     // A real depth test within the assembly, including the sleeve on
@@ -677,6 +685,7 @@ export interface PropMatOpts {
   side?: Side;
   swayScale?: number;
   sail?: boolean;
+  bellwing?: boolean;
   heldTool?: boolean;
   /** Dither away within arm's reach of the camera (static set dressing only: never a viewmodel). */
   nearFade?: boolean;
@@ -695,6 +704,7 @@ export function makePropMaterial(opts: PropMatOpts = {}): ShaderMaterial {
     uniforms: withShared({
       uDetailPlate: { value: detailPlate() },
       uSwayScale: { value: opts.swayScale ?? 1 },
+      ...(opts.bellwing ? { uFinBeat: { value: 0 } } : {}),
       uTintMul: { value: new Vector3(1, 1, 1) },
       uFlash: { value: 0 },
       uFlashColor: { value: new Vector3(1, 0.95, 0.85) },
@@ -709,6 +719,7 @@ export function makePropMaterial(opts: PropMatOpts = {}): ShaderMaterial {
     defines: {
       ...(side === DoubleSide ? { DOUBLE_SIDED_N: 1 } : {}),
       ...(opts.sail ? { KITEWICK_SAIL: 1 } : {}),
+      ...(opts.bellwing ? { BELLWING: 1 } : {}),
       ...(opts.heldTool ? { HELD_TOOL: 1 } : {}),
     },
   });
