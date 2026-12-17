@@ -50,6 +50,12 @@ const prepare=()=>{
     enemy.fx.kite=sailing?1:0;enemy.fx.buried=angle==='buried'?1:0;
     enemy.attackId=angle==='open'?'rootvault_turn_wind':({keelwarden:'fist',goat:'ram',wisp:'puff',skyray:'swoop',gloomwing:'bite',sentinel:'slam',stormcrow:'dive',rootling:'hop'})[kind]??'';
     for(const a of g.enemyViews.views.values()) a.root.visible=a===v;
+    if(['fold','flare','drive'].includes(angle)){
+      enemy.state='airborne';enemy.stateDur=1.1;
+      enemy.stateTime=({fold:.18,flare:.46,drive:.71})[angle];
+      enemy.attackId='';
+      enemy.vel.set(0,angle==='flare'?-3:2,-(angle==='fold'?32:angle==='flare'?21:6));
+    }else enemy.vel.set(0,0,0);
     if(sailing){
       enemy.grounded=false;
       enemy.state='spawn';enemy.stateTime=.67;enemy.stateDur=1.67;
@@ -67,6 +73,8 @@ const prepare=()=>{
       sailTop:[.16,1.33,1.14,4.172,38],sailPalm:[.19,1,1.23,-.18,36],
       sailFlank:[-.98,1.08,3.04,1.23,39],sailUnder:[.44,1.18,2.41,-3.32,39],
       above:kind==='keelwarden'?[2.87,.617,1.59,.951,52]:[2.774,.466,factor*1.09,factor*1.21,38],below:[.28,.52,factor*1.32,-factor*.91,37],
+      fold:[.52,.82,factor*1.35,.31,38],flare:[.52,.82,factor*1.35,.31,38],
+      drive:[.52,.82,factor*1.35,.31,38],
       open:[.79,.44,factor*1.96,.31,37],full:[.58,kind==='keelwarden'?.707:.54,factor*1.62,kind==='skyray'?3.53:.32,37],flat:[0,.53,factor*1.64,.18,37],
       back:[2.75,.56,factor*1.74,.8,38],side:[1.32,.6,factor*1.94,.21,38],
       face:[.32,head,kind==='skyray'?3.14:kind==='gloomwing'?2.14:wing?1.85:kind==='wisp'?1.831:kind==='rootling'?1.878:kind==='goat'?1.27:v.h?.73:1.06,kind==='skyray'?1.031:.121,33],

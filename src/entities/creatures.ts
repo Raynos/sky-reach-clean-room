@@ -602,6 +602,30 @@ export class Stormcrow extends Creature {
     p.set(2,-.759*charge+.538*this.stroke-this.pitch*.63*flying-.13*this.shore,
       Math.sin(this.t*22)*.084*charge-.079*this.turn,.047*f);
     p.set(8,this.beak*(gust?1.32:1)+.018*Math.cos(this.t*3.51));
-    if (e.state==='stagger'||e.state==='airborne'||e.state==='dying')p.add(1,.4,0,this.t*9);
+    if (e.state==='airborne') {
+      // Lose the near wing, tuck on the way out, then throw both open
+      // against the backward slide. Time the downstroke from the hit.
+      const u=e.stateTime;
+      const shock=smoothstep(0,.12,u)*(1-smoothstep(.22,.57,u));
+      const brace=smoothstep(.21,.46,u)*(1-smoothstep(.48,.87,u));
+      const drive=smoothstep(.44,.68,u)*(1-smoothstep(.69,1.08,u));
+      const bank=shock*.82-brace*.27;
+      p.add(1,-.62*shock+.19*brace-.25*drive,bank*.26,bank);
+      p.add(2,.54*shock-.21*brace,0,-bank*.6);
+      p.add(8,.52*shock+.25*drive);
+      p.add(7,-.25*shock+.49*brace,.46*bank);
+      for(const s of [-1,1]){
+        const j=s>0?3:5;
+        const reach=shock*(s>0?1.22:.72)-.29*brace;
+        p.add(j,-.38*shock+.29*brace,reach*s,s*(.32*shock+.82*brace-.91*drive-.73*lift*(shock+brace+drive)));
+        p.add(j+1,-.23*brace,.7*reach*s,s*(-.78*shock-.37*brace+.73*drive-.62*fold*(shock+brace+drive)));
+        p.add(s>0?9:10,-.73*shock-.34*brace+.39*drive);
+      }
+    } else if(e.state==='stagger'||e.state==='dying') {
+      const drop=e.state==='dying';
+      const u=clamp(e.stateTime/Math.max(.18,e.stateDur),0,1);
+      const slump=drop?smoothstep(0,.84,u):Math.sin(u*Math.PI);
+      p.add(1,.44*slump,0,drop?1.47*slump:.29*Math.sin(u*Math.PI*2)*slump);
+    }
   }
 }

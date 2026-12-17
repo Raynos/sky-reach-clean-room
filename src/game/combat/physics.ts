@@ -146,7 +146,19 @@ function airStep(sim: Sim, m: Mob, dt: number): void {
     m.vel.z += tmpW.z * 0.6 * dt;
     m.vel.y += tmpW.y * 0.3 * dt;
   }
-  m.vel.y += GRAVITY * dt;
+  // A charged bolt can launch a small flyer at 32 m/s. Over the void
+  // the old 1.1 s free fall plus steering took the bird through the
+  // bottom of the island and far past its tether. Spread the wings on
+  // the downswing. Keep the full tumble when a landing is possible.
+  const brake = m.flying && m.alive && m.tumble && !m.landingOpening
+    && m.state === 'airborne' && m.stateTime > .40
+    && world.groundY(m.pos.x, m.pos.z, m.pos.y + .5, 12) === null;
+  if (brake) {
+    const keep = Math.exp(-5.4 * dt);
+    m.vel.x *= keep;
+    m.vel.z *= keep;
+    m.vel.y = m.vel.y * keep + 3.5 * (1 - keep);
+  } else m.vel.y += GRAVITY * dt;
   const x = m.pos.x, y = m.pos.y, z = m.pos.z;
   let nx = x + m.vel.x * dt, ny = y + m.vel.y * dt, nz = z + m.vel.z * dt;
   // walls

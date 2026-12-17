@@ -219,7 +219,13 @@ function combatStep(sim: Sim, m: Mob, dt: number): void {
   const dy = p.y - m.pos.y;
   const homeD = Math.hypot(m.pos.x - m.home.x, m.pos.z - m.home.z);
   const lose = Math.max(m.def.aggroRange * 2.5, 45);
-  if ((homeD > m.leashR || d > lose || !insideLocalLeash(sim, m, 1.5)) && !sim.held(m)) {
+  // A flyer that the player knocked outward can wheel back without
+  // healing. The player must still be fighting at the original perch.
+  // A departure, a local patrol boundary or a death still ends the fight.
+  const outside = homeD > m.leashR || d > lose;
+  const defending = outside && m.flying && m.engaged &&
+    p.distanceToSquared(m.home) <= m.def.aggroRange ** 2;
+  if (((outside && !defending) || !insideLocalLeash(sim, m, 1.5)) && !sim.held(m)) {
     sim.disengage(m);
     sim.setState(m, 'flee', 0, 'home');
     return;
