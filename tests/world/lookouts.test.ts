@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import { afterAll, beforeAll, expect, it } from 'vitest';
+import { audio } from '../../src/core/audio';
 import type { Input } from '../../src/core/input';
 import { createRpg, type Rpg } from '../../src/game/rpg';
 import { memoryStorage } from '../../src/game/rpg/save';
@@ -273,4 +274,46 @@ it('keeps the three Heights instruments tuned independently and restores their s
     expect(Math.abs(tongue.rotation.x)).toBeLessThan(.045);
     expect(piece('Ember • furnace').scale.y).toBeCloseTo(1.321);
   } finally { rpg.dispose(); }
+});
+
+it('lets Gale’s five-note phrase travel between three harps only after liberation in a quiet court', () => {
+  const { rpg, run, player, combat } = bindStandIn(world,{director:false});
+  const { zone } = world;
+  const original = audio.play;
+  const harps:Vector3[]=[];
+  const p = zone.pt('shrine_gale',4,0,1.2);
+  const clear = combat.inCombat;
+  try {
+    audio.play = (name,opts) => {
+      if(name==='gale_strings' && opts?.pos){
+        const {x,y,z}=opts.pos;
+        harps.push(new Vector3(x,y,z));
+      }
+    };
+    player.teleport(p,0);
+    run(2);
+    expect(harps).toHaveLength(0);
+    combat.inCombat = () => true;
+    rpg.flagEvent('shrine_order:gale');
+    run(1);
+    expect(harps).toHaveLength(0);
+    combat.inCombat = clear;
+    player.frozen = true;
+    run(1.7);
+    expect(harps).toHaveLength(0);
+    player.frozen = false;
+    run(3.5);
+    expect(harps).toHaveLength(5);
+    expect(harps[0]).toEqual(harps[1]);
+    expect(harps[1].distanceTo(harps[2])).toBeGreaterThan(16);
+    expect(harps[2].distanceTo(harps[3])).toBeGreaterThan(16);
+    expect(harps[3]).toEqual(harps[4]);
+    player.teleport(zone.start,0);
+    run(8.8);
+    expect(harps).toHaveLength(5);
+  } finally {
+    audio.play = original;
+    combat.inCombat = clear;
+    rpg.dispose();
+  }
 });

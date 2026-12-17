@@ -887,6 +887,41 @@ export const SFX: Record<SfxName, Recipe> = {
   },
 
   // ── world ──
+  // D, E and A from the Heights tune. Each note has its own world
+  // position so a player can follow a phrase across a courtyard.
+  gale_strings: {
+    vol: .607, vary: .001, rev: .46, dly: .08, cool: .081,
+    fn(v, p) {
+      const note = [62, 64, 69, 74, 81][Math.round(4*p)];
+      v.pluck(note, 'harp', {g:.156, d:2.16});
+      v.pluck(note, 'harp', {g:.066, d:1.83, at:.037, cents:6});
+      v.noise({kind:'pink', ft:'bandpass', f:mf(note)*1.63, f2:mf(note)*2,
+        q:9, a:.214, d:1.34, g:.159});
+      v.tone({f:mf(note)*1.996, f2:mf(note)*2, a:.337, d:1.36, g:.028});
+    },
+  },
+  ember_hush: {
+    vol: .408, vary: .044, rev: .224, cool: .318,
+    fn(v,p) {
+      const f=231+160*p;
+      v.noise({kind:'brown',ft:'bandpass',f,f2:f*1.72,glide:.618,
+        sweep:[1.566,f*.88],q:.71,a:.182,d:2.17,g:.357});
+      v.noise({kind:'crackle',ft:'highpass',f:1408,a:.143,d:2.83,g:.726});
+      v.noise({kind:'pink',ft:'bandpass',f:1074,q:.93,at:.211,a:.238,d:1.64,g:.111});
+      for(let i=0;i<3;i++)debris(v,1621+i*675,.132,.417,.309+i*.374+p*.137);
+    },
+  },
+  echo_whisper: {
+    vol: .468, vary: .001, rev: .59, dly: .226, cool: .216,
+    fn(v,p) {
+      const f=mf([62,69,74][Math.round(2*p)]);
+      // Breath over the lip, then the fundamental catches. The
+      // soft knock of a worn clapper leaves only a pair of partials.
+      v.noise({kind:'pink',ft:'bandpass',f:2.4*f,f2:f,q:6.91,a:.169,d:.768,g:.194});
+      v.tone({f:f*.977,f2:f,glide:.172,at:.029,a:.243,d:1.87,g:.089,vib:[3.45,4]});
+      v.bell(f,[1,.727,2.79,1.004,.247,2.21,2.002,.338,1.37,3.14,.147,.271],.081,.192);
+    },
+  },
   bell_toll: {
     vol: 0.66, vary: 0.01, rev: 0.6, dly: 0.12, cool: 1,
     fn: (v) => {

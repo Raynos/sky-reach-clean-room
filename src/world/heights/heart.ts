@@ -8,6 +8,7 @@ import { flame } from '../kitewick/fittings';
 import { lodestar } from '../rootvault/stonework';
 import { softLights } from '../skyways';
 import type { Zone, ZoneCtx } from '../zone';
+import { courtMusic } from './voices';
 import { tower } from './arcades';
 import { beat, bronze, enamel, gilt, ink, light, marble, names, night, rose, salt, slate, verde, white, type Temple } from './palette';
 import { brazier, organPipe, pinion } from './spires';
@@ -282,6 +283,8 @@ export function heart(z:Zone,id:string,k:Kit,name:string,color:number,style:Temp
     {top:V(c.x,c.y+150,c.z),height:148,rTop:2.4,rBot:1.6,color,power:.9},
   ]);
   const flag='lit:'+id;
+  const liberated='shrine_order:'+names[style].toLowerCase();
+  const music=courtMusic(k,style);
   let previous:object|undefined;
   let strike=0;
   pose(0,0,false,0);
@@ -290,10 +293,11 @@ export function heart(z:Zone,id:string,k:Kit,name:string,color:number,style:Temp
     const {rpg}=ctx;
     const fresh=previous!==rpg.core.state;
     previous=rpg.core.state;
-    const lit=!!rpg.flag(flag)||rpg.unlocked('cinder_gull');
+    const lit=!!rpg.flag(flag)||!!rpg.flag(liberated)||rpg.unlocked('cinder_gull');
     const ready=lit||!!rpg.flag(id+'_ready');
     strike=lit ? fresh ? 22 : Math.min(22,strike+dt) : 0;
     pose(dt,z.time,ready,strike);
+    music(dt,ctx,lit,fresh);
     if(beam) beam.visible=lit;
   };
   z.ticks.push(present);
