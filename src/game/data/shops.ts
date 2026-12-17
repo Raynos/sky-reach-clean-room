@@ -14,7 +14,7 @@ export interface ShopEntry {
   quest?: string;
   flag?: string;
   unlock?: string;
-  /** The workshop keeps a single commission or bolt of cloth for this journey. */
+  /** At most one purchase per journey. */
   once?: boolean;
   material?: string;
 }
