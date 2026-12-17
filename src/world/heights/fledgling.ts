@@ -237,6 +237,7 @@ export function youngCrow() {
         }
       }
     },
+    { cacheKey: 'aerie:stormcrow-chick' },
   );
 }
 

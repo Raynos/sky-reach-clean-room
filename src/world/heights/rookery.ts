@@ -127,7 +127,8 @@ export function highCradle(k: Kit, i: number, h: number) {
   }
   near();
   b.push().translate(0, h, 0);
-  eyrie(b, i);
+  // The central clutch opens in hatching.ts, facing the basket.
+  eyrie(b, i, 1, i===0?0:3);
   b.pop();
   k.light(0, h + 0.3, 0, 2.6, 0x91efff);
   k.solid(0, h * 0.5 - 0.3, 0, 1.6, h * 0.5, 1.6, 'stone');

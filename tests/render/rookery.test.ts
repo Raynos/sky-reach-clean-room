@@ -1,5 +1,7 @@
-import { Ray, Scene, Vector3 } from 'three';
-import { expect, it } from 'vitest';
+import { Group, Ray, Scene, Vector3 } from 'three';
+import { expect, it, vi } from 'vitest';
+import { audio } from '../../src/core/audio';
+import { lastEgg } from '../../src/world/heights/hatching';
 import { packDetails } from '../../src/world/artDistance';
 import { resident } from '../../src/world/heights/fledgling';
 import { cliffNests, highCradle } from '../../src/world/heights/rookery';
@@ -83,4 +85,90 @@ it('animates a single fledgling near the viewer and releases the skinned mesh wi
   expect(call).toBeGreaterThan(0.57);
   disposers[0]();
   expect(scene.children).toHaveLength(0);
+});
+
+it.each([30, 60])('opens one shell for its visitor, sings once and curls up at %d Hz', (hz) => {
+  const scene = new Scene(),
+    kit = new Kit();
+  const pos = new Vector3(3.73, -11, -0.31),
+    player = { pos, alive: true };
+  const view: Array<(p: Vector3) => void> = [],
+    ticks: Array<(dt: number, ctx: { player: typeof player }) => void> = [];
+  const bind: Array<() => void> = [],
+    dispose: Array<() => void> = [];
+  let restore = () => {};
+  const piece = (build: (k: Kit) => void) => {
+    build(new Kit());
+    const g = new Group();
+    scene.add(g);
+    return g;
+  };
+  lastEgg({
+    pt: () => new Vector3(),
+    kit: () => kit,
+    piece,
+    h: { scene, world: { onView: view } },
+    ticks,
+    onBind: bind,
+    onDispose: (off: () => void) => dispose.push(off),
+    listen: (name: string, cb: () => void) => {
+      if (name === 'rpgRestored') restore = cb;
+    },
+  } as unknown as Zone);
+  for (const attach of bind) attach();
+  const bird = scene.getObjectByName('Aerie • hatchling')!;
+  const cap = scene.getObjectByName('Aerie • shell cap')!,
+    start = cap.position.clone();
+  const bill = bird.getObjectByName('mandible')!,
+    head = bird.getObjectByName('head')!;
+  const calls: string[] = [];
+  const sound = vi.spyOn(audio, 'play').mockImplementation((name, opts) => {
+    if (opts?.pos && start.distanceTo(opts.pos) < 0.001) calls.push(name);
+  });
+  let first = false,
+    notes = 0,
+    open = false;
+  const frames = (s: number) => {
+    for (let i = 0; i < Math.round(s * hz); i++) {
+      ticks[0](1 / hz, { player });
+      view[0](pos);
+      if (!bird.visible) continue;
+      if (!first) {
+        first = true;
+        expect(bird.rotation.y).toBeGreaterThan(1.21);
+        expect(bird.position.y).toBeLessThan(start.y - 0.9);
+      }
+      if (!open && bill.rotation.x > 0.31) notes++;
+      open = bill.rotation.x > 0.31;
+    }
+  };
+  try {
+    frames(0.625);
+    expect(calls).toEqual([]);
+    pos.y = 0.23;
+    frames(2.4);
+    expect(notes).toBe(3);
+    expect(calls).toEqual(['shell_crack', 'hatchling']);
+    expect(cap.position.distanceTo(start)).toBeGreaterThan(0.85);
+    expect(head.rotation.y).toBeGreaterThan(0.03);
+    pos.z = 3.17;
+    frames(0.87);
+    expect(head.rotation.y).toBeLessThan(-0.153);
+    const tall = bird.position.y;
+    pos.x = 23;
+    frames(2);
+    expect(bird.position.y).toBeLessThan(tall - 0.067);
+    expect(head.rotation.x).toBeGreaterThan(0.49);
+    pos.x = 4;
+    frames(2);
+    expect(calls).toHaveLength(2);
+    restore();
+    expect(cap.position.distanceTo(start)).toBe(0);
+    expect(bird.visible).toBe(false);
+    frames(0.1);
+    expect(calls).toEqual(['shell_crack', 'hatchling', 'shell_crack']);
+  } finally {
+    sound.mockRestore();
+    for (const release of dispose) release();
+  }
 });

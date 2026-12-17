@@ -1,6 +1,7 @@
 /** The egg thieves have jammed a boom into the chalk. Two parallel
  * sheaves haul the basket by its woven ears. There's a lead return
  * weight on each side. Both ends of the car stay clear of the ropes. */
+import { lastEgg } from './hatching';
 import { audio } from '../../core/audio';
 import { smoothstep } from '../../util/noise';
 import { KIND, type MeshBuilder, type Paint } from '../../util/meshBuilder';
@@ -209,6 +210,7 @@ export function nestHaul(z: Zone) {
   const low = origin.clone().add(V(5.73, 1.234, -2.31));
   const upper = z.pt('aerie', 2, -2, 11.328);
   const travel = upper.y - low.y;
+  lastEgg(z);
   world.addClearing('aerie', low.x, low.z, 3.041);
   const stand = z.kit('aerie').at(low.x, low.y, low.z);
   landings(stand, travel);
