@@ -11,6 +11,7 @@ import { BoardTrial, boardCuts, type Cut } from './boards';
 import { Delivery } from './delivery';
 import { CrownTrial, crownTakes, type CrownTake } from './crown';
 import { Meadow, meadowTakes, type MeadowTake } from './meadow';
+import { previewWake } from '../world/zoneMovers';
 import './studio.css';
 
 const scenes = {
@@ -224,6 +225,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
     roads.setMode(mode);
     const touch=mobile();
     rig.launch.leave(true);
+    previewWake(zone, stage==='launch');
     if(stage==='launch'){
       rpg.core.unlock('threaded_line');
       if(launch==='pilot')place(-89.5,258.09,20,east,true);

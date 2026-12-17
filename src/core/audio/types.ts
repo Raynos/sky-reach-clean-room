@@ -53,7 +53,7 @@ export const SFX_NAMES = [
   // world
   'mill_sail', 'mill_roll', 'mill_cradle',
   'gale_strings', 'ember_hush', 'echo_whisper',
-  'bell_toll', 'shrine_light', 'chime_collect', 'chest_open', 'ferry_horn', 'ferry_bell', 'whale_song',
+  'bell_toll', 'shrine_light', 'chime_collect', 'chest_open', 'ferry_horn', 'ferry_bell', 'whale_song', 'whale_answer',
   'bridge_creak', 'door_stone', 'lightning', 'kitewright', 'village_lift', 'thread_taut',
   // rpg / ui
   'xp', 'level_up', 'loot', 'loot_rare', 'coin', 'quest_accept', 'quest_update', 'quest_complete',

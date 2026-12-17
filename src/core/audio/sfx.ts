@@ -1059,6 +1059,22 @@ export const SFX: Record<SfxName, Recipe> = {
       v.duck(0.5, 6, 2);
     },
   },
+  // A breath and two vowels in answer to the bridle's D major.
+  // Leave room for the line, the board and the music in this bank.
+  whale_answer: {
+    vol: .74, vary: .008, rev: .69, dly: .19, cool: 5,
+    fn: (v) => {
+      const env = [.2, .97, .8, .74, .24, 1, .72, .71, .9, 0];
+      const sweep = [.36, 149, .54, 147, .38, 222, .58, 220, .36, 196, .53, 147];
+      v.tone({ f: 113, sweep, env, vib: [3, 15], g: .47 });
+      const body = v.filter('bandpass', 420, 4, v.out, 710, 1.33);
+      v.tone({ type: 'sawtooth', f: 113, sweep, env, vib: [3, 15], g: .18, dest: body });
+      v.tone({ type: 'triangle', f: 226, sweep: [.36, 298, .54, 294, .38, 444, .58, 440, .89, 294],
+        env, vib: [2.85, 14], g: .12 });
+      v.noise({ kind: 'pink', ft: 'bandpass', f: 650, q: 1, a: .12, d: .76, g: .12 });
+      v.tone({ f: 1065, sweep: [.37, 1319, .7, 1130], at: 1.03, a: .4, d: .84, g: .042, vib: [4, 12] });
+    },
+  },
   bridge_creak: {
     vol: 0.32, vary: 0.15, rev: 0.2, cool: 0.4,
     fn: (v) => {

@@ -16,6 +16,13 @@ import { shrineCrown } from './kitewick/shrine';
 import { GREAT_UPDRAFT, leviathanPath } from './layout';
 import { TAU, V, type Zone } from './zone';
 
+// Only the comparison workshop may reset a lap. Campaign departures
+// use the handoff from the Chime of Tides below.
+const trial = new WeakMap<Zone, (start: boolean) => void>();
+export function previewWake(z: Zone, start: boolean): void {
+  trial.get(z)?.(start);
+}
+
 const _p = new Vector3();
 const _q = new Vector3();
 
@@ -245,6 +252,29 @@ function mossback(z: Zone): void {
     node.rotation.y = Math.atan2(_q.x - _p.x, _q.z - _p.z);
     swim(beat, .81 + .2 * pace, song);
   };
+  // West of the wharf the pilot can see his eye turn towards the
+  // rising street. All three departures use the same physical whale.
+  const restAt = .356;
+  let calledWest = false;
+  let comparing = false;
+  let answering = false;
+  const ready = () => {
+    u = restAt;
+    pace = beat = dwell = puff = 0;
+    place(0);
+    plat.sync(1 / 60, false);
+  };
+  trial.set(z, (start) => {
+    comparing = calledWest = start;
+    answering = false;
+    if (start) ready();
+  });
+  // A Continue after visiting Maren starts with his homeward swim
+  // already complete. On a live lap only pace changes, never position.
+  z.onBind.push(({ rpg }) => z.listen('rpgRestored', () => {
+    calledWest = comparing = answering = false;
+    if (rpg.flag('kitewick_launch_ready') && !rpg.flag('kitewick_launched')) ready();
+  }));
   place(0);
   plat.sync(1 / 60, false);
 
@@ -255,17 +285,42 @@ function mossback(z: Zone): void {
     // he waits over the Great Updraft until the Warden has caught him once
     const holdUp = called && !everLanded;
     if (holdUp && dwell > 0 && Math.abs(u - STOP_UP) > 1e-6) dwell = 0;
+    // Leaving Heights Dock on the homeward wind calls him over. The
+    // usual lap goes on if the Warden leaves or catches him instead.
+    // Never disturb a rider or take the first boarding stop away.
+    const village = z.kitewick;
+    const coming = player.currentRiver === 'tides_home_wake';
+    const near = village && player.pos.distanceToSquared(village.node.position) < 108 * 108;
+    const first = !rpg.flag('kitewick_launched') && everLanded;
+    if (!village || holdUp || player.platform === plat || village.state.voyage ||
+        (!comparing && (!first || (!near && !coming))) ||
+        (village.state.phase !== 'moored' && !village.lifting)) {
+      comparing = calledWest = answering = false;
+    } else if (village.state.phase === 'moored' && first &&
+        (coming || rpg.flag('kitewick_launch_ready') > 0) && u < restAt + .027) {
+      calledWest = true;
+    }
+
+    const escort = calledWest && village && village.state.progress < .39;
+    if (escort) dwell = 0;
     if (dwell > 0) {
       dwell -= dt;
     } else {
       const before = u;
       // he hurries to the updraft when called, and stretches out with a rider aboard who is not fighting (it is a long lap to the dock)
-      const want = holdUp ? 2.2 : player.platform === plat && !rpg.inCombat ? 1.9 : 1;
-      pace += (want - pace) * Math.min(1, dt * 0.6);
+      let want = holdUp ? 2.2 : player.platform === plat && !rpg.inCombat ? 1.9 : 1;
+      if (escort) {
+        // He can beat the rider home but must let the town catch up.
+        // Ease into a stop, then match the first bank by swimming
+        // towards the bell. A pilot may wait at the lip indefinitely.
+        const target = restAt + .023 * village.state.unfurl + .31 * village.state.progress;
+        want = Math.min(2.78, Math.max(0, (target - u) * LAP / 8));
+      }
+      pace += (want - pace) * Math.min(1, dt * (escort ? 3.1 : .6));
       const speed = CRUISE * pace;
       u = (u + (speed * dt) / LAP) % 1;
       for (const stop of [STOP_DOCK, STOP_UP]) {
-        if (holdUp && stop === STOP_DOCK) continue;
+        if (escort || (holdUp && stop === STOP_DOCK)) continue;
         const crossed = before < stop ? u >= stop && u - before < 0.5 : before > 0.9 && u >= stop && u < 0.5;
         if (crossed) {
           u = stop;
@@ -276,7 +331,19 @@ function mossback(z: Zone): void {
     if (holdUp && Math.abs(u - STOP_UP) < 1e-6) dwell = Math.max(dwell, 1);
     tow.active = dwell > 0 && Math.abs(u - STOP_UP) < 1e-6 && rpg.unlocked('great_updraft');
     const singing = rpg.happenings?.isActive('mossback_song');
-    song += ((singing ? 1 : 0) - song) * Math.min(1, dt * 1.65);
+    const passing = escort && village.state.progress >= .09 && u > restAt;
+    if (passing && !answering) {
+      answering = true;
+      puff = .53;
+      if (!singing) {
+        // The long note carries across the entire bay. Preserve the
+        // bearing of the jaw but bring it inside the local sound field.
+        node.localToWorld(_p.set(0, -12, 39)).sub(player.pos);
+        if (_p.lengthSq() > 121) _p.normalize().multiplyScalar(11);
+        audio.play('whale_answer', { pos: _p.add(player.pos) });
+      }
+    }
+    song += ((singing || passing ? 1 : 0) - song) * Math.min(1, dt * 1.65);
     beat += dt * (.59 + .17 * pace + .08 * song);
     phrase -= dt;
     if (singing && phrase <= 0 && player.pos.distanceToSquared(node.position) < 170 * 170) {
