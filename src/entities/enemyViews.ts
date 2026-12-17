@@ -13,6 +13,7 @@ import { Humanoid, type HumanLook } from './humanoid';
 import { GraskAnchor } from './graskAnchor';
 import { RaiderSail } from './raiderSail';
 import type { Rig } from './rig';
+import { disposeHeldTool } from './armament/dispose';
 import { FAN_STYLES, makeBomb, makeCutlass, makeFan, makeFlintlock, makeMaul } from './weapons';
 
 // ───────────────────────── pirates ─────────────────────────
@@ -87,6 +88,7 @@ class HumanView implements EnemyView {
   readonly h: Humanoid;
   private kite: RaiderSail | null = null;
   private weapon: Object3D | null = null;
+  private offhand: Object3D | null = null;
   private anchor?: GraskAnchor;
 
   constructor(readonly e: Enemy, private fx: Fx, private scene: Scene) {
@@ -98,7 +100,7 @@ class HumanView implements EnemyView {
     const k = e.kind;
     if (k === 'kiteRaider' || k === 'deckhand') this.weapon = makeCutlass();
     else if (k === 'gunner') {
-      const g = makeFlintlock().root;
+      const g = makeFlintlock(e.defId === 'elite_pell' ? 'pistol_sergeant' : rare ? 'pistol_deadeye' : 'pistol_spark').root;
       g.rotation.x = -Math.PI / 2;
       this.weapon = g;
     } else if (k === 'bombardier') {
@@ -112,8 +114,8 @@ class HumanView implements EnemyView {
       this.weapon = this.anchor.hand;
     } else if (k === 'vane') {
       this.weapon = makeFan(FAN_STYLES.fan_storm ?? FAN_STYLES.default, 0.8);
-      const off = makeCutlass();
-      this.h.gripL.add(off);
+      this.offhand = makeCutlass();
+      this.h.gripL.add(this.offhand);
     }
     if (this.weapon) this.h.gripR.add(this.weapon);
     if (k === 'kiteRaider') {
@@ -192,7 +194,9 @@ class HumanView implements EnemyView {
 
   dispose(): void {
     this.h.rig.dispose();
-    this.anchor?.dispose();
+    if (this.anchor) this.anchor.dispose();
+    else disposeHeldTool(this.weapon);
+    disposeHeldTool(this.offhand);
   }
 }
 

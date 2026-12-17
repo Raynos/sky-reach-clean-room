@@ -2,7 +2,7 @@
  * The Reachwarden: movement on foot, on the hoverboard and in free fall,
  * melee combos, the fan's gust, and first-person ranged weapons.
  */
-import { Group, Mesh, Object3D, Vector3 } from 'three';
+import { Group, Object3D, Vector3 } from 'three';
 import { bus } from '../core/events';
 import type { Input } from '../core/input';
 import { G, type MovingPlatform, type Physics } from '../core/physics';
@@ -10,6 +10,7 @@ import type { IncomingHit, MeleeSweep, PlayerMode, PlayerPort, PlayerShot, Weapo
 import type { Combat } from '../game/combat';
 import type { Rpg } from '../game/rpg';
 import { audio } from '../core/audio';
+import { disposeHeldTool } from '../entities/armament/dispose';
 import { DECK_TOP } from '../entities/board/stance';
 import { Humanoid, HERO_LOOK } from '../entities/humanoid';
 import { openFan } from '../entities/foldingFan';
@@ -322,8 +323,8 @@ export class Player implements PlayerPort {
   dispose(): void {
     for (const off of this.offBus) off();
     this.offBus.length = 0;
-    this.releaseWeapon(this.meleeMesh);
-    this.releaseWeapon(this.vmWeapon?.root);
+    disposeHeldTool(this.meleeMesh);
+    disposeHeldTool(this.vmWeapon?.root);
     this.meleeMesh = null;
     this.vmWeapon = null;
   }
@@ -365,18 +366,6 @@ export class Player implements PlayerPort {
     return !!this.swing || !!this.skillAnim;
   }
 
-  /** Each held weapon owns the geometry and materials built for it. */
-  private releaseWeapon(model: Object3D | null | undefined): void {
-    if (!model) return;
-    model.removeFromParent();
-    model.traverse((part) => {
-      if (!(part instanceof Mesh)) return;
-      part.geometry.dispose();
-      const materials = Array.isArray(part.material) ? part.material : [part.material];
-      for (const material of materials) material.dispose();
-    });
-  }
-
   /** Swap meshes when equipment changes. */
   refreshGear(): void {
     this.hero.setDetail(true, this.rpg.outfit);
@@ -384,7 +373,7 @@ export class Player implements PlayerPort {
     const mid = m?.itemId ?? '';
     if (mid !== this.meleeId) {
       this.meleeId = mid;
-      this.releaseWeapon(this.meleeMesh);
+      disposeHeldTool(this.meleeMesh);
       this.meleeMesh = null;
       if (m) {
         const cls = m.weaponClass;
@@ -405,7 +394,7 @@ export class Player implements PlayerPort {
         this.ammo = this.rpg.combatStats().magazine || 6;
       }
       this.rangedOutfit=kit;
-      this.releaseWeapon(this.vmWeapon?.root);
+      disposeHeldTool(this.vmWeapon?.root);
       this.vmWeapon = null;
       if (r) {
         const cls = r.weaponClass;
