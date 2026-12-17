@@ -1671,12 +1671,18 @@ export class Player implements PlayerPort {
     let lift = false;
     let draft = false;
     let weaving = false;
+    let threadHollow = false;
     let orchard = false;
     this.releaseT = Math.max(0, this.releaseT - dt);
     if (this.flow) {
       this.wind();
       lift = _flow.id.startsWith('kitewick_pilot_');
       weaving = _flow.id.startsWith('line:');
+      // On a floating stick a long forward push moves the origin. A
+      // diagonal can then read as 85% lateral input. It still means
+      // "take the mail fork". A real sideways cut or the brake lets go.
+      threadHollow = weaving && _flow.id.startsWith('line:millstone') && _flow.id.endsWith(':post')
+        && live && inp.move.y > .34;
       draft = weaving || _flow.id.startsWith('kitewick_gull_wake') || _flow.id.startsWith('kitewick_crown_return')
         || _flow.id.startsWith('kitewick_voyage_') || _flow.id.startsWith('gull_departure')
         || _flow.id === 'kitewick_brisa_recovery' || _flow.id === 'kitewick_echo_return'
@@ -1688,7 +1694,7 @@ export class Player implements PlayerPort {
         const across = Math.abs(_flow.vel.x * _move.z - _flow.vel.z * _move.x) / Math.max(1, Math.hypot(_flow.vel.x, _flow.vel.z));
         const side = Math.abs(inp.move.x);
         const deliberate = lift ? side > 0.83 && away > 0.7 && this.pos.y > 300
-          : weaving ? side > 0.78 && _flow.strength < 0.38 : draft || orchard ? side > 0.78 : true;
+          : weaving ? !threadHollow && side > 0.78 && _flow.strength < 0.38 : draft || orchard ? side > 0.78 : true;
         const peeling = deliberate && mag > 0.65 && (away > 0.44 || (across > 0.75 && away > -0.15));
         this.carveT = peeling ? this.carveT + dt : 0;
         if (this.carveT >= (lift ? 0.48 : tune.riverRelease) || (this.boardBraking && !lift)) {
@@ -1731,7 +1737,8 @@ export class Player implements PlayerPort {
       const guided = draft || orchard;
       const cuttingUnder = _flow.id === 'orchard_underpass';
       const grip = lift || cuttingUnder ? 1.3 : guided ? lerp(1.12, tune?.riverPull ?? 1, Math.abs(side)) : tune?.riverPull ?? 1;
-      const k = Math.min(1, _flow.strength * grip * (1 - escape * 0.65));
+      const edge = threadHollow ? smoothstep(2.3, 4.55, Math.hypot(toC.x, toC.z)) : 0;
+      const k = Math.min(1, Math.max(_flow.strength * grip, edge * .81) * (1 - escape * 0.65));
       const taxi = cuttingUnder ? Math.max(0.84, k) : lift ? Math.max(0.64, k) : guided ? k * 0.93 : k * 0.85;
       const carry = lift || cuttingUnder ? 0 : guided ? 0.16 : 0.35;
       vx = lerp(vx, _flow.vel.x + fx * this.boardSpeed * carry, taxi);
@@ -1741,7 +1748,7 @@ export class Player implements PlayerPort {
       const wantVy = _flow.vel.y + clamp(toC.y * 2.2, -9, 9) + carveUp;
       this.vel.y = damp(this.vel.y, wantVy, (lift || cuttingUnder ? 12 : guided ? 8 : 5) * k, dt);
       const hold = Math.min(1, k * 2.5);
-      const centerPull = lift ? 3.7 : draft ? 1.75 : 1.8;
+      const centerPull = lift ? 3.7 : draft ? 1.75 + edge * 1.32 : 1.8;
       vx += clamp(toC.x * centerPull, -15, 15) * hold;
       vz += clamp(toC.z * centerPull, -15, 15) * hold;
       if (lift || weaving) {

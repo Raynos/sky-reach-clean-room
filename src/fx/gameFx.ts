@@ -114,9 +114,30 @@ export class GameFx {
     });
     bus.on('playerLand', (e) => {
       const p = this.player.pos;
-      fx.dust(p, e.hard ? 16 : 5, e.hard ? 2 : 1);
-      if (e.hard) fx.ring(_v.set(p.x, p.y + 0.12, p.z), 0.4, 3.2, 0.4, COL.warm, 0.3);
-      if (e.speed > 8) fx.flutter(p, e.hard ? 8 : 3, COL.leaf, 4, 0.8);
+      if (this.player.mode === 'board') {
+        // Two low fans of air peel out under the rails. A single ball of
+        // dust directly in front of the lens hides the rider on landing.
+        const sx = Math.cos(this.player.yaw), sz = -Math.sin(this.player.yaw);
+        const power = Math.min(1, e.speed / 15);
+        for (const s of [-1, 1]) {
+          for (let j = 0; j < (e.hard ? 9 : 5); j++) {
+            const along = Math.random() * 1.16 - .67;
+            const speed = (2.7 + 4 * Math.random()) * (.59 + power * .41);
+            const x = p.x + sx * s * .26 - sz * along, z = p.z + sz * s * .26 + sx * along;
+            const vx = sx * s * speed, vz = sz * s * speed;
+            fx.parts.soft.emit({ x, y:p.y-.23, z, vx, vy:.18+Math.random()*.31, vz,
+              life:.42+Math.random()*.32, size:.11, size1:.38+power*.31,
+              r:.94, g:.819, b:.722, a:.32, kind:P.puff, drag:2.5, spin:s*.86 });
+            fx.parts.glow.emit({ x, y:p.y-.22, z, vx:vx*1.61, vy:.31+Math.random()*1.81, vz:vz*1.61,
+              life:.25+Math.random()*.21, size:.042, size1:.009, r:.421, g:1.43, b:1.54, a:.74, kind:P.streak, gravity:6, drag:3, stretch:.051 });
+          }
+        }
+        if (e.hard) fx.ring(_v.set(p.x, p.y-.19, p.z), .64, 2.66, .29, COL.cyan, .21);
+      } else {
+        fx.dust(p, e.hard ? 16 : 5, e.hard ? 2 : 1);
+        if (e.hard) fx.ring(_v.set(p.x, p.y + 0.12, p.z), 0.4, 3.2, 0.4, COL.warm, 0.3);
+        if (e.speed > 8) fx.flutter(p, e.hard ? 8 : 3, COL.leaf, 4, 0.8);
+      }
     });
     bus.on('playerStep', (e) => {
       const p = this.player.pos;

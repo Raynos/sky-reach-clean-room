@@ -1,6 +1,8 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Input } from '../../src/core/input';
+import { ReachTravel } from '../../src/game/director/reachTravel';
+import { MillerJourney } from '../../src/world/mill/miller';
 import { createCombat } from '../../src/game/combat';
 import { createRpg, type Rpg } from '../../src/game/rpg';
 import { memoryStorage } from '../../src/game/rpg/save';
@@ -34,12 +36,15 @@ async function fixture(hz: number) {
   zone.bind({ player, combat, rpg: kit, fx: new Proxy({}, { get: () => () => {} }) as ZoneCtx['fx'] });
   kit.core.unlock('threaded_line');
   const roads = zone.windRoads;
+  const travel = new ReachTravel(kit, sites, physics, roads);
+  const miller = new MillerJourney(zone, travel);
   const run = (seconds: number, each?: (time: number) => boolean | void) => {
     const dt = 1 / hz;
     for (let i = 0; i < Math.round(seconds * hz); i++) {
       physics.step(dt);
       player.update(dt);
       sites.update();
+      travel.update(dt);
       combat.update(dt);
       kit.update(dt);
       zone.update(dt);
@@ -48,12 +53,12 @@ async function fixture(hz: number) {
       if (each?.((i + 1) * dt)) break;
     }
   };
-  return { ...built, kit, player, pad, rig, roads, run };
+  return { ...built, kit, player, pad, rig, roads, run, miller, travel };
 }
 
 describe('the Millstone round trip', () => {
   it.each([30, 60])('draws both traced lines at %i Hz with the Deep Carve board', async (hz) => {
-    const { kit, player, pad, physics, roads, run, sites, world } = await fixture(hz);
+    const { kit, player, pad, physics, roads, run, sites, world, miller, travel } = await fixture(hz);
     const ride = (id: string, cargo: 'post' | 'freight', racing = false) => {
       const leg = roads.definitions.get(id)!;
       const reverse = id === MILLSTONE_RETURN;
@@ -69,8 +74,11 @@ describe('the Millstone round trip', () => {
       const samples: unknown[] = [];
       run(10, (time) => {
         if (cargo === 'post' && time > .26 && time < 1.63) {
-          pad.move.x = reverse ? -.7 : .7;
-          pad.move.y = .7;
+          // Overshooting a floating 58 px stick by 20 px, then pulling
+          // diagonally, yields 55:35 from its new centre.
+          const extended = hz === 30 && reverse;
+          pad.move.x = (reverse ? -1 : 1) * (extended ? 55 / Math.hypot(55, 35) : .7);
+          pad.move.y = extended ? 35 / Math.hypot(55, 35) : .7;
         } else {
           pad.move.x = 0;
           pad.move.y = 0;
@@ -92,13 +100,24 @@ describe('the Millstone round trip', () => {
       const stopped = player.pos.clone();
       run(0.75);
       expect(player.pos.distanceTo(stopped), `${id} ${cargo}: ${stopped.toArray()} → ${player.pos.toArray()}`).toBeLessThan(1);
-      run(10);
+      if (!reverse && !racing) {
+        run(2.6);
+        const basket = roads.millstone.state.carrier!;
+        expect(miller.aboard(basket)).toBe(true);
+        const pose = travel.pose('dell')!;
+        expect(pose.canTalk).toBe(false);
+        expect(pose.pos.distanceTo(miller.hull)).toBeLessThan(.62);
+        expect(sites.interactable('dell')!.pos.equals(pose.pos)).toBe(true);
+        run(7.4);
+      } else run(10);
     };
     expect(roads.millstone.canTurn(MILLSTONE_RETURN)).toBe(false);
     ride(MILLSTONE_OUTBOUND, 'freight');
     expect(roads.millstone.state.freightArrived).toBe(true);
     const town = sites.interactable('millstone_receipt')!;
     expect(town.canUse?.()).toBe(true);
+    expect(sites.interactable('dell')!.pos.distanceTo(town.pos)).toBeLessThan(3);
+    expect(travel.pose('dell')?.canTalk).toBe(true);
     town.onUse?.();
     expect(town.canUse?.()).toBe(false);
     ride(MILLSTONE_RETURN, 'post');
