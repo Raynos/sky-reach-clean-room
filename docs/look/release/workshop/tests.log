@@ -1,0 +1,19 @@
+
+> sky-reach@0.1.0 test /private/tmp/skyreach-v2/landing/clean
+> vitest run
+
+
+ RUN  v5.1.2 /private/tmp/skyreach-v2/landing/clean
+
+  boot: woke 0.05 m from Mossback's shrine as he is now (-114.2,316.1,-114.2)
+  blowhole: thrown at 28.1 s, down 0.13 m from the Heights Dock landing
+  edge ride: 62 s from the dock past Kite Camp and the updraft stop to u 0.300; in rock 0.00 s at most, off his back 0.00 s
+  hops on his back at 15.3 m/s: she drifted 1.41 m on his back at most
+  Tail stock: 306 samples, worst gap 9.03 mm
+  Mossback's lap: 2273 walkable spots x 2000 places round it, 0 in rock
+
+ Test Files  135 passed (135)
+      Tests  1019 passed (1019)
+   Start at  10:21:34
+   Duration  373.86s (tests 98%, import 1%, transform 1%)
+

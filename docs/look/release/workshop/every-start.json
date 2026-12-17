@@ -1,0 +1,437 @@
+{
+  "results": [
+    {
+      "requested": "?studio=market",
+      "actual": {
+        "scene": "market",
+        "take": null,
+        "query": "?studio=market&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=tide",
+      "actual": {
+        "scene": "tide",
+        "take": null,
+        "query": "?studio=tide&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=heights&variant=sweep",
+      "actual": {
+        "scene": "heights",
+        "take": "sweep",
+        "query": "?studio=heights&variant=sweep&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=heights&variant=west",
+      "actual": {
+        "scene": "heights",
+        "take": "west",
+        "query": "?studio=heights&variant=west&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=heights&variant=pluck",
+      "actual": {
+        "scene": "heights",
+        "take": "pluck",
+        "query": "?studio=heights&variant=pluck&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=heights&variant=nest",
+      "actual": {
+        "scene": "heights",
+        "take": "nest",
+        "query": "?studio=heights&variant=nest&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=heights&variant=song",
+      "actual": {
+        "scene": "heights",
+        "take": "song",
+        "query": "?studio=heights&variant=song&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=heights&variant=bridge",
+      "actual": {
+        "scene": "heights",
+        "take": "bridge",
+        "query": "?studio=heights&variant=bridge&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=range&variant=bow",
+      "actual": {
+        "scene": "range",
+        "take": "bow",
+        "query": "?studio=range&variant=bow&look=plum&item=xbow_bellows"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=range&variant=hawk",
+      "actual": {
+        "scene": "range",
+        "take": "hawk",
+        "query": "?studio=range&variant=hawk&look=plum&item=hawk_paper"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=range&variant=pistol",
+      "actual": {
+        "scene": "range",
+        "take": "pistol",
+        "query": "?studio=range&variant=pistol&look=plum&item=pistol_pepperbox"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=encounters&variant=bell",
+      "actual": {
+        "scene": "encounters",
+        "take": "bell",
+        "query": "?studio=encounters&variant=bell&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=encounters&variant=suli",
+      "actual": {
+        "scene": "encounters",
+        "take": "suli",
+        "query": "?studio=encounters&variant=suli&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=encounters&variant=ring",
+      "actual": {
+        "scene": "encounters",
+        "take": "ring",
+        "query": "?studio=encounters&variant=ring&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=encounters&variant=step",
+      "actual": {
+        "scene": "encounters",
+        "take": "step",
+        "query": "?studio=encounters&variant=step&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=encounters&variant=pim",
+      "actual": {
+        "scene": "encounters",
+        "take": "pim",
+        "query": "?studio=encounters&variant=pim&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=encounters&variant=terns",
+      "actual": {
+        "scene": "encounters",
+        "take": "terns",
+        "query": "?studio=encounters&variant=terns&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=boards&variant=plank",
+      "actual": {
+        "scene": "boards",
+        "take": "plank",
+        "query": "?studio=boards&variant=plank&look=plum&coat=road&view=rider"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=boards&variant=swift",
+      "actual": {
+        "scene": "boards",
+        "take": "swift",
+        "query": "?studio=boards&variant=swift&look=plum&coat=road&view=rider"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=boards&variant=kite",
+      "actual": {
+        "scene": "boards",
+        "take": "kite",
+        "query": "?studio=boards&variant=kite&look=plum&coat=road&view=rider"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=boards&variant=gale",
+      "actual": {
+        "scene": "boards",
+        "take": "gale",
+        "query": "?studio=boards&variant=gale&look=plum&coat=road&view=rider"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=crown&variant=harrow",
+      "actual": {
+        "scene": "crown",
+        "take": "harrow",
+        "query": "?studio=crown&variant=harrow&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=crown&variant=locks",
+      "actual": {
+        "scene": "crown",
+        "take": "locks",
+        "query": "?studio=crown&variant=locks&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=crown&variant=gale",
+      "actual": {
+        "scene": "crown",
+        "take": "gale",
+        "query": "?studio=crown&variant=gale&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=meadow&variant=ram",
+      "actual": {
+        "scene": "meadow",
+        "take": "ram",
+        "query": "?studio=meadow&variant=ram&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=meadow&variant=puff",
+      "actual": {
+        "scene": "meadow",
+        "take": "puff",
+        "query": "?studio=meadow&variant=puff&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=meadow&variant=fence",
+      "actual": {
+        "scene": "meadow",
+        "take": "fence",
+        "query": "?studio=meadow&variant=fence&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=meadow&variant=apple",
+      "actual": {
+        "scene": "meadow",
+        "take": "apple",
+        "query": "?studio=meadow&variant=apple&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=meadow&variant=storm",
+      "actual": {
+        "scene": "meadow",
+        "take": "storm",
+        "query": "?studio=meadow&variant=storm&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=meadow&variant=trio",
+      "actual": {
+        "scene": "meadow",
+        "take": "trio",
+        "query": "?studio=meadow&variant=trio&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=launch&variant=passenger",
+      "actual": {
+        "scene": "launch",
+        "take": "passenger",
+        "query": "?studio=launch&variant=passenger&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=launch&variant=pilot",
+      "actual": {
+        "scene": "launch",
+        "take": "pilot",
+        "query": "?studio=launch&variant=pilot&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=launch&variant=handoff",
+      "actual": {
+        "scene": "launch",
+        "take": "handoff",
+        "query": "?studio=launch&variant=handoff&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=light&look=paper",
+      "actual": {
+        "scene": "light",
+        "take": "paper",
+        "query": "?studio=light&look=paper"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=light&look=plum",
+      "actual": {
+        "scene": "light",
+        "take": "plum",
+        "query": "?studio=light&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=light&look=tide",
+      "actual": {
+        "scene": "light",
+        "take": "tide",
+        "query": "?studio=light&look=tide"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=orchard&variant=easy-catch",
+      "actual": {
+        "scene": "orchard",
+        "take": "easy-catch",
+        "query": "?studio=orchard&variant=easy-catch&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=orchard&variant=deep-carve",
+      "actual": {
+        "scene": "orchard",
+        "take": "deep-carve",
+        "query": "?studio=orchard&variant=deep-carve&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=orchard&variant=classic",
+      "actual": {
+        "scene": "orchard",
+        "take": "classic",
+        "query": "?studio=orchard&variant=classic&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=millstone&variant=branch",
+      "actual": {
+        "scene": "millstone",
+        "take": "branch",
+        "query": "?studio=millstone&variant=branch&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=millstone&variant=trace",
+      "actual": {
+        "scene": "millstone",
+        "take": "trace",
+        "query": "?studio=millstone&variant=trace&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=hunts",
+      "actual": {
+        "scene": "hunts",
+        "take": null,
+        "query": "?studio=hunts&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=keepsakes",
+      "actual": {
+        "scene": "keepsakes",
+        "take": null,
+        "query": "?studio=keepsakes&look=plum&item=charm_acorn"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=kestrel",
+      "actual": {
+        "scene": "kestrel",
+        "take": null,
+        "query": "?studio=kestrel&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=home",
+      "actual": {
+        "scene": "home",
+        "take": null,
+        "query": "?studio=home&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=whale&variant=alongside",
+      "actual": {
+        "scene": "whale",
+        "take": "alongside",
+        "query": "?studio=whale&variant=alongside&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=whale&variant=camp",
+      "actual": {
+        "scene": "whale",
+        "take": "camp",
+        "query": "?studio=whale&variant=camp&look=plum"
+      },
+      "ok": true
+    },
+    {
+      "requested": "?studio=whale&variant=wake",
+      "actual": {
+        "scene": "whale",
+        "take": "wake",
+        "query": "?studio=whale&variant=wake&look=plum"
+      },
+      "ok": true
+    }
+  ],
+  "errors": []
+}

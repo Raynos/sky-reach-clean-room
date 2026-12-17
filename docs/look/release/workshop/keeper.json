@@ -1,0 +1,344 @@
+{
+  "build": "http://127.0.0.1:5373/play/",
+  "category": "assisted read-only sensing and ordinary touch inputs",
+  "session": "reach-mooring-check",
+  "existing": false,
+  "continueFromTitle": false,
+  "layout": "portrait",
+  "viewport": [
+    402,
+    874,
+    2
+  ],
+  "minutes": 3,
+  "plainTam": false,
+  "stopAt": "mq01/2",
+  "outcome": "requested-checkpoint",
+  "durationSeconds": 20.08,
+  "firstLoad": {
+    "titleMs": 3814,
+    "controlsMs": 4769
+  },
+  "changes": [
+    {
+      "step": "mq01/0",
+      "time": 0.6833000000000006,
+      "position": [
+        -241.49995569960822,
+        250.53567201416823,
+        -0.00009391944695380516
+      ],
+      "objective": "A Step Into Sky\n\nHelp Oda with her kite or set out for the Orchard"
+    },
+    {
+      "step": "mq01/1",
+      "time": 3.399799999999997,
+      "position": [
+        -229.85687040979568,
+        250.5300541813596,
+        -1.421644671338517
+      ],
+      "objective": ""
+    },
+    {
+      "step": "mq01/2",
+      "time": 10.86820399999999,
+      "position": [
+        -215.32558445981556,
+        250.1514334621896,
+        -10.257389697065452
+      ],
+      "objective": "Fly to Kitewick or take the rope bridges\n\nRope bridge to Orchard Steps"
+    }
+  ],
+  "last": {
+    "time": 10.86820399999999,
+    "layout": "portrait",
+    "scheme": "touch",
+    "overlay": false,
+    "title": false,
+    "position": [
+      -215.32558445981556,
+      250.1514334621896,
+      -10.257389697065452
+    ],
+    "velocity": [
+      2.462938185755127,
+      -3,
+      -0.5028884199659431
+    ],
+    "yaw": 2.1002162691412494,
+    "facing": 1.7569948995276512,
+    "pitch": -0.1383055610967457,
+    "airborne": false,
+    "mode": "foot",
+    "launched": false,
+    "support": null,
+    "place": "westgate",
+    "river": "",
+    "onGlow": false,
+    "hp": 120,
+    "maxHp": 120,
+    "stamina": 100,
+    "skillReady": false,
+    "floor": 250.12009016899958,
+    "level": 1,
+    "marks": 31,
+    "board": "board_plank",
+    "melee": "fan_reed",
+    "gear": [],
+    "beat": "bridges",
+    "diversion": null,
+    "aimTargets": [],
+    "arenaVane": null,
+    "keelCenter": null,
+    "collar": null,
+    "launch": null,
+    "gale": null,
+    "galeVane": null,
+    "mossbackLanding": null,
+    "echoRail": null,
+    "echoAway": null,
+    "echoAligned": false,
+    "echoReturn": null,
+    "heskRoad": null,
+    "gullExit": null,
+    "crownEntry": null,
+    "homeRoad": null,
+    "oda": null,
+    "beforeEmberTow": false,
+    "shrineCenter": null,
+    "shrineClear": false,
+    "incoming": null,
+    "firstPerson": false,
+    "eye": [
+      -219.71428044650037,
+      252.71666114440384,
+      -7.719245734764859
+    ],
+    "aimBlend": 0,
+    "step": "mq01/2",
+    "objective": "Fly to Kitewick or take the rope bridges\n\nRope bridge to Orchard Steps",
+    "hint": "",
+    "dialog": null,
+    "prompt": null,
+    "marker": {
+      "id": "rope:westgate-orchard1",
+      "kind": "rope",
+      "pos": [
+        -206.58418926741206,
+        249.90565478871767,
+        1.8559827938716298
+      ],
+      "goal": [
+        -115.9426158231938,
+        251.6944500781865,
+        39.910595084076476
+      ],
+      "entry": [
+        -206.58418926741206,
+        249.90565478871767,
+        1.8559827938716298
+      ],
+      "exit": [
+        -194.2413614333282,
+        250.98404547566284,
+        2.671507292982727
+      ],
+      "onWay": false,
+      "name": "Rope bridge to Orchard Steps",
+      "final": "Fly to Kitewick or take the rope bridges",
+      "ribbonAim": null,
+      "ribbon": null
+    },
+    "walking": {
+      "id": "rope:westgate-orchard1",
+      "kind": "rope",
+      "pos": [
+        -206.58418926741206,
+        249.90565478871767,
+        1.8559827938716298
+      ],
+      "entry": [
+        -206.58418926741206,
+        249.90565478871767,
+        1.8559827938716298
+      ],
+      "exit": [
+        -194.2413614333282,
+        250.98404547566284,
+        2.671507292982727
+      ],
+      "goal": [
+        -115.9426158231938,
+        251.6944500781865,
+        39.910595084076476
+      ]
+    },
+    "drawing": null,
+    "goatfellReturn": [
+      -139.5,
+      266.2543119647835,
+      -52.8
+    ],
+    "lookoutLift": [
+      37,
+      271.2934593551498,
+      -77
+    ],
+    "windfallShore": null,
+    "actors": [
+      {
+        "id": 1,
+        "group": "westgate_road",
+        "kind": "goat",
+        "def": "goat",
+        "x": -212.89109139741007,
+        "y": 249.95973708718537,
+        "z": -10.607441470286842,
+        "hp": 52.8,
+        "engaged": false,
+        "attack": "",
+        "rank": "normal",
+        "state": "stagger",
+        "tell": 0.6646960000000005,
+        "velocity": [
+          0,
+          0,
+          0
+        ],
+        "aim": [
+          -212.89109139741007,
+          250.67473708718538,
+          -10.607441470286842
+        ],
+        "visible": true
+      }
+    ],
+    "actions": [],
+    "firstRoad": false,
+    "firstPassenger": false,
+    "slivers": 0,
+    "patch": null,
+    "pins": [
+      [
+        -219.35951635100218,
+        250.58557104110577,
+        0.6174772488248027
+      ],
+      [
+        -107.4,
+        258,
+        23.4
+      ],
+      [
+        -125,
+        258,
+        13.751999999999999
+      ],
+      [
+        -145,
+        265.8127759447019,
+        -57
+      ],
+      [
+        -159,
+        265.2854590405483,
+        -61
+      ],
+      [
+        -68.6225448915601,
+        251.2758599702498,
+        -9.490636775822075
+      ],
+      [
+        -124.9,
+        258.08,
+        16.1
+      ]
+    ],
+    "done": false,
+    "ending": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "storage": [
+      "skyreach.audio",
+      "skyreach.save.v2",
+      "skyreach.director.v2"
+    ],
+    "seen": ""
+  },
+  "errors": [],
+  "revisit": {
+    "before": {
+      "step": "mq01/2",
+      "done": false,
+      "level": 1,
+      "board": "board_plank",
+      "marks": 31,
+      "ending": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "saved": {
+      "active": [
+        [
+          "mq01",
+          "bridges"
+        ]
+      ],
+      "complete": [],
+      "marks": 31,
+      "at": "westgate",
+      "saved": 1797521667456,
+      "director": 1797521667456
+    },
+    "loaded": {
+      "active": [
+        [
+          "mq01",
+          "bridges"
+        ]
+      ],
+      "complete": [],
+      "marks": 31,
+      "at": "westgate",
+      "saved": 1797521668166,
+      "director": 1797521668166
+    },
+    "after": {
+      "step": "mq01/2",
+      "done": false,
+      "level": 1,
+      "board": "board_plank",
+      "marks": 31,
+      "ending": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "console": [
+    {
+      "seconds": 4.14,
+      "type": "log",
+      "text": "boot 3405ms"
+    },
+    {
+      "seconds": 18.89,
+      "type": "log",
+      "text": "boot 3075ms"
+    }
+  ]
+}

@@ -2,11 +2,11 @@
 
 **Full remake plan for Project Wildshard · 16 December 2026**
 
-**Status** · A guided portrait journey now completes all ten chapters from fresh storage. V1 remains at `ad83760`. The design target is **9/10**. An independent score is still open. See the [35 implementation tasks](#9-implementation-checklist) for progress and [NEXT.md](../NEXT.md) for the latest handoff.
+**Status** · Both guided touch journeys on `d35fa3c` finished all 45 objectives in a single sitting per layout. The [release record](look/RELEASE.md) separates live and local builds, verification and open work. The [last scored build](reviews/V2-CANDIDATE.md) earned 7.24/10. The 9/10 goal remains open.
 
 **First review, 16 December** · Jake chose **Handoff**, **Deep Carve**, **Keep My Turn** and **Gold against plum**. These are the gameplay and art defaults. Reopen the [playable comparison](https://wildshard-sky-reach-v2.raynos.chatgpt.site/?trial=launch#compare) to try the alternatives. The full rationale follows in the [first session](#first-playable-comparison-session).
 
-**Overnight build, 17 December** · [Play your story](https://wildshard-sky-reach-v2.raynos.chatgpt.site/play/) or [pick one of 37 starting points](https://wildshard-sky-reach-v2.raynos.chatgpt.site/#compare). [Follow the red kite](https://wildshard-sky-reach-v2.raynos.chatgpt.site/#westroad), [Windfall lookout](https://wildshard-sky-reach-v2.raynos.chatgpt.site/#lookout), the [Great Bell](https://wildshard-sky-reach-v2.raynos.chatgpt.site/#belfry) and [Grask’s two openings](https://wildshard-sky-reach-v2.raynos.chatgpt.site/#iron) each have a playable version and a film with sound. Trials use temporary saves. Your character keeps the story in this browser. We’ve built the first drop, the road that carries a passenger, the sailing town, both moving-deck transfers and the journey home. The [portrait run](look/PLAYTEST.md#continuous-journey-by-touch) used touch events and read-only state to steer. On the pinned `924f448` run, the driver lost the browser connection, selected Continue once and finished at 520/520 HP without save edits or item grants. Human navigation, physical phone performance and the final review remain open.
+**Overnight build, 17 December** · [Play the story](https://wildshard-sky-reach-v2.raynos.chatgpt.site/play/) · [48 workshop starts](https://wildshard-sky-reach-v2.raynos.chatgpt.site/#compare) · [Film](look/release/FILM.md) · [Local journeys](look/release/route/index.html) · [First visit](reviews/BLIND-HANDOFF.md). Check the [handoff](look/RELEASE.md#stop-at-the-weekly-reserve) before promoting the local save patch.
 
 ## Plan contents
 

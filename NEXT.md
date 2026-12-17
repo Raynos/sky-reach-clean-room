@@ -3,6 +3,8 @@
 **17 December 2026 · Full remake**  
 The Warden learns to fly a paper kite, then flies the town. This is one standalone Sky Reach zone for Project Wildshard. The adventurers, parties, conversations and events in the Reach run locally. The [original zone brief](ZONE-DESCRIPTION.md), [remake plan](docs/V2-FULL-REMAKE-PLAN.md) and [V1 handover](docs/NEXT-V1.md) explain the work. The existing [media index](docs/media/README.md) describes V1. For V2, use the [private progress journal](https://wildshard-sky-reach-v2.raynos.chatgpt.site/) and the [art and capture log](docs/LOOK.md).
 
+[Overnight handoff and remaining save issue](docs/look/RELEASE.md#stop-at-the-weekly-reserve) · [94 journey photos with playable links](docs/look/release/route/index.html) · [Film](docs/look/release/FILM.md)
+
 ## Start here
 
 - [Play the story](https://wildshard-sky-reach-v2.raynos.chatgpt.site/play/) on the same browser and origin to return to a character. Story progress saves locally. [Workshop starts](https://wildshard-sky-reach-v2.raynos.chatgpt.site/#compare) use a temporary profile.

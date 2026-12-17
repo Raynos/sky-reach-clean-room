@@ -1,0 +1,14 @@
+{
+  "results": [
+    {
+      "requested": "?studio=encounters&variant=terns",
+      "actual": {
+        "scene": "encounters",
+        "take": "bell",
+        "query": "?studio=encounters&variant=bell&look=plum"
+      },
+      "ok": false
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,9 @@
+
+ RUN  v5.1.2 /Users/jakeverbaten/projects/game-demos/sky-reach-clean-room
+
+
+ Test Files  3 passed (3)
+      Tests  65 passed (65)
+   Start at  10:31:37
+   Duration  4.15s (tests 82%, transform 11%, import 7%)
+

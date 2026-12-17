@@ -32,6 +32,9 @@ const continueFromTitle = process.env.CAMPAIGN_TOUCH_CONTINUE === '1';
 const keep = process.env.CAMPAIGN_TOUCH_KEEP === '1';
 const plainTam = process.env.CAMPAIGN_TOUCH_PLAIN_TAM === '1';
 const stopAt = process.env.CAMPAIGN_TOUCH_STOP_AT || '';
+// Optional second check only after the recorded journey reaches its goal.
+const verifyContinue = process.env.CAMPAIGN_TOUCH_VERIFY_CONTINUE === '1';
+let revisit;
 const session = process.env.CAMPAIGN_TOUCH_SESSION ?? `sky-campaign-${randomUUID()}`;
 assert(!existing || process.env.CAMPAIGN_TOUCH_SESSION, 'Resume requires the name of an existing campaign browser');
 assert(!liveEndpoint || (existing && liveEndpoint.protocol === 'ws:' &&
@@ -1565,6 +1568,35 @@ try {
   else if (outcome !== 'progress-stalled') outcome = 'time-limit';
   if (outcome !== 'victory' && outcome !== 'requested-checkpoint') process.exitCode = 1;
   await screen(latest.done ? 'home' : 'last');
+  if (verifyContinue && (outcome === 'victory' || outcome === 'requested-checkpoint')) {
+    const view = state => ({
+      step: state.step, done: state.done, level: state.level, board: state.board,
+      marks: state.marks, ending: state.ending,
+    });
+    const stored = () => page.eval(`(() => {
+      const s = JSON.parse(localStorage.getItem('skyreach.save.v2'));
+      const d = JSON.parse(localStorage.getItem('skyreach.director.v2'));
+      return { active: s?.quests.active.map(q => [q.id,q.stepId]), complete: s?.quests.completed,
+        marks: s?.marks, at: d?.at, saved: s?.savedAt, director: d?.savedAt };
+    })()`);
+    revisit = { before: view(latest), saved: await stored() };
+    mark('leaving', revisit);
+    await page.open(url.href);
+    await startReady(45000, () => page.eval(`!!window.__dbg?.game &&
+      document.querySelector('.tt-btns .tt-btn.gold')?.textContent === 'Continue'`));
+    await screen('return-title');
+    revisit.loaded = await stored();
+    assert.equal(await tap('.tt .tt-btn.gold'), true);
+    const next = await startReady(15000, async () => {
+      const state = await sample();
+      return state && !state.title && !state.overlay ? state : null;
+    });
+    revisit.after = view(next);
+    await screen('return-play');
+    mark('revisited', revisit);
+    assert.deepEqual(revisit.after, revisit.before, 'Continue must retain the quest, gear and earned rewards');
+    assert.deepEqual(errors, []);
+  }
   mark('finished', { outcome, state: latest, chapters: changes.length, errors });
 } catch (error) {
   outcome = 'driver-error';
@@ -1579,7 +1611,7 @@ try {
   writeFileSync(join(output, 'summary.json'), JSON.stringify({ build: url.href, category: 'assisted read-only sensing and ordinary touch inputs',
     session, existing, continueFromTitle, layout, viewport: [W, H, 2], minutes, plainTam, stopAt,
     outcome, durationSeconds: Number(((performance.now() - start) / 1000).toFixed(2)), firstLoad, changes, last: latest, errors,
-    console: consoleLog }, null, 2) + '\n');
+    revisit, console: consoleLog }, null, 2) + '\n');
   page?.close();
   if (!keep && connection) await closeSession(session);
 }

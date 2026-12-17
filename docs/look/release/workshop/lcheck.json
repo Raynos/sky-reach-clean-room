@@ -1,0 +1,268 @@
+{
+  "build": "http://127.0.0.1:5794/",
+  "category": "assisted read-only sensing and ordinary touch inputs",
+  "session": "sr-wingtest-l",
+  "existing": false,
+  "continueFromTitle": true,
+  "layout": "landscape",
+  "viewport": [
+    874,
+    402,
+    2
+  ],
+  "minutes": 2,
+  "plainTam": false,
+  "stopAt": "",
+  "outcome": "victory",
+  "durationSeconds": 26.46,
+  "firstLoad": {
+    "titleMs": 3810,
+    "controlsMs": 4777
+  },
+  "changes": [
+    {
+      "step": "mq10/4",
+      "time": 0.6833000000000006,
+      "position": [
+        -231.39902764091534,
+        250.5301263531743,
+        7.094374157481036
+      ],
+      "objective": "The Storm Crown\n\nFollow Brisa back to Marshal Oda at Westgate"
+    },
+    {
+      "step": "mq10/5",
+      "time": 2.633199999999998,
+      "position": [
+        -231.12037690207416,
+        250.5300039808477,
+        0.18117653181342708
+      ],
+      "objective": ""
+    }
+  ],
+  "last": {
+    "time": 17.299199999999868,
+    "layout": "landscape",
+    "scheme": "touch",
+    "overlay": false,
+    "title": false,
+    "position": [
+      -117.8978103909084,
+      258.0450531598068,
+      17.32231667893935
+    ],
+    "velocity": [
+      4.27304616445224,
+      0,
+      -0.2653203289680456
+    ],
+    "yaw": 1.53039092098998,
+    "facing": 1.6009349251801834,
+    "pitch": -0.20459861454557504,
+    "airborne": true,
+    "mode": "board",
+    "launched": false,
+    "support": "kitewick_deck",
+    "place": "kitewick_deck",
+    "river": "orchard_overpass",
+    "onGlow": false,
+    "hp": 520,
+    "maxHp": 520,
+    "stamina": 100,
+    "skillReady": true,
+    "floor": 257.9999762412048,
+    "level": 12,
+    "marks": 4258,
+    "board": "board_plank",
+    "melee": "glaive_tempest",
+    "gear": [],
+    "beat": "",
+    "diversion": null,
+    "aimTargets": [],
+    "arenaVane": null,
+    "keelCenter": null,
+    "collar": null,
+    "launch": null,
+    "gale": null,
+    "galeVane": null,
+    "mossbackLanding": null,
+    "echoRail": null,
+    "echoAway": null,
+    "echoAligned": false,
+    "echoReturn": null,
+    "heskRoad": null,
+    "gullExit": null,
+    "crownEntry": null,
+    "homeRoad": null,
+    "oda": null,
+    "beforeEmberTow": false,
+    "shrineCenter": null,
+    "shrineClear": false,
+    "incoming": null,
+    "firstPerson": false,
+    "eye": [
+      -124.46815089830598,
+      261.02381615165405,
+      17.747169480523677
+    ],
+    "aimBlend": 0,
+    "step": "",
+    "objective": "The Storm CrownTake Oda flying past the Orchard bridges",
+    "hint": "",
+    "dialog": null,
+    "prompt": null,
+    "marker": null,
+    "walking": null,
+    "drawing": null,
+    "goatfellReturn": [
+      -139.5,
+      266.2543119647835,
+      -52.8
+    ],
+    "lookoutLift": [
+      37,
+      271.2934593551498,
+      -77
+    ],
+    "windfallShore": null,
+    "actors": [],
+    "actions": [],
+    "firstRoad": true,
+    "firstPassenger": true,
+    "slivers": 0,
+    "patch": "orchard",
+    "pins": [
+      [
+        -119.9,
+        258.05498789787293,
+        16.7
+      ],
+      [
+        -107.4,
+        258,
+        23.4
+      ],
+      [
+        -125,
+        258,
+        13.751999999999999
+      ],
+      [
+        -145,
+        265.8127759447019,
+        -57
+      ],
+      [
+        -159,
+        265.2854590405483,
+        -61
+      ],
+      [
+        -68.6225448915601,
+        251.2758599702498,
+        -9.490636775822075
+      ],
+      [
+        -124.9,
+        258.08,
+        16.1
+      ]
+    ],
+    "done": true,
+    "ending": [
+      1,
+      3,
+      1,
+      0,
+      1
+    ],
+    "storage": [
+      "skyreach.audio",
+      "skyreach.director.v2",
+      "skyreach.save.v2"
+    ],
+    "seen": ""
+  },
+  "errors": [],
+  "revisit": {
+    "before": {
+      "step": "",
+      "done": true,
+      "level": 12,
+      "board": "board_plank",
+      "marks": 4258,
+      "ending": [
+        1,
+        3,
+        1,
+        0,
+        1
+      ]
+    },
+    "saved": {
+      "active": [],
+      "complete": [
+        "mq01",
+        "mq02",
+        "mq03",
+        "mq04",
+        "mq05",
+        "mq06",
+        "mq07",
+        "mq08",
+        "mq09",
+        "mq10"
+      ],
+      "marks": 4258,
+      "at": "kitewick_bell",
+      "saved": 1797521672904,
+      "director": 1797521672904
+    },
+    "loaded": {
+      "active": [],
+      "complete": [
+        "mq01",
+        "mq02",
+        "mq03",
+        "mq04",
+        "mq05",
+        "mq06",
+        "mq07",
+        "mq08",
+        "mq09",
+        "mq10"
+      ],
+      "marks": 4258,
+      "at": "kitewick_bell",
+      "saved": 1797521672904,
+      "director": 1797521672904
+    },
+    "after": {
+      "step": "",
+      "done": true,
+      "level": 12,
+      "board": "board_plank",
+      "marks": 4258,
+      "ending": [
+        1,
+        3,
+        1,
+        0,
+        1
+      ]
+    }
+  },
+  "console": [
+    {
+      "seconds": 4.1,
+      "type": "log",
+      "text": "boot 3422ms"
+    },
+    {
+      "seconds": 25.22,
+      "type": "log",
+      "text": "boot 3118ms"
+    }
+  ]
+}
