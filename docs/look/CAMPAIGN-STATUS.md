@@ -16,7 +16,7 @@ The built-world budget exercises both raider diversions, zero purchases, missed 
 
 Staged browser visits used ordinary keyboard and touch controls through the goal. The Goldhorn outing started at Wick’s board, took both Goatfell vents, followed the live quarry, and returned proof for 25 marks at desktop 60 Hz and portrait 30 Hz. The original ferry recovery began at the fixed dispatch with Reach muted. The warning expired while the player remained on shore, then a desktop visit recovered all three Orchard parcels and earned 36 marks from Ilse through dialogue.
 
-Both input layouts boarded Bessa from the wharf and secured the two ties while the ferry moved and the first raiders approached. Both also caught the two Starfall pieces in Corwin’s return wind, walked to the helm and sailed home. Suli’s pipe accepted a native aimed Gust at both rates. The desktop run also sailed home after returning to Kitewick. The fixture suite checks quiet listening, the saved answer, all four posted quarry placements and the alternating ferry waves. The traces are in `/tmp/skyreach-feel`.
+Both input layouts boarded Bessa from the wharf and secured the two ties while the ferry moved and the first raiders approached. Both also caught the two Starfall pieces in Corwin’s return wind, walked to the helm and sailed home. The Suli visits answered the pipe with Gust, flew back to Kitewick and took the helm to record the answer when the town docked. The fixture suite checks quiet listening, the saved answer, all four posted quarry placements and the alternating ferry waves. The traces are in `/tmp/skyreach-feel`.
 
 ## Main-arc review
 
