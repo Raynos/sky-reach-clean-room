@@ -5,6 +5,7 @@
 import { Object3D, Vector3 } from 'three';
 import { tailoredBody, skinSeams } from './people/body';
 import { plantBoots } from './board/stance';
+import { Delivery } from './people/delivery';
 import { perform } from './people/expressions';
 import { Pose, Rig, kf, type BoneSpec } from './rig';
 import { clamp, damp, lerp, smoothstep } from '../util/noise';
@@ -112,6 +113,8 @@ export interface HumanAnim {
   /** 0..1 strafing sideways (-1 left, 1 right) relative to facing. */
   strafe: number;
   talking: boolean;
+  line?: string;
+  indicate?: number;
   /** Stride length scale. */
   stride: number;
 }
@@ -365,6 +368,7 @@ export class Humanoid {
   readonly back = new Object3D();
   readonly hip = new Object3D();
   readonly anim = defaultAnim();
+  readonly delivery = new Delivery();
   /** Weight toward a craft pose and the lateral position of the stroke. */
   work = 0;
   stroke = 0;
@@ -469,10 +473,28 @@ export class Humanoid {
     p.set(B.SHINL, .136, 0, 0);
     p.set(B.SHINR, 0.06, 0, 0);
     p.off.set(-.014*restShift, -.010 + br*.003, 0);
-    if (a.talking) {
-      p.add(B.ARMR, -0.35 + Math.sin(t * 3.1) * 0.18, 0, -0.1);
-      p.add(B.FORER, -0.9 + Math.sin(t * 4.3) * 0.25, 0, 0);
-      p.add(B.HEAD, Math.sin(t * 2.6) * 0.05, 0, Math.sin(t * 1.9) * 0.05);
+    const read = this.delivery;
+    read.advance(a.line ?? '', a.talking, this.look.id ?? '', dt);
+    if (read.attention > .001) {
+      const { gesture, nod, tilt, accent, attention } = read;
+      const cross = a.indicate ?? 0;
+      const marshal = this.look.id === 'oda';
+      const indicate = marshal && a.line?.includes('Brisa') ? 0 : read.indicate;
+      const guide = this.look.id === 'maren' || this.look.id === 'pim';
+      // The kite constrains Oda's right hand through the toss. Her
+      // sleeve stays pinned as she opens her free palm afterwards.
+      const left = !marshal && (guide || this.look.id === 'nan');
+      const side = left ? 1 : -1;
+      const reach = (.76 * indicate + gesture * .74) * (1 - this.handover);
+      const arc = left ? B.ARML : B.ARMR;
+      const elbow = left ? B.FOREL : B.FORER;
+      const hand = left ? B.HANDL : B.HANDR;
+      p.add(arc, -.18 * attention - .6 * reach, -.19 * side * gesture, side * (.18 * gesture + .67 * indicate));
+      p.add(elbow, -.19 * attention - .89 * gesture + .22 * indicate, .52 * side * gesture, -.20 * side * gesture);
+      p.add(hand, -.12 * gesture + .2 * indicate, .35 * gesture * side, .28 * gesture * side);
+      p.add(B.SPINE, .037 * gesture + .045 * nod, side * indicate * .12 + .14 * cross, -.027 * tilt);
+      p.add(B.CHEST, .029 * nod, -.061 * tilt + .076 * side * gesture + .214 * cross, -.039 * side * gesture);
+      p.add(B.HEAD, .088 * nod - .033 * accent, .24 * side * indicate + .044 * tilt, .062 * tilt - .055 * read.brow);
     }
 
     // ── run ──
@@ -728,7 +750,7 @@ export class Humanoid {
 
     p.apply(this.rig, B.HIPS);
     if (bw > .14) plantBoots(this.rig,bw,this.scale);
-    if (this.close) perform(this.rig, a, t);
+    if (this.close) perform(this.rig, a, t, read);
   }
 }
 const _wp = new Vector3();

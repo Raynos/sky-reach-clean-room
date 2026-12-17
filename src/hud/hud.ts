@@ -602,6 +602,10 @@ export class Hud {
 
   // ───────────────────────── dialog ─────────────────────────
 
+  /** The actor reads at her own pace, even if the page is revealed
+   * instantly. Advancing the conversation changes both at once. */
+  get spokenLine(): string { return this.view?.lines[this.line] ?? ''; }
+
   private setDialog(v: DialogView | null): void {
     this.view = v;
     this.root.classList.toggle('talking', !!v);

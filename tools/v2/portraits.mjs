@@ -36,7 +36,9 @@ const prepare=()=>{
     current.visible=true;
     man.rig.mesh.visible=true;
     man.rig.ghost=0;
-    man.anim.talking=false;man.work=0;man.stroke=0;
+    const reading=angle==='line'||angle==='pause';
+    man.anim.talking=reading;man.work=0;man.stroke=0;
+    man.anim.line=reading?'Now, will you hold that line?':'';
     man.anim.lookPitch=man.anim.lookYaw=0;
     man.anim.action='';
     man.anim.mode='foot';
@@ -52,7 +54,9 @@ const prepare=()=>{
       man.anim.wind=.59+.31*Math.sin(t*4.2);
       man.update(1/30);
     }
+    if(reading)for(let i=0;i<(angle==='line'?1:166);i++)man.update(1/60);
     const [theta,height,distance,pitch,fov]={
+      line:[.17,1.596,.75,.02,29],pause:[.17,1.596,.75,.02,29],
       reel:[a0===0?-.28+.80*t:a0===1?.64-.85*t:-.58+.92*t,
         a0===1?1.52-.12*t:1.465+.076*t,a0===1?1.32+.38*t:1.51-.47*t,.04+.14*Math.cos(t*1.9+shot),32],
       talk:[.37,1.51,1.29,.1,33],mid:[.09,1.3,1.95,.15,34],face:[0,1.606,.80,.02,27],turn:[.59,1.612,.92,.026,28],

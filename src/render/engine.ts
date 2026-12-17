@@ -157,6 +157,7 @@ uniform vec4 uFx;      // x: radial blur (speed), y: damage flash, z: low-hp pul
 uniform vec4 uFx2;     // x: desaturate, y: vignette strength, z: cyan boost tint, w: dive tunnel
 uniform vec3 uFadeColor;
 uniform float uPaint;
+uniform vec2 uDialogue; // distance to speaker in metres, aperture
 ${CONTACT}
 vec3 tonemap(vec3 x){
   // filmic shoulder that keeps golden highlights saturated
@@ -185,8 +186,35 @@ void main(){
   } else {
     col = texture2D(tScene, uv).rgb;
   }
+  // Gather behind the subject only. Reject samples from the near
+  // silhouette so the strands of hair stay dark against the sky.
+  // This runs on the resolved linear colour before tone mapping.
+  float focusWeight=0.;
+  if (uDialogue.y > .008) {
+    float plane=uDialogue.x+.32;
+    float coc=max(0.,1.-plane/cameraDepth(uv))*uDialogue.y;
+    if(coc>.008){
+      float r=clamp(uResolution.y*.0051,2.9,5.45)*coc;
+      focusWeight=smoothstep(.15,.82,r);
+      vec2 inv=1./uResolution;
+      float seed=ign(gl_FragCoord.xy)*.73;
+      vec2 ray=vec2(cos(seed),sin(seed));
+      const mat2 spin=mat2(-.737369,.67549,-.67549,-.737369);
+      int taps=uContact>1.5?22:13;
+      vec3 sum=col;float n=1.;
+      for(int i=0;i<22;i++){
+        if(i>=taps)break;
+        vec2 sampleUv=uv+ray*sqrt((float(i)+.5)/float(taps))*r*inv;
+        float w=smoothstep(plane-.07,plane+.32,cameraDepth(sampleUv));
+        sum+=w*texture2D(tScene,sampleUv).rgb;
+        n+=w;
+        ray=spin*ray;
+      }
+      col=mix(col,sum/n,focusWeight);
+    }
+  }
   if(uPaint>.5){
-    float ao=shadeNear(uv);
+    float ao=focusWeight>.999?1.:mix(shadeNear(uv),1.,focusWeight);
     col*=mix(vec3(ao),vec3(1.),vec3(.013,.022,.113));
   }
   vec3 bloom = texture2D(tBloom, uv).rgb;
@@ -301,6 +329,8 @@ export class Engine {
     threshold: 1.25,
     vignette: 0.55,
     radialBlur: 0,
+    focus: 1.4,
+    aperture: 0,
     damage: 0,
     lowHp: 0,
     fade: 0,
@@ -373,6 +403,7 @@ export class Engine {
       uLens: { value: new Vector4() },
       uResolution: shared.uResolution,
       uContact: { value: 2 },
+      uDialogue: { value: new Vector2() },
       uKeyView: { value: new Vector3() },
       tBloom: { value: null },
       tRays: { value: null },
@@ -641,6 +672,7 @@ export class Engine {
     u.uKeyView.value.copy(SUN_DIR).transformDirection(this.camera.matrixWorldInverse);
     u.uContact.value=this.governor.tier>1||this.eff.name==='low'?0:
       this.governor.tier===0&&this.eff.name==='high'?2:1;
+    u.uDialogue.value.set(p.focus, u.uContact.value > 0 ? p.aperture : 0);
     u.tBloom.value = cur;
     u.tRays.value = this.raysRT.texture;
     u.uBloom.value = p.bloom / this.bloomRTs.length;

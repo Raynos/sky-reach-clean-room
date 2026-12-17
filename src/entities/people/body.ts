@@ -8,7 +8,7 @@ import type { HumanLook } from '../humanoid';
 import { portrait } from './face';
 import { fitLook } from './profile';
 import { hairAndHeadwear } from './hair';
-import { type BoneSetter, type Section, LIP, SKIN, cloth, leather, loft, metal, mix, patch, piping, skin, strap, stud, sweep, tint, v } from './shape';
+import { type BoneSetter, type Section, SKIN, cloth, leather, loft, metal, mix, patch, piping, skin, strap, stud, sweep, tint, v } from './shape';
 import { arms, legs } from './limbs';
 import { gullDress } from './gull';
 import { insignia } from './trade';
@@ -51,13 +51,13 @@ export function skinSeams(g:BufferGeometry) {
       else {a=20;b=21;t=smoothstep(1.20,.845,y);}
     } else if(j===22){
       a=4;b=22;t=(1-smoothstep(1.404,1.655,y))*(.22+.78*smoothstep(.036,-.112,z));
-    } else if(j===4 && z>.042 && y<1.562){
+    } else if((j===4||j===29) && z>.042 && y<1.562){
       const surface=Math.round(m.getX(i)*255);
-      const lip=surface===LIP;
-      const part=lip&&pos.getY(i)<1.539?1:0;
+      // The lower lip is authored on the jaw. A height threshold
+      // splits the Cupid’s bow and the corners of a broad smile.
       const ax=Math.abs(x);
       const corner=smoothstep(.006,.031,ax)*(1-smoothstep(.031,.071,ax))*(1-smoothstep(.007,.026,Math.abs(y-1.539)));
-      const scale=lip?part:surface===SKIN?1-smoothstep(1.521,1.54,y):0;
+      const scale=j===29?1:surface===SKIN?1-smoothstep(1.521,1.54,y):0;
       const weight=(.7+.3*smoothstep(.09,.013,ax))*scale*(1-corner);
       ix.setXYZ(i,4,29,x>0?30:31);
       w.setXYZ(i,1-weight-corner,weight,corner);

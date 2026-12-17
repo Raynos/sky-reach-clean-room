@@ -205,7 +205,23 @@ export function portrait(b:MeshBuilder,bone:BoneSetter,L:HumanLook,k:Features,cl
   const lipShade=mix(warm,k.name==='vane'?0x76172e:0xa84143,k.lashes?.74:.53);
   const lipCurve=(u:number)=>1.539-.0008*gauss(u/.34)+k.smile*.0063*sq(u)+.00074*u;
   const lips=close?26:12;
+  const jaw=bone('jaw');
+  if(close){
+    // The parting joins the two lips, staying closed at the corners.
+    // As the jaw drops, uncover a sliver of shaded enamel on the inside.
+    patch(b,lips,1,{color:0x4b1c26},(_i,j,u)=>{
+      const q=2*u-1,x=wL*q,y=lipCurve(q),f=1-q*q;
+      return {p:v(x,y+(j?.0003:-.00066)*f,zAt(x,y)+.0016+.0014*f),
+        bone:j?head:jaw,color:j?0x3c1722:0x7a2938,ao:.74};
+    });
+    patch(b,lips,1,{color:0xdab2a5},(_i,j,u)=>{
+      const q=(2*u-1)*.73,x=wL*q,y=lipCurve(q),f=1-q*q;
+      return {p:v(x,y-(j?.00022:.00224)*(1-(2*u-1)**2),zAt(x,y)+.00173+.00175*f),
+        color:mix(0x6b3938,j?0xa37665:0xe7d0b6,f*f),ao:.84};
+    });
+  }
   for(const upper of [true,false]){
+    b.bone=upper?head:jaw;
     patch(b,lips,4,{color:lipShade,finish:LIP,sss:.1},(_i,_j,u,t)=>{
       const q=2*u-1,x=wL*q, fullness=1-q*q;
       const lift=(upper?.0049+.0018*gauss((Math.abs(q)-.31)/.18):-.0063)*k.lips;
@@ -214,6 +230,7 @@ export function portrait(b:MeshBuilder,bone:BoneSetter,L:HumanLook,k:Features,cl
       return {p:v(x,y,z),color:mix(upper?lipShade:mix(lipShade,L.skin,.28),L.skin,t**3),ao:upper?.77:.94};
     },false,!upper);
   }
+  b.bone=head;
   const line=Array.from({length:lips+1},(_,i)=>{
     const q=i*2/lips-1,x=wL*q,y=lipCurve(q);
     return v(x,y,zAt(x,y)+.00175+.0035*(1-q*q));

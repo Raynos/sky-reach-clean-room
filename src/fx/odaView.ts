@@ -8,6 +8,7 @@ import type { EnemyViews } from '../entities/enemyViews';
 import { palm, takeHold } from '../entities/people/reach';
 import { cloth, metal, sweep, v } from '../entities/people/shape';
 import type { Rig } from '../entities/rig';
+import type { CameraRig } from '../player/camera';
 import type { Player } from '../player/player';
 import { makePropMaterial } from '../render/materials';
 import { MeshBuilder } from '../util/meshBuilder';
@@ -108,6 +109,8 @@ export class OdaView {
   private gustStart=0;
   private hand='';
   private offer=0;
+  private greeting=0;
+  private answer=0;
   private readonly giver=v();
   private readonly spool=v();
   private readonly lead=v();
@@ -122,6 +125,36 @@ export class OdaView {
     this.board.name='Brisa • the spare';
     zone.h.scene.add(this.board,this.tackle);
   }
+  /** Oda indicates the real pilot waiting down the road. The pilot
+   * answers on her own board. Skipping a line never delays the kick. */
+  introduce(line:string, dt:number) {
+    const state=this.zone.odaJourney?.state;
+    const present=state?.phase==='opening' && (state.brisa==='arrival'||state.brisa==='skid');
+    const name=present && line.includes('Brisa');
+    this.answer=name?this.answer+dt:0;
+    this.greeting=present ? damp(this.greeting, name?1:0, name?3.6:5.7, dt) : 0;
+    if(this.greeting<.001)this.greeting=0;
+    this.zone.npcs.salute=this.answer;
+    return this.greeting;
+  }
+
+  showPilot(oda:Vector3, rig:CameraRig, scale:number) {
+    if (!this.greeting || !rig.motionScale) return;
+    const brisa=this.zone.npcs.get('brisa');
+    if(!brisa)return;
+    brisa.node.getWorldPosition(a);
+    const distance=Math.hypot(a.x-oda.x,a.z-oda.z);
+    if(distance<3||distance>24)return;
+    const x=(a.x-oda.x)/distance,z=(a.z-oda.z)/distance;
+    const tall=rig.camera.aspect<1;
+    const range=scale*(tall?1.47:1.24);
+    const offset=range*(tall?.39:.77);
+    const aim=range*(tall?.162:.292);
+    const blend=smoothstep(.02,.98,this.greeting);
+    rig.cinePos.lerp(a.set(oda.x-range*x-offset*z,oda.y+1.538*scale,oda.z-range*z+offset*x),blend);
+    rig.cineLook.lerp(a.set(oda.x-aim*z,oda.y+1.405*scale,oda.z+aim*x),blend);
+  }
+
   /** Use the original kite throughout the title. The journey retakes
    * the pose on the first input or as the camera reaches the road. */
   opening(flight: FirstWind, camera: PerspectiveCamera, dt: number, live: boolean) {
@@ -194,6 +227,7 @@ export class OdaView {
     const hand=hero?this.player.hero:oda?.man;
     this.weight=damp(this.weight,1,18,dt);
     this.target.copy(kite.grip);
+    if(hero)this.target.y+=.31*this.greeting;
     if(hand){
       // A pull on the leading arm. With free controls, combat and casts
       // have priority. The line follows the released wrist through a swing.
@@ -230,6 +264,9 @@ export class OdaView {
       turn=PI*2*fly;
       if(this.offer===0)audio.play('thread_taut',{pos:this.target,pitch:1.26,volume:.51});
     }
+    // The Warden raises the reel when Oda gestures across the road.
+    // Catch the slack overhead so the line passes above both faces.
+    if(hero)this.lead.y+=1.36*this.greeting;
     this.knot.lerp(this.lead,1-Math.exp(-dt*(8+7*kite.tension)));
     if(this.knot.distanceToSquared(this.lead)>11)this.knot.copy(this.lead);
     const x=this.knot.x-this.target.x,zOff=this.knot.z-this.target.z;

@@ -340,6 +340,7 @@ export class Game {
     this.vigil.update(dt);
     const actor = this.talkingTo ? this.zone.npcs.get(this.talkingTo) : undefined;
     const who = actor ? actor.node.getWorldPosition(this.talkAt) : null;
+    const greeting = this.odaView.introduce(this.talkingTo === 'oda' ? this.hud.spokenLine : '', dt);
     if (who && !this.titleCam && p.mode === 'foot') {
       const dx = who.x - p.pos.x;
       const dz = who.z - p.pos.z;
@@ -360,13 +361,14 @@ export class Game {
       // a tall frame is narrow: the view steps further round her shoulder so she is a sliver at the edge, never a back across the middle
       const tall = this.engine.camera.aspect < 1;
       const scale = actor!.man.scale;
-      const range = (tall?1.05:1.35)*scale;
-      const side = (tall?.46:.6)*scale*s;
-      const aim = (tall?.052:.215)*scale*s;
+      const range = (tall ? .984 : 1.148) * scale;
+      const side = (tall ? .408 : .527) * scale * s;
+      const aim = (tall ? .048 : .184) * scale * s;
       // Conversations track the moving speaker. Stay lateral to the hero,
       // and high enough to see over the workshop counter.
       this.rig.cinePos.set(who.x - fx * range + fz * side, who.y + 1.578*scale, who.z - fz * range - fx * side);
       this.rig.cineLook.set(who.x - fz * aim, who.y + 1.398*scale, who.z + fx * aim);
+      if (this.talkingTo === 'oda' && this.roadTalk) this.odaView.showPilot(who, this.rig, scale);
       this.rig.cineRate = 5.7;
       this.watchingRaid=actor!.id==='pim'&&this.vigil.frame(who,tall);
       this.rig.cineTarget = 1;
@@ -453,7 +455,7 @@ export class Game {
     const tow = this.zone.kitewick?.state.leading ? this.zone.kitewick.node.position : undefined;
     const mooring = this.zone.kitewick?.state.phase === 'moored' ? this.zone.kitewick.node.position : undefined;
     this.rig.update(real, { pos: p.pos, vel: p.vel, yaw: p.yaw, eye: EYE, riverBend: p.riverBend, tow, mooring }, Math.hypot(this.input.move.x, this.input.move.y));
-    this.zone.npcs.update(dt, this.player.pos, this.engine.camera.position, this.talkingTo);
+    this.zone.npcs.update(dt, this.player.pos, this.engine.camera.position, this.talkingTo, this.hud.spokenLine);
     this.enemyViews.update(dt, this.engine.camera.position, real);
     this.orbView.update(dt);
     this.happenView.update(dt);
@@ -473,6 +475,14 @@ export class Game {
     post.dive = damp(post.dive, p.mode === 'dive' ? clamp((-p.vel.y - 20) / 30, 0, 1) : 0, 4, real);
     post.lowHp = damp(post.lowHp, this.rpg.hp / this.rpg.maxHp < 0.28 && !this.rpg.dead ? 1 : 0, 4, real);
     post.damage = damp(post.damage, 0, 5, real);
+    // Keep Pim's horizon in focus when the point of her line is to
+    // spot the raid. The aperture closes before movement resumes.
+    const converse = this.talkCam && !this.watchingRaid && !this.titleCam && who;
+    post.aperture = converse ? smoothstep(.68, .995, this.rig.cine) * (1 - greeting) : 0;
+    if (converse) {
+      const eye = this.engine.camera.position;
+      post.focus = Math.hypot(eye.x - who.x, eye.z - who.z);
+    }
 
     shared.uPlayerPos.value.copy(p.pos);
     this.engine.shadowFocus.copy(p.pos).addScaledVector(this.rig.forward, this.engine.quality.shadowRange * 0.45).setY(p.pos.y);

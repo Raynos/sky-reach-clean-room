@@ -69,6 +69,8 @@ export class NpcActors {
   readonly actors = new Map<string, Actor>();
   /** Negative away from the first lookout scene. Zero on approach. */
   horizon=-1;
+  /** Seconds since Oda introduced the other rider. */
+  salute=0;
   private glass?:Spyglass;
   private roll?: Mesh;
   private cloth: SailclothPose | null=null;
@@ -200,7 +202,7 @@ export class NpcActors {
     takeHold(a.man.rig,false,right,weight);
   }
 
-  update(dt: number, player: Vector3, cam: Vector3, talkingTo: string | null): void {
+  update(dt: number, player: Vector3, cam: Vector3, talkingTo: string | null, line = ''): void {
     const deck=this.journey();
     const age=deck?.time??0,unfurl=deck?.state.unfurl??0;
     const rpg=this.story();
@@ -261,6 +263,11 @@ export class NpcActors {
       a.yaw=dampAngle(a.yaw,want,riding?17:walking?12:talking?5.7:3.25,dt);
       a.node.rotation.y=a.yaw;
       anim.talking=talking;
+      anim.line=talking?line:'';
+      const greet=a.id==='oda' && this.salute>0;
+      const wave=a.id==='brisa' && this.salute>.57 && this.salute<2.18;
+      const cross=greet?smoothstep(.06,.57,this.salute)*(1-smoothstep(1.12,2.06,this.salute)):0;
+      anim.indicate=cross;
       anim.mode=riding?'board':'foot';
       anim.speed=walking?Math.min(9,speed??4.2):riding?Math.min(28,speed??21):0;
       anim.grounded=!riding&&!cheering;
@@ -282,7 +289,23 @@ export class NpcActors {
         a.staff.rotation.x=walking?.115*Math.cos(a.stride):0;
       }
       const glance=!watchSky&&passing<.1&&!riding&&near&&(d<3.8||talking||!job);
-      anim.lookYaw=damp(anim.lookYaw,glance?clamp(angleDelta(a.yaw,gaze),-.69,.69):0,8,dt);
+      // The lens settles over the Warden's shoulder. Keep the actor’s
+      // eyes between her and the lens while the body faces the rider.
+      let aim = gaze;
+      if (talking && glance) {
+        const lens = Math.atan2(cam.x - _p.x, cam.z - _p.z) - anchorYaw;
+        aim += .69 * clamp(angleDelta(gaze, lens), -.65, .65);
+      }
+      if(greet){
+        const rider=this.actors.get('brisa');
+        if(rider){
+          rider.node.getWorldPosition(watch);
+          const other=Math.atan2(watch.x-_p.x,watch.z-_p.z)-anchorYaw;
+          aim+=cross*angleDelta(aim,other);
+        }
+      }
+      if(wave)aim=gaze;
+      anim.lookYaw=damp(anim.lookYaw,glance||wave?clamp(angleDelta(a.yaw,aim),-.69,.69):0,8,dt);
       anim.lookPitch=damp(anim.lookPitch,glance?clamp(Math.atan2(dy+1.61-1.61*m.scale,Math.max(.66,d)),-.53,.53):0,6,dt);
       if(watchSky){
         const dip=smoothstep(.825,1.413,ageAtRock)*(1-smoothstep(2.08,2.732,ageAtRock));
@@ -321,10 +344,19 @@ export class NpcActors {
         anim.action=a.wave<=0?'':'wave';
         anim.actionT=1-Math.max(0,a.wave)/1.1;
       }
+      if(wave){
+        anim.action='wave';
+        anim.actionT=(this.salute-.57)/1.61;
+      }else if(a.id==='brisa'&&a.wave<=0&&anim.action==='wave'&&!wasCheering)anim.action='';
       if(wasCheering){anim.action=rise<1?'wave':'';anim.actionT=rise;}
       if(camD>60)continue;
       m.setDetail(camD<11);
       m.update(dt);
+      if(cross>.001){
+        right.set(.164,1.416,.34).multiplyScalar(m.scale);
+        a.node.localToWorld(right);
+        takeHold(m.rig,false,right,cross);
+      }
       if(a.staff){
         right.set(0,1.029,0);
         a.staff.localToWorld(right);
