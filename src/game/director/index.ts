@@ -982,7 +982,8 @@ export class Director {
       // (the end of the way the marker would stand on: out of the board's reach across the sky, or all of it overhead)
       const glide = leg?.kind === 'glide';
       const at = leg && (glide || this.legRode ? leg.to.pos : leg.from.pos);
-      const lost = !leg || !at
+      const liftedPastBridge = leg && (leg.kind === 'glow' || leg.kind === 'rope') && p.y > Math.max(leg.from.pos.y, leg.to.pos.y) + 10;
+      const lost = !leg || !at || liftedPastBridge
         || ((glide || !ways.onSpan(leg, p, span))
           && (p.y < (glide ? at.y - 10 : Math.min(leg.from.pos.y, leg.to.pos.y) - 12)
             || Math.hypot(at.x - p.x, at.z - p.z) > Math.max(0, p.y - at.y) * 6 + (glide ? 50 : 30)));

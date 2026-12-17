@@ -435,6 +435,10 @@ describe('the ways across (real world, headless)', () => {
           expect(director.waypoint!.wayId).toBe(bridge.id);
           expect(director.waypoint!.onWay).toBe(true);
           expect(director.waypoint!.pos.distanceTo(bridge.to.pos)).toBeLessThan(0.1);
+          player.teleport(mid.clone().add(new Vector3(0, 26, 0)));
+          run(0.3);
+          expect(director.waypoint!.wayId).toBeNull();
+          expect(director.waypoint!.pos.distanceTo(B.sites.pos('rootvault_entrance')!)).toBeLessThan(0.1);
           player.mode = 'foot';
         } else if (key === 'mq05/galleries') {
           for (const [gallery, next] of [['rootvault_g1', 'rootvault_g2'], ['rootvault_g2', 'rootvault_g3'], ['rootvault_g3', 'rootvault_heart']]) {
