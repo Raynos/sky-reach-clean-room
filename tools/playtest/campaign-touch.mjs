@@ -3,9 +3,9 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
-import { browserUrlAsync, closeSession, connect } from '../media/cdp.mjs';
+import { ab, browserUrlAsync, closeSession, connect } from '../media/cdp.mjs';
 
 const [address, output, limit = '15'] = process.argv.slice(2);
 const url = new URL(address);
@@ -14,6 +14,9 @@ assert(url.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(
 assert(!url.search && !url.hash && !url.username && !url.password, 'Open the ordinary title screen on a private origin');
 assert(output && Number.isFinite(minutes) && minutes > 0, 'Supply an output directory and a run length in minutes');
 for (const key of ['AGENT_BROWSER_RESTORE', 'AGENT_BROWSER_RESTORE_SAVE', 'AGENT_BROWSER_INIT_SCRIPTS', 'AGENT_BROWSER_SESSION_NAME']) delete process.env[key];
+if (process.env.CAMPAIGN_TOUCH_PROFILE) process.env.AGENT_BROWSER_PROFILE = resolve(process.env.CAMPAIGN_TOUCH_PROFILE);
+else delete process.env.AGENT_BROWSER_PROFILE;
+process.env.AGENT_BROWSER_IDLE_TIMEOUT_MS = String((minutes + 15) * 60000);
 mkdirSync(output, { recursive: true });
 
 const W = 402, H = 874;
@@ -23,7 +26,8 @@ const plainTam = process.env.CAMPAIGN_TOUCH_PLAIN_TAM === '1';
 const stopAt = process.env.CAMPAIGN_TOUCH_STOP_AT || '';
 const session = process.env.CAMPAIGN_TOUCH_SESSION ?? `sky-campaign-${randomUUID()}`;
 assert(!existing || process.env.CAMPAIGN_TOUCH_SESSION, 'Resume requires the name of an existing campaign browser');
-const page = await connect(await browserUrlAsync(session));
+const connection = await browserUrlAsync(session);
+const page = await connect(connection);
 const errors = [];
 const changes = [];
 const descriptors = new Set();
@@ -93,16 +97,17 @@ const SAMPLE = `(() => {
   }
   const nearby = g.combat.enemies.filter((e) => e.alive && e.pos.distanceToSquared(p.pos) < 42 ** 2)
     .map((e) => ({ id: e.id, group: e.spawnId, kind: e.kind, def: e.defId, x: e.pos.x, y: e.pos.y, z: e.pos.z, hp: e.hp,
-      engaged: e.engaged, attack: e.attackId, rank: e.rank }));
+      engaged: e.engaged, attack: e.attackId, rank: e.rank, state: e.state, tell: e.stateDur - e.stateTime, velocity: e.vel.toArray() }));
   const diversion = beat === 'raid' && place === 'windfall' ? 'windfall_raider_sail'
     : beat === 'boarding' && p.platform?.id === 'mossback' ? 'mossback_approach_line' : null;
   const aimTargets = beat === 'kites' ? g.zone.targets.filter((target) => target.alive).map((target) => target.pos.toArray()) : [];
+  const arenaVane = beat === 'keelwarden' ? get('rootvault_turn_wind') : null;
   return { time: g.time, layout: g.hud.layout, scheme: g.input.scheme, overlay: g.overlay, title: !!document.querySelector('.tt'),
     position: p.pos.toArray(), velocity: p.vel.toArray(), yaw: g.rig.yaw, pitch: g.rig.pitch, airborne: !p.grounded,
     mode: p.mode, launched: p.launched, support: p.platform?.id ?? null, place, river: p.currentRiver ?? '', onGlow: p.onGlow, hp: g.rpg.hp, maxHp: g.rpg.maxHp,
     floor: g.physics.groundY(p.pos.x, p.pos.z, p.pos.y + 0.6, 3),
     level: g.rpg.level, marks: g.rpg.marks, board: g.rpg.equipped.board?.itemId ?? '', melee: g.rpg.equipped.melee?.itemId ?? '',
-    beat, diversion: diversion ? { id: diversion, pos: get(diversion) } : null, aimTargets,
+    beat, diversion: diversion ? { id: diversion, pos: get(diversion) } : null, aimTargets, arenaVane,
     firstPerson: p.firstPerson, eye: g.engine.camera.position.toArray(), aimBlend: g.rig.fp,
     step: q ? q.id + '/' + q.stepIndex : '', objective: visible('.tracker'), hint: visible('.hint.show'), dialog: g.rpg.dialog.current?.npcId ?? null,
     prompt: real ? { id: real.id, kind: real.kind, name: real.name, pos: real.pos.toArray() } : null,
@@ -177,6 +182,15 @@ async function face(state, target, pitch = -0.14) {
     return sample();
   }
   return state;
+}
+
+async function aimCrossbow(state, target, tolerance = 0.025) {
+  const yaw = Math.atan2(target[0] - state.eye[0], target[2] - state.eye[2]);
+  const pitch = Math.atan2(target[1] - state.eye[1], horizontal(target, state.eye));
+  const turn = angle(yaw - state.yaw), elevation = pitch - state.pitch;
+  if (Math.abs(turn) <= tolerance && Math.abs(elevation) <= tolerance) return true;
+  await drag('aim', 295, 357, clamp(-turn * 120, -153, 86), clamp(-elevation * 142, -88, 88), 20);
+  return false;
 }
 
 async function stick(state, target, duration, strength = 1) {
@@ -290,10 +304,17 @@ let footGoal = null;
 let lastShot = -60;
 let leavingLookoutLift = false;
 let lastHop = -60;
+let lastDodge = -60;
 let mountedRibbon = null;
 
+async function fireCrossbow(state, target, hold, tolerance) {
+  if (!await aimCrossbow(state, target, tolerance)) return;
+  if (state.time - lastShot < 0.32) { await wait(115); return; }
+  if (await tap('.actions .b-attack', 0, hold)) lastShot = (await sample()).time;
+}
+
 async function move(state) {
-  if (state.overlay) return 'overlay';
+  if (state.overlay) { await wait(240); return 'overlay'; }
   if (state.dialog) {
     const option = chooseDialog(state);
     if (option) await tap('.dialog:not(.hidden) .choice', option.index);
@@ -334,14 +355,14 @@ async function move(state) {
   }
   if (state.mode !== 'board') mountedRibbon = null;
   const prompt = state.prompt;
-  if (state.step === 'mq03/1' && state.lookoutLift && route && !prompt &&
+  if (state.step.startsWith('mq03/') && state.lookoutLift && route && !prompt &&
       (state.place === 'windfall' || state.river === 'windfall_updraft' || leavingLookoutLift)) {
     const goal = route.goal;
     const ridingLift = state.river === 'windfall_updraft';
     if (ridingLift && state.position[1] > goal[1] + 4) leavingLookoutLift = true;
     if (leavingLookoutLift && state.mode === 'board') {
-      if (!ridingLift && horizontal(state.position, goal) < 3.8) await tap('.actions .b-board');
-      else await stick(state, goal, 510, 0.8);
+      if (!ridingLift && horizontal(state.position, goal) < 6.1) await tap('.actions .b-board');
+      else await stick(state, goal, 250, 0.78);
       return 'leave-lookout-updraft';
     }
     if (ridingLift) { await wait(370); return 'ride-lookout-updraft'; }
@@ -358,7 +379,8 @@ async function move(state) {
   }
   const nearTask = prompt && (!route || horizontal(prompt.pos, route.goal) < 8 || horizontal(prompt.pos, route.pos) < 5);
   const welcome = prompt && ['oda', 'maren', 'tam', 'pim', 'corwin', 'ilse', 'nan', 'suli', 'hesk'].includes(prompt.id);
-  if (prompt && state.beat !== 'kites' && (nearTask || welcome) && !(prompt.id === lastPrompt && state.time - lastPromptTime < 4)) {
+  const arenaPrompt = prompt && ['rootvault_turn_wind', 'gull_louvers', 'crown_gale_vane', 'belfry_lure_bell_1', 'belfry_lure_bell_2'].includes(prompt.id);
+  if (prompt && state.beat !== 'kites' && (nearTask || welcome || arenaPrompt) && !(prompt.id === lastPrompt && state.time - lastPromptTime < 4)) {
     if (await tap('.prompt:not(.hidden)')) {
       lastPrompt = prompt.id;
       lastPromptTime = state.time;
@@ -373,14 +395,49 @@ async function move(state) {
       return 'draw-crossbow';
     }
     const target = [...state.aimTargets].sort((a,b) => horizontal(a, state.eye) - horizontal(b, state.eye))[0];
-    const aimYaw = Math.atan2(target[0] - state.eye[0], target[2] - state.eye[2]);
-    const aimPitch = Math.atan2(target[1] - state.eye[1], horizontal(target, state.eye));
-    const turn = angle(aimYaw - state.yaw), elevation = aimPitch - state.pitch;
-    if (Math.abs(turn) > 0.025 || Math.abs(elevation) > 0.025) {
-      await drag('aim', 295, 357, clamp(-turn * 120, -153, 86), clamp(-elevation * 142, -88, 88), 20);
-    } else if (state.time - lastShot > 0.75 && await tap('.actions .b-attack', 0, 310)) lastShot = state.time;
-    else await wait(130);
+    await fireCrossbow(state, target, 310);
     return 'shoot-dock-kite';
+  }
+  const keelwarden = state.arenaVane && state.place === 'rootvault_heart' && state.actors.find((enemy) => enemy.kind === 'keelwarden');
+  const closeKeelAdds = keelwarden && state.actors.some((enemy) => enemy.kind === 'rootling' && enemy.engaged &&
+    Math.abs(enemy.y - state.position[1]) < 3 && horizontal(state.position, [enemy.x, enemy.y, enemy.z]) < 5);
+  if (keelwarden && !closeKeelAdds && state.mode === 'foot') {
+    const target = [keelwarden.x, keelwarden.y + 3.7, keelwarden.z];
+    if (horizontal(state.position, state.arenaVane) > 2.3 && keelwarden.state !== 'stagger') {
+      await stick(state, state.arenaVane, 470, 0.86);
+      return 'approach-keel-vane';
+    }
+    if (!state.firstPerson) {
+      await tap('.actions .b-swap');
+      await wait(420);
+      return 'bring-crossbow-to-keel-vane';
+    }
+    if (keelwarden.state === 'windup' && keelwarden.tell < 0.55 && state.time - lastDodge > 1.1) {
+      if (await tap('.actions .b-dodge')) lastDodge = state.time;
+      return 'dodge-keelwarden';
+    }
+    if (keelwarden.state === 'stagger' || keelwarden.state === 'recover' || keelwarden.state === 'chase') {
+      const charge = keelwarden.state === 'stagger' || keelwarden.tell > 1.1 ? 1250 : 310;
+      await fireCrossbow(state, target, charge, 0.036);
+      return 'shoot-keelwarden';
+    }
+    await wait(125);
+    return 'watch-keelwarden';
+  }
+  if (state.beat === 'gloomwings' && state.place === 'sunken_belfry' && state.mode === 'foot') {
+    const above = state.actors.filter((enemy) => enemy.def === 'gloomwing' && enemy.y > state.position[1] + 4)
+      .sort((a, b) => horizontal(state.position, [a.x, a.y, a.z]) - horizontal(state.position, [b.x, b.y, b.z]))[0];
+    if (above) {
+      if (!state.firstPerson) {
+        await tap('.actions .b-swap');
+        await wait(420);
+      } else {
+        const travel = horizontal(state.position, [above.x, above.y, above.z]) / 72;
+        const target = [above.x, above.y + 0.8, above.z].map((axis, i) => axis + above.velocity[i] * (travel + 0.12));
+        await fireCrossbow(state, target, 310, 0.058);
+      }
+      return 'shoot-high-gloomwing';
+    }
   }
   if (state.firstPerson && state.beat !== 'kites') {
     if (await tap('.actions .b-swap')) return 'stow-crossbow';
@@ -401,13 +458,21 @@ async function move(state) {
   if (fight && horizontal([fight.x, fight.y, fight.z], state.position) < (openingRam ? 29 : 13) && state.mode === 'foot') {
     const target = [fight.x, fight.y, fight.z];
     const distance = horizontal(target, state.position);
+    if (fight.rank === 'boss' && fight.state === 'windup' && fight.tell < 0.48 && distance < 9 && state.time - lastDodge > 1.1) {
+      const side = bearing(state, target) + Math.PI * 0.64;
+      const outward = [state.position[0] + 4 * Math.sin(side), state.position[1], state.position[2] + 4 * Math.cos(side)];
+      const supported = await safeFootHeading(state, outward);
+      if (supported) await stick(state, supported, 80);
+      if (await tap('.actions .b-dodge')) lastDodge = state.time;
+      return `dodge:${fight.attack}`;
+    }
     const facing = await face(state, target);
     if (distance > 3.4) await stick(facing, target, 150, 0.78);
     if (distance < 7 && state.time - lastAttack > 0.32) {
       const special = fight.kind === 'goat' || fight.kind === 'wisp' || /ram|puff|charge/.test(fight.attack);
       const usedGust = special && /^mq(0[4-9]|10)/.test(state.step) && await tap('.actions .b-skill', 0, 70);
       if (usedGust || await tap('.actions .b-attack', 0, 80)) lastAttack = state.time;
-    }
+    } else if (distance <= 3.4) await wait(100);
     return `fight:${fight.def}`;
   }
 
@@ -576,7 +641,15 @@ try {
   let progressAt = latest.time;
   let photoAt = 0;
   let previousAction = '';
+  let refreshedAt = performance.now();
+  const bestBossHealth = new Map();
   while (!stop && performance.now() < end) {
+    if (performance.now() - refreshedAt > 60000) {
+      // The daemon sees the CLI heartbeat while the gestures go over CDP directly.
+      const live = (await ab(session, 'get', 'cdp-url')).split('\n').at(-1);
+      assert.equal(live, connection, 'The dedicated browser restarted during this recording');
+      refreshedAt = performance.now();
+    }
     latest = await sample();
     if (latest.done || errors.length) break;
     if (latest.step !== lastStep) {
@@ -592,6 +665,15 @@ try {
       descriptors.add(description);
       progressAt = latest.time;
       mark('objective', { state: latest });
+    }
+    for (const enemy of latest.actors) {
+      if (enemy.rank !== 'boss') continue;
+      const key = `${latest.step}:${enemy.def}`;
+      const best = bestBossHealth.get(key) ?? Infinity;
+      if (enemy.hp + 12 >= best) continue;
+      bestBossHealth.set(key, enemy.hp);
+      progressAt = latest.time;
+      mark('boss-progress', { enemy: enemy.def, hp: enemy.hp, time: latest.time });
     }
     if (latest.time - photoAt > 30) { photoAt = latest.time; await screen(`t${Math.round(photoAt)}-${lastStep}`); }
     const still = lastPos && horizontal(latest.position, lastPos) < 0.42;
@@ -609,8 +691,16 @@ try {
     previousAction = await move(latest);
     mark('sample', { input: previousAction, state: latest });
   }
+  if (latest.done) {
+    await wait(650);
+    latest = await sample();
+  }
   await screen(latest.done ? 'home' : 'last');
   mark(stop ? 'stopped' : 'finished', { state: latest, chapters: changes.length, errors });
+} catch (error) {
+  errors.push(error instanceof Error ? error.message : String(error));
+  mark('driver-error', { error: errors.at(-1) });
+  process.exitCode = 1;
 } finally {
   writeFileSync(join(output, 'summary.json'), JSON.stringify({ build: url.href, category: 'assisted read-only sensing and ordinary touch inputs',
     session, existing, minutes, plainTam, stopAt, changes, last: latest, errors }, null, 2) + '\n');
