@@ -22,7 +22,7 @@ import { createRpg, type Rpg } from './rpg';
 import { createCombat, type Combat } from './combat';
 import type { Enemy } from './contracts';
 import '../world/worldEvents';
-import { clamp, damp, dampAngle, smoothstep } from '../util/noise';
+import { angleDelta, clamp, damp, dampAngle, smoothstep } from '../util/noise';
 import { MillerJourney } from '../world/mill/miller';
 import { AirwayView } from '../fx/airwayView';
 import { OdaView } from '../fx/odaView';
@@ -33,6 +33,7 @@ import { createDirector, type Director } from './director';
 import { createJourneySaveAdapter } from './director/journeySave';
 import { ReachTravel } from './director/reachTravel';
 import { OdaJourney } from './director/odaJourney';
+import { guideOrchard } from '../hud/firstFlight';
 import { guideLift } from '../hud/handoff';
 import { listen } from '../world/belfry/answer';
 import { lureBells } from '../world/belfry/lures';
@@ -104,6 +105,7 @@ export class Game {
   readonly happenView: HappeningView;
   private bossT = 0;
   private orchardGuest: Enemy | null = null;
+  private orchardSide = 0;
   private wasFp = false;
   private settleT = 0;
   private last = performance.now();
@@ -189,7 +191,10 @@ export class Game {
     this.odaView = new OdaView(this.zone, this.player, this.fx.fx, this.enemyViews);
     this.onLate.push(dt => this.odaView.update(dt));
     bus.on('enemyHit', ({ enemy, tag }) => {
-      if(tag==='fan_reversal' && enemy.spawnId==='westgate_duel') this.orchardGuest=enemy;
+      if (tag === 'fan_reversal' && enemy.spawnId === 'westgate_duel') {
+        this.orchardGuest = enemy;
+        this.orchardSide = 0;
+      }
     });
     bus.on('enemyRemoved', ({ enemy }) => {
       if(enemy===this.orchardGuest)this.orchardGuest=null;
@@ -198,6 +203,7 @@ export class Game {
     this.hud = new Hud({ root: root.querySelector('#hud') as HTMLElement, input: this.input, rpg: this.rpg, player: this.player, rig: this.rig, combat: this.combat, physics: this.physics, world: this.world, sites: this.sites, ways: this.zone.ways.ways });
     this.hud.director = this.director;
     guideLift(this);
+    guideOrchard(this);
     this.onUpdate.push(listen(this));
     lureBells(this.zone);
     this.menus = createMenus({
@@ -421,22 +427,26 @@ export class Game {
       this.rig.focus = null;
       this.rig.focusWeight = 0;
     }
-    // The ram walks clear of the player to eat. On a narrow screen,
-    // leave enough room to see the snack. A look or a step ends the
-    // assist for this meeting, even if the player stops afterwards.
-    const guest=this.orchardGuest;
-    if(guest){
-      const rig=this.rig;
-      if(!guest.fx.shoulderRest || !guest.alive || !p.alive || p.mode!=='foot' || p.firstPerson ||
-        rig.idleLook<.12 || Math.hypot(this.input.move.x,this.input.move.y)>.24 || boss){
-        this.orchardGuest=null;
-      }else if(!this.input.uiOpen && guest.state!=='stagger' && rig.camera.aspect<1){
-        const target=Math.atan2(guest.pos.x-p.pos.x,guest.pos.z-p.pos.z);
-        const delta=Math.atan2(Math.sin(target-rig.yaw),Math.cos(target-rig.yaw));
-        if(Math.abs(delta)<1.62&&Math.abs(delta)>.305)
-          rig.yaw=dampAngle(rig.yaw,target-.305*Math.sign(delta),3.9*idleFraming,real);
+    // Leave open space on the side where the ram skidded. The hero
+    // stays in view. A look or a step ends the assist for this meeting.
+    const guest = this.orchardGuest;
+    if (guest) {
+      const rig = this.rig;
+      if (!guest.fx.shoulderRest || !guest.alive || !p.alive || p.mode !== 'foot' || p.firstPerson ||
+          rig.idleLook < .12 || Math.hypot(this.input.move.x, this.input.move.y) > .24 || boss) {
+        this.orchardGuest = null;
+      } else if (!this.input.uiOpen && guest.state !== 'stagger' && rig.motionScale > 0) {
+        const eating = guest.fx.shoulderRest === 2;
+        const x = eating ? guest.fx.appleX ?? guest.pos.x : guest.pos.x;
+        const z = eating ? guest.fx.appleZ ?? guest.pos.z : guest.pos.z;
+        const target = Math.atan2(x - p.pos.x, z - p.pos.z);
+        const delta = angleDelta(rig.yaw, target);
+        this.orchardSide ||= Math.sign(delta) || 1;
+        const margin = (rig.camera.aspect < 1 ? .248 : .41) * clamp(5 / Math.hypot(x - p.pos.x, z - p.pos.z), .72, 1.46);
+        if (Math.abs(delta) < 1.62) rig.yaw = dampAngle(rig.yaw, target - margin * this.orchardSide, 3.9 * idleFraming, real);
       }
     }
+    this.hud.root.classList.toggle('windfall', !!this.orchardGuest);
     const hs = Math.hypot(p.vel.x, p.vel.z);
     const kick = p.mode === 'board' ? clamp((hs - 8) * 1.0, 0, 20) + (p.boostT > 0 ? 6 : 0) : p.mode === 'dive' ? clamp(-p.vel.y * 0.5, 0, 22) : clamp((hs - 6.5) * 2.2, 0, 6);
     this.rig.fovKick = damp(this.rig.fovKick, kick, 4, real);

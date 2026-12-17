@@ -244,7 +244,9 @@ export const BOSSES: readonly BossSpawn[] = [
 ];
 
 export const SITE_AMBIENT: readonly SiteAmbientSpawn[] = [
-  { id: 'westgate_duel', site: 'westgate_duel', defId: 'goat', count: 1, level: 1, radius: 2.5, leash: 8.5, respawn: 40, rareChance: 0, untilFlag: 'opening_maren_met' },
+  // Graze within one step of the clover patch. At the outer edge of
+  // the old pasture the opening counter could miss even on the horn cue.
+  { id: 'westgate_duel', site: 'westgate_duel', defId: 'goat', count: 1, level: 1, radius: 0.85, leash: 8.5, respawn: 40, rareChance: 0, untilFlag: 'opening_maren_met' },
   { id: 'mossback_rays', site: 'mossback_ray_wake', defId: 'skyray', count: 2, level: 7, radius: 8, respawn: 60 },
 ];
 

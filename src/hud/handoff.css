@@ -15,3 +15,18 @@
 #hud.portrait .lift-call {bottom:34%;font-size:clamp(12px,3.5vw,16px)}
 #hud.landscape .lift-call {bottom:9%;font-size:14px}
 @media(max-width:690px) and (max-height:450px){#hud.landscape .lift-call{font-size:12px}}
+
+#hud.desk .road-call { bottom:max(148px,26%); }
+#hud.portrait .road-call { bottom:auto; top:clamp(145px,22%,240px); }
+#hud[data-road]:not([data-road=""]) :is(.wp,.tracker,.note) { visibility:hidden; }
+#hud.windfall :is(.feed > :not(.warning),.wp,.note,.banner,.tracker,.plates),
+#hud.portrait[data-road=call] .banner,
+#hud[data-road]:not([data-road=""]):not([data-road=call]) .banner,
+#hud.quiet:not(.threat) .road-call { visibility:hidden; }
+#hud[data-road=call] .b-board,
+#hud:is([data-road=dismount],[data-road=turn]) .b-attack {
+  color:#fff3c9; outline:2px solid #fff09a; box-shadow:0 0 22px #ffa938;
+}
+#hud[data-road=turn] .road-call {
+  color:#fff4c3; background:linear-gradient(90deg,transparent,#892431f0 12% 88%,transparent);
+}

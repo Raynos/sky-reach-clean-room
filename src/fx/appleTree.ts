@@ -205,7 +205,12 @@ export class AppleTree {
         // when several pieces of fruit land together.
         const facing=((p.x-e.pos.x)*vx+(p.z-e.pos.z)*vz)/(d*span);
         const clearance=Math.hypot(p.x-hero.x,p.z-hero.z);
-        const score=Math.abs(d-2.05)*.48+dy*3+Math.abs(p.z-this.site.z-9.75)*.57+(post?4:0)
+        // On a broadside charge he sometimes turned back toward
+        // an apple on the far side of the post, hiding his head.
+        // Prefer the windfalls on this side of the rail, leaving him
+        // free to take the nearest safe one when the soil is bare.
+        const rail=Math.max(0,7.58-(p.z-this.site.z))*1.93;
+        const score=rail+Math.abs(d-2.05)*.48+dy*3+Math.abs(p.z-this.site.z-9.75)*.57+(post?4:0)
           +Math.abs(facing-.27)*3+Math.max(0,1.56-clearance)*2.7;
         if(this.age<2.45&&score>1.86)continue;
         p.y+=.72;
