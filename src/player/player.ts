@@ -234,6 +234,7 @@ export class Player implements PlayerPort {
   boardHandling: BoardHandling = 'deep-carve';
   /** Keep the board at a launch or landing point until the rider moves. */
   boardHold = false;
+  private boardNeutralTime = 0;
   private boardYaw = 0;
   private boardHeading = 0;
   private boardSpeed = 0;
@@ -579,8 +580,8 @@ export class Player implements PlayerPort {
   }
 
   /** Park relative to the deck when the rider has released the stick. */
-  holdBoardOnDeck(): boolean {
-    return !!this.platform && this.parkBoard();
+  holdBoardOnDeck(minNeutralTime = 0): boolean {
+    return !!this.platform && this.boardNeutralTime >= minNeutralTime && this.parkBoard();
   }
 
   /** Park on supported ground at the end of a landing current. */
@@ -651,6 +652,7 @@ export class Player implements PlayerPort {
     this.mode = m;
     this.boardMesh.visible = m === 'board';
     if (prev === 'board') this.boardHold = false;
+    this.boardNeutralTime = 0;
     if (m !== 'foot') {
       this.swing = null;
       this.skillAnim = '';
@@ -1684,7 +1686,9 @@ export class Player implements PlayerPort {
     const useBoost = live && (inp.pressed('dodge') || inp.pressed('sprint'));
     const jump = live && inp.pressed('jump');
     const attack = live && inp.pressed('attack');
-    if (this.boardHold && (mag > 0.11 || useBoost || jump || attack)) {
+    const activeInput = mag > 0.11 || useBoost || jump || attack;
+    this.boardNeutralTime = live && !activeInput ? this.boardNeutralTime + dt : 0;
+    if (this.boardHold && activeInput) {
       this.boardHold = false;
       this.boardSpeed = 5;
     }

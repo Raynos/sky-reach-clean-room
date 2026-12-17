@@ -918,7 +918,7 @@ it('travels the lower isles and returns to Fisher’s Cove before the Great Updr
   }
 });
 
-it('leaves the Great Updraft and lands on Mossback’s back', async () => {
+it('leaves the Great Updraft, parks a neutral board on Mossback and lets the rider steer away', async () => {
   const { rig, player, pad, run, zone, sites, flows } = await flightWorld();
   const { x, z } = GREAT_UPDRAFT;
   const beckon = sites.get('mossback')!;
@@ -947,6 +947,20 @@ it('leaves the Great Updraft and lands on Mossback’s back', async () => {
   run(6, () => player.platform === beckon.platform);
   expect(player.platform?.id).toBe('mossback');
   expect(rpg?.flag('mossback_landed')).toBeGreaterThan(0);
+  run(1.1);
+  expect(player.boardHold).toBe(true);
+  const spot = beckon.anchor!.worldToLocal(player.pos.clone());
+  run(12);
+  expect(player.platform).toBe(beckon.platform);
+  expect(beckon.anchor!.worldToLocal(player.pos.clone()).distanceTo(spot)).toBeLessThan(1.2);
+
+  pad.move.y = 0.65;
+  run(0.2);
+  expect(player.boardHold).toBe(false);
+  expect(player.mode).toBe('board');
+  pad.move.y = 0;
+  run(0.3);
+  expect(player.boardHold).toBe(false);
 }, WORLD_TEST_TIMEOUT);
 
 describe('wind roads', () => {

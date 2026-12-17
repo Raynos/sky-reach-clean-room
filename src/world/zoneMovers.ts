@@ -230,6 +230,7 @@ function mossback(z: Zone): void {
   let u = 0.62; // lap fraction
   let dwell = 0;
   let landed = false;
+  let parkArrival = false;
   let puff = 0;
   let blowCool = 0;
   let pace = 1;
@@ -272,6 +273,7 @@ function mossback(z: Zone): void {
   z.onBind.push(({ rpg }) => z.listen('rpgRestored', () => {
     crosswind=0;
     calledWest = comparing = answering = heard = false;
+    parkArrival = false;
     if (rpg.flag('kitewick_launch_ready') && !rpg.flag('kitewick_launched')) ready();
     else if(!rpg.flag('mossback_landed')){
       if(rpg.flag('mossback_called'))ready(STOP_UP-.006);
@@ -407,9 +409,13 @@ function mossback(z: Zone): void {
     }
     if (on && !landed) {
       landed = true;
+      parkArrival = holdUp && player.mode === 'board';
       if (!everLanded) bus.emit('questFlag', { flag: 'mossback_landed' });
       ctx.fx.ring(player.pos, 0.6, 7, 0.8, COL.cyan, 0.5);
     }
+    // Wait for a neutral stick on the first landing. A rider who leaves the
+    // back, steps off, or parks on her own has finished the approach.
+    if (parkArrival && (!on || player.mode !== 'board' || player.boardHold || player.holdBoardOnDeck?.(1))) parkArrival = false;
     if (!on && landed && player.pos.distanceToSquared(node.position) > 70 * 70) landed = false;
 
     // the blowhole breathes; beside the dock it will throw you ashore

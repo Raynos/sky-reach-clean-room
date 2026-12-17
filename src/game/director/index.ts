@@ -219,6 +219,12 @@ export class Director {
     on('encounterStarted', ({ id }) => {
       if (id === 'windfall_raid') this.host.rpg.core.toast('Red kites on the wind! Turn their sail or drive them off.', 'quest');
     });
+    on('questFlag', ({ flag }) => {
+      const { input, player, rpg } = this.host;
+      if (flag !== 'mossback_landed' || player.mode !== 'board' || player.platform?.id !== 'mossback' || !rpg.quests.isActive('mq07')) return;
+      const stepOff = input.scheme === 'touch' ? 'Tap Board' : input.scheme === 'gamepad' ? 'Press LB' : 'Press R';
+      rpg.core.toast(`${stepOff} to step off and speak with Suli.`, 'info');
+    });
     on('interacted', () => (this.gateDirty = true));
     on('playerGust', (event) => this.campaign.practiceGust(event));
     on('shrineUnlocked', () => this.saveSoon(0.5));
