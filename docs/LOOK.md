@@ -212,3 +212,11 @@ A separate fresh portrait run in the production build, with automated touch and 
 
 The [working street](look/KITEWICK.md) now has household trades, a public scale and new inventory for the four market stalls. [Walking up](../src/world/windfall/footpath.ts) from the water follows the west side of the lookout, past the trees above the Wind Cup.
 
+
+## Ring three bells
+
+§§2, 4, 5 and 11. Pick up a [Paper Hawk](https://wildshard-sky-reach-v2.raynos.chatgpt.site/play/?studio=range&variant=hawk) at the end of the dock. The beak and folded wings repeat the shape of the bird you launch. Try curving a shot past the skyray. During filming a bird turned on the ray after the player had aimed at the lower kite. That surprise attack cost the player sixteen health. The paper now carries the identity of the target you picked while it lives and stays in range. A Gilded Hawk can keep four birds circling at once.
+
+[The uncut run](https://wildshard-sky-reach-v2.raynos.chatgpt.site/#range) rings all three bells in 446 frames at 30 Hz with the Bellows, Hawk and Pepperbox. The recording uses scripted mouse and keyboard inputs with native stereo game sound. The trial supplies equipment. The campaign still expects you to earn it.
+
+The collection has 40 weapons and boards. Their [inspection view](../src/render/collection.ts) uses a pair of lights over plum cloth, with a separate fit for long polearms, folded fans and wide boards. The game pauses while the item turns. Open **Inspect** from the bag, from a stall or directly with **I** in the range. Look under the hammer head, along the edge of a glaive and through the slotted barrel. These are the same [models](../src/entities/armament) used in play. The [inspection sweep](../tools/v2/inspect.mjs) covered all 40 on desktop and sample turns on desktop and emulated touch, including a 355 px wide screen. The journal offers a still for each and a playable shot with every ranged weapon.
