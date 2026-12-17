@@ -4,6 +4,8 @@
 
 ## Read receipts
 
+- §§5.4–5.9, 8.2 and 9.4 | Corwin’s windskiffs | Follow the sheer of a real clinker hull. Give the pilot a clear view under silk, with two working brass fans and a swallowtail for a rudder. Cut a sun into the stern so the charter can be recognised from behind.
+
 - §§5.9, 8.2 and 9.4 | Rootvault, MeshBuilder and gustDrop | Hang eight flared brass bellows from the underside of the Keel, one in each opening between the roots. Sound the one that blows the rider back into the fight. Keep the normal current open beyond the west gate.
 
 - §§8.2 and 11 | CameraRig, GlowStrip and the Crown HUD | Give the rider a view down the illuminated slope, clear the rail near the eye and honour a manual look. Track a moving gold collar with a hollow sight. Leave its centre and Harrow’s face clear.

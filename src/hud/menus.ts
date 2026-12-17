@@ -362,6 +362,8 @@ const INPUT_KEY = 'skyreach.input.v1';
 const _tv = new Vector3();
 const _reachPoint = new Vector3();
 
+const tradeTabs = [['buy', 'Buy', 'mark'], ['sell', 'Sell', 'bag'], ['return', 'Buy back', 'mark']] as const;
+
 class MenuSystem implements Menus {
   private impressions?: Impressions;
   private sitting?: Sitting;
@@ -381,7 +383,8 @@ class MenuSystem implements Menus {
 
   private cur: MenuName | null = null;
   private shopId = '';
-  private shopTab: 'buy' | 'sell' = 'buy';
+  private shopTab: typeof tradeTabs[number][0] = 'buy';
+  private receipt = '';
   private bagFilter: BagFilter = 'all';
   private bagSel: BagSel | null = null;
   private questSel: string | null = null;
@@ -464,6 +467,8 @@ class MenuSystem implements Menus {
     const screen: MenuName = name === 'menu' ? 'settings' : name;
     const was = this.cur !== null;
     if (screen === 'shop') {
+      this.receipt = '';
+      this.clearShopToast();
       this.shopId = arg ?? this.shopId;
       if (!was || this.cur !== 'shop') this.shopTab = 'buy';
     }
@@ -593,11 +598,8 @@ class MenuSystem implements Menus {
     if (e.repeat || (e.code !== 'KeyQ' && e.code !== 'KeyE')) return;
     const dir = e.code === 'KeyQ' ? -1 : 1;
     if (this.cur === 'shop') {
-      this.shopTab = this.shopTab === 'buy' ? 'sell' : 'buy';
-      this.shopSel = null;
-      this.detailShown = false;
-      this.rebuild();
-      this.sfx('ui_click');
+      const i = tradeTabs.findIndex(([id]) => this.shopTab === id);
+      this.switchTrade(tradeTabs[(i + dir + tradeTabs.length) % tradeTabs.length][0]);
       return;
     }
     if (this.cur === 'reach') {
@@ -681,16 +683,11 @@ class MenuSystem implements Menus {
       const v = rpg.shop.view(this.shopId);
       const npc = v ? NPCS[v.npc] : undefined;
       this.titleEl.innerHTML = `${esc(v?.title ?? 'Shop')}${npc ? `<small>${esc(npc.name)}</small>` : ''}`;
-      for (const [id, label, icon] of [['buy', 'Buy', 'mark'], ['sell', 'Sell', 'bag']] as const) {
+      for (const [id, label, icon] of tradeTabs) {
         const t = btn(`mn-tab${this.shopTab === id ? ' on' : ''}`, `${ICON[icon]}<span>${label}</span>`, () => {
-          if (this.shopTab === id) return;
-          this.shopTab = id;
-          this.shopSel = null;
-          this.detailShown = false;
-          this.qty = 1;
-          this.sfx('ui_click');
-          this.rebuild();
+          if (this.shopTab !== id) this.switchTrade(id);
         });
+        t.dataset.trade = id;
         this.tabsEl.append(t);
       }
       this.tabsEl.append(h('span', 'mn-cyc', '<kbd>Q</kbd><kbd>E</kbd>'));
@@ -1480,6 +1477,45 @@ class MenuSystem implements Menus {
 
   // ───────────── shop ─────────────
 
+  private switchTrade(tab: typeof this.shopTab): void {
+    this.clearShopToast();
+    this.shopTab = tab;
+    this.shopSel = null;
+    this.receipt = '';
+    this.detailShown = false;
+    this.qty = 1;
+    this.sfx('ui_click');
+    this.rebuild();
+  }
+
+  private finishTrade(message: string): void {
+    this.qty = 1;
+    this.shopSel = null;
+    this.receipt = message;
+    this.hideDetail();
+    this.toast(message);
+    this.schedule();
+  }
+
+  private clearShopToast(): void {
+    this.toastT = 0;
+    this.toastEl.classList.remove('show');
+  }
+
+  private activeService(it: ShopItemView): string | null {
+    const rpg = this.d.rpg;
+    if (it.id === `service:fit_${rpg.boardFitting ?? 'stock'}`) return 'Fitted';
+    if (it.id === `service:outfit_${rpg.outfit}`) return 'Wearing';
+    return null;
+  }
+
+  private serviceState(it: ShopItemView): string {
+    const current = this.activeService(it);
+    if (current) return current;
+    if (it.id === 'service:skiff') return it.owned ? 'Chartered · Fly free' : 'Pay once · Take the helm';
+    return it.owned || !it.price ? 'Switch for free' : 'Service';
+  }
+
   private renderShop(): void {
     const rpg = this.d.rpg;
     const sp = this.makeSplit('shop');
@@ -1490,15 +1526,22 @@ class MenuSystem implements Menus {
       return;
     }
     const portrait = this.layout() === 'portrait';
-    if (this.shopTab === 'buy') {
-      const items = view.items;
+    if (this.shopTab !== 'sell') {
+      const reclaim = this.shopTab === 'return';
+      const items = reclaim ? view.buybacks : view.items;
       if (!items.some((it) => it.id === this.shopSel)) {
-        this.shopSel = portrait ? null : (items.find((i) => !i.locked)?.id ?? items[0]?.id ?? null);
+        this.shopSel = portrait || this.receipt ? null : (items.find((i) => !i.locked)?.id ?? items[0]?.id ?? null);
         if (!this.shopSel) this.detailShown = false;
       }
       const npc = NPCS[view.npc];
       if (npc) sp.list.append(h('p', 'shop-line', `${esc(npc.name)}, ${esc(npc.title.toLowerCase())}`));
-      sp.list.append(this.secHead('For sale', `${items.length} ${items.length === 1 ? 'line' : 'lines'}`));
+      sp.list.append(this.secHead(reclaim ? 'Sold here' : 'For sale', `${items.length} ${items.length === 1 ? 'line' : 'lines'}`));
+      if (reclaim) {
+        if (!items.length) this.placeholder(sp.list, 'mark', 'Sell something here to buy it back at the same price.');
+        for (const it of items) sp.list.append(this.shopRow(it));
+        this.renderShopDetail();
+        return;
+      }
       for (const it of items) sp.list.append(this.shopRow(it));
       if (!items.length) sp.list.append(h('p', 'mn-none', this.shopId === 'tam'
         ? 'Speak with Reeve Maren in Kitewick. Tam can fit your board after she welcomes you.'
@@ -1507,7 +1550,7 @@ class MenuSystem implements Menus {
     } else {
       const list = rpg.inventory.list().filter((it) => rpg.shop.sellPrice(it.itemId, this.shopId) > 0);
       if (!list.some((it) => it.itemId === this.shopSel)) {
-        this.shopSel = portrait ? null : (list[0]?.itemId ?? null);
+        this.shopSel = portrait || this.receipt ? null : (list[0]?.itemId ?? null);
         if (!this.shopSel) this.detailShown = false;
       }
       sp.list.append(this.secHead('Your pack', `${rpg.inventory.used()} / ${rpg.inventory.capacity()}`));
@@ -1521,6 +1564,7 @@ class MenuSystem implements Menus {
         const unit = rpg.shop.sellPrice(it.itemId, this.shopId);
         const key = `sell:${it.itemId}`;
         const r = h('div', `row shrow2${this.shopSel === it.itemId ? ' sel' : ''}`);
+        r.dataset.tradeItem = it.itemId;
         r.append(tile(d, { count: n }), h('div', '', `<b style="color:${RCOL(d.rarity)}">${esc(d.name)}</b><small>${esc(kindLabel(d))}${n > 1 ? ` · ${n} in pack` : ''}</small>`), h('div', 'price', marksHtml(unit)));
         this.selEls.set(key, r);
         r.addEventListener('click', () => this.selectShop(it.itemId, key));
@@ -1535,10 +1579,12 @@ class MenuSystem implements Menus {
     const d = it.itemId ? ITEMS[it.itemId] : undefined;
     const key = `buy:${it.id}`;
     const r = h('div', `row shrow2${this.shopSel === it.id ? ' sel' : ''}${it.locked ? ' locked' : ''}`);
-    const ic = d ? tile(d) : tile(null, { glyph: it.icon });
+    r.dataset.tradeItem = it.id;
+    const ic = d ? tile(d, { count: it.remaining }) : tile(null, { glyph: it.icon });
     if (!d) ic.className = 'it svc';
     r.append(ic);
-    const sub = it.locked ? esc(it.locked) : d ? `${esc(kindLabel(d))}${d.kind !== 'consumable' && d.kind !== 'material' ? ` · Lv ${d.level}` : ''}${it.owned ? ` · own ${it.owned}` : ''}` : 'Service';
+    const sub = it.locked ? esc(it.locked) : it.remaining !== undefined ? `${it.remaining} left · Original sale price`
+      : d ? `${esc(kindLabel(d))}${d.kind !== 'consumable' && d.kind !== 'material' ? ` · Lv ${d.level}` : ''}${it.owned ? ` · own ${it.owned}` : ''}` : this.serviceState(it);
     r.append(h('div', '', `<b style="color:${RCOL(it.rarity)}">${esc(it.name)}</b><small>${sub}</small>`));
     r.append(h('div', `price${it.canAfford ? '' : ' poor'}`, it.locked ? ICON.lock : marksHtml(it.price)));
     this.selEls.set(key, r);
@@ -1547,6 +1593,8 @@ class MenuSystem implements Menus {
   }
 
   private selectShop(id: string, key: string): void {
+    this.clearShopToast();
+    this.receipt = '';
     this.shopSel = id;
     this.qty = 1;
     this.markSel(key);
@@ -1576,32 +1624,47 @@ class MenuSystem implements Menus {
     sp.acts.innerHTML = '';
     const id = this.shopSel;
     if (!id) {
+      if (this.receipt || this.shopTab === 'return') {
+        this.placeholder(sp.scroll, 'mark', this.receipt || 'Choose a recent sale to buy back.');
+        return;
+      }
       this.placeholder(sp.scroll, 'mark', this.shopTab === 'buy'
         ? this.shopId === 'tam' && !rpg.quests.isComplete('mq01') ? 'Your spare plank already flies. Tam fits it for tighter turns or longer glides.' : 'Choose something from the shelves.'
         : 'Choose something to sell.');
       return;
     }
-    if (this.shopTab === 'buy') {
-      const it = rpg.shop.view(this.shopId)?.items.find((x) => x.id === id);
+    if (this.shopTab !== 'sell') {
+      const view = rpg.shop.view(this.shopId);
+      const it = (this.shopTab === 'return' ? view?.buybacks : view?.items)?.find((x) => x.id === id);
       if (!it) return;
       const d = it.itemId ? ITEMS[it.itemId] : undefined;
       if (!d) {
-        sp.scroll.append(h('div', 'dt-head', `<div class="it big">${itemIcon(it.icon)}</div><div class="dt-name"><h3>${esc(it.name)}</h3><p>Service</p></div>`));
+        const status = this.serviceState(it);
+        const current = !!this.activeService(it);
+        const charter = it.id === 'service:skiff';
+        sp.scroll.append(h('div', 'dt-head', `<div class="it big">${itemIcon(it.icon)}</div><div class="dt-name"><h3>${esc(it.name)}</h3><p>${esc(status)}</p></div>`));
         if (it.desc) sp.scroll.append(h('p', 'dt-desc', esc(it.desc)));
         sp.scroll.append(h('div', 'dt-meta', `<div><span>Price</span><b>${marksHtml(it.price)}</b></div>`));
         if (it.locked) sp.scroll.append(h('p', 'poor-note', esc(it.locked)));
         else if (!it.canAfford) sp.acts.append(h('span', 'poor-note', 'Not enough marks'));
-        sp.acts.append(btn('gold', `Buy · ${marksHtml(it.price)}`, () => {
-          if (this.result(rpg.shop.buy(this.shopId, it.id), 'coin')) this.close();
-        }, !!it.locked || !it.canAfford));
+        const action = charter ? 'Set sail' : it.id.startsWith('service:fit_') ? 'Fit' : it.id.startsWith('service:outfit_') ? 'Wear' : 'Commission';
+        sp.acts.append(btn('gold', current ? status : it.price ? `${action} · ${marksHtml(it.price)}` : action, () => {
+          if (!this.result(rpg.shop.buy(this.shopId, it.id), 'coin')) return;
+          if (charter) this.close();
+          else this.finishTrade(`${it.name} · ${it.id === 'service:cloth_commission' ? 'Finished' : this.serviceState(it)}`);
+        }, current || !!it.locked || !it.canAfford));
         return;
       }
       this.itemCard(sp.scroll, d, { price: it.price, locked: it.locked, owned: it.owned });
-      const maxN = d.stack > 1 ? Math.min(d.stack, Math.floor(rpg.marks / Math.max(1, it.price)), 20) : 1;
+      const maxN = Math.min(d.stack, it.remaining ?? 20, Math.floor(rpg.marks / Math.max(1, it.price)));
+      const equips = !!d.slot && !rpg.equipped[d.slot] && d.level <= rpg.level;
+      const verb = it.remaining ? 'Buy back' : equips ? 'Buy &amp; equip' : d.slot && it.owned ? 'Buy spare' : 'Buy';
       const buyBtn = () =>
-        btn('gold', `Buy${this.qty > 1 ? ` ${this.qty}` : ''} · ${marksHtml(it.price * this.qty)}`, () => {
+        btn('gold', `${verb}${this.qty > 1 ? ` ${this.qty}` : ''} · ${marksHtml(it.price * this.qty)}`, () => {
           const n = this.qty;
-          if (this.result(rpg.shop.buy(this.shopId, it.id, n), 'coin', `Bought ${n > 1 ? `${n}× ` : ''}${d.name}.`)) this.qty = 1;
+          if (!this.result(rpg.shop.buy(this.shopId, it.id, n), 'coin')) return;
+          const equipped = equips && d.slot && rpg.equipped[d.slot]?.itemId === d.id;
+          this.finishTrade(`${equipped ? 'Equipped' : it.remaining ? 'Bought back' : 'Bought'} ${n > 1 ? `${n}× ` : ''}${d.name}.`);
         }, !!it.locked || rpg.marks < it.price * this.qty);
       let b = buyBtn();
       if (d.stack > 1 && !it.locked && maxN > 1) {
@@ -1623,7 +1686,9 @@ class MenuSystem implements Menus {
     const sellBtn = () =>
       btn('gold', `Sell${this.qty > 1 ? ` ${this.qty}` : ''} · ${marksHtml(unit * this.qty)}`, () => {
         const k = this.qty;
-        if (this.result(rpg.shop.sell(id, k, this.shopId), 'coin', `Sold ${k > 1 ? `${k}× ` : ''}${d.name}.`)) this.qty = 1;
+        if (this.result(rpg.shop.sell(id, k, this.shopId), 'coin')) {
+          this.finishTrade(`Sold ${k > 1 ? `${k}× ` : ''}${d.name}. See Buy back.`);
+        }
       });
     let b = sellBtn();
     if (n > 1) {

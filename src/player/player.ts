@@ -1290,6 +1290,8 @@ export class Player implements PlayerPort {
   /** Take the tiller of a craft. */
   pilot(v: Vehicle): void {
     if (this.mode === 'vehicle' || this.mode === 'dead') return;
+    this.yaw = v.yaw;
+    this.rig.snapBehind(v.yaw, -.24);
     this.vehicle = v;
     v.speed = 0;
     v.vy = 0;

@@ -12,6 +12,7 @@ import { C, type Kit } from './kit';
 import { installMerchantVoyage } from '../game/director/merchantVoyage';
 import { audio } from '../core/audio';
 import { makeEastFerry, ringFerryBell } from './kitewick/ferry';
+import { windskiff } from './kitewick/windskiff';
 import { TAU, V, type Zone } from './zone';
 
 const _p = new Vector3();
@@ -322,7 +323,8 @@ function skiffs(z: Zone): void {
   if (el) moor.push({ p: V(el.pos.x + 4, el.pos.y - 0.7, el.pos.z + 4.8), yaw: -Math.PI / 2 });
   let told = false;
   moor.forEach((m, i) => {
-    const node = z.piece(skiffMesh);
+    const kestrel = m === moor[0] && !!kd;
+    const {node, turnFans} = windskiff(z, kestrel);
     node.position.copy(m.p);
     node.rotation.order = 'YXZ';
     node.rotation.y = m.yaw;
@@ -348,32 +350,51 @@ function skiffs(z: Zone): void {
     };
     // a vehicle, not a way between two places: she flies anywhere under the Heights
     z.ways.add({ id: 'skiff_' + i, kind: 'skiff', needs: 'board', from: { pos: m.p }, to: { place: null, pos: m.p } });
+    const castOff = () => {
+      const ctx = z.ctx;
+      if (!ctx) return;
+      veh.cruise = kestrel && ctx.rpg.flag('service:skiff') ? 26 : 21;
+      veh.yaw = node.rotation.y;
+      ctx.player.pos.set(node.position.x, node.position.y + SKIFF_SEAT, node.position.z);
+      ctx.player.pilot(veh);
+      ctx.fx.ring(node.position, 0.6, 3.2, 0.5, COL.cyan, 0.5);
+      if (!told) {
+        told = true;
+        ctx.rpg.core.toast('Look up to climb, down to sink', 'info');
+        ctx.rpg.core.toast('Windskiff · Steer with movement. Board to step off.', 'info');
+      }
+    };
+    // A charter calls this particular boat back to the outside of the
+    // east pier. The second boat and both free moorings stay usable.
+    if (kestrel) z.onBind.push(({rpg}) => {
+      z.onDispose(rpg.core.bus.on('serviceBought', ({service, shopId}) => {
+        if (shopId !== 'corwin' || service !== 'skiff') return;
+        home = false;
+        idle = 0;
+        node.position.copy(m.p);
+        node.position.x += 4.8;
+        node.position.y += 1.9;
+        // Point into the cut between the Windfall and Anchorhold.
+        node.rotation.set(0, 1.817, 0);
+        castOff();
+        rpg.core.toast('Kestrel · Racing fans open', 'discovery');
+      }));
+    });
     z.h.sites.addInteractable({
       id: 'skiff_' + i,
       kind: 'vehicle',
       pos: V(0, 0.6, -0.2),
       anchor: node,
-      name: 'Windskiff',
+      name: node.name + ' · Windskiff',
       verb: 'Fly',
       radius: 5.2,
       markerY: 1.9,
       canUse: () => !!z.ctx?.player.canBoard,
-      onUse: () => {
-        const ctx = z.ctx;
-        if (!ctx) return;
-        veh.yaw = node.rotation.y;
-        ctx.player.pos.set(node.position.x, node.position.y + SKIFF_SEAT, node.position.z);
-        ctx.player.pilot(veh);
-        ctx.fx.ring(node.position, 0.6, 3.2, 0.5, COL.cyan, 0.5);
-        if (!told) {
-          told = true;
-          ctx.rpg.core.toast('Look up to climb, down to sink', 'info');
-          ctx.rpg.core.toast('Windskiff: the stick steers her', 'info');
-        }
-      },
+      onUse: castOff,
     });
     z.ticks.push((dt, ctx) => {
       const pl = ctx.player;
+      turnFans(dt, pl.vehicle === veh ? veh.speed : 0, pl.vehicle === veh ? veh.vy : 0);
       if (pl.vehicle === veh) {
         // the pilot fell, died or was pulled away
         if (pl.mode !== 'vehicle') {

@@ -77,6 +77,26 @@ describe('inventory & equipment', () => {
 });
 
 describe('workshop and buyback', () => {
+  it('charters Corwin’s skiff once, then recalls the helm free across Continue', () => {
+    const { rpg, storage, events } = makeHarness();
+    expect(rpg.shop.buy('corwin', 'service:skiff').ok).toBe(false);
+    rpg.dev.completeQuest('mq01');
+    rpg.dev.completeQuest('mq02');
+    rpg.dev.addMarks(30);
+    const before = rpg.marks;
+    expect(rpg.shop.buy('corwin', 'service:skiff').ok).toBe(true);
+    expect(events('serviceBought')).toContainEqual({ shopId: 'corwin', service: 'skiff' });
+    expect(rpg.marks).toBe(before - 15);
+    rpg.save();
+    rpg.dispose();
+    const back = makeHarness({ storage });
+    expect(back.rpg.shop.view('corwin')!.items[0]).toMatchObject({ owned: 1, price: 0 });
+    expect(back.rpg.shop.buy('corwin', 'service:skiff').ok).toBe(true);
+    expect(back.events('serviceBought')).toContainEqual({ shopId: 'corwin', service: 'skiff' });
+    expect(back.rpg.marks).toBe(before - 15);
+    back.rpg.dispose();
+  });
+
   it('fits either board part, switches owned fittings without paying twice, and keeps the choice on Continue', () => {
     const { rpg, storage } = makeHarness();
     expect(rpg.shop.buy('tam', 'service:fit_quick_turn').ok).toBe(false);

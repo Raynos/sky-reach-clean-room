@@ -57,6 +57,7 @@ export class Shops {
   }
 
   price(def: ShopDef, e: ShopEntry): number {
+    if (e.service === 'skiff' && this.core.flag('service:skiff')) return 0;
     if (e.service && (e.service.startsWith('fit_') || e.service.startsWith('outfit_')) && this.core.flag(`service:${e.service}`)) return 0;
     if (e.price !== undefined) return e.price;
     return Math.round(itemDef(e.item!).buy * (def.priceMult ?? 1));
@@ -128,7 +129,7 @@ export class Shops {
       if (fitting >= 0 || service === 'fit_stock') this.core.setFlag('board_fitting', fitting + 1);
       const outfit = OUTFITS.findIndex((name) => service === `outfit_${name}`);
       if (outfit >= 0) this.core.setFlag('outfit', outfit);
-      if (fitting >= 0 || outfit >= 0 || e.once) this.core.setFlag(`service:${service}`);
+      if (fitting >= 0 || outfit >= 0 || service === 'skiff' || e.once) this.core.setFlag(`service:${service}`);
       if (e.once) this.core.setFlag(this.stockFlag(def, e));
       this.core.emit('serviceBought', { service, shopId });
       return { ok: true };

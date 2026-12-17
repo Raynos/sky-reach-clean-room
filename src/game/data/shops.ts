@@ -67,7 +67,8 @@ export const SHOPS: Readonly<Record<string, ShopDef>> = {
   corwin: {
     id: 'corwin', npc: 'corwin', title: 'Kitewick Sky Dock',
     entries: [
-      { service: 'skiff', label: 'Hire a sky skiff', price: 15, quest: 'mq02' },
+      { service: 'skiff', label: 'Kestrel · Windskiff charter', price: 15, quest: 'mq02',
+        description: 'Take the helm at the east pier. Corwin opens the racing fans on this boat and keeps her ready for you. Pay once. Launch here again for free.' },
       { item: 'xbow_reed', quest: 'mq04' },
       { item: 'xbow_dock', minLevel: 5, quest: 'mq04' },
       { item: 'pistol_spark', minLevel: 6, quest: 'mq05' },
