@@ -171,6 +171,24 @@ describe('loading', () => {
     b.dispose();
   });
 
+  it('continues on Heights Dock after saving by Ember’s towline', () => {
+    const st = memoryStorage();
+    const a = boot(B, st, stamp);
+    a.rpg.unlockShrine('windfall');
+    a.rpg.unlockShrine('heights_dock');
+    a.pos.copy(B.sites.pos('shrine_ember_tow')!);
+    expect(a.pos.distanceTo(B.sites.pos('windfall')!)).toBeLessThan(a.pos.distanceTo(B.sites.pos('heights_dock')!));
+    expect(a.director.save()).toBe(true);
+    expect(JSON.parse(st.getItem(DIRECTOR_SAVE_KEY)!).at).toBe('heights_dock');
+    a.dispose();
+
+    const b = boot(B, st, stamp);
+    expect(b.director.load()).toBe(true);
+    expect(b.pos.distanceTo(B.sites.pos('heights_dock')!)).toBeLessThan(0.12);
+    expect(B.physics.isOpenGround(b.pos)).toBe(true);
+    b.dispose();
+  });
+
   it('a save from another world loads its progress but wakes her at her last shrine', () => {
     const st = memoryStorage();
     v2Save(st, { world: '0123456789abcdef', at: 'kitewick', lastShrine: 'westgate', shrines: ['westgate', 'kitewick'], xp: 2000, discovered: ['westgate', 'kitewick', 'goatfell'] });

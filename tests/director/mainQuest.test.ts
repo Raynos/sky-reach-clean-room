@@ -233,6 +233,11 @@ it('mq01 → mq10 is reachable through the director', () => {
     }
     if (s === 'shrine_ember') {
       rig.use('shrine_ember_tow');
+      rig.run(1);
+      const attackers = rig.combat.enemies.filter((enemy) => enemy.alive && enemy.spawnId.startsWith('ember_tow_defense'));
+      expect(attackers.length).toBeGreaterThan(0);
+      expect(rig.director.waypoint!.hold).toBe('the raiders at the towline');
+      expect(attackers.some((enemy) => enemy.pos.distanceTo(rig.director.waypoint!.target!) < 2)).toBe(true);
       clearEncounter(rig, 'ember_tow_defense');
     }
     if (s === 'shrine_echo') rig.use('shrine_echo_answer');

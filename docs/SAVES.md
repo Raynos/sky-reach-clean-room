@@ -20,7 +20,8 @@ Autosave and Save now write the RPG and world records together.
   objective identity.
 - `skyreach.director.v2` (src/game/director/index.ts): `{ v, world,
   savedAt, discovered, cleared, at, journey }`. `at` is the ID of the attuned
-  wind shrine nearest to where she saved.
+  wind shrine nearest to where she saved, with elevation differences counted
+  twice to favor a shrine she can return from by board.
 - The player always loads on foot at a shrine ID resolved in the built
   world. Committed road shapes save their control points. The road builder
   validates the road and lane against the authored course before restoring
@@ -151,8 +152,9 @@ fast travel:
   the spot (`Physics.findOpenGround` with `reaches`: lines at the knees
   and the chest, leaving out only what she stands in; a spot within
   0.9 m needs none), else Westgate.
-- `save()` writes no coordinates: it names the nearest attuned shrine
-  whose waking spot is open ground, never a buried one.
+- `save()` writes a checked attuned shrine ID. The distance calculation
+  counts changes in elevation twice, so a save near Ember prefers Heights Dock
+  over a shrine far below it along the valley.
 
 **Every teleport goes through open ground.** `Player.teleport` (a load,
 a respawn, a fast travel, a revive, an unstuck), the end of a gust's

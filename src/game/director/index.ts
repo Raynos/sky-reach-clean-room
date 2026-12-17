@@ -1081,16 +1081,19 @@ export class Director {
         let found = false;
         for (let i = 0; i < o.ids.length; i++) {
           if (prog & (1 << i)) continue;
-          const target = this.campaign.interactionTarget(o.ids[i]);
+          const id = o.ids[i];
+          const target = this.campaign.interactionTarget(id);
           const it = this.host.sites.interactable(target);
-          const pos = it ? it.pos : this.host.sites.pos(target);
+          const defense = id === 'shrine_ember' ? this.spawner.encounters.get('ember_tow_defense') : null;
+          const raiders = defense?.state === 'running' && this.foePos(defense.waves[defense.wave], _v);
+          const pos = raiders ? _v : it?.pos ?? this.host.sites.pos(target);
           if (!pos) continue;
           const d = pos.distanceToSquared(p);
           if (d < bd) {
             bd = d;
             out.copy(pos);
             found = true;
-            this.holder = this.holderName(o.ids[i]);
+            this.holder = raiders ? 'the raiders at the towline' : this.holderName(id);
           }
         }
         return found || this.placePos(hint, out);
@@ -1359,7 +1362,8 @@ export class Director {
       if (!s || !this.isShrine(id)) continue;
       // never write a spot that is not open ground (a deck or rock passing over it, a buried point)
       if (g && !g.isOpenGround(_w.copy(s.pos).setY(s.pos.y + 0.05))) continue;
-      const d = s.pos.distanceToSquared(p);
+      // A nearby shrine well below the rider can take a circuit of the Reach to return from.
+      const d = (p.x - s.pos.x) ** 2 + (2 * (p.y - s.pos.y)) ** 2 + (p.z - s.pos.z) ** 2;
       if (d < bd) {
         bd = d;
         best = id;
