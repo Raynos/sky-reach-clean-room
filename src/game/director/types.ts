@@ -1,7 +1,6 @@
 /** Public types of the director: the narrow host it drives, and what it exposes to the view. */
 import type { Vector3 } from 'three';
 import type { Emitter, GameEvents } from '../../core/events';
-import type { Scheme } from '../../core/input';
 import type { Platform, PlayerMode, Rarity } from '../contracts';
 import type { Combat } from '../combat';
 import type { Rpg, StorageLike } from '../rpg';
@@ -47,7 +46,7 @@ export interface DirectorHost {
   readonly combat: Combat;
   readonly sites: Sites;
   readonly player: DirectorPlayer;
-  readonly input: { readonly scheme?: Scheme; pressed(action: 'interact'): boolean };
+  readonly input: { readonly scheme?: string; pressed(action: 'interact'): boolean };
   readonly islands: { get(id: string): DirectorIsland | undefined };
   /** Ground query (the physics WorldQuery satisfies it). */
   readonly world: { groundY(x: number, z: number, yFrom: number, maxDrop?: number): number | null };
