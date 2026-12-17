@@ -453,7 +453,7 @@ export class Ways {
         id: key,
         kind,
         // (a shrine ride starts from the map: its entry is the shrine it lands at)
-        from: { place: src.id, pos: kind === 'shrine' ? land : this.edgeToward(src, land) },
+        from: kind === 'shrine' ? { place: src.id, pos: land } : this.glideEntry(src, land),
         to: { place: dst.id, pos: land },
         needs: kind === 'glide' ? 'board' : 'foot',
         oneWay: true,
@@ -470,6 +470,16 @@ export class Ways {
     // a mover turns as it goes: the glide sets off from whichever of its leaving points faces the landing now
     if (kind === 'glide' && src.off?.length) (w.from as { pos: Vector3 }).pos = this.edgeToward(src, w.to.pos);
     return { way: w, kind, from: w.from, to: w.to, reversed: false, cost };
+  }
+
+  private glideEntry(src: PlaceRt, land: Vector3): WayEnd {
+    if (!src.island) return { place: src.id, pos: this.edgeToward(src, land) };
+    // Airborne searches can rank many glides without reading their entries.
+    // Keep the landing's original bearing even when the destination moves.
+    const destination = land.clone();
+    const measure = () => this.edgeToward(src, destination);
+    let edge: Vector3 | undefined;
+    return { place: src.id, get pos() { return edge ??= measure(); } };
   }
 
   /** A point on a place's walkable edge facing `toward` (a mover: its nearest leaving point, else its centre). */

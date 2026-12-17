@@ -20,7 +20,7 @@ import { createDirector, type Director } from '../../src/game/director';
 import { createRpg, type Rpg } from '../../src/game/rpg';
 import { memoryStorage } from '../../src/game/rpg/save';
 import { OUTER_BRIDGES } from '../../src/world/trails/outer';
-import { GLIDE_MIN_DROP, type Leg, type Ways } from '../../src/world/ways';
+import { GLIDE_MIN_DROP, type Leg, Ways } from '../../src/world/ways';
 import type { ZoneCtx } from '../../src/world/zone';
 import { seeded } from '../combat/helpers';
 import { buildRealWorld, printOut, type BuiltWorld } from './harness';
@@ -91,6 +91,29 @@ const story: StepRoute[] = [];
 /** Which story-gated winds were open while each main-quest step ran. */
 const gates: { key: string; open: string[] }[] = [];
 const GATED = ['great_updraft', 'wake_rise', 'ember_wake', 'gale_road'];
+
+it('finds a derived glide without measuring the rim until a rider needs its entry', () => {
+  let terrainReads = 0;
+  const ways = new Ways([{
+    def: { id: 'ridge', x: 0, y: 100, z: 0, r: 10 },
+    topY(x, z) { terrainReads++; return x * x + z * z <= 100 ? 100 : null; },
+  }]);
+  const deck = { pos: new Vector3(32, 85, 0), radius: 6, halfHeight: 3 };
+  ways.addMover('deck', 'Moving deck', deck);
+  terrainReads = 0;
+  const [glide] = ways.legsFrom('ridge', { board: true });
+  expect(glide.to.pos).toBe(deck.pos);
+  expect(terrainReads).toBe(0);
+  deck.pos.set(0, 85, 32);
+  const entry = glide.from.pos;
+  expect(entry.x).toBeCloseTo(9.2);
+  expect(entry.y).toBe(100);
+  expect(entry.z).toBe(0);
+  const reads = terrainReads;
+  expect(reads).toBeGreaterThan(0);
+  expect(glide.from.pos).toBe(entry);
+  expect(terrainReads).toBe(reads);
+});
 
 describe('the ways across (real world, headless)', () => {
   beforeAll(async () => {
