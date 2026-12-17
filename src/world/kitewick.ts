@@ -6,6 +6,7 @@ import { KITEWICK_HOME } from './kitewickRoutes';
 import type { KitewickJourney, KitewickRig } from './kitewickJourney';
 import type { Zone } from './zone';
 import { V, PI, P, bake, ease } from './kitewick/craft';
+import { keel } from './kitewick/keel';
 import { house, tam } from './kitewick/buildings';
 import { lattice, roofRun, fountain, fairleads } from './kitewick/hull';
 import { fanwright, hands, stalls, tower } from './kitewick/market';
@@ -24,6 +25,7 @@ export function buildKitewick(z: Zone): KitewickRig {
   const close = new Group();
   close.name = 'Kitewick • workroom';
   node.add(close);
+  const bottom = keel(node, levels);
   lattice(k);
   fairleads(k);
   roofRun(k);
@@ -59,6 +61,7 @@ export function buildKitewick(z: Zone): KitewickRig {
     {pos:V(-5.72,2.06,5.97),size:1.66,color:0xffcc77},
     {pos:V(0,1.24,0),size:2.4,color:0x64bfff},
   ],node);
+  const eye = V(0,0,0);
   const light = V(1, 0, 0);
   let tier: ViewTier = 0;
   z.h.world.onView.push((camera) => {
@@ -66,6 +69,7 @@ export function buildKitewick(z: Zone): KitewickRig {
     const frame = shared.uTownLocal.value;
     node.updateMatrix();
     frame.copy(node.matrix).invert();
+    bottom.view(eye.copy(camera).applyMatrix4(frame));
     light.copy(shared.uSunDir.value).transformDirection(frame);
     const slope = 1 / Math.max(.08, light.y);
     const f = z.kitewick?.state.unfurl ?? 0;
@@ -88,6 +92,7 @@ export function buildKitewick(z: Zone): KitewickRig {
   const rig = {
     node, solids: k.solids,
     animate(t: number, f: number, wind = 1) {
+      bottom.animate(t, wind);
       flow(t, f, wind);
       work(z.npcs.workTime('tam',t), f, wind);
       craft(t, f, wind);
