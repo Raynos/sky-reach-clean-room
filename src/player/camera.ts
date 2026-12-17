@@ -30,6 +30,11 @@ const _eye = new Vector3();
 const _tmp = new Vector3();
 const _sweep = new Vector3();
 
+function direction(out: Vector3, yaw: number, pitch: number): Vector3 {
+  const cp = Math.cos(pitch);
+  return out.set(Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp);
+}
+
 export class CameraRig {
   /** Camera look direction: forward = (sin yaw * cos pitch, sin pitch, cos yaw * cos pitch). */
   yaw = Math.PI / 2;
@@ -98,6 +103,11 @@ export class CameraRig {
     this.pitch = clamp(this.pitch + dpitch, -1.45, 1.45);
     this.idleLook = 0;
     this.launch.leave();
+  }
+
+  /** The weapon reads look input before this frame’s camera update. */
+  shotDirection(out: Vector3): Vector3 {
+    return direction(out, this.yaw + this.recoilYaw, clamp(this.pitch + this.recoilPitch, -1.5, 1.5));
   }
 
   shake(amount: number): void {
@@ -183,8 +193,7 @@ export class CameraRig {
     this.leadPitch = damp(this.leadPitch, (nose - this.pitch) * guide, guide > 0 ? 7 : 4.5, dt);
     const yaw = this.yaw + this.recoilYaw + this.leadYaw * (1 - fpE);
     const pitch = clamp(this.pitch + this.recoilPitch + this.leadPitch * (1 - fpE), -1.5, 1.5);
-    const cp = Math.cos(pitch);
-    _dir.set(Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp);
+    direction(_dir, yaw, pitch);
     this.forward.copy(_dir);
 
     // ── third-person boom ──

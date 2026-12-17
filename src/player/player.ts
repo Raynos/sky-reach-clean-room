@@ -222,6 +222,7 @@ export class Player implements PlayerPort {
   pumps = 0;
   private pumpT = 0;
   private pumping = false;
+  private rangedQueued = false;
   private attackCancellation = 0;
   private fireCd = 0;
   ammo = 6;
@@ -379,6 +380,8 @@ export class Player implements PlayerPort {
     const rid = r?.itemId ?? '';
     if (rid !== this.rangedId) {
       this.rangedId = rid;
+      this.cancelRanged();
+      this.vmDraw = this.reloadT = 0;
       if (this.vmWeapon) this.vmWeapon.root.removeFromParent();
       this.vmWeapon = null;
       if (r) {
@@ -640,8 +643,7 @@ export class Player implements PlayerPort {
     if (m !== 'foot') {
       this.swing = null;
       this.skillAnim = '';
-      this.pumping = false;
-      this.pumps = 0;
+      this.cancelRanged();
     }
     if (m === 'board') {
       this.boardYaw = Math.hypot(this.vel.x, this.vel.z) > 2 ? Math.atan2(this.vel.x, this.vel.z) : this.yaw;
@@ -681,8 +683,7 @@ export class Player implements PlayerPort {
     if (hit.heavy) {
       this.swing = null;
       this.skillAnim = '';
-      this.pumping = false;
-      this.pumps = 0;
+      this.cancelRanged();
       if (this.mode === 'board') this.setMode('foot');
     }
     this.iframes = Math.max(this.iframes, 0.25);
@@ -721,8 +722,7 @@ export class Player implements PlayerPort {
     const cancelledAttack = inp.attackCancellation ?? 0;
     if (cancelledAttack !== this.attackCancellation) {
       this.attackCancellation = cancelledAttack;
-      this.pumping = false;
-      this.pumps = this.pumpT = 0;
+      this.cancelRanged();
       this.queued = false;
     }
     this.iframes = Math.max(0, this.iframes - dt);
@@ -757,6 +757,7 @@ export class Player implements PlayerPort {
 
     // camera-relative intent
     const live = !this.frozen && this.mode !== 'dead' && this.mode !== 'cutscene';
+    if ((!live || inp.uiOpen) && (this.rangedQueued || this.pumping)) this.cancelRanged();
     let mx = live ? inp.move.x : 0;
     let my = live ? inp.move.y : 0;
     const mag = Math.min(1, Math.hypot(mx, my));
@@ -964,8 +965,7 @@ export class Player implements PlayerPort {
       this.swing = null;
       this.queued = false;
       this.skillAnim = '';
-      this.pumping = false;
-      this.pumps = 0;
+      this.cancelRanged();
       this.startAction('dodge', 0.36);
       if (!fp) this.yaw = Math.atan2(this.dodgeDir.x, this.dodgeDir.z);
       audio.play('dodge');
@@ -1173,6 +1173,11 @@ export class Player implements PlayerPort {
     this.actionDur = dur;
   }
 
+  private cancelRanged(): void {
+    this.rangedQueued = this.pumping = false;
+    this.pumps = this.pumpT = 0;
+  }
+
   swapWeapon(): void {
     if (this.mode !== 'foot' && this.mode !== 'mount') return;
     if (this.weaponOut === 'melee') {
@@ -1184,8 +1189,7 @@ export class Player implements PlayerPort {
       audio.play('draw');
     } else {
       this.weaponOut = 'melee';
-      this.pumping = false;
-      this.pumps = 0;
+      this.cancelRanged();
       this.rig.adsTarget = 0;
       audio.play('holster');
     }
@@ -1527,11 +1531,18 @@ export class Player implements PlayerPort {
     if (!cls) return;
     const st = this.rpg.combatStats();
     this.vmDraw = Math.min(1, this.vmDraw + dt * 3.2);
+    if (this.dodgeT > 0 || (this.stagger > 0 && !this.pumping)) {
+      this.rangedQueued = false;
+      return;
+    }
+    if (inp.pressed('attack') && this.fireCd <= 0) this.rangedQueued = true;
     if (this.vmDraw < 0.7) return;
+    const trigger = this.rangedQueued;
+    this.rangedQueued = false;
 
     if (cls === 'crossbow') {
       const max = this.maxPumps;
-      if (inp.pressed('attack') && this.fireCd <= 0) {
+      if (trigger) {
         this.pumping = true;
         this.pumps = 0;
         this.pumpT = 0.16;
@@ -1540,7 +1551,7 @@ export class Player implements PlayerPort {
         if (inp.held('attack')) {
           this.pumpT += dt * (st.rangedSpeed || 1);
           if (this.pumpT >= 0.42 && this.pumps < max) {
-            this.pumpT = 0;
+            this.pumpT -= 0.42;
             this.pumps++;
             this.vmPump = 1;
             audio.play('xbow_pump', { power: this.pumps / max });
@@ -1555,7 +1566,7 @@ export class Player implements PlayerPort {
         }
       }
     } else if (cls === 'hawk') {
-      if (inp.pressed('attack') && this.fireCd <= 0) {
+      if (trigger) {
         this.fire('hawk', 1);
         this.fireCd = 0.55 / (st.rangedSpeed || 1);
       }
@@ -1580,7 +1591,7 @@ export class Player implements PlayerPort {
   private fire(kind: 'bolt' | 'hawk' | 'spark', charge: number): void {
     const rig = this.rig;
     const origin = rig.aimOrigin.clone();
-    const dir = rig.forward.clone();
+    const dir = rig.shotDirection(new Vector3());
     // gentle magnetism so a thumb can land shots: bend toward a foe near the crosshair
     const c = this.combat;
     if (c && kind !== 'hawk') {
@@ -1597,7 +1608,9 @@ export class Player implements PlayerPort {
         dir.lerp(_v, this.input.scheme === 'touch' ? 0.85 : 0.5).normalize();
       }
     }
-    origin.addScaledVector(dir, 0.6);
+    const barrel = 0.6;
+    const obstruction = this.physics.cast(origin, dir, barrel);
+    origin.addScaledVector(dir, obstruction < 0 ? barrel : Math.max(0, obstruction - 0.03));
     const shot: PlayerShot = { kind, itemId: this.rangedId, origin, dir, charge };
     if (c) c.playerShoot(shot);
     this.sinceCombat = 0;
