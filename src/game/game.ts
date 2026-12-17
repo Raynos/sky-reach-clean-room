@@ -361,9 +361,12 @@ export class Game {
     if (who && !this.titleCam && p.mode === 'foot') {
       const dx = who.x - p.pos.x;
       const dz = who.z - p.pos.z;
-      const d = Math.max(0.6, Math.hypot(dx, dz));
-      const fx = dx / d;
-      const fz = dz / d;
+      // A close approach must never shorten the lens boom. If the two
+      // roots coincide stay on the speaker's existing eyeline.
+      const d = Math.hypot(dx, dz);
+      const facing = actor!.yaw + (actor!.node.parent?.rotation.y ?? 0);
+      const fx = d > .09 ? dx / d : -Math.sin(facing);
+      const fz = d > .09 ? dz / d : -Math.cos(facing);
       // the shoulder away from any wall: the side the camera is already on
       if (!this.talkCam) {
         const c = this.engine.camera.position;
@@ -374,13 +377,18 @@ export class Game {
           !this.rpg.flag('starter_ram') && !this.rpg.flag('opening_kitewick') &&
           dz < 0 && Math.cos(this.rig.yaw - this.zone.startYaw) > .99;
       }
-      const s = this.talkSide;
+      // Maren speaks with the hand opposite the tall bell staff. Look
+      // past that hand and keep her face and the brass hoop side by side.
+      const staff = !!actor!.staff;
+      const s = staff ? -1 : this.talkSide;
       // a tall frame is narrow: the view steps further round her shoulder so she is a sliver at the edge, never a back across the middle
       const tall = this.engine.camera.aspect < 1;
       const scale = actor!.man.scale;
-      const range = (tall ? .984 : 1.148) * scale;
+      // Leave room in portrait for the bell hoop and the unfolding hawk.
+      const wide = staff || actor!.id === 'suli';
+      const range = (tall ? (wide ? 1.191 : .984) : 1.148) * scale;
       const side = (tall ? .408 : .527) * scale * s;
-      const aim = (tall ? .048 : .184) * scale * s;
+      const aim = (tall ? (staff ? .212 : .048) : .184) * scale * s;
       // Conversations track the moving speaker. Stay lateral to the hero,
       // and high enough to see over the workshop counter.
       this.rig.cinePos.set(who.x - fx * range + fz * side, who.y + 1.578*scale, who.z - fz * range - fx * side);

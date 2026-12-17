@@ -9,6 +9,7 @@ import { hexRgb, KIND, MeshBuilder, type Paint } from '../../util/meshBuilder';
 import type { Kit } from '../kit';
 import { brass, ease, hemp, panel, PI, SIDES, stay, TAU, V } from '../kitewick/craft';
 import type { Zone } from '../zone';
+import { KiteMother } from './kiteMother';
 
 const { cos, sin } = Math;
 const lacquer: Paint = { color: [0x721631, 0xf74926], finish: 12 };
@@ -236,7 +237,7 @@ function makeTackle(z:Zone, line:NonNullable<Director['mossbackLine']>){
   });
   moving.add(wing);
   root.add(moving,dart,block);
-  const tip=new Vector3(),end=new Vector3();
+  const tip=new Vector3(),end=new Vector3(),signal=new Vector3();
   const split=Math.round((span-.819)/(distance-.819)*samples);
   const impact=()=>{
     const at=line.anchor.pos;
@@ -320,6 +321,8 @@ function makeTackle(z:Zone, line:NonNullable<Director['mossbackLine']>){
       }
     }
     wind();
+    // Give the Kite-mother the loose end's actual flight on the deck.
+    signal.copy(arc[0]).applyQuaternion(root.quaternion).add(root.position);
     for(const {mark,i} of marks){
       mark.position.copy(arc[i]);
       mark.rotation.set(-.12+sin(i+t*4.41)*.13,.121+.132*sin(t*3.6+i),
@@ -327,11 +330,12 @@ function makeTackle(z:Zone, line:NonNullable<Director['mossbackLine']>){
     }
   }
   hide();
-  return {animate,hide};
+  return {animate,hide,signal};
 }
 
 export function boardingView(z:Zone,director:Director) {
   let kit:ReturnType<typeof makeTackle>|undefined;
+  let mother:KiteMother|undefined;
   let wait=0, played=0, pending=false;
   z.listen('mossbackApproachCut',({at,landing})=>{
     const point=at.clone().lerp(landing,.05);
@@ -353,9 +357,15 @@ export function boardingView(z:Zone,director:Director) {
     fx.burst(point,19,COL.blood,6.3,.146,.487,-8.5);
     audio.play('chain_break',{pos:point,pitch:.836});
   }
-  return ()=>{
+  return (dt:number)=>{
     const line=director.mossbackLine;
+    if(line?.phase==='taut'&&!mother){
+      const actor=z.npcs.get('suli');
+      if(actor)mother=new KiteMother(actor,z,line.anchor.local!,hit);
+    }
     if(!line||line.phase==='hidden'||line.age===0&&line.phase==='taut'){
+      if(line?.phase==='taut')mother?.pose(dt,0,line.anchor.local!,null);
+      else mother?.finish(dt);
       kit?.hide();
       wait=0;
       pending=false;
@@ -366,21 +376,25 @@ export function boardingView(z:Zone,director:Director) {
     if(line.phase==='taut'){
       played=line.age??0;
       kit.animate(played,false,null);
+      mother?.pose(dt,played,kit.signal,null);
     }else if(line.age===null){
       // A Continue with the diversion complete only needs the two remnants.
       wait=0;
       pending=false;
       kit.animate(0,true,null);
+      mother?.reset();
     }else{
       const age=line.age-wait;
       if(age<0){
         kit.animate(played+line.age,false,null);
+        mother?.pose(dt,played+line.age,kit.signal,null);
       }else{
         if(pending){
           cut(line.anchor.pos,line.landing.pos);
           pending=false;
         }
         kit.animate(played+line.age,true,age);
+        mother?.pose(dt,played+line.age,kit.signal,age);
       }
     }
   };

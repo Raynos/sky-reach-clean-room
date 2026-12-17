@@ -249,7 +249,7 @@ export class NpcActors {
       const m=a.man;
       const anim=m.anim;
       const anchorYaw=a.node.parent&&a.node.parent!==this.scene?a.node.parent.rotation.y:0;
-      const gaze=Math.atan2(dx,dz)-anchorYaw;
+      const gaze=d>.09?Math.atan2(dx,dz)-anchorYaw:a.yaw;
       const partner=atPost&&pose?.keepsWatchFor?this.actors.get(pose.keepsWatchFor):undefined;
       partner?.node.getWorldPosition(watch);
       const turn=partner?Math.atan2(watch.x-_p.x,watch.z-_p.z)-anchorYaw:a.home;
@@ -286,7 +286,10 @@ export class NpcActors {
         a.stride+=dt*8.576;
         const lift=walking?Math.max(0,Math.sin(a.stride)):0;
         a.staff.position.y=.003+.125*lift;
-        a.staff.rotation.x=walking?.115*Math.cos(a.stride):0;
+        // The ferrule stays against the deck. Ease the bells away from
+        // the cheek before taking the grip with the right palm below.
+        a.staff.rotation.x=walking?.115*Math.cos(a.stride):damp(a.staff.rotation.x,talking?-.068:0,12,dt);
+        a.staff.rotation.z=damp(a.staff.rotation.z,talking?.042:-.032,12,dt);
       }
       const glance=!watchSky&&passing<.1&&!riding&&near&&(d<3.8||talking||!job);
       // The lens settles over the Warden's shoulder. Keep the actor’s

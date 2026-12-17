@@ -292,6 +292,7 @@ export class Player implements PlayerPort {
 
   /** Camera-relative input can be frozen by the game (dialog, cutscene). */
   frozen = false;
+  private conversationLens = false;
   /** The craft being flown (see `pilot`). */
   vehicle: Vehicle | null = null;
   combat: Combat | null = null;
@@ -2246,10 +2247,21 @@ export class Player implements PlayerPort {
       }
     }
 
+    // A conversation lens can pass through the Warden's shoulder. At
+    // touching distance clear the whole silhouette, including her pack.
+    // Stay clear until the camera has backed out on the return journey.
+    if (this.mode === 'foot' && this.rpg.dialog?.current) this.conversationLens = true;
+    else if (this.rig.cine <= .01) this.conversationLens = false;
+    let fade = 0;
+    if (this.conversationLens && this.rig.cine > .01) {
+      const focus = this.rig.cineLook;
+      const near = Math.hypot(focus.x - this.pos.x, focus.z - this.pos.z) < .98;
+      fade = smoothstep(.06, .46, this.rig.cine) * (near ? 1 : 1 - smoothstep(.8, .98, this.rig.cine));
+    }
     // first person: hide the body from the main camera but keep its shadow
     const fpNow = this.rig.fp > 0.6;
     const mesh = this.hero.rig.mesh;
-    if (fpNow) mesh.layers.set(LAYER_SHADOW);
+    if (fpNow || fade === 1) mesh.layers.set(LAYER_SHADOW);
     else {
       mesh.layers.set(0);
       mesh.layers.enable(LAYER_SHADOW);
@@ -2259,10 +2271,10 @@ export class Player implements PlayerPort {
     const cp = this.rig.position;
     const camD = Math.hypot(cp.x - this.pos.x, cp.y - (this.pos.y + 1.3), cp.z - this.pos.z);
     const squeeze = fpNow ? 0 : Math.min(1, Math.max(0, (2.1 - camD) / 1.1));
-    this.hero.rig.ghost = squeeze * 0.82;
+    this.hero.rig.ghost = fade === 1 ? 0 : Math.max(squeeze * 0.82, fade);
     NEAR_FADE.value = Math.min(1.25, Math.max(0, camD - 0.5));
     HERO_AT.value.set(this.pos.x, this.pos.y + 1.2, this.pos.z);
-    if (this.meleeMesh) this.meleeMesh.visible = !fpNow && squeeze < 0.7;
+    if (this.meleeMesh) this.meleeMesh.visible = !fpNow && squeeze < 0.7 && fade < .22;
     this.hero.setDetail(true, this.rpg.outfit);
     this.gait.track(dt, this.pos, this.yaw, this.mode === 'foot' ? this.vel.y : 0,
       this.mode === 'foot' && this.grounded && !this.arc && !this.ridingSkiff,
@@ -2282,7 +2294,7 @@ export class Player implements PlayerPort {
   private updateViewmodel(dt: number, hs: number, fpNow: boolean): void {
     const vm = this.viewmodel;
     const w = this.vmWeapon;
-    vm.visible = fpNow && !!w && this.firstPerson;
+    vm.visible = fpNow && !!w && this.firstPerson && (!this.conversationLens || this.rig.cine < .29 && !this.rpg.dialog?.current);
     if (!vm.visible || !w) return;
     const rig = this.rig;
     const cam = rig.camera;
