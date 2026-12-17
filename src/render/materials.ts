@@ -69,7 +69,7 @@ void main(){
 
   // rock: stacked sediment beds of uneven thickness, each its own tone, with a thin dark seam
   float warp = vnoise(vWpos.xz * 0.045) * 2.6 + n1 * 0.7 + vnoise3(vWpos * 0.21) * 0.8;
-  float strata = rockBed(vWpos) + (warp - 2.1)*.28 + (n3-.5)*.057;
+  float strata = rockBed(vWpos) + (warp - 2.1)*.083 + (n3-.5)*.048;
   float bed = floor(strata);
   float bf = fract(strata);
   float tone = .35+.34*hash11(bed * 1.731 + 3.1)+.32*(n1-.5);
@@ -100,6 +100,24 @@ void main(){
   float deposit=smoothstep(.24,.78,damp+n1*.28);
   r*=.81+.12*smoothstep(.14,.84,bf)+deposit*(lip*.22-.18*fold)+.19*(damp-.52);
   r=mix(r,r*vec3(.54,.75,.81),smoothstep(.24,.82,under)*(.49+.51*(1.-tint)));
+  // A rain-scoured vein divides each dipped bed. Work across the
+  // stone, so the same colours travel around a joint on every face.
+  vec2 bedUV=vec2(dot(vWpos.xz,vec2(.058,-.039)),strata*.231);
+  vec4 shale=texture2D(uDetailPlate,bedUV);
+  float contact=fract(strata+.054*(shale.g-.5)+.087*(shale.r-.5));
+  float bank=hash11(bed+28.911);
+  float oxide=smoothstep(.21,.75,shale.r+.58*bank-.247);
+  float stain=smoothstep(.33,.67,damp*.57+shale.a*.35+tone*.22);
+  vec3 grade=mix(vec3(.291,.362,.484),vec3(.82,.481,.371),oxide);
+  grade=mix(grade,vec3(1.041,.94,.83),stain*.615);
+  float edge=smoothstep(.67,.86,contact)*(1.-smoothstep(.881,.97,contact));
+  float seam=1.-smoothstep(.016,.067,abs(contact-.621));
+  float lamina=abs(fract(contact*4.67+.36*shale.g+.137*n3)-.5);
+  float lace=1.-smoothstep(.016,.151,lamina);
+  float pixels=max(abs(dFdx(strata)),abs(dFdy(strata)));
+  float groove=(.176+.299*shale.r)*seam*(1.-smoothstep(.041,.156,pixels))
+    +lace*(.042+.151*shale.a)*(1.-smoothstep(.018,.072,pixels));
+  r*=grade*(.924+.26*(shale.g-.5)+edge*.221-groove);
   // moss and sun-bleach catching the up-facing chips
   r = mix(r, mix(r, uGrass * 0.9, 0.55), smoothstep(0.55, 0.9, fN.y) * (1.0 - under) * 0.6 * step(0.5, n2 + 0.2));
   // the shaft of a ring island (flagged by fringe on bare rock): tight beds, water-worn flutes,
@@ -178,10 +196,19 @@ void main(){
       albedo*=mix(vec3(1.),mix(vec3(.56,.52,.51),vec3(1.15,1.09,1.05),smoothstep(.26,.77,bedrock)),rockM);
       ao*=1.-.26*notch*rockM;
       vec3 smoothed=normalize(mix(fN,vNormal,.62+.24*smoothstep(.28,.95,N.y)));
-      N=normalize(mix(N,bumped(smoothed,vWpos,bedrock,.021*fade),rockM));
+      // Differentiate across the actual facet before carrying that
+      // relief onto the averaged rock. On a chipped edge the averaged
+      // normal can be almost tangent to its own triangle.
+      vec3 reliefN=bumped(fN,vWpos,bedrock-.77*groove,.008*fade);
+      N=normalize(mix(N,smoothed+reliefN-fN,rockM));
     }
   }
-  float shadow = getShadow(vWpos, N);
+  // Use the actual stone face for shadow bias. A smoothed or
+  // bump-mapped normal can offset a sample inside a folded ledge.
+  float cliff = rockM * smoothstep(.018,.136,under);
+  vec3 towards = normalize(mix(N,fN,.91*cliff));
+  float shadow = getShadow(vWpos, towards);
+  shadow *= 1.-cliff*(1.-smoothstep(-.089,.127,dot(fN,uSunDir)));
   float sss = (1.0 - rockM) * (1.0 - pathM) * 0.22;
   vec3 col = shadeToon(albedo, N, vWpos, ao, sss, 0.0, shadow);
   // a road in shade keeps the day's warmth (bounce off the lit grass and stone), never a cold mauve

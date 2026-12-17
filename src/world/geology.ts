@@ -60,7 +60,19 @@ export class Geology {
     const flute=Math.sin(joint)*.6+.24*Math.sin(joint*2+.5)+.16*Math.sin(joint*3);
     const lip=smoothstep(.24,.97,f)-smoothstep(.939,1,f);
     const local=noise2(x*.138+z*.061,y*.097-z*.092,d.seed+68);
-    return (.73*(lip-.51)+flute*.42+.45*local)*Math.min(1.68,d.r*.048)*smoothstep(0,.27,t);
+    const bevel=(.73*(lip-.51)+flute*.42+.45*local)*Math.min(1.68,d.r*.048)*smoothstep(0,.27,t);
+    if (this.tiny || d.hole) return bevel;
+    // Soft rock washes back in tongues below every inclined hard band.
+    // Turn off at the very top, where walkable ground meets the cliff.
+    const cell=Math.floor(bed);
+    const wear=noise2(x*.087+cell*.709,z*.078-cell*.373,d.seed+913);
+    const pockets=noise2(x*.329+y*.051,z*.278-y*.031,d.seed+2327);
+    const seam=f+pockets*.061;
+    const lower=smoothstep(.075,.34,seam)*(1-smoothstep(.554,.811,seam));
+    const chink=1-smoothstep(.31,.93,Math.abs(Math.sin(joint*.47+.54*local)));
+    const erosion=(1+.49*wear+.43*local)*lower + chink*(.29+.17*wear);
+    const deep=this.type==='plate'?1.23:this.type==='karst'?.78:1;
+    return bevel-Math.min(2.16,d.r*.066)*deep*smoothstep(0,.247,t)*erosion;
   }
   /** Fraction of the shoulder retained at each step down the keel.
    * A narrow joint can excavate a cove, but cannot change dry land. */

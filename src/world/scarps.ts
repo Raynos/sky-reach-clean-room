@@ -18,7 +18,6 @@ export type CliffWork = Wall & {
   distant:number[];
   vertex:(x:number,y:number,z:number,tint:number,ao:number,rock:number,path:number,under:number,fringe:number)=>number;
 };
-const TAU=Math.PI*2;
 type P=Vector3;
 
 /** The exact exposed facet underneath an attachment, including the deep
@@ -54,80 +53,95 @@ function mantle(w:CliffWork,start:number,edges:number,rows:number) {
   }
 }
 
-function ledgestone(isl:Island,w:CliffWork,r:Rng,s:number,row:number,width:number,h:number,deep:number){
-  const d=isl.def;
-  const p=cliffPoint(w,s,row);
-  if(d.id==='orchard1'&&p.x> -189&&p.z<10)return;
-  if(d.id==='kitewick'&&p.x< -157&&p.z> -4&&p.z<24&&p.y>223)return;
-  const theta=Math.atan2(p.z-d.z,p.x-d.x)+r.range(-.32,.32);
-  const nx=Math.cos(theta),nz=Math.sin(theta);
-  const tip=cliffPoint(w,s,Math.min(w.rings.length-1,row+h*.36));
-  const dx=p.x-d.x,dz=p.z-d.z;
-  const drift=r.range(-.26,.26)*h;
-  const fall=r.range(.13,.42);
-  const sx=clamp((tip.x-p.x)*fall,-.35*h,.35*h)-drift*nz;
-  const sz=clamp((tip.z-p.z)*fall,-.35*h,.35*h)+drift*nx;
-  const k=strike(p.x,p.z);
-  const offset=(p.y-k)/ROCK_BED;
-  const y=Math.min(p.y+.14,p.y+(.91-(offset-Math.floor(offset)))*ROCK_BED*.35)+r.range(-.13,.35);
-  const crown=r.range(.57,.91),end=r.range(.24,.74);
-  const n=r.int(5,7),base=w.pos.length/3;
-  const angles:number[]=[],radii:number[]=[],cut:number[]=[];
-  const phase=r.next()*TAU;
-  for(let i=0;i<n;i++){
-    angles.push(phase+(i+r.range(-.13,.13))*TAU/n);
-    radii.push(r.range(.77,1.12));
-    cut.push(r.range(-.12,.13));
+/** A single inclined layer cuts across several mesh rows. Find its
+ * intersection with a wall column. On an overhang the first contact
+ * belongs to the outside shoulder. Leave a clean break past a fault. */
+function layerPoint(w: Wall, s: number, level: number, limit: number): P | null {
+  let lo = 0, hi = limit;
+  const p = cliffPoint(w, s, 0);
+  if (p.y - strike(p.x,p.z) < level + .83) return null;
+  cliffPoint(w,s,hi,p);
+  if (p.y - strike(p.x,p.z) > level) return null;
+  for (let i = 0; i < 9; i++) {
+    const mid = (lo + hi) * .5;
+    cliffPoint(w,s,mid,p);
+    if (p.y - strike(p.x,p.z) > level) lo = mid;
+    else hi = mid;
   }
-  const shade=r.range(.34,.64),under=clamp(.29+(row-w.foot*.61)/(w.rings.length*.73),0,1);
-  // Inverted block. It is inset behind the old surface, so a rider looking
-  // out from the next ledge sees a broken face instead of an open flap.
-  for(let j=0;j<4;j++){
-    const radius=[crown,1,.9,end][j];
-    for(let i=0;i<n;i++){
-      const a=angles[i],size=radius*radii[i];
-      const t=[0,.122,.804,1][j]+cut[i]*(j===0?.16:j===1?.42:1);
-      const run=size*Math.sin(a)*width*.56;
-      const out=size*Math.cos(a)*deep*.67-deep*.135;
-      const x=dx+sx*t+out*nx-run*nz;
-      const z=dz+sz*t+out*nz+run*nx;
-      const yy=y-h*t+(strike(d.x+x,d.z+z)-k)*.75;
-      const ao=[.97,.9,.67,.48][j]*(.89+.12*Math.cos(a));
-      w.vertex(x,yy,z,shade+(.54-t)*.18+cut[i]*.16,ao,1,0,under,0);
-    }
-  }
-  mantle(w,base,n,4);
+  return cliffPoint(w,s,(hi + lo) * .5,p);
 }
 
-/** Blocks are laid in broken runs along a single exposed bed. Each island
- * has its own seed, so changes below a road cannot move a flower or trunk. */
+// Walk round each cap in the same direction as the wall ring. The
+// inner corners are buried. The four outside planes break differently.
+const joints = [[-.83,-.87],[-1,.31],[-.62,.89],[.32,1],[.91,.723],[1,-.91]];
+
+function ledgestone(isl:Island,w:CliffWork,r:Rng,s:number,reach:number,level:number,
+  h:number,deep:number,limit:number) {
+  const d=isl.def;
+  const m=layerPoint(w,s,level,limit);
+  if(!m)return;
+  if(d.id==='orchard1'&&m.x> -190&&m.z<10)return;
+  if(d.id==='kitewick'&&m.x< -154&&m.z> -6&&m.z<26&&m.y>218)return;
+  const e=layerPoint(w,s+reach,level,limit),a=layerPoint(w,s-reach,level,limit);
+  if(!a||!e)return;
+  const width=e.distanceTo(a);
+  if(width<1.18||width>10.72)return;
+  const chord=a.clone().lerp(e,.5);
+  if(m.distanceTo(chord)>Math.min(2.54,width*.59))return;
+  const tangent=e.clone().sub(a).setY(0).normalize();
+  const out=new Vector3(tangent.z,0,-tangent.x);
+  const radial=new Vector3(m.x-d.x,0,m.z-d.z).normalize();
+  if(out.dot(radial)<.34)return;
+  const base=w.pos.length/3;
+  const axis=out.lerp(radial,.38).normalize();
+  const drift=r.range(-.21,.21)*width;
+  const lip=r.range(.803,.951),toe=r.range(.51,.944),taper=r.range(.08,.398);
+  const top=r.range(.29,.54);
+  const under=clamp(.11+(d.y-m.y)/(isl.cliffH+isl.depth),.21,.91);
+  const face=joints.map(([x,z])=>[x+r.range(-.09,.09),z+r.range(-.139,.139),r.range(-.11,.12)]);
+  for(let j=0;j<4;j++){
+    const frac=[0,.135,.761,1][j],length=[lip,1,.96,toe][j];
+    const outside=[.66,1,1-taper,-.161][j];
+    for(const [x,z,f] of face){
+      const wall=m.clone().lerp(x<0?a:e,Math.abs(x)*length);
+      const q=wall.addScaledVector(axis,deep*(z<0?z:z*outside)).addScaledVector(tangent,drift*frac);
+      const y=strike(q.x,q.z)+level-h*(frac+f*(j===0?.158:j===1?.28:1));
+      const shade=top+(.49-frac)*.198+f*.247;
+      const ao=[.987,.951,.698,.456][j]*(.94+f*.29);
+      w.vertex(q.x-d.x,y,q.z-d.z,shade,ao,1,0,under,0);
+    }
+  }
+  mantle(w,base,face.length,4);
+}
+
+/** Runs of bedded stone, interrupted by joints and weathered alcoves. */
 export function cutCliffs(isl:Island,w:CliffWork){
   const d=isl.def;
   if(d.r<6)return;
   const r=new Rng(d.seed*3181+18191);
   const high=d.tier==='high'||d.tier==='crown';
-  const forest=d.biome==='forest'||d.biome==='mushroom'||d.biome==='orchard';
-  const scale=clamp(d.r/22,.48,1.26);
+  const scale=clamp(d.r/21,.54,1.21);
   const n=w.segments;
-  const runs=Math.round(n*(forest?.13:high?.22:.18));
+  const runs=Math.round(n*(high?.213:.19));
+  const limit=d.hole?w.foot+1:w.rings.length*.791;
   for(let i=0;i<runs;i++){
-    let s=n*(i+r.next())/runs;
-    const low=r.chance(.55);
-    const row=low?r.range(w.foot*.82,w.rings.length*.68):r.range(1.15,Math.max(1.32,w.foot*.86));
-    const rowMax=d.hole?w.foot+1.2:w.rings.length*.73;
-    const h=scale*r.range(2.6,low?10.4:6.1);
-    const width=scale*r.range(2.1,4.8);
-    const deep=width*r.range(.69,1.29);
-    const length=r.int(2,5);
-    for(let j=0;j<length;j++){
-      const course=Math.min(rowMax,row+r.range(-.58,.51));
-      if(j===0||r.chance(.85)){
-        ledgestone(isl,w,r,s,course,width*r.range(.82,1.42),h*r.range(.61,1.49),deep);
-        if(r.chance(.55)){
-          ledgestone(isl,w,r,s+r.range(-.73,.72),course+r.range(.29,1.1),width*.62,h*r.range(.55,1.1),deep*r.range(1.04,1.64));
-        }
+    const s=n*(i+r.next())/runs;
+    const at=i%3===1?r.range(w.foot*.721,limit*.86):r.range(1.13,w.foot*.94);
+    const p=cliffPoint(w,s,at);
+    const bed=Math.floor((p.y-strike(p.x,p.z))/ROCK_BED+.092)-.092;
+    const top=bed*ROCK_BED;
+    const halfWidth=r.range(.79,1.69);
+    const h=r.range(1.18,3.831)*scale,deep=r.range(1.14,2.86)*scale;
+    const count=r.int(3,6);
+    for(let j=0;j<count;j++) {
+      const column=s+(j-(count-1)*.5)*halfWidth*1.771;
+      if(r.chance(.109))continue;
+      ledgestone(isl,w,r,column,halfWidth*r.range(.81,1.16),top+r.range(-.079,.082),
+        h*r.range(.65,1.268),deep*r.range(.73,1.232),limit);
+      if(r.chance(.369)){
+        ledgestone(isl,w,r,column+r.range(-.53,.61),halfWidth*.777,top-h*.756,
+          h*r.range(.43,.72),deep*r.range(.68,1.09),limit);
       }
-      s+=width*r.range(.31,.62);
     }
   }
 }

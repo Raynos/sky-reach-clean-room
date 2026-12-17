@@ -450,7 +450,7 @@ export class Island {
           const lift = tipNoise(lx, lz) * (.14 + kl.spikes * .1);
           const y = lastCliffY[j] - this.depth * (field.drop + (lift - .094) * t);
           const ledge = small ? 0 : geology.ledge(lx, y, lz, th, t * 3) * (1 - t);
-          const ratio = 1 + ledge / Math.max(base, 1.7);
+          const ratio = Math.max(.22, 1 + ledge / Math.max(base, 1.7));
           const tint = .41 + field.face * .13 - .14 * t + .1 * ledge;
           const ao = .72 - .22 * t + .14 * field.face + .14 * ledge;
           pushV(bx * ratio + kl.ox * turn, y, bz * ratio + kl.oz * turn, tint, ao, 1, 0, .56 + .44 * Math.min(1, t * 2.7), 0);
