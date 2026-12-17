@@ -112,7 +112,7 @@ interface Launcher {
   charge: Mesh | null;
   /** Muzzle position in the model's local space. */
   muzzle: Vector3;
-  kind: 'hawk' | 'flintlock';
+  kind: 'flintlock';
 }
 
 export { makeCrossbow } from './armament/crossbows';
@@ -125,34 +125,7 @@ export function makePaperHawk(scale = 1, weave: number | boolean = 0): Mesh {
   return finish(b, false);
 }
 
-export function makeHawkLauncher(item: boolean | string = false): RangedModel {
-  const gilded=item===true||item==='hawk_gilded';
-  const root = new Group();
-  const b = new MeshBuilder();
-  const wood: [number, number] = [0x8a5a3c, 0xc08a58];
-  b.box(0.06, 0.07, 0.5, { color: wood }, 0, 0, 0.1);
-  b.box(0.05, 0.15, 0.06, { color: wood[0] }, 0, -0.1, 0.0);
-  // launch rail: two brass rods and a spring
-  for (const s of [-1, 1]) {
-    b.push().translate(s * 0.04, 0.05, 0.12).rotateX(Math.PI / 2);
-    b.cyl(0.008, 0.008, 0.6, 5, { color: 0xe7b84c, kind: KIND.metal }, 0, -0.3, 0);
-    b.pop();
-  }
-  // kite spool on the side
-  b.push().translate(0.07, 0, -0.06).rotateZ(Math.PI / 2);
-  b.cyl(0.07, 0.07, 0.05, 10, { color: gilded ? 0xf2c75c : 0xe8503c });
-  b.cyl(0.085, 0.085, 0.008, 10, { color: 0xe7b84c, kind: KIND.metal }, 0, 0.05, 0);
-  b.cyl(0.085, 0.085, 0.008, 10, { color: 0xe7b84c, kind: KIND.metal });
-  b.pop();
-  b.torus(0.03, 0.006, 4, 10, { color: 0xe7b84c, kind: KIND.metal }, 0, 0.09, -0.1);
-  root.add(finish(b, false));
-  const pump = new Group();
-  const hawk = makePaperHawk(0.42, gilded?2:item==='hawk_silkwing'?1:0);
-  hawk.position.set(0, 0.075, 0.22);
-  pump.add(hawk);
-  root.add(pump);
-  return { root, pump, charge: null, muzzle: new Vector3(0, 0.08, 0.46), kind: 'hawk' };
-}
+export { makeHawkLauncher } from './armament/launchers';
 
 export function makeFlintlock(): RangedModel {
   const root = new Group();

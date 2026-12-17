@@ -36,6 +36,9 @@ const prepare=()=>{
     for(let i=0;i<12;i++)p.updateVisual(.033,0);
     p.root.visible=false;
     const gear=slot==='melee'?p.meleeMesh:p.vmWeapon.root;
+    // Display the item alone. The pilot's gloves belong to the first-person view.
+    const hand=[];
+    if(slot==='ranged')gear.traverse(q=>{if(q.visible&&q.name.startsWith('Pilot •')){hand.push(q);q.visible=false}});
     const original=gear.parent;
     const rotation=gear.rotation.clone(),originalPos=gear.position.clone(),scale=gear.scale.clone();
     const root=e.scene;
@@ -45,6 +48,8 @@ const prepare=()=>{
       front:[0,.131,2.07,.08,34,0],reverse:[3.04,.11,2.15,.27,34,0],
       lean:[.78,.128,1.84,.278,38,0],ink:[-.43,.387,.93,.12,39,-.073],
       closed:[.85,.109,2.25,.18,32,0],ready:[-.26,.137,2.05,.21,35,0],clasp:[.031,-.129,.78,.125,42,0],
+      loom:[.44,.052,1.06,.56,34,0],stock:[2.537,.021,.768,.401,38,0],
+      foresight:[1.716,.032,1.014,.127,28,0],beak:[0,.035,1.019,.118,39,0],
       long:[.26,.14,3.34,.38,55,0],detail:[-.33,1.37,1.7,.2,45,0],
       broad:[1.45,.032,1.65,.44,36,0],near:[.56,.034,1.2,.46,36,0]
     }[angle];
@@ -56,6 +61,7 @@ const prepare=()=>{
     e.shadowFocus.copy(at);g.sky.update(cam.position);g.world.update(cam.position);e.time=3.11;e.render(0);
     let tris=0,meshes=0;
     gear.traverseVisible(q=>{if(q.geometry){meshes++;tris+=(q.geometry.index?.count??q.geometry.attributes.position.count)/3}});
+    for(const q of hand)q.visible=true;
     original.add(gear);gear.position.copy(originalPos);gear.rotation.copy(rotation);gear.scale.copy(scale);
     return {name,angle,tris,meshes};
   };
