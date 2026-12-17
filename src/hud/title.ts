@@ -148,12 +148,14 @@ export function showTitle(root: HTMLElement, opts: TitleOptions): OverlayHandle 
   addEventListener('keydown', onKey);
   root.classList.add('tt-covered');
   root.append(t);
-  const splash = document.getElementById('arrival');
-  const carry = Number(splash?.dataset.tug);
-  if (Number.isFinite(carry) && splash?.hasPointerCapture(carry)) {
+  document.getElementById('arrival')?.addEventListener('passkite', event => {
+    if (done || pointer !== undefined) return;
+    const last = (event as CustomEvent<PointerEvent>).detail;
+    if (!last || !(event.currentTarget as HTMLElement).hasPointerCapture(last.pointerId)) return;
     t.classList.add('tugged');
-    t.setPointerCapture(pointer=carry);
-  }
+    t.setPointerCapture(pointer=last.pointerId);
+    tug(last,true);
+  }, { once:true });
   return {
     close: () => {
       if (done) return;
