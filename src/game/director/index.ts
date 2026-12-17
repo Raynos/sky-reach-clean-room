@@ -85,6 +85,7 @@ export function hasDirectorSave(storage: StorageLike): boolean {
 
 const _v = new Vector3();
 const _w = new Vector3();
+const _respawnView = new Vector3();
 const byRadiusDesc = (a: ZoneRt, b: ZoneRt) => b.site.radius - a.site.radius;
 
 export class Director {
@@ -204,6 +205,13 @@ export class Director {
   /** A fall / death fade is running. */
   get respawning(): boolean {
     return this.resp.active;
+  }
+
+  /** The destination of this return, including the two boss shortcuts. */
+  get respawnSite(): string {
+    const r = this.resp;
+    if (r.active && r.retryKeel && this.keelRetryPoint(_respawnView) !== null) return 'rootvault_g3';
+    return (r.active && r.shrine) || this.host.rpg.lastShrine;
   }
 
   // ───────────────────────── wiring ─────────────────────────

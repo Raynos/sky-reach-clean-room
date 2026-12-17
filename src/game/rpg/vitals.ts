@@ -75,10 +75,6 @@ export class Vitals {
     const lost = Math.floor(this.core.state.marks * DEATH_MARK_LOSS);
     this.core.addMarks(-lost);
     this.core.emit('playerDied', { marksLost: lost });
-    this.core.toast(
-      lost > 0 ? `You were knocked out. ${lost} marks slipped from your purse.` : 'You were knocked out.',
-      'warn',
-    );
     this.core.markDirty();
   }
 
@@ -97,10 +93,7 @@ export class Vitals {
       this.sinceDamage = 0;
       this.core.emit('playerDamaged', { amount, raw: dmg, hp: s.hp, maxHp: this.maxHp, source: 'cloud' });
     }
-    this.core.toast(
-      lost > 0 ? `The clouds caught you, and kept ${lost} marks as a fee.` : 'The clouds caught you.',
-      'warn',
-    );
+    this.core.emit('cloudCaught', { marksLost: lost });
     this.core.markDirty();
   }
 

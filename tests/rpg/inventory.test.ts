@@ -168,6 +168,7 @@ describe('vitals & consumables', () => {
     rpg.dev.addMarks(175); // 200
     h.bus.emit('playerFell', {});
     rpg.onCloudCatch(); // same instant: ignored
+    expect(h.events('cloudCaught')).toEqual([{ marksLost: 10 }]);
     expect(rpg.marks).toBe(190);
     expect(rpg.hp).toBe(120 - 24);
     rpg.dispose();

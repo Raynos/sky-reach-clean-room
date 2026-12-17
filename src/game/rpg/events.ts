@@ -54,6 +54,7 @@ declare module '../../core/events' {
     playerDamaged: { amount: number; raw: number; hp: number; maxHp: number; source?: unknown };
     playerHealed: { amount: number; hp: number; maxHp: number };
     playerDied: { marksLost: number };
+    cloudCaught: { marksLost: number };
     /** Tonic / gustberry consumed. 'stamina' means: refill the player's stamina now. */
     itemUsed: { itemId: string; effect: 'heal' | 'stamina' };
     questStarted: { questId: string; title: string };

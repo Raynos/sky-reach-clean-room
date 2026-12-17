@@ -28,7 +28,7 @@ export interface Harness {
 
 const LOGGED = [
   'xpGained', 'levelUp', 'lootDropped', 'itemAdded', 'itemRemoved', 'marksChanged', 'equipmentChanged',
-  'playerDamaged', 'playerHealed', 'playerDied', 'questStarted', 'questUpdated', 'questStepChanged',
+  'playerDamaged', 'playerHealed', 'playerDied', 'cloudCaught', 'questStarted', 'questUpdated', 'questStepChanged',
   'questCompleted', 'unlocked', 'flagChanged', 'toast', 'encounterRequested', 'happeningStarted',
   'happeningUpdated', 'happeningEnded', 'bountiesChanged', 'collectibleFound', 'dialogChanged', 'serviceBought',
   'itemUsed', 'questFailedStep',

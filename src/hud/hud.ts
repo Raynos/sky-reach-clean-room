@@ -7,6 +7,7 @@ import { Vector3 } from 'three';
 import './hud.css';
 import './story.css';
 import { dial, wish } from './chart/dial';
+import { returnCrest, returnNote } from './recovery';
 import { DangerWings } from './danger';
 import { FieldSigns, jobPin } from './field';
 import { waypointFrame } from './waypoint';
@@ -49,6 +50,7 @@ interface HapCard {
 }
 
 export interface HudDirector {
+  readonly respawnSite?: string;
   readonly ferryWatch?: { readonly nextTie: 'bow' | 'stern' | null; readonly bowTied: boolean; readonly sternTied: boolean };
   prompt: Interactable | null;
   boss: Enemy | null;
@@ -282,7 +284,8 @@ export class Hud {
     this.feed = el('div', 'feed');
     this.hint = el('div', 'hint');
     this.hurt = el('div', 'hurt');
-    this.veil = el('div', 'veil', '<div><b></b><span></span></div>');
+    this.veil = el('div', 'veil', returnCrest);
+    this.veil.setAttribute('role', 'status');
 
     // ── nameplates & numbers ──
     this.signs = new FieldSigns(d);
@@ -390,7 +393,9 @@ export class Hud {
       this.number(e.pos, Math.round(e.amount).toString(), e.crit ? 'crit' : '');
       if (e.tag === 'bolt' || e.tag === 'spark' || e.tag === 'hawk') this.hitT = 0.14;
     });
+    let lastBlow: unknown, lost = 0, caught = false;
     bus.on('playerDamaged', (e) => {
+      if(e.hp <= 0)lastBlow=e.source;
       _v.copy(d.player.pos).setY(d.player.pos.y + 1.7);
       this.number(_v, `-${Math.round(e.amount)}`, 'me');
       this.hurtA = Math.min(1, this.hurtA + 0.35 + (e.amount / e.maxHp) * 2);
@@ -444,6 +449,9 @@ export class Hud {
       this.centre.length=0;
       this.centreT=this.subT=this.xpAccT=this.xpAcc=0;
       this.root.classList.remove('hapnote');
+      lastBlow=undefined; lost=0; caught=false;
+      this.veil.classList.remove('show');
+      this.root.classList.remove('returning');
       this.catchSeen=false;
       this.banner.classList.remove('show');
       this.note.classList.remove('show');
@@ -456,12 +464,38 @@ export class Hud {
       if (e.first) this.place(n.name, n.sub ?? '', true);
       else this.toast(n.name, 'var(--ink-dim)');
     });
+    const recovery = () => {
+      const site = this.director?.respawnSite ?? d.rpg.lastShrine;
+      const note = returnNote(lastBlow, lost, site, caught);
+      this.veil.querySelector('small')!.textContent = note.heading;
+      this.veil.querySelector('b')!.textContent = note.cause;
+      this.veil.querySelector('span')!.textContent = note.tip;
+    };
+    // HUD and Director can subscribe in either order. A lethal hit and its
+    // return are nested bus emissions. Both stick to the one clock.
+    const cost = (e: { marksLost: number }) => {
+      lost = e.marksLost;
+      if (this.veil.classList.contains('show')) recovery();
+    };
+    bus.on('cloudCaught', cost);
+    bus.on('playerDied', cost);
     bus.on('respawnBegin', (e) => {
-      this.veil.querySelector('b')!.textContent = e.reason === 'fell' ? 'The clouds caught you' : 'You fell in battle';
-      this.veil.querySelector('span')!.textContent = e.reason === 'fell' ? 'The wind carries you back to the last shrine…' : 'Waking at the last wind shrine…';
+      caught = e.reason === 'fell';
+      recovery();
+      this.veil.style.setProperty('--awake', e.seconds + 's');
+      this.veil.classList.toggle('cloud', caught);
       this.veil.classList.add('show');
+      this.root.classList.add('returning');
     });
-    bus.on('playerRespawned', () => this.veil.classList.remove('show'));
+    bus.on('playerRespawned', () => {
+      this.veil.classList.remove('show');
+      this.root.classList.remove('returning');
+      // At 700 ms the cloud ride is too quick to read the loss reliably.
+      if (caught && lost) this.toast(`Cloud catch  ·  −${lost} ${lost === 1 ? 'mark' : 'marks'}`, 'var(--gold)');
+      lastBlow = undefined;
+      lost = 0;
+      caught = false;
+    });
     bus.on('bossEngaged', () => this.boss.classList.remove('hidden'));
     bus.on('happeningStarted', (e) => {
       this.centre.push({ place: false, small: 'Happening', big: e.title, cls: 'hap', sub: e.description });

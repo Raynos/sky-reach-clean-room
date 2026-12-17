@@ -1131,30 +1131,52 @@
 }
 
 /* ───────── overlays ───────── */
+#hud.returning > :not(.veil,.zone,.tt,.mn) { visibility:hidden; }
 #hud .veil {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  text-align: center;
-  opacity: 0;
-  transition: opacity 0.5s;
-  background: radial-gradient(circle, rgba(255, 236, 214, 0), rgba(70, 30, 60, 0.35));
+  position:absolute;
+  inset:0;
+  display:grid;
+  place-items:center;
+  z-index:35;
+  pointer-events:none;
+  text-align:center;
+  opacity:0;
+  transition:opacity .24s;
+  color:#fff6df;
+  background:linear-gradient(180deg,#281329bb,#23152dc9 52%,#310f24ab),
+    radial-gradient(ellipse at 50% 52%,#612e4333 25%,#1a102d88);
+  text-shadow:0 2px 8px #170b22;
 }
-#hud .veil.show {
-  opacity: 1;
+#hud .veil.show { opacity:1; transition-duration:.19s; }
+#hud .veil.cloud { background:linear-gradient(175deg,#16314e51,#1c2b48ce 41%,#232444dc 64%,#41213944); }
+#hud .veil.cloud.show { transition-duration:.08s; }
+#hud .veil > div { width:min(92%,660px); }
+#hud .veil svg { width:clamp(140px,19vw,238px); display:block; margin:0 auto .6rem; color:#ffca7d; }
+#hud .veil.cloud svg { color:#96f1ef; }
+#hud .veil small {
+  display:block; text-transform:uppercase; letter-spacing:.135em; text-wrap:balance;
+  color:#ffe0a7; font:650 clamp(10px,1.3vw,13px)/1.38 var(--sans,system-ui);
 }
 #hud .veil b {
-  display: block;
-  font: 700 30px/1.1 var(--serif);
-  text-shadow: 0 2px 16px rgba(42, 20, 48, 0.9);
+  display:block; margin-top:.28em; text-wrap:balance;
+  font:700 clamp(28px,4.8vw,54px)/1.1 var(--serif);
 }
-#hud .veil span {
-  display: block;
-  margin-top: 8px;
-  color: var(--ink-dim);
-  font-size: 13px;
+#hud .veil span:not(:empty) {
+  display:block; margin-top:.7em; color:#fff4e2;
+  font-size:clamp(14px,1.62vw,18px); text-wrap:balance;
 }
+#hud .veil i {
+  display:block; margin:clamp(12px,3vh,25px) auto 0;
+  height:2px; width:min(50vw,258px);
+  background:linear-gradient(90deg,transparent,#efad60,#fffbe6,#efad60,transparent);
+}
+#hud .veil.cloud i { display:none; }
+@media(prefers-reduced-motion:no-preference){
+  #hud .veil.show i { animation:reach-return var(--awake) linear both; }
+  #hud .veil.show svg { animation:reach-lift var(--awake) ease-out both; }
+}
+@keyframes reach-return { from { transform:scaleX(.01); } }
+@keyframes reach-lift { from { transform:translateY(8px) scale(.84); } to { transform:translateY(-2px); } }
 #hud .hurt {
   position: absolute;
   inset: 0;

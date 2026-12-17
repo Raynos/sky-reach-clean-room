@@ -429,6 +429,7 @@ describe('falling and death', () => {
     r.player.pos.y = 5;
     bus.emit('playerFell', {});
     expect(r.of('respawnBegin')).toEqual([{ reason: 'fell', seconds: 0.7 }]);
+    expect(r.director.respawnSite).toBe('kitewick');
     expect(r.rpg.marks).toBe(950); // 5 %, charged by rpg on the event
     const hp = r.rpg.hp;
     expect(hp).toBeLessThan(r.rpg.maxHp);
