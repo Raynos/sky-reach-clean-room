@@ -2,7 +2,7 @@ import type { Emitter, GameEvents } from '../../core/events';
 import { audio } from '../../core/audio';
 import type { Object3D, Vector3 } from 'three';
 import { smoothstep } from '../../util/noise';
-import { KITE_RUN_ARRIVAL, SIDE_ENDINGS, WINDGLASS_LINES } from '../data/journey';
+import { KITE_RUN_ARRIVAL, SIDE_ENDINGS, WINDGLASS_LINES, signalLeg } from '../data/journey';
 import { FERRY_SALVAGE } from '../rpg/ferry';
 import { objectiveNeed } from '../rpg/quests';
 import type { Interactable, Site } from '../../world/sites';
@@ -62,6 +62,11 @@ export class Campaign {
   }
 
   resetAttempt(): void {
+    const { rpg, combat } = this.host;
+    if (rpg.flag('shrine_gale_ready') && !rpg.flag('shrine_order:gale') &&
+        this.step('mq08', 'shrines') && combat.groupAlive('shrine_gale_warden')) {
+      rpg.core.setFlag('shrine_gale_recall', 1);
+    }
     this.odaRide = null;
     this.odaPassedOrchard = false;
     this.homewardRide = false;
@@ -164,7 +169,8 @@ export class Campaign {
 
   interactionCue(target: string): string {
     switch (target) {
-      case 'shrine_gale_vane': return 'Turn the vane to sweep away the guns';
+      case 'shrine_gale_vane': return this.host.rpg.flag('shrine_gale_ready')
+        ? 'Call the kites again to ground Galecaller' : 'Turn the vane to sweep away the guns';
       case 'shrine_gale_check': return 'Ride the blue current past the first pennant';
       case 'shrine_gale_finish': return 'Lead the kites past the second pennant';
       case 'shrine_echo_answer': return 'Answer the pipe downwind';
@@ -176,10 +182,11 @@ export class Campaign {
   interactionTarget(id: string): string {
     const { rpg, sites } = this.host;
     const control = SHRINE_CONTROL[id];
-    if (control && sites.interactable(control) && !rpg.flag(`${id}_ready`)) {
-      if (id === 'shrine_gale' && rpg.flag('shrine_gale_aligned')) {
-        return rpg.flag('shrine_gale_check') ? 'shrine_gale_finish' : 'shrine_gale_check';
-      }
+    if (control && sites.interactable(control)) {
+      if (id !== 'shrine_gale') return rpg.flag(`${id}_ready`) ? id : control;
+      const leg = signalLeg(rpg);
+      if (leg === 'spent' || (rpg.flag('shrine_gale_ready') && !this.host.combat.groupAlive('shrine_gale_warden'))) return id;
+      if (leg !== 'vane') return 'shrine_gale_' + leg;
       return control;
     }
     if (id === 'chime_gale' && sites.interactable('gull_louvers') && !rpg.flag('gull_louvers')) return 'gull_louvers';
@@ -301,7 +308,8 @@ export class Campaign {
       case 'belfry_lure_bell_2': return this.step('mq06', 'gloomwings') && !this.ringing.has(id);
       case MOSSBACK_LINE: return this.step('mq07', 'boarding');
       case 'shrine_ember_tow': return this.step('mq08', 'shrines') && !rpg.flag('shrine_ember_tow_started') && !rpg.flag('shrine_ember_ready');
-      case 'shrine_gale_vane': return this.step('mq08', 'shrines') && !rpg.flag('shrine_gale_aligned') && !rpg.flag('shrine_gale_ready');
+      case 'shrine_gale_vane': return this.step('mq08', 'shrines') && signalLeg(rpg) === 'vane' &&
+        (!rpg.flag('shrine_gale_ready') || combat.groupAlive('shrine_gale_warden') > 0);
       case 'shrine_echo_false':
       case 'shrine_echo_answer': return this.step('mq08', 'shrines') && !rpg.flag('shrine_echo_ready');
       case 'gull_yard': return this.step('mq09', 'rigging') && !rpg.flag(id);
@@ -365,7 +373,8 @@ export class Campaign {
         this.spawner.arm('ember_tow_defense');
         break;
       case 'shrine_gale_vane':
-        rpg.flagEvent('shrine_gale_aligned');
+        if (rpg.flag('shrine_gale_ready')) rpg.core.setFlag('shrine_gale_recall', 2);
+        else rpg.flagEvent('shrine_gale_aligned');
         this.host.player.mountBoard?.(Math.atan2(-1.7, 5.2));
         combat.galeSignal(it.pos, 'vane');
         rpg.core.toast('Lead the kites past both pennants.', 'quest');
@@ -590,13 +599,17 @@ export class Campaign {
       }
     }
     if (!onBoard) return;
-    if (rpg.flag('shrine_gale_aligned') && !rpg.flag('shrine_gale_ready')) {
-      if (!rpg.flag('shrine_gale_check') && this.at('shrine_gale_check')) rpg.flagEvent('shrine_gale_check');
-      if (rpg.flag('shrine_gale_check') && this.at('shrine_gale_finish')) {
-        rpg.flagEvent('shrine_gale_ready');
-        combat.galeSignal(this.host.sites.pos('shrine_gale_catch') ?? player.pos, 'wing');
-        if (combat.groupAlive('shrine_gale_warden')) rpg.core.toast('The flock breaks. Strike Galecaller!', 'quest');
-      }
+    const leg = signalLeg(rpg);
+    const recall = !!rpg.flag('shrine_gale_ready');
+    if (leg === 'check' && this.at('shrine_gale_check')) {
+      if (recall) rpg.core.setFlag('shrine_gale_recall', 3);
+      else rpg.flagEvent('shrine_gale_check');
+    } else if (leg === 'finish' && this.at('shrine_gale_finish')) {
+      if (recall) rpg.core.setFlag('shrine_gale_recall', 0);
+      else rpg.flagEvent('shrine_gale_ready');
+      combat.galeSignal(this.host.sites.pos('shrine_gale_catch') ?? player.pos, 'wing');
+      if (combat.groupAlive('shrine_gale_warden')) rpg.core.toast(recall
+        ? 'The kites are back. Strike Galecaller!' : 'The flock breaks. Strike Galecaller!', 'quest');
     }
     if (this.step('mq10', 'epilogue') && !rpg.flag('brisa_home_road_taken')) {
       if (this.at('brisa_home_road_start') && player.vel.x < -2) this.homewardRide = true;

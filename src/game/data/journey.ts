@@ -9,6 +9,22 @@ export type BoardPatch = typeof BOARD_PATCHES[number]['id'];
 export const WINDGLASS_NEED = 5;
 export const WINDGLASS_LINES = ['windglass_line_1', 'windglass_line_2'] as const;
 export const KITE_RUN_ARRIVAL = 'kite_run_arrival';
+
+/** The first crossing permanently clears the support packs. A later
+ * attempt can call the volunteer flight without undoing that victory. */
+export function signalLeg(rpg: { flag: (id: string) => number }): 'vane' | 'check' | 'finish' | 'spent' {
+  if (rpg.flag('shrine_order:gale')) return 'spent';
+  if (!rpg.flag('shrine_gale_ready')) {
+    if (!rpg.flag('shrine_gale_aligned')) return 'vane';
+    return rpg.flag('shrine_gale_check') ? 'finish' : 'check';
+  }
+  switch (rpg.flag('shrine_gale_recall')) {
+    case 1: return 'vane';
+    case 2: return 'check';
+    case 3: return 'finish';
+    default: return 'spent';
+  }
+}
 export const STARTER_RAM_FLAG = 'starter_ram';
 export const STARTER_RAM_XP = 40;
 export const STARTER_RAM_MARKS = 6;

@@ -2,6 +2,7 @@
  * swallows. From the course you can see the bent battens through the
  * silk, the lamp under the beak and the two whistles on each keel. */
 import type { Paint } from '../../util/meshBuilder';
+import { signalLeg } from '../../game/data/journey';
 import type { Kit } from '../kit';
 import { bell, beam, ease, hemp, panel, PI, SIDES, V } from '../kitewick/craft';
 import type { Zone } from '../zone';
@@ -137,8 +138,9 @@ export function signalWing(z:Zone) {
   });
   let u=0,age=0;
   z.ticks.push((dt,{rpg,player})=>{
-    const ready=!!rpg.flag('shrine_gale_ready');
-    const called=!!rpg.flag('shrine_gale_aligned');
+    const leg=signalLeg(rpg);
+    const ready=leg==='spent';
+    const called=leg!=='vane';
     const near=home.distanceToSquared(player.pos)<136*136;
     const lit=!!rpg.flag('shrine_order:gale');
     for(const m of marks)m.visible=near&&!lit;
@@ -148,7 +150,7 @@ export function signalWing(z:Zone) {
     for(const w of wings) w.visible=show;
     if(!show){u=0;return}
     const dx=player.pos.x-home.x,dz=player.pos.z-home.z;
-    const check=!!rpg.flag('shrine_gale_check');
+    const check=leg==='finish';
     const travel=ready?1:check?.5+.5*ease(-9.5,8.4,dx):.5*ease(.7,13.4,dz);
     const target=called?.18+.82*travel:0;
     // Brake on a miss instead of flying back through the two gateposts.

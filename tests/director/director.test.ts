@@ -619,6 +619,37 @@ describe('waypoint', () => {
     expect(r.director.waypoint!.pos.distanceTo(foe.pos)).toBeLessThan(1);
   });
 
+  it('after defeat the kites can ground Galecaller again without restoring the flock or gun crews', () => {
+    r = makeRig({ ambient: ambient('shrine_gale_warden','shrine_gale_flock','shrine_gale_guns'), islands: { shrine_gale: [100, 0] } });
+    r.npc('shrine_gale', 100, 0, 'object');
+    r.npc('shrine_gale_vane', 88, 1, 'object');
+    r.site('shrine_gale_check', 91, 13, 3);
+    r.site('shrine_gale_finish', 108, 12, 3);
+    r.site('westgate', 0, 0, 10);
+    advanceTo(r, 'mq08', 'shrines');
+    for (const part of ['aligned', 'check', 'ready']) r.rpg.flagEvent('shrine_gale_' + part);
+    r.at(91, 0);
+    r.run(1);
+    expect(r.combat.groupAlive('shrine_gale_warden')).toBe(1);
+    r.rpg.takeDamage(1e6);
+    r.run(3);
+    expect(r.rpg.flag('shrine_gale_ready')).toBe(1);
+    expect(r.rpg.flag('shrine_gale_recall')).toBe(1);
+    r.player.invulnerable = true;
+    r.use('shrine_gale_vane');
+    r.player.mode = 'board';
+    r.goto('shrine_gale_finish');
+    expect(r.rpg.flag('shrine_gale_recall')).toBe(2);
+    r.goto('shrine_gale_check');
+    expect(r.rpg.flag('shrine_gale_recall')).toBe(3);
+    r.goto('shrine_gale_finish');
+    expect(r.rpg.flag('shrine_gale_recall')).toBe(0);
+    expect(r.of('galeSignal').map((e) => e.stage)).toEqual(['vane', 'wing']);
+    expect(r.combat.groupAlive('shrine_gale_flock')).toBe(0);
+    expect(r.combat.groupAlive('shrine_gale_guns')).toBe(0);
+    expect(r.combat.groupAlive('shrine_gale_warden')).toBe(1);
+  });
+
   it('a shrine held by its warden names the warden while it lives, and nobody once it is dead', () => {
     r = makeRig({ ambient: ambient('shrine_gale_warden'), islands: { shrine_gale: [100, 0] } });
     r.npc('shrine_gale', 100, 0, 'object');

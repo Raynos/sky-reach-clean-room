@@ -153,11 +153,13 @@ const SAMPLE = `(() => {
   const launch = town ? { phase: town.state.phase, leading: town.state.leading, local: town.node.worldToLocal(p.pos.clone()).toArray(),
     pier: town.node.localToWorld(new p.pos.constructor(20, 0.05, -0.2)).toArray(),
     air: town.node.localToWorld(new p.pos.constructor(31, 2.4, 0.9)).toArray() } : null;
-  const galeVane = beat === 'shrines' && place === 'shrine_gale' &&
-    !g.rpg.flag('shrine_gale_aligned') && !g.rpg.flag('shrine_gale_ready') ? get('shrine_gale_vane') : null;
+  const recall = g.rpg.flag('shrine_gale_recall');
+  const galeVane = beat === 'shrines' && place === 'shrine_gale' && !g.rpg.flag('shrine_order:gale') &&
+    ((!g.rpg.flag('shrine_gale_aligned') && !g.rpg.flag('shrine_gale_ready')) ||
+     (recall === 1 && g.combat.groupAlive('shrine_gale_warden'))) ? get('shrine_gale_vane') : null;
   const galeCircuit = beat === 'shrines' && g.flows.river('shrine_gale_circuit');
   const gale = galeCircuit?.active ? { start: galeCircuit.pts[0].toArray(), approach: galeCircuit.pts[2].toArray(),
-    check: g.rpg.flag('shrine_gale_check') ? get('shrine_gale_finish') : get('shrine_gale_check') } : null;
+    check: (recall ? recall === 3 : g.rpg.flag('shrine_gale_check')) ? get('shrine_gale_finish') : get('shrine_gale_check') } : null;
   const beforeEmberTow = beat === 'shrines' && place === 'shrine_ember' && !g.rpg.flag('shrine_ember_tow_started');
   const shrineCenter = beat === 'shrines' && place?.startsWith('shrine_') ? g.zone.ways.place(place)?.pos.toArray() : null;
   const emberDefense = place === 'shrine_ember' && !g.rpg.flag('shrine_ember_ready');
@@ -1520,7 +1522,7 @@ try {
       const best = bestBossHealth.get(key) ?? Infinity;
       // A ring-out can restore the encounter without killing the pilot.
       // Record two real retries before falling back to the best HP mark.
-      if (enemy.rank === 'boss' && enemy.hp > best * 1.35 && (retries.get(key) ?? 0) < 2) {
+      if (enemy.hp > best * 1.35 && (retries.get(key) ?? 0) < 2) {
         retries.set(key, (retries.get(key) ?? 0) + 1);
         bestBossHealth.set(key, enemy.hp);
         mark('boss-retry', { enemy: enemy.def, hp: enemy.hp, previous: best, time: latest.time });

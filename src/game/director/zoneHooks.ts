@@ -6,6 +6,7 @@ import { installBelfryRecovery } from './belfryApproach';
 import { installBrisaRescue } from './brisaRescue';
 import { installRootvaultLift } from './rootvaultLift';
 import { installSideRoutes } from './sideRoutes';
+import { signalLeg } from '../data/journey';
 
 interface Hook {
   id: string;
@@ -135,7 +136,10 @@ function installGaleSignalCircuit(zone: Zone): void {
   zone.h.sites.set('shrine_gale_finish', path[path.length - 1], { radius: 2.85, halfHeight: 5 });
   zone.river(id, path, 3.8, 10, false, { local: true });
   zone.h.flows.river(id)!.draft = true;
-  zone.ticks.push((_dt, { rpg }) => zone.setWind(id, !!rpg.flag('shrine_gale_aligned') && !rpg.flag('shrine_gale_ready')));
+  zone.ticks.push((_dt, { rpg }) => {
+    const leg = signalLeg(rpg);
+    zone.setWind(id, leg === 'check' || leg === 'finish');
+  });
 }
 
 function installButterhornFence(zone: Zone): void {

@@ -65,7 +65,7 @@ export interface Rig {
 const LOGGED: (keyof GameEvents)[] = [
   'locationReached', 'zoneEntered', 'zoneLeft', 'npcTalked', 'interacted', 'questFlag', 'encounterCleared',
   'encounterStarted', 'encounterWave', 'encounterReset', 'promptChanged', 'lootOrbSpawned', 'lootOrbCollected',
-  'lootDropped', 'lootCollected', 'respawnBegin', 'playerRespawned', 'bossEngaged', 'bossCleared', 'bossDisengaged',
+  'lootDropped', 'lootCollected', 'respawnBegin', 'playerRespawned', 'bossEngaged', 'bossCleared', 'bossDisengaged', 'galeSignal',
   'enemyKilled', 'questStepChanged', 'questCompleted', 'marksChanged', 'playerDied', 'dialogChanged',
   'crownFallCaught', 'zephraLockBroken',
 ];

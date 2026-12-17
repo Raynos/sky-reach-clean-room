@@ -1,4 +1,5 @@
 import type { Group } from 'three';
+import { signalLeg } from '../../game/data/journey';
 import type { MeshBuilder } from '../../util/meshBuilder';
 import { detail } from '../artDistance';
 import type { Kit } from '../kit';
@@ -174,7 +175,7 @@ function vane(z:Zone):void {
   let before:object|undefined;
   let start=0;
   z.ticks.push((dt,{rpg})=>{
-    const turned=rpg.flag('shrine_gale_aligned')||rpg.flag('shrine_gale_ready');
+    const turned=signalLeg(rpg)!=='vane';
     start=turned ? before!==rpg.core.state ? 1 : Math.min(1,start+dt*.93) : 0;
     before=rpg.core.state;
     needle.rotation.y=yaw-stand.rotation.y+1.813*(1-ease(0,.896,start))
