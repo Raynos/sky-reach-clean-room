@@ -209,6 +209,7 @@ try {
       at.y=(g.physics.groundY(at.x,at.z,at.y+2,4)??at.y)+.055;
       g.player.resetRide(at,.42);g.rig.snapBehind(.42,0);
     })()`);
+    else if(/^take:[a-z][a-z0-9-]*$/.test(act))await mouse('[data-take="'+act.slice(5)+'"]');
     else if(act==='title'&&story){/* stay at the live title */}
     else if(act==='enter'&&story)await mouse('.tt-btn.gold');
     else if(act==='read')await mouse('.dialog:not(.hidden) p');

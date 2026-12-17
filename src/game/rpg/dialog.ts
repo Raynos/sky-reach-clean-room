@@ -206,6 +206,20 @@ export class DialogEngine {
         'Pim saw something red pass below the clouds on my way in. Come over here and look.',
       ], this.menuChoices(npcId)))!;
     }
+    if (npcId === 'fenn' && this.core.flag('lantern_tide_completed')) {
+      const braid = this.core.flag('lantern_tide_wishes') >= 3;
+      const response = braid ? 2 : 1;
+      if (this.core.flag('fenn_tide_welcome') < response) {
+        this.core.setFlag('fenn_tide_welcome', response);
+        return this.set(this.make(npcId, braid ? [
+          'Three wishes in one piece. Even the one I tied on backwards!',
+          'I know that gold braid. I taught Pip the knot. Now you’ll have to think of a name for your lamp.',
+        ] : [
+          'A little blue one followed you home. Careful with her. She’s still learning to fly.',
+          'The carp leave three wishes in their wake. Catch all three on one ride from Westgate and she’ll grow a tail of gold.',
+        ], this.menuChoices(npcId)))!;
+      }
+    }
     const offers = this.quests.offersFor(npcId);
     if (offers.length) return this.set(this.offerView(npcId, offers[0].id))!;
     const progress = this.core.state.quests.active

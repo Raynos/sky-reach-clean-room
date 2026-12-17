@@ -8,6 +8,7 @@ import {
 import { GLSL_UNIFORMS, shared, withShared } from './shared';
 import { cloudBanks, cloudCurl, cloudFloor } from './cloudField';
 import { CLOUD_LIGHT } from './cloudLight';
+import { SKY_LIGHTS } from './transit';
 import type { Quality } from './engine';
 
 const SCREEN=/* glsl */ `
@@ -27,6 +28,7 @@ void main(){
 `;
 const SKY=/* glsl */ `
 ${GLSL_UNIFORMS}
+${SKY_LIGHTS}
 uniform sampler2D tCloud;
 uniform vec3 uEast;
 uniform vec3 uNorth;
@@ -41,7 +43,7 @@ void main(){
   vec4 sky=texture2D(tCloud,uv);
   float disc=smoothstep(.99964,.99977,sa);
   float glare=1.64*pow(sa,520.)+1.34*pow(sa,2230.);
-  vec3 color=sky.rgb+sky.a*uSunColor*(disc*8.1+glare);
+  vec3 color=uTide.x>.0001 ? transit(ray,sa,sky) : sky.rgb+sky.a*uSunColor*(disc*8.1+glare);
   gl_FragColor=vec4(color,1.);
 }
 `;

@@ -18,7 +18,7 @@ import { highTakeFromURL, heightsTakes, startHeights } from './heights';
 import './studio.css';
 
 const scenes = {
-  launch: 'Fly Kitewick', meadow:'Sparring', range:'Kite range', whale: 'Mossback', heights: 'Heights', orchard: 'Orchard Run', boards: 'Boards', millstone: 'Millstone', encounters: 'Encounters', crown: 'Storm Crown', light: 'Light', world: 'Westgate',
+  launch: 'Fly Kitewick', meadow:'Sparring', range:'Kite range', whale: 'Mossback', heights: 'Heights', orchard: 'Orchard Run', boards: 'Boards', millstone: 'Millstone', encounters: 'Encounters', crown: 'Storm Crown', light: 'Light', tide: 'Lantern Tide', world: 'Westgate',
 };
 type Scene = keyof typeof scenes;
 const launches = { passenger: 'Passenger', pilot: 'Pilot', handoff: 'Handoff' };
@@ -55,6 +55,11 @@ export function openStudio(game: Game, params: URLSearchParams) {
   let mode: RoadMode = params.get('variant') === 'branch' ? 'branch' : 'trace';
   let tune: BoardHandling = params.get('variant') === 'easy-catch' ? 'easy-catch' : params.get('variant') === 'classic' ? 'classic' : 'deep-carve';
   let light: Light = lightFromQuery(params.get('look'));
+  function relight(){
+    if (stage==='tide' && light==='tide') light='plum';
+    setLight(game.engine,light);
+    game.lanterns.preview(light==='tide',stage!=='world' && stage!=='tide');
+  }
   let stop = 0, outside = false, open = false, hidden = false, locked = false, armed = false;
   let ticket = '', elapsed = 0, lastPhase = '';
   let millstoneLeg: string = MILLSTONE_OUTBOUND;
@@ -127,6 +132,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
       '<button data-take="'+key+'" aria-label="'+name+'" title="'+name+'" aria-pressed="'+(active()===key)+'"><b>'+String.fromCharCode(i+65)+'</b><span>'+name+'</span></button>').join('');
     for(const el of bar.querySelectorAll<HTMLElement>('[data-scene]'))el.setAttribute('aria-pressed',String(stage===el.dataset.scene));
     bar.classList.toggle('st-range',stage==='range');
+    hud.root.classList.toggle('st-tide',stage==='tide');
     hud.root.classList.toggle('st-play',stage!=='heights'&&stage!=='world'&&stage!=='range'&&stage!=='meadow'&&stage!=='crown'&&stage!=='encounters');
     hud.root.classList.toggle('st-meadow',stage==='heights'||stage==='meadow'||stage==='range');
     hud.root.classList.toggle('st-crown',stage==='crown'||stage==='encounters');
@@ -149,7 +155,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
       stage==='encounters'?(fightTrial.ready?action('begin','Start'):''):stage==='boards'?boards.actions(action):stage==='meadow'?(meadow.ready?action('begin','Start'):meadow.finished?action('round','Next encounter'):''):stage==='launch' ? (next ? action('sail',next) : '')+
       action('outside',outside?'With rider':'See outside') : stage==='light' ? action('next',stops[stop]+' &nbsp;›') :
       stage==='millstone' ? millstoneActions(action) : stage==='crown' ? (crown.ready ? action('begin','Start') : crown.finished ? action('again','Fight again') : '') : '';
-    const sun = stage!=='range'&&stage!=='boards'&&stage!=='millstone'&&stage!=='meadow'&&stage!=='light' && stage!=='world' ? action('sun',light==='paper'?'☀ Paper':'☀ Plum') : '';
+    const sun = stage!=='range'&&stage!=='boards'&&stage!=='millstone'&&stage!=='meadow'&&stage!=='light' && stage!=='tide' && stage!=='world' ? action('sun',light==='tide'?'◌ Tide':light==='paper'?'☀ Paper':'☀ Plum') : '';
     const name=options().find(([key])=>key===active())?.[1]??'';
     const html=(name?'<strong>'+name+'</strong>':'')+take+sun;
     if(ticket!==html){
@@ -234,7 +240,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
     game.time=game.engine.time=0;
     game.timeScale=1;
     player.boardHandling=tune;
-    setLight(game.engine,light);
+    relight();
     roads.setMode(mode);
     const touch=mobile();
     rig.launch.leave(true);
@@ -276,9 +282,15 @@ export function openStudio(game: Game, params: URLSearchParams) {
     }else if(stage==='millstone'){
       rpg.core.unlock('threaded_line');
       stageMillstone(MILLSTONE_OUTBOUND);
+    }else if(stage==='tide'){
+      rpg.unlockShrine('westgate');
+      const bell=game.lanterns.stops.find(s=>s.key==='westgate')!.bell.pos;
+      place(bell.x+.57,bell.y-.53,bell.z-1.71,1.63);
+      rig.snapBehind(1.63,.043);
+      cue(touch?'Ring the lamp. Then ride to Lanternwood.':'F to ring the lamp · F again to ride the tide',6);
     }else if(stage==='light'){
       atLight();
-      cue(touch?'Switch A and B in motion. Tap the location to move on.':'[ and ] switch lighting mid-flight · V changes location · R calls the board',7);
+      cue(touch?'A and B change the sun. C brings the Lantern Tide. Tap the location to move on.':'[ and ] switch lighting mid-flight · V changes location · R calls the board',7);
     }else { place(zone.start.x,zone.start.y,zone.start.z,zone.startYaw);cue(''); }
     paintBar();
     remember();
@@ -286,7 +298,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
   function remember(){
     const q=new URLSearchParams(location.search);
     q.set('studio',stage);q.set('look',light);
-    if(stage==='light'||stage==='world')q.delete('variant');
+    if(stage==='light'||stage==='world'||stage==='tide')q.delete('variant');
     else q.set('variant',active());
     if(stage==='range')q.set('item',dock.item);else q.delete('item');
     boards.remember(q);
@@ -299,7 +311,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
     }
     if(stage==='light'){
       light=lightFromQuery(key);
-      setLight(game.engine,light);
+      relight();
       cue(LIGHT_NAMES[light],2);
       paintBar();remember();
       return;
@@ -351,7 +363,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
       case 'again':if(stage==='millstone')stageMillstone(millstoneLeg);else restart();return;
       case 'begin':if(stage==='encounters')fightTrial.release();else if(stage==='crown')crown.release();else meadow.release();return;
       case 'round':if(stage==='meadow')choose(meadow.next);return;
-      case 'sun':light=light==='plum'?'paper':'plum';setLight(game.engine,light);remember();break;
+      case 'sun':light=light==='plum'?'paper':light==='paper'?'tide':'plum';relight();remember();break;
       case 'next':if(stage==='light'){stop=(stop+1)%stops.length;restart();}return;
       case 'sail':
         if(stage!=='launch')return;

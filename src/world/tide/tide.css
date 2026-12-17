@@ -1,0 +1,24 @@
+#hud .festival{
+  box-sizing:border-box;
+  width:204px;
+  display:grid;
+  grid-template-columns:1fr auto;
+  align-items:baseline;
+  border-left:2px solid #ffcf8a;
+  padding:5px 9px 6px;
+  border-radius:0 10px 10px 0;
+  background:linear-gradient(94deg,#281832f0,#311c40b8);
+  color:#ffedc4;
+  font:600 12px/1.35 system-ui,sans-serif;
+  text-shadow:0 1px 3px #221522;
+}
+#hud .festival[hidden],#hud.st-tide .side :is(.tracker,.hapcard,.hapmore),
+#hud.landscape .festival:has(~.hapcard:not(.hidden)){display:none}
+#hud .festival b{color:#ffdc9d;font:600 16px/1.4 Georgia,serif}
+#hud .festival span{font-variant-numeric:tabular-nums;white-space:pre}
+#hud .festival small{grid-column:1/-1;font-size:12px;font-weight:500;color:#fff6f4}
+#hud.st-play.st-tide >.side {display:flex!important}
+#hud.landscape.st-play.st-tide >.side {display:block!important}
+#hud.st-tide.landscape .haps{top:calc(12px + var(--sat))}
+#hud.portrait.st-tide .haps{margin-top:calc(47px + var(--sat))}
+#hud.st-tide:not(.talking) .haps:has(.festival:not([hidden])) {visibility:visible}

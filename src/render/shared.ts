@@ -49,6 +49,8 @@ export interface SharedUniforms {
   uCloudY: IUniform<number>;
   uResolution: IUniform<Vector2>;
   uPaint: IUniform<number>;
+  /** x is the amount of shade, y the moon's angular offset along its path. */
+  uTide: IUniform<Vector2>;
   uTownLocal: IUniform<Matrix4>;
   uTownSun: IUniform<Vector4>;
   uTownDye: IUniform<Vector4>;
@@ -81,6 +83,7 @@ export const shared: SharedUniforms = {
   uResolution: { value: new Vector2(1, 1) },
   // 0 = archived light, 1 = linen, 2 = plum. Change the light without moving the camera.
   uPaint: { value: 0 },
+  uTide: { value: new Vector2(0, -.18) },
   // The wharf and its shadow continue outside the local shadow map.
   uTownLocal: { value: new Matrix4() },
   uTownSun: { value: new Vector4(0, 0, 0, 0) },
@@ -114,6 +117,7 @@ uniform vec3 uPlayerPos;
 uniform float uCloudY;
 uniform vec2 uResolution;
 uniform float uPaint;
+uniform vec2 uTide;
 `;
 
 export const GLSL_NOISE = /* glsl */ `
@@ -167,7 +171,7 @@ vec3 applyFog(vec3 col, vec3 wpos){
     // Hold a cool band just behind the player. Silhouettes read against
     // the next island before the distant ridges disappear into the gold.
     float k = smoothstep(14.0, 95.0, d) * (1.0 - smoothstep(120.0, 290.0, d));
-    fc = mix(fc, vec3(0.44,0.37,0.59), k * mix(0.32, 0.72, uPaint-1.0));
+    fc = mix(fc, mix(vec3(0.44,0.37,0.59),vec3(.147,.126,.305),uTide.x), k * mix(0.32, 0.72, uPaint-1.0));
   }
   return mix(col, fc, f);
 }
@@ -273,6 +277,11 @@ vec3 shadeToon(vec3 albedo, vec3 N, vec3 wpos, float ao, float sss, float emissi
     col+=albedo*ao*localLight(N,wpos,V,sss+.16,.19);
   }
   col += albedo * emissive;
+  if(uTide.x>.001){
+    // A cool edge separates the rider from plum shadow under the islands.
+    col += uTide.x*(vec3(.081,.155,.307)*fr*(.68+.32*N.y) +
+      vec3(.14,.046,.031)*max(0.,ndl)*fr*shadow);
+  }
   return col;
 }
 `;

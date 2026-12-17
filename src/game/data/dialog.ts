@@ -156,6 +156,7 @@ export const DIALOG: Readonly<Record<string, NpcDialog>> = {
     greeting: ['Hm? Oh! Hello, hello.', 'Is it evening? It\'s always evening.', 'Mind Marigold, she\'s hot.'],
     chatter: [
       { lines: ['I\'ve lit these lamps for sixty years. Every one has a name. Most of them have opinions.'] },
+      { when: { notFlags: ['lantern_tide_completed'] }, lines: ['Ring the lamp by Westgate Shrine and take a ride with the carp. I’ll have the kettle on.'] },
       { when: { done: ['sq_lanterns'] }, lines: ['Look at them glow. Pip is showing off again.'] },
     ],
     bye: 'Mind the dark.',
@@ -166,6 +167,7 @@ export const DIALOG: Readonly<Record<string, NpcDialog>> = {
       { lines: ['Eastgate road runs off the edge of the map. I\'ve run it. Nothing out there but more post.'] },
       { when: { done: ['sq_courier'], notFlags: ['courier_medal:post', 'courier_medal:stock', 'courier_medal:exhibition'] }, lines: ['Still sixty-one. Still mine.'] },
       { when: { flags: ['courier_medal:post'] }, lines: ['It was sixty-one for three years. The bag gets lighter after the first turn. That’s where you got me.'] },
+      { when: { flags: ['lantern_tide_completed'] }, lines: ['I saw that blue lamp on your board before I saw you. I’d give a month’s pay to get one on the mailbag.'] },
       { when: { flags: ['brisa_helped'] }, lines: ['You drew a good turn off the Orchard net. I kept it. For work.'] },
       { when: { flags: ['brisa_corwin_recovered'] }, lines: ['Corwin took the whole sky to turn. I had time to sort the mail while I waited.'] },
       { when: { flags: ['brisa_returned_favor'] }, lines: ['Under the Gull? Same turn you gave me. Closer to the rigging, that’s all.'] },

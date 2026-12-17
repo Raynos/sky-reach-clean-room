@@ -222,3 +222,28 @@ describe('Lantern Tide', () => {
     }
   });
 });
+
+it('lets Fenn recognize the blue lamp and later the braid without losing the forest job', () => {
+  const {rpg}=makeHarness();
+  try {
+    rpg.dev.completeQuest('mq01');
+    rpg.dev.completeQuest('mq02');
+    rpg.dev.setLevel(5);
+    const tide=new LanternTide(rpg,SHRINES);
+    for (const shrine of SHRINES.slice(0,3)) tide.kindle(shrine);
+    const first=rpg.dialog.open('fenn')!;
+    expect(first.lines.join(' ')).toContain('blue one');
+    expect(first.choices.map(c=>c.id)).toContain('offer:sq_lanterns');
+    rpg.dialog.close();
+    expect(rpg.dialog.open('fenn')!.choices.map(c=>c.id)).toContain('accept:sq_lanterns');
+    rpg.dialog.close();
+    rpg.core.setFlag('lantern_tide_wishes',3);
+    expect(rpg.dialog.open('fenn')!.lines.join(' ')).toContain('gold braid');
+    const offer=rpg.dialog.choose('offer:sq_lanterns')!;
+    expect(offer.choices.map(c=>c.id)).toContain('accept:sq_lanterns');
+    rpg.dialog.choose('accept:sq_lanterns');
+    expect(rpg.quests.isActive('sq_lanterns')).toBe(true);
+  } finally {
+    rpg.dispose();
+  }
+});

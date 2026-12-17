@@ -1,4 +1,5 @@
 import { GLSL_UNIFORMS, GLSL_FOG } from './shared';
+import { ANTISOLAR_ARC } from './transit';
 
 /** Integrate front to back in camera metres. Density and light are filtered
  * independently. Closer rows use a much smaller world step than the towers.
@@ -9,6 +10,7 @@ ${GLSL_FOG}
 uniform highp sampler3D uTower;
 uniform highp sampler3D uSea;
 uniform highp sampler3D uCurl;
+${ANTISOLAR_ARC}
 uniform vec3 uEye;
 uniform vec3 uForward;
 uniform vec3 uHoriz;
@@ -40,6 +42,13 @@ vec3 highDeck(vec3 d,float sa){
   col=mix(col,dusk,smoothstep(.0,.12,h));
   col=mix(col,zenith,smoothstep(.11,.83,h)*(.99-.37*sa*sa));
   col+=vec3(.162,.14,.104)*(1.-smoothstep(.01,.19,h));
+  if(uTide.x>.001){
+    vec3 low=mix(vec3(.238,.129,.334),vec3(.893,.228,.147),pow(sa,4.));
+    vec3 sky=mix(low,vec3(.027,.032,.144),smoothstep(.005,.403,h));
+    sky+=vec3(.24,.037,.068)*exp(-abs(.081-h)*22.)*(.31+.65*sa);
+    sky+=ribbons(d,sa,h);
+    col=mix(col,sky,uTide.x);
+  }
   if(h>.008){
     vec3 dd=rotateSky(d);
     vec2 p=dd.xy/(h+.13);
@@ -55,13 +64,14 @@ vec3 highDeck(vec3 d,float sa){
                + max(0.,texture(uCurl,uv+vec3(.145,0.,0.)).a-.45)*.46;
     float light=exp(-thick*5.6);
     vec3 high=mix(vec3(.53,.375,.58),vec3(1.18,.70,.43),light);
-    high+=uSunColor*sa*sa*(.16+.26*light);
+    high=mix(high,mix(vec3(.086,.047,.157),vec3(.296,.122,.244),light),uTide.x);
+    high+=uSunColor*sa*sa*(.16+.26*light)*(1.-.54*uTide.x);
     col=mix(col,high,body*.77*smoothstep(.04,.28,h));
     // Thin ice filaments downwind, dropping off before the centre of the disc.
     float strokes=smoothstep(.52,.80,.54*r.w+.34*small.x+.12*n.z);
-    col+=vec3(.31,.18,.15)*strokes*smoothstep(.14,.5,h);
+    col+=mix(vec3(.31,.18,.15),vec3(.118,.061,.137),uTide.x)*strokes*smoothstep(.14,.5,h);
   }
-  return col+uSunColor*(.135*pow(sa,3.6)+.21*pow(sa,17.)+.44*pow(sa,91.));
+  return col+uSunColor*(.135*pow(sa,3.6)+.21*pow(sa,17.)+.44*pow(sa,91.))*(1.-.72*uTide.x);
 }
 
 vec3 scatter(vec4 sample0, float sa, float edge, float height, float curl, float sea){
@@ -81,7 +91,14 @@ vec3 scatter(vec4 sample0, float sa, float edge, float height, float curl, float
   float flame=pow(sa,40.)*(.11+.65*edge);
   vec3 radiance=indirect+bounce*sqrt(max(0.,sun))+
     lamp*sun*(.50+top*.79+.34*curl)+vec3(.56,.49,.48)*top*.26;
-  radiance+=uSunColor*(silver+flame*(.25+.84*sun));
+  if(uTide.x>.001){
+    vec3 core=mix(vec3(.043,.024,.114),vec3(.113,.09,.263),top);
+    vec3 dust=mix(vec3(.313,.124,.301),vec3(.785,.222,.132),sa*sa);
+    vec3 shine=dust*sun*(.37+top*.72+.21*curl);
+    core+=vec3(.155,.044,.067)*sa*sa*sqrt(sun)+vec3(.044,.066,.174)*top;
+    radiance=mix(radiance,core+shine,uTide.x);
+  }
+  radiance+=uSunColor*(silver+flame*(.25+.84*sun))*(1.-.36*uTide.x);
   radiance*=.92+.38*curl;
   return radiance;
 }
@@ -149,7 +166,8 @@ void main(){
   vec3 ray=normalize(uForward+clip.x*uHoriz+clip.y*uUp);
   float sa=max(0.,dot(ray,uSunDir));
   vec3 bg=highDeck(ray,sa);
-  vec3 mist=skyHaze(ray)+vec3(.149,.101,.117)+uSunColor*pow(sa,7.)*.28;
+  vec3 mist=skyHaze(ray)+mix(vec3(.149,.101,.117),vec3(.047,.039,.093),uTide.x)
+    +uSunColor*pow(sa,7.)*(.28-.156*uTide.x);
   vec3 start=rotateSky(uEye-vec3(0.,uCloudY,0.));
   vec3 d=rotateSky(ray);
   float j=fleck(gl_FragCoord.xy);

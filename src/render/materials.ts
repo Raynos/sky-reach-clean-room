@@ -4,6 +4,7 @@
  */
 import { Color, DoubleSide, FrontSide, ShaderMaterial, Vector3, Vector4, type Side } from 'three';
 import { GLSL_COMMON, GLSL_VCOMMON, withShared } from './shared';
+import { CARP_SKIN } from './carpSkin';
 import { RAY_SKIN } from './raySkin';
 import { NEEDLEWORK } from './needlework';
 import { SAIL_PRINT } from './woven';
@@ -268,6 +269,7 @@ const PROP_VERT = /* glsl */ `
 #include <skinning_pars_vertex>
 ${RAY_SKIN}
 ${GLSL_VCOMMON}
+${CARP_SKIN}
 attribute vec4 aMat;
 varying vec3 vWpos;
 varying vec3 vNormal;
@@ -293,6 +295,9 @@ void main(){
   #include <skinning_vertex>
   #ifdef BELLWING
     swim(transformed,objectNormal);
+  #endif
+  #ifdef CARP
+    paperSwim(transformed,objectNormal);
   #endif
   vec4 lp = vec4(transformed, 1.0);
   vec3 n = objectNormal;
@@ -324,6 +329,15 @@ void main(){
   vNormal = normalize(mat3(modelMatrix) * n);
   vColor = color;
   vMat = aMat;
+  #if defined(CARP) && defined(USE_INSTANCING)
+    float size=length(instanceMatrix[0].xyz);
+    vec3 dye=vColor.rgb;
+    float ruby=smoothstep(.04,.36,dye.r-dye.b)*(1.-smoothstep(.32,.57,dye.g));
+    if(size<.79){
+      vec3 alt=size>.614 ? vec3(.024,.39,.58) : size>.532 ? vec3(1.21,.64,.195) : vec3(.114,.045,.183);
+      vColor.rgb=mix(dye,alt*(.4+.69*dye.r),ruby);
+    }
+  #endif
   #ifdef BELLWING
     vMat.z*=.77+.42*sin(2.02*uFinBeat+position.z*1.97-abs(position.x)*1.11);
   #endif
@@ -716,6 +730,7 @@ export interface PropMatOpts {
   swayScale?: number;
   sail?: boolean;
   bellwing?: boolean;
+  carp?: boolean;
   heldTool?: boolean;
   /** Dither away within arm's reach of the camera (static set dressing only: never a viewmodel). */
   nearFade?: boolean;
@@ -750,6 +765,7 @@ export function makePropMaterial(opts: PropMatOpts = {}): ShaderMaterial {
       ...(side === DoubleSide ? { DOUBLE_SIDED_N: 1 } : {}),
       ...(opts.sail ? { KITEWICK_SAIL: 1 } : {}),
       ...(opts.bellwing ? { BELLWING: 1 } : {}),
+      ...(opts.carp ? { CARP: 1 } : {}),
       ...(opts.heldTool ? { HELD_TOOL: 1 } : {}),
     },
   });

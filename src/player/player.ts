@@ -1886,12 +1886,14 @@ export class Player implements PlayerPort {
     let weaving = false;
     let practiceBrake = false;
     let threadHollow = false;
+    let parade = false;
     let orchard = false;
     this.releaseT = Math.max(0, this.releaseT - dt);
     if (this.flow) {
       this.wind();
       lift = _flow.id.startsWith('kitewick_pilot_');
       weaving = _flow.id.startsWith('line:');
+      parade = _flow.id === 'line:tide';
       const practice = _flow.id === 'line:practice:skyward' || _flow.id === 'road:practice';
       practiceBrake = practice && live && inp.move.y < -0.3;
       // On a floating stick a long forward push moves the origin. A
@@ -1910,7 +1912,7 @@ export class Player implements PlayerPort {
         const across = Math.abs(_flow.vel.x * _move.z - _flow.vel.z * _move.x) / Math.max(1, Math.hypot(_flow.vel.x, _flow.vel.z));
         const side = Math.abs(inp.move.x);
         const deliberate = lift ? side > 0.83 && away > 0.7 && this.pos.y > 300
-          : weaving ? !threadHollow && side > 0.78 && _flow.strength < 0.38 : draft || orchard ? side > 0.78 : true;
+          : weaving ? !threadHollow && !parade && side > 0.78 && _flow.strength < 0.38 : draft || orchard ? side > 0.78 : true;
         const peeling = deliberate && mag > 0.65 && (away > 0.44 || (across > 0.75 && away > -0.15));
         this.carveT = peeling ? this.carveT + dt : 0;
         if (this.carveT >= (lift ? 0.48 : tune.riverRelease) || (this.boardBraking && !lift && !practice)) {
@@ -1956,14 +1958,17 @@ export class Player implements PlayerPort {
       const grip = lift || cuttingUnder || shoulderLanding ? 1.3 : guided ? lerp(1.12, tune?.riverPull ?? 1, Math.abs(side)) : tune?.riverPull ?? 1;
       const edge = threadHollow ? smoothstep(2.3, 4.55, Math.hypot(toC.x, toC.z)) : 0;
       const k = Math.min(1, Math.max(_flow.strength * grip, edge * .81) * (1 - escape * 0.65));
-      const taxi = cuttingUnder ? Math.max(0.84, k) : lift ? Math.max(0.64, k) : guided ? k * 0.93 : k * 0.85;
-      const carry = lift || cuttingUnder || shoulderLanding ? 0 : guided ? 0.16 : 0.35;
+      // On the lantern flight the stick moves you across the paper
+      // hoops. Carry that bank around the curve even with the camera
+      // turned toward a float. Braking or dismounting lets go.
+      const taxi = parade ? .962 : cuttingUnder ? Math.max(0.84, k) : lift ? Math.max(0.64, k) : guided ? k * 0.93 : k * 0.85;
+      const carry = lift || cuttingUnder || shoulderLanding || parade ? 0 : guided ? 0.16 : 0.35;
       // Back-stick slows the teaching current while the rider stays in it.
       const pace = practiceBrake ? 0.5 : 1;
       vx = lerp(vx, _flow.vel.x * pace + fx * this.boardSpeed * carry, taxi);
       vz = lerp(vz, _flow.vel.z * pace + fz * this.boardSpeed * carry, taxi);
       const pitch = this.rig.pitch;
-      const carveUp = weaving && live ? (smoothstep(0.28, 0.85, pitch) * 5 - smoothstep(0.32, 0.87, -pitch) * 6) * Math.max(0, inp.move.y) : 0;
+      const carveUp = weaving && live && !parade ? (smoothstep(0.28, 0.85, pitch) * 5 - smoothstep(0.32, 0.87, -pitch) * 6) * Math.max(0, inp.move.y) : 0;
       const wantVy = _flow.vel.y * pace + clamp(toC.y * 2.2, -9, 9) + carveUp;
       this.vel.y = damp(this.vel.y, wantVy, (lift || cuttingUnder || shoulderLanding ? 12 : guided ? 8 : 5) * k, dt);
       const hold = Math.min(1, k * 2.5);
@@ -1972,8 +1977,9 @@ export class Player implements PlayerPort {
       vz += clamp(toC.z * centerPull, -15, 15) * hold;
       if (lift || weaving) {
         const bank = lift ? 7 : 5.5;
-        vx -= Math.cos(this.rig.yaw) * side * bank;
-        vz += Math.sin(this.rig.yaw) * side * bank;
+        const yaw = parade ? Math.atan2(_flow.vel.x, _flow.vel.z) : this.rig.yaw;
+        vx -= Math.cos(yaw) * side * bank;
+        vz += Math.sin(yaw) * side * bank;
       }
       this.boardYaw = dampAngle(this.boardYaw, Math.atan2(_flow.vel.x, _flow.vel.z), 3.2 * hold * (1 - escape), dt);
       const carrySpeed = Math.min(BOARD_BOOST, Math.hypot(_flow.vel.x, _flow.vel.z) * 0.8 * pace);

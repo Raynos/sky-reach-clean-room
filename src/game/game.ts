@@ -29,6 +29,7 @@ import { OdaView } from '../fx/odaView';
 import { GameFx } from '../fx/gameFx';
 import { EnemyViews } from '../entities/enemyViews';
 import { bindAudio, MoodDirector } from './audioBindings';
+import { Ceremony } from '../world/tide/ceremony';
 import { createDirector, type Director } from './director';
 import { createJourneySaveAdapter } from './director/journeySave';
 import { ReachTravel } from './director/reachTravel';
@@ -74,6 +75,7 @@ export class Game {
   readonly vigil: WindfallVigil;
   private talkingTo: string | null = null;
   readonly director: Director;
+  readonly lanterns: Ceremony;
   readonly reachTravel: ReachTravel;
   readonly hud: Hud;
   readonly moods = new MoodDirector();
@@ -204,6 +206,10 @@ export class Game {
     this.player.respawnPoint = (out) => this.director.shrinePoint(out);
     this.hud = new Hud({ root: root.querySelector('#hud') as HTMLElement, input: this.input, rpg: this.rpg, player: this.player, rig: this.rig, combat: this.combat, physics: this.physics, world: this.world, sites: this.sites, ways: this.zone.ways.ways });
     this.hud.director = this.director;
+    this.lanterns = new Ceremony(this, coarse);
+    if (params.get('look') === 'tide') this.lanterns.preview(true);
+    this.onUpdate.push(dt => this.lanterns.tick(dt));
+    this.onLate.push(dt => this.lanterns.render(dt));
     guideLift(this);
     guideOrchard(this);
     this.onUpdate.push(listen(this));
