@@ -2,7 +2,7 @@ import { KIND, type MeshBuilder, type Paint } from '../../util/meshBuilder';
 import { watchRoof } from './watchroof';
 import { detail } from '../artDistance';
 import type { Kit } from '../kit';
-import { P, PI, TAU, V, beam, brass, hemp, redwood, stay } from '../kitewick/craft';
+import { PI, TAU, V, beam, brass, hemp, redwood, stay } from '../kitewick/craft';
 
 export type Lookout = 'coast'|'windfall'|'meadow';
 export const startAngle = (kind:Lookout) => kind==='windfall' ? 1.066 : 0;

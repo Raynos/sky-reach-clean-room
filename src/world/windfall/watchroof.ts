@@ -2,7 +2,7 @@ import { KIND, type MeshBuilder, type Paint } from '../../util/meshBuilder';
 import { Rng } from '../../util/rng';
 import { detail } from '../artDistance';
 import type { Kit } from '../kit';
-import { P, PI, TAU, SIDES, V, beam, brass, redwood, panel, bell, stay } from '../kitewick/craft';
+import { P, PI, TAU, SIDES, V, beam, brass, redwood, panel, bell } from '../kitewick/craft';
 import type { Lookout } from './lookout';
 
 const colors: Record<Lookout,number[]> = {
