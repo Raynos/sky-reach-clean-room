@@ -21,11 +21,13 @@ mkdirSync(output, { recursive: true });
 
 const W = 402, H = 874;
 const existing = process.env.CAMPAIGN_TOUCH_RESUME === '1';
+const continueFromTitle = process.env.CAMPAIGN_TOUCH_CONTINUE === '1';
 const keep = process.env.CAMPAIGN_TOUCH_KEEP === '1';
 const plainTam = process.env.CAMPAIGN_TOUCH_PLAIN_TAM === '1';
 const stopAt = process.env.CAMPAIGN_TOUCH_STOP_AT || '';
 const session = process.env.CAMPAIGN_TOUCH_SESSION ?? `sky-campaign-${randomUUID()}`;
 assert(!existing || process.env.CAMPAIGN_TOUCH_SESSION, 'Resume requires the name of an existing campaign browser');
+assert(!continueFromTitle || (!existing && process.env.CAMPAIGN_TOUCH_PROFILE), 'Continue requires the retained profile and a fresh title connection');
 const connection = await browserUrlAsync(session);
 const page = await connect(connection);
 const errors = [];
@@ -97,17 +99,36 @@ const SAMPLE = `(() => {
   }
   const nearby = g.combat.enemies.filter((e) => e.alive && e.pos.distanceToSquared(p.pos) < 42 ** 2)
     .map((e) => ({ id: e.id, group: e.spawnId, kind: e.kind, def: e.defId, x: e.pos.x, y: e.pos.y, z: e.pos.z, hp: e.hp,
-      engaged: e.engaged, attack: e.attackId, rank: e.rank, state: e.state, tell: e.stateDur - e.stateTime, velocity: e.vel.toArray() }));
+      engaged: e.engaged, attack: e.attackId, rank: e.rank, state: e.state, tell: e.stateDur - e.stateTime, velocity: e.vel.toArray(),
+      visible: g.physics.lineOfSight(g.rig.aimOrigin, g.combat.aimPoint(e, g.rig.aimOrigin, p.pos.clone())) }));
   const diversion = beat === 'raid' && place === 'windfall' ? 'windfall_raider_sail'
     : beat === 'boarding' && p.platform?.id === 'mossback' ? 'mossback_approach_line' : null;
   const aimTargets = beat === 'kites' ? g.zone.targets.filter((target) => target.alive).map((target) => target.pos.toArray()) : [];
   const arenaVane = beat === 'keelwarden' ? get('rootvault_turn_wind') : null;
+  const zephra = beat === 'vane' && g.combat.enemies.find((enemy) => enemy.kind === 'zephra' && enemy.alive && enemy.fx.openLock >= 0);
+  const collar = zephra && g.combat.aimPoint(zephra, g.rig.aimOrigin, p.pos.clone());
+  const town = beat === 'launch' ? g.zone.kitewick : null;
+  const launch = town ? { phase: town.state.phase, leading: town.state.leading, local: town.node.worldToLocal(p.pos.clone()).toArray(),
+    pier: town.node.localToWorld(new p.pos.constructor(20, 0.05, -0.2)).toArray(),
+    air: town.node.localToWorld(new p.pos.constructor(31, 2.4, 0.9)).toArray() } : null;
+  const galeCircuit = beat === 'shrines' && g.flows.river('shrine_gale_circuit');
+  const gale = galeCircuit?.active ? { start: galeCircuit.pts[0].toArray(), approach: galeCircuit.pts[2].toArray() } : null;
+  const beforeEmberTow = beat === 'shrines' && place === 'shrine_ember' && !g.rpg.flag('shrine_ember_tow_started');
+  const shrineCenter = beat === 'shrines' && place?.startsWith('shrine_') ? g.zone.ways.place(place)?.pos.toArray() : null;
+  const echoDeck = route?.wayId === 'kitewick:echo' ? g.zone.kitewick?.node : null;
+  const echoRail = echoDeck?.localToWorld(new p.pos.constructor(24.1, 0.05, -2.7)).toArray() ?? null;
+  const echoAway = echoDeck?.localToWorld(new p.pos.constructor(61, 3, -2.7)).toArray() ?? null;
+  const odaActive = beat === 'last_ride' && route?.target && ['oda_ride_watch', 'oda_ride_finish']
+    .some((id) => g.sites.pos(id)?.distanceToSquared(route.target) < 1);
+  const odaRoad = odaActive && g.flows.river('orchard_overpass');
+  const oda = odaRoad ? { start: odaRoad.pts[0].toArray(), approach: odaRoad.pts[2].toArray() } : null;
   return { time: g.time, layout: g.hud.layout, scheme: g.input.scheme, overlay: g.overlay, title: !!document.querySelector('.tt'),
     position: p.pos.toArray(), velocity: p.vel.toArray(), yaw: g.rig.yaw, pitch: g.rig.pitch, airborne: !p.grounded,
     mode: p.mode, launched: p.launched, support: p.platform?.id ?? null, place, river: p.currentRiver ?? '', onGlow: p.onGlow, hp: g.rpg.hp, maxHp: g.rpg.maxHp,
     floor: g.physics.groundY(p.pos.x, p.pos.z, p.pos.y + 0.6, 3),
     level: g.rpg.level, marks: g.rpg.marks, board: g.rpg.equipped.board?.itemId ?? '', melee: g.rpg.equipped.melee?.itemId ?? '',
-    beat, diversion: diversion ? { id: diversion, pos: get(diversion) } : null, aimTargets, arenaVane,
+    beat, diversion: diversion ? { id: diversion, pos: get(diversion) } : null, aimTargets, arenaVane, collar: collar ? collar.toArray() : null,
+    launch, gale, echoRail, echoAway, oda, beforeEmberTow, shrineCenter,
     firstPerson: p.firstPerson, eye: g.engine.camera.position.toArray(), aimBlend: g.rig.fp,
     step: q ? q.id + '/' + q.stepIndex : '', objective: visible('.tracker'), hint: visible('.hint.show'), dialog: g.rpg.dialog.current?.npcId ?? null,
     prompt: real ? { id: real.id, kind: real.kind, name: real.name, pos: real.pos.toArray() } : null,
@@ -124,7 +145,7 @@ const SAMPLE = `(() => {
 
 const sample = () => page.eval(SAMPLE, 6000);
 const touch = (type, points) => page.send('Input.dispatchTouchEvent', { type, touchPoints: points });
-const point = (x, y) => ({ x: Math.round(x), y: Math.round(y), id: 1 });
+const point = (x, y, id = 1) => ({ x: Math.round(x), y: Math.round(y), id });
 
 async function hitPoint(selector, index = 0) {
   return page.eval(`(() => {
@@ -306,11 +327,42 @@ let leavingLookoutLift = false;
 let lastHop = -60;
 let lastDodge = -60;
 let mountedRibbon = null;
+let glidingToHesk = false;
 
 async function fireCrossbow(state, target, hold, tolerance) {
   if (!await aimCrossbow(state, target, tolerance)) return;
   if (state.time - lastShot < 0.32) { await wait(115); return; }
   if (await tap('.actions .b-attack', 0, hold)) lastShot = (await sample()).time;
+}
+
+async function trackCollarShot() {
+  const at = await hitPoint('.actions .b-attack');
+  if (!at) return;
+  const attack = point(...at, 2);
+  let x = W * 0.72, y = H * 0.52;
+  mark('touch', { action: 'track-while-charging', at: at.map(Math.round) });
+  await touch('touchStart', [point(x, y)]);
+  try {
+    await touch('touchStart', [point(x, y), attack]);
+    const until = performance.now() + 920;
+    while (!stop && performance.now() < until) {
+      const aim = await page.eval(`(() => {
+        const g = window.__dbg.game, origin = g.rig.aimOrigin;
+        const target = g.combat.enemies.find((enemy) => enemy.kind === 'zephra' && enemy.alive && enemy.fx.openLock >= 0);
+        if (!target) return null;
+        const delta = g.combat.aimPoint(target, origin, origin.clone()).sub(origin);
+        return [g.rig.yaw - Math.atan2(delta.x, delta.z), g.rig.pitch - Math.atan2(delta.y, Math.hypot(delta.x, delta.z)), g.input.aiming];
+      })()`, 3000);
+      if (!aim) break;
+      const [yaw, pitch, aiming] = aim;
+      const gain = aiming ? 0.007272 : Math.PI / 240;
+      x = clamp(x + clamp(angle(yaw) * 0.62 / gain, -33, 33), 3, W - 3);
+      y = clamp(y + clamp(pitch * 0.62 / (gain * 0.75), -47, 47), 105, H - 8);
+      await touch('touchMove', [point(x, y), attack]);
+      await wait(48);
+    }
+  } finally { await touch('touchEnd', []); }
+  await wait(350);
 }
 
 async function move(state) {
@@ -335,6 +387,47 @@ async function move(state) {
     if (state.river === state.drawing.id) await wait(440);
     else await stick(state, state.drawing.next, 330, 0.8);
     return 'draw-wind-road';
+  }
+  if (state.launch && state.launch.phase !== 'moored') {
+    const launch = state.launch;
+    if (launch.leading || state.river.startsWith('kitewick_pilot_') || launch.phase === 'berth') {
+      await wait(375);
+      return 'hold-kitewick-bridle';
+    }
+    if (state.support === 'kitewick_deck' && state.mode === 'foot') {
+      if (launch.local[0] > 15) {
+        await tap('.actions .b-jump');
+        await stick(state, launch.air, 160, 0.92);
+        await tap('.actions .b-board');
+      } else await stick(state, launch.pier, 540);
+      return 'run-to-kitewick-pier';
+    }
+    if (state.mode === 'board' && launch.local[0] > 14 && launch.local[0] < 33) {
+      await stick(state, launch.air, 260);
+      return 'catch-kitewick-load';
+    }
+  }
+  if (state.gale && (state.place === 'shrine_gale' || state.river === 'shrine_gale_circuit')) {
+    if (state.river === 'shrine_gale_circuit') await wait(390);
+    else if (state.mode === 'foot' && horizontal(state.position, state.gale.start) < 3) {
+      await face(state, state.gale.approach);
+      await tap('.actions .b-board');
+    } else {
+      const target = state.mode === 'board' ? state.gale.approach : state.gale.start;
+      await stick(state, target, 355, 0.88);
+    }
+    return 'carry-gale-signal';
+  }
+  if (state.oda && (state.place === 'orchard1' || state.river === 'orchard_overpass')) {
+    if (state.river === 'orchard_overpass') await wait(390);
+    else if (state.mode === 'foot' && horizontal(state.position, state.oda.start) < 2.6) {
+      await face(state, state.oda.approach);
+      await tap('.actions .b-board');
+    } else {
+      const target = state.mode === 'board' ? state.oda.approach : state.oda.start;
+      await stick(state, target, 340, 0.9);
+    }
+    return 'cross-orchard-with-oda';
   }
   if (state.step === 'mq02/4' && state.firstRoad && !state.firstPassenger) {
     await wait(380);
@@ -424,20 +517,40 @@ async function move(state) {
     await wait(125);
     return 'watch-keelwarden';
   }
-  if (state.beat === 'gloomwings' && state.place === 'sunken_belfry' && state.mode === 'foot') {
-    const above = state.actors.filter((enemy) => enemy.def === 'gloomwing' && enemy.y > state.position[1] + 4)
-      .sort((a, b) => horizontal(state.position, [a.x, a.y, a.z]) - horizontal(state.position, [b.x, b.y, b.z]))[0];
-    if (above) {
+  if (state.shrineCenter && state.mode === 'foot' && state.actors.some((enemy) => enemy.engaged) &&
+      horizontal(state.position, state.shrineCenter) > 14) {
+    if (state.firstPerson) await tap('.actions .b-swap');
+    else await stick(state, state.shrineCenter, 435);
+    return 'fight-from-shrine-center';
+  }
+  if (state.mode === 'foot') {
+    const closeThreat = state.actors.some((enemy) => enemy.engaged && enemy.def !== 'bombardier' &&
+      Math.abs(enemy.y - state.position[1]) < 3 && horizontal(state.position, [enemy.x, enemy.y, enemy.z]) < 4.7);
+    const ranged = state.actors.filter((enemy) => enemy.visible && (
+      (state.beat === 'gloomwings' && state.place === 'sunken_belfry' && enemy.def === 'gloomwing' && enemy.y > state.position[1] + 4) ||
+      (state.beat === 'shrines' && state.place?.startsWith('shrine_') && !state.beforeEmberTow && !closeThreat && enemy.engaged &&
+        (enemy.def === 'bombardier' || enemy.group.startsWith('ember_tow_defense') ||
+          (['stormcrow', 'skyray', 'gloomwing'].includes(enemy.kind) && enemy.y > state.position[1] + 1.6)) &&
+        horizontal(state.position, [enemy.x, enemy.y, enemy.z]) > 4)
+    )).sort((a, b) => horizontal(state.position, [a.x, a.y, a.z]) - horizontal(state.position, [b.x, b.y, b.z]))[0];
+    if (ranged) {
       if (!state.firstPerson) {
         await tap('.actions .b-swap');
         await wait(420);
       } else {
-        const travel = horizontal(state.position, [above.x, above.y, above.z]) / 72;
-        const target = [above.x, above.y + 0.8, above.z].map((axis, i) => axis + above.velocity[i] * (travel + 0.12));
+        const travel = horizontal(state.position, [ranged.x, ranged.y, ranged.z]) / 72;
+        const target = [ranged.x, ranged.y + 0.8, ranged.z].map((axis, i) => axis + ranged.velocity[i] * (travel + 0.12));
         await fireCrossbow(state, target, 310, 0.058);
       }
-      return 'shoot-high-gloomwing';
+      return `shoot:${ranged.def}`;
     }
+  }
+  if (state.collar && state.mode === 'foot') {
+    if (!state.firstPerson) {
+      await tap('.actions .b-swap');
+      await wait(420);
+    } else if (await aimCrossbow(state, state.collar, 0.11)) await trackCollarShot();
+    return 'shoot-zephra-collar';
   }
   if (state.firstPerson && state.beat !== 'kites') {
     if (await tap('.actions .b-swap')) return 'stow-crossbow';
@@ -452,22 +565,28 @@ async function move(state) {
   }
   const walkingIntro = state.step === 'mq01/2' || state.step === 'mq01/3';
   const fight = state.actors.filter((enemy) => Math.abs(enemy.y - state.position[1]) < 6 &&
-      (openingRam ? enemy.group === 'westgate_road' : !walkingIntro && enemy.engaged && enemy.rank !== 'elite' &&
+      (openingRam ? enemy.group === 'westgate_road' : !walkingIntro && enemy.engaged &&
+        (enemy.rank !== 'elite' || (state.beat === 'shrines' && enemy.group.endsWith('_warden'))) &&
         (state.step !== 'mq01/1' || enemy.group === 'westgate_duel')))
     .sort((a, b) => horizontal([a.x, a.y, a.z], state.position) - horizontal([b.x, b.y, b.z], state.position))[0];
-  if (fight && horizontal([fight.x, fight.y, fight.z], state.position) < (openingRam ? 29 : 13) && state.mode === 'foot') {
+  if (fight && !state.beforeEmberTow && horizontal([fight.x, fight.y, fight.z], state.position) < (openingRam ? 29 : 13) && state.mode === 'foot') {
     const target = [fight.x, fight.y, fight.z];
     const distance = horizontal(target, state.position);
-    if (fight.rank === 'boss' && fight.state === 'windup' && fight.tell < 0.48 && distance < 9 && state.time - lastDodge > 1.1) {
-      const side = bearing(state, target) + Math.PI * 0.64;
-      const outward = [state.position[0] + 4 * Math.sin(side), state.position[1], state.position[2] + 4 * Math.cos(side)];
-      const supported = await safeFootHeading(state, outward);
+    if (fight.rank !== 'normal' && fight.state === 'windup' && fight.tell < 0.54 && distance < 9 && state.time - lastDodge > 1.1) {
+      const sidesteps = [0.64, -0.64].map((turn) => {
+        const side = bearing(state, target) + Math.PI * turn;
+        return [state.position[0] + 4 * Math.sin(side), state.position[1], state.position[2] + 4 * Math.cos(side)];
+      });
+      if (state.shrineCenter) sidesteps.sort((a,b) => horizontal(a, state.shrineCenter) - horizontal(b, state.shrineCenter));
+      const supported = await safeFootHeading(state, sidesteps[0]);
       if (supported) await stick(state, supported, 80);
       if (await tap('.actions .b-dodge')) lastDodge = state.time;
       return `dodge:${fight.attack}`;
     }
-    const facing = await face(state, target);
-    if (distance > 3.4) await stick(facing, target, 150, 0.78);
+    const plan = distance > 3.4 && walkStalls > 0 ? await planOnFoot(target) : [];
+    const aim = plan[1] ?? plan[0] ?? target;
+    const facing = await face(state, aim);
+    if (distance > 3.4) await stick(facing, aim, 150, 0.78);
     if (distance < 7 && state.time - lastAttack > 0.32) {
       const special = fight.kind === 'goat' || fight.kind === 'wisp' || /ram|puff|charge/.test(fight.attack);
       const usedGust = special && /^mq(0[4-9]|10)/.test(state.step) && await tap('.actions .b-skill', 0, 70);
@@ -477,6 +596,38 @@ async function move(state) {
   }
 
   if (!route) { await wait(240); return 'no-marker'; }
+  if (state.beat === 'hesk' && state.mode === 'board' && !state.place &&
+      (state.river === 'great_updraft' || (glidingToHesk && state.position[1] > route.goal[1] - 1))) {
+    if (state.river === 'great_updraft' && state.position[1] < route.goal[1] + 9) await wait(360);
+    else {
+      if (!glidingToHesk) {
+        await face(state, route.goal);
+        glidingToHesk = true;
+      }
+      if (!state.river && horizontal(state.position, route.goal) < 13) await tap('.actions .b-board');
+      else await stick(state, route.goal, 575, 0.9);
+    }
+    return 'recover-from-heights-updraft';
+  }
+  if (route.id === 'kitewick:echo' && state.echoRail && state.support === 'kitewick_deck') {
+    if (state.mode === 'board') await tap('.actions .b-board');
+    else if (horizontal(state.position, state.echoRail) > 1.5) await stick(state, state.echoRail, 460);
+    else {
+      const facing = await face(state, state.echoAway);
+      await tap('.actions .b-jump');
+      await stick(facing, state.echoAway, 130);
+      await tap('.actions .b-jump');
+      await stick(facing, state.echoAway, 440);
+      await tap('.actions .b-board');
+      await tap('.actions .b-dodge');
+    }
+    return 'jump-from-kitewick-to-echo';
+  }
+  if (route.id === 'kitewick:echo' && state.mode === 'board' && Math.abs(state.position[1] - route.exit[1]) < 25 &&
+      horizontal(state.position, route.exit) < 7) {
+    await tap('.actions .b-board');
+    return 'land-at-echo';
+  }
   const distance = horizontal(state.position, route.pos);
   const airWay = route.kind === 'river' || route.kind === 'glide' || route.kind === 'updraft' || route.kind === 'glow';
   if (route.kind === 'glow' && state.mode === 'foot' && !state.airborne && route.entry &&
@@ -608,7 +759,7 @@ async function move(state) {
 }
 
 try {
-  mark('browser', { session, existing, origin: url.origin });
+  mark('browser', { session, existing, continueFromTitle, origin: url.origin });
   await page.viewport(W, H, 2);
   await page.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   assert.deepEqual(await page.eval('[innerWidth, innerHeight, devicePixelRatio]'), [W, H, 2]);
@@ -625,8 +776,8 @@ try {
       return state?.title ? state : null;
     });
     assert(latest.overlay);
-    assert.equal(await page.eval('document.querySelector(".tt-btns .tt-btn.gold")?.textContent'), 'Begin your journey',
-      'A clean session shows the new-journey button, before considering the new save created behind the title');
+    const titleAction = continueFromTitle ? 'Continue' : 'Begin your journey';
+    assert.equal(await page.eval('document.querySelector(".tt-btns .tt-btn.gold")?.textContent'), titleAction);
     mark('title', { state: latest });
     await screen('title');
     assert.equal(await tap('.tt .tt-btn.gold'), true);
@@ -634,7 +785,7 @@ try {
       const state = await sample();
       return state && !state.title && !state.overlay ? state : null;
     });
-    mark('began', { state: latest });
+    mark(continueFromTitle ? 'continued-native-save' : 'began', { state: latest });
   }
   assert.equal(latest.scheme, 'touch');
   const end = performance.now() + minutes * 60000;
@@ -667,7 +818,7 @@ try {
       mark('objective', { state: latest });
     }
     for (const enemy of latest.actors) {
-      if (enemy.rank !== 'boss') continue;
+      if (enemy.rank !== 'boss' && !(latest.beat === 'shrines' && enemy.group.endsWith('_warden'))) continue;
       const key = `${latest.step}:${enemy.def}`;
       const best = bestBossHealth.get(key) ?? Infinity;
       if (enemy.hp + 12 >= best) continue;
@@ -677,7 +828,7 @@ try {
     }
     if (latest.time - photoAt > 30) { photoAt = latest.time; await screen(`t${Math.round(photoAt)}-${lastStep}`); }
     const still = lastPos && horizontal(latest.position, lastPos) < 0.42;
-    if (still && !latest.airborne && (previousAction.startsWith('move:') || previousAction === 'walk-planned')) noProgress++;
+    if (still && !latest.airborne && (previousAction.startsWith('move:') || previousAction.startsWith('fight:') || previousAction === 'walk-planned')) noProgress++;
     else noProgress = 0;
     if (still && latest.airborne && previousAction.startsWith('move:')) airStalls++;
     else if (previousAction !== 'carve-off-cliff' || !still) airStalls = 0;
@@ -703,7 +854,7 @@ try {
   process.exitCode = 1;
 } finally {
   writeFileSync(join(output, 'summary.json'), JSON.stringify({ build: url.href, category: 'assisted read-only sensing and ordinary touch inputs',
-    session, existing, minutes, plainTam, stopAt, changes, last: latest, errors }, null, 2) + '\n');
+    session, existing, continueFromTitle, minutes, plainTam, stopAt, changes, last: latest, errors }, null, 2) + '\n');
   page.close();
   if (!keep) await closeSession(session);
 }
