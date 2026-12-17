@@ -162,3 +162,19 @@ The real controller now reaches both decks at both berths with a light stick of 
 On `8304eac`, the 402 × 874 touch check used a staged berth and an ordinary launch. A three-finger starboard boost peaked at 21.1 m/s and landed on the Gull. The light port return peaked at 18.4 m/s and landed on Kitewick’s street. Both health readings were unchanged. Inputs and frames are in `/tmp/skyreach-v2/story-gull-touch-motion`.
 
 The integrated homeward wake check caught a collision with Old Mossback after leaving Heights Dock. On the same campaign timing, holding the whale’s call until the board clears the shared sky reduced the landing from 39.8 to 17.6 seconds and kept the rider in the wake to the old wharf. The last Orchard ride also settles on Kitewick’s working deck by the real finish marker after the ordinary dismount. The trace is in `/tmp/skyreach-v2/story-oda-tide-candidate.log`.
+
+## Following the landing through to the next objective
+
+These are earlier guided Chromium campaigns. The driver reads the quest, rider and terrain to choose ordinary touch actions. The counts below include interventions or changes of steering on a stalled trace. No inventory grants or save edits. None of these numbers describes an unaided player or real phone speed.
+
+| Snapshot | Portrait | Landscape |
+|---|---|---|
+| `c6960c1` | One correction. Finished at 1,955 simulated seconds. | Four corrections around a glow bridge, Rootvault lift and Echo. Finished at 2,391 seconds. |
+| `b5f212b` | After Brisa, the rider left at the wrong heading, missed Echo and stayed wedged on a lower shelf. Recovery used Settings → Unstuck. A second correction broke a loop on the way out from Grask. [Finished](market/home.webp) at 2,091 seconds. | After Grask the rider repeated two ramps. One correction to the same live session. [Finished](market/fight.webp) at 1,746 seconds. |
+
+See [Echo's pipes](FLIGHT.md#a-missed-turn-at-echo) for the rebuilt approach. A later guided run caught a second kind of false success. Brief contact low on Mossback's stern had earned credit at around 584.56 seconds. The Warden fell below the usable surface with no clear indication of how to reach Suli.
+
+The boarding check now requires reaching the meadow. A rider who catches the [lower tail](market/tail.webp) can walk up a 3.50 m woven path over the moving flukes. The path follows the support triangles and turns about the same hinge as the deck. At 30 and 60 Hz a player walked up without jumping and spoke to Suli. The ordinary Great Updraft catch and parked-board return still worked.
+
+Two new title runs on the integrated Mossback build each missed the first boarding attempt and caught the next. Fresh portrait reached Hesk at 840.92 seconds and landscape at 830.64 seconds without an intervention. These were partial runs. Local traces are in `/tmp/skyreach-v2/touch-echo/mossback-cold-{portrait,landscape}`.
+
