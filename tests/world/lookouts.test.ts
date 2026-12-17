@@ -363,3 +363,52 @@ it('engages the Shelf sails and reverses the runner when the cargo vane turns', 
     expect(stone.rotation.y).toBeCloseTo(.5-sails.rotation.z*2.25);
   } finally { rpg.dispose(); }
 });
+
+// A real approach from each side, without jumping over the first plank.
+// Finishing the distance alone can hide a miss along the ground below.
+it('stays over a wooden deck on all fourteen slow bridge walks', () => {
+  const { player, pad, step, rig } = controls();
+  const { zone, physics } = world;
+  const spans = ['westgate-orchard1', 'orchard1-kitewick', 'orchard1-orchard2',
+    'orchard2-kitewick', 'goatfell-millstone', 'lanternwood-sunnock', 'anchorhold-harrowmere'];
+  for (const name of spans) {
+    const w = zone.ways.ways.find(w => w.id === 'rope:' + name)!;
+    for (const from of [w.from, w.to]) {
+      const to = from === w.from ? w.to : w.from;
+      const axis = to.pos.clone().sub(from.pos).setY(0);
+      const run = axis.length();
+      axis.normalize();
+      const side = new Vector3(axis.z, 0, -axis.x);
+      const slope = from.place === 'harrowmere' || from.place === 'anchorhold';
+      const start = from.pos.clone().addScaledVector(axis, slope ? -6.118 : -1.1);
+      if (from.place === 'goatfell') start.addScaledVector(side, .33);
+      start.y = physics.groundY(start.x, start.z, from.pos.y + 2, 6)! + .051;
+      const angle = Math.atan2(axis.x, axis.z);
+      pad.move.y = 0;
+      player.resetRide(start, angle);
+      rig.yaw = angle;
+      for (let i = 0; i < 8; i++) step();
+      pad.move.y = .37;
+      const lane = player.pos.clone().sub(from.pos);
+      let widest = 0, lowest = 0, timber = 0;
+      for (let i = 0; i < 2460 && lane.dot(axis) < run + 1.32; i++) {
+        step();
+        lane.subVectors(player.pos, from.pos);
+        const d = lane.dot(axis);
+        if (d < .25 || d > run - .25) continue;
+        widest = Math.max(widest, Math.abs(lane.dot(side)));
+        if (i % 12) continue;
+        const high = from.pos.y + (to.pos.y - from.pos.y) * d / run + 1.19;
+        const deck = physics.groundY(player.pos.x, player.pos.z, high, 4.2);
+        if (deck === null || physics.surfaceOf(physics.lastHandle) !== 'wood') continue;
+        lowest = Math.min(lowest, player.pos.y - deck);
+        timber++;
+      }
+      const direction = from.place + ' to ' + to.place;
+      expect(lane.dot(axis), direction).toBeGreaterThan(run + 1.26);
+      expect(widest, direction).toBeLessThan(.82);
+      expect(timber, direction).toBeGreaterThan(8);
+      expect(lowest, direction).toBeGreaterThan(-.07);
+    }
+  }
+}, 30_000);
