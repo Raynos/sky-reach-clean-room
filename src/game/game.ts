@@ -279,9 +279,14 @@ export class Game {
     // you wake facing out from the shrine: the view looks back at you with the crystal alight behind,
     // not down the fall, and not from inside the crystal
     bus.on('playerRespawned', () => {
-      this.rig.yaw = this.player.yaw + 2.5;
+      this.rig.yaw = this.player.yaw + (this.rpg.lastShrine === 'kitewick_bell' ? 0 : 2.5);
       this.rig.pitch = -0.1;
     });
+  }
+
+  /** Restore the shrine's facing as well as its current position. */
+  continueGame(): void {
+    if (this.director.load()) this.rig.snapBehind(this.player.yaw, -.11);
   }
 
   /** Wipe progress and stand at the west gate. */

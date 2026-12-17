@@ -12,6 +12,7 @@ export function createJourneySaveAdapter(zone: Zone, rpg: Rpg): NonNullable<Dire
         : rpg.flag('kitewick_launched') ? 'berth' : 'moored';
       const side = rpg.shrineOrder.at(-1) === 'gale' ? 'port' : 'starboard';
       zone.kitewick?.restore(voyage ?? { phase, side });
+      zone.h.physics.syncColliders();
     },
   };
 }

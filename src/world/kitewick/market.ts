@@ -1,6 +1,7 @@
 import type { Group } from 'three';
 import { FAN_STYLES, type FanStyle } from '../../entities/weapons';
 import { caption } from './lettering';
+import { bellShrine } from './shrine';
 import type { MeshBuilder } from '../../util/meshBuilder';
 import { Kit } from '../kit';
 import { detail } from '../artDistance';
@@ -17,6 +18,7 @@ export function tower(parent: Group, k: Kit): RigPose {
   k.solid(0, 8.42, 0, 2.42, 0.18, 2.42);
   k.solid(0, 11.17, 0, 1.36, 2.59, 1.36);
   b.cyl(1.36, 1.94, 8.3, 8, { color: [0xad6655, P.chalk], ao: [0.65, 1] });
+  bellShrine(b);
   const lights = detail(b, 'throughMid');
   for (let i = 0; i < 8; i++) {
     b.push().rotateY(i * PI / 4);

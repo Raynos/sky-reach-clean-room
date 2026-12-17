@@ -8,6 +8,7 @@ import type { River } from './flow';
 import type { Solid } from './kit';
 import { CREW_VOYAGES, KITEWICK_BERTH, KITEWICK_BROADSIDE, KITEWICK_BROADSIDE_PORT, KITEWICK_HOME, KITEWICK_PATHS, KITEWICK_PILOT_ROUTES, type BoardingSide, type CrewVoyage, type KitewickRoute } from './kitewickRoutes';
 import { KITEWICK_RAMP_HALF_WIDTH } from './kitewick/wharf';
+import { shrineCrown } from './kitewick/shrine';
 import type { Zone } from './zone';
 import { skiffMesh } from './zoneExtras';
 
@@ -220,7 +221,7 @@ export class KitewickJourney {
     else if (s.phase === 'sailing' && (s.destination === 'broadside' || (voyage && Number(s.progress) >= 0.42))) phase = 'berth';
     else if (s.phase === 'returning' && Number(s.progress) < 0.42) phase = s.from === 'broadside' ? 'broadside' : 'berth';
     const airborne = phase !== 'moored';
-    this.moveHelm(phase);
+    this.moveHelm(phase, side);
     this.journey = { phase, route, side, variant, voyage, progress: airborne ? 1 : 0, unfurl: airborne ? 1 : 0, tension: 0, leading: false };
     this.from = this.destination = phase;
     this.curve = null;
@@ -251,6 +252,18 @@ export class KitewickJourney {
   finishBuild(): void {
     const { sites } = this.zone.h;
     const mark = TAM_LAUNCH;
+    // The dock's shrine stays on land. The belfry carries its own
+    // windglass and a clear patch of the market for returning riders.
+    const flame = new Vector3(0, 0, -9.14);
+    const bell = sites.set('kitewick_bell', new Vector3(0, .07, -5.43), {
+      anchor: this.node, platform: this.platform, yaw: 1.29, radius: 4, halfHeight: 3,
+    });
+    this.zone.ways.addShrine(bell.id, bell.pos, 'kitewick_deck');
+    shrineCrown(this.zone, this.node, flame, bell.id);
+    sites.addInteractable({
+      id: 'windshrine_kitewick_bell', kind: 'shrine', name: 'Kitewick Bell Shrine',
+      pos: flame.clone().setY(1), anchor: this.node, verb: 'Attune', radius: 3.15, markerY: 2.36,
+    });
     sites.set('kitewick_helm', mark, { anchor: this.node, platform: this.platform });
     sites.addInteractable({
       id: 'kitewick_helm', kind: 'object', pos: mark, anchor: this.node, name: 'Kitewick’s bridle', verb: 'Take the line',
@@ -482,8 +495,13 @@ export class KitewickJourney {
     }
   }
 
-  private moveHelm(phase: KitewickPhase) {
+  private moveHelm(phase: KitewickPhase, side = this.journey.side) {
     const sites = this.zone.h.sites;
+    const bell = sites.get('kitewick_bell');
+    if (bell) {
+      const stage = phase === 'broadside' && side === 'port' ? WEST_LAND_AT : LAND_AT;
+      bell.yaw = Math.atan2(stage.x, stage.z - bell.local!.z);
+    }
     const mark = phase === 'moored' || phase === 'unfurling' ? TAM_LAUNCH : sites.get('kitewick_launch')?.local ?? LAUNCH_AT;
     sites.get('kitewick_helm')?.local?.copy(mark);
     sites.interactable('kitewick_helm')?.local?.copy(mark);
@@ -494,6 +512,9 @@ export class KitewickJourney {
     this.journey.phase = phase;
     this.settledAt = this.age;
     this.linkWinds();
+    if (!this.journey.voyage && (phase === 'berth' || phase === 'broadside')) {
+      this.zone.ctx?.rpg.unlockShrine('kitewick_bell');
+    }
     if (phase === 'berth') {
       this.journey.leading = false;
       if (!this.journey.voyage) bus.emit('questFlag', { flag: 'kitewick_launched' });

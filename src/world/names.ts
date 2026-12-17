@@ -34,6 +34,7 @@ export const PLACE_NAMES: Record<string, { name: string; sub?: string }> = {
   driftwood: { name: 'Driftwood Shoal', sub: 'The Underglow' },
   mossback: { name: 'Old Mossback', sub: 'The Wandering Isle' },
   mossback_shrine: { name: "Suli's Roost", sub: 'Old Mossback' },
+  kitewick_bell: { name: 'Kitewick Bell', sub: 'The flying market' },
   heights_dock: { name: 'Heights Dock', sub: 'The Gale Heights' },
   shrine_ember: { name: 'Shrine of Embers', sub: 'The Gale Heights' },
   shrine_gale: { name: 'Shrine of Gales', sub: 'The Gale Heights' },

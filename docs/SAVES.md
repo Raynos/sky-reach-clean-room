@@ -22,6 +22,12 @@ Autosave and Save now write the RPG and world records together.
   savedAt, discovered, cleared, at, journey }`. `at` is the ID of the attuned
   wind shrine nearest to where she saved, with elevation differences counted
   twice to favor a shrine she can return from by board.
+- The Kitewick Bell shrine travels with the flying market. It can be
+  attuned at the foot of the belfry and becomes the return point on
+  arrival at the Heights and beside the Gull. The fixed wharf keeps
+  its original shrine. Loading restores the voyage and refreshes moving
+  collision surfaces before the ground check. The bell faces the boarding
+  side chosen by the shrine order. No saved coordinates are needed.
 - The player always loads on foot at a shrine ID resolved in the built
   world. Committed road shapes save their control points. The road builder
   validates the road and lane against the authored course before restoring

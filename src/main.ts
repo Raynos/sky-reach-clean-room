@@ -62,10 +62,10 @@ export async function boot(step: (label: string) => void) {
     const { openStudio } = await import('./studio/studio');
     openStudio(game, params);
   } else if (params.has('fresh')) game.newGame();
-  else if (params.has('continue') || params.has('play')) game.director.load();
+  else if (params.has('continue') || params.has('play')) game.continueGame();
   else {
     // the title sits over the live world: the camera drifts while you choose
-    if (hasSave) game.director.load();
+    if (hasSave) game.continueGame();
     else game.newGame();
     overlay(true);
     game.titleCam = true;

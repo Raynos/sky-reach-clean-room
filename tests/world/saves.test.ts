@@ -6,6 +6,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
 import { RAPIER } from '../../src/core/physics';
+import { createJourneySaveAdapter } from '../../src/game/director/journeySave';
 import { createCombat } from '../../src/game/combat';
 import { createDirector, DIRECTOR_SAVE_KEY, DIRECTOR_SAVE_VERSION, hasDirectorSave, type Director } from '../../src/game/director';
 import { createRpg, type Rpg } from '../../src/game/rpg';
@@ -27,7 +28,7 @@ interface Run {
 }
 
 /** Real rpg + director over `B`, reading and writing `storage`, with the world's stamp and its open-ground checks. */
-function boot(B: BuiltWorld, storage: Mem, stamp: string): Run {
+function boot(B: BuiltWorld, storage: Mem, stamp: string, journey = false): Run {
   const rpg = createRpg({ storage, rng: seeded(1), now: () => 0, autoload: false });
   const pos = B.zone.start.clone();
   const player = {
@@ -48,7 +49,8 @@ function boot(B: BuiltWorld, storage: Mem, stamp: string): Run {
   const combat = createCombat({ world: B.physics, player: player as never, stats: () => rpg.combatStats(), rng: seeded(2) });
   const director = createDirector(
     { rpg, combat, sites: B.sites, player: player as never, input: { pressed: () => false }, islands: B.world.byId, world: B.physics, ways: B.zone.ways, ground: B.physics },
-    { storage, rng: seeded(3), happenings: false, ambient: [], worldStamp: stamp },
+    { storage, rng: seeded(3), happenings: false, ambient: [], worldStamp: stamp,
+      journey: journey ? createJourneySaveAdapter(B.zone, rpg) : undefined },
   );
   return {
     rpg, director, pos,
@@ -134,6 +136,39 @@ describe('open ground in the current world', () => {
 });
 
 describe('loading', () => {
+  it('keeps the party by the Gull on Continue when the nearest shrine flew there on Kitewick', () => {
+    const town = B.zone.kitewick!;
+    const key = 'kitewick_bell';
+    const store = memoryStorage();
+    const run = boot(B, store, stamp, true);
+    try {
+      run.rpg.unlockShrine('mossback_shrine');
+      run.rpg.core.setFlag('kitewick_launched');
+      run.rpg.core.setFlag('kitewick_broadside');
+      town.restore({phase:'broadside',side:'port'});
+      B.physics.step(1/60);
+      B.sites.update();
+      run.rpg.unlockShrine(key);
+      run.pos.set(-60,437,21);
+      expect(run.director.save()).toBe(true);
+      expect(JSON.parse(store.getItem(DIRECTOR_SAVE_KEY)!).at).toBe(key);
+      // Reopen from the home berth with the old physics index, exactly
+      // as a cold browser would. No world tick between load and wake.
+      town.restore(null);
+      B.physics.step(1/60);
+      expect(run.director.load()).toBe(true);
+      expect(town.state.phase).toBe('broadside');
+      expect(town.state.side).toBe('port');
+      expect(run.pos.distanceTo(B.sites.get(key)!.pos)).toBeLessThan(.23);
+      const toRamp = B.sites.get('kitewick_boarding_west')!.pos.clone().sub(run.pos);
+      expect(B.sites.get(key)!.yaw).toBeCloseTo(Math.atan2(toRamp.x, toRamp.z),2);
+      expect(B.physics.spotProblem(run.pos)).toBe(null);
+    } finally {
+      town.restore(null);
+      B.physics.step(1/60);
+      run.dispose();
+    }
+  });
   it('drops the pre-fix saves on boot and keeps the preferences', () => {
     const st = memoryStorage();
     // a real pre-fix save, kept by the play-test bot (tools/playtest/saves, rewritten to its old keys)

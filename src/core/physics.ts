@@ -278,6 +278,12 @@ export class Physics implements WorldQuery {
 
   step(dt: number): void {
     for (const move of this.beforeStep) move(dt);
+    this.syncColliders(dt);
+  }
+
+  /** Commit a restored deck to collision queries before checking the
+   * waking spot. The passage of time and gameplay ticks stay paused. */
+  syncColliders(dt = 0): void {
     this.world.timestep = Math.max(dt, 1e-3);
     this.world.step();
   }

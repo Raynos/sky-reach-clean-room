@@ -143,6 +143,33 @@ function windglass(b: MeshBuilder): void {
   b.ring(0.439, 0.019, 4, 16, brass, 0, 1.965, 0);
 }
 
+/** The belfry itself carries the weight of this small travelling
+ * shrine. Fold the two vanes into the copper cheeks of the bell. */
+export function bellShrine(b: MeshBuilder): void {
+  b.push().translate(0, 0, 2.46);
+  b.torus(1.313, .074, 7, 32, oldBrass, 0, 2.16, -.351);
+  b.torus(1.196, .033, 5, 32, brass, 0, 2.16, -.332);
+  b.ring(1.04,.037,5,28,oldBrass,0,.026,0);
+  b.ring(.733,.015,4,28,inlay,0,.035,0);
+  windglass(b);
+  b.lathe([[.48,.021],[.48,.137],[.28,.241],[.121,.667],[.355,.972],[.358,1.025],[.02,1.086]],
+    14, oldBrass);
+  b.ring(.304,.041,5,16,brass,0,.931,0);
+  for(const s of SIDES){
+    const a=V(.405*s,3.42,-.391);
+    b.pole(V(0,3.87,-.56),a,.066,6,brass);
+    for(let i=0;i<5;i++){
+      const p=V((.811+i*.208)*s,3.54-i*.115,-.446);
+      const q=V((1.022+i*.204)*s,3.9-i*.164,-.459);
+      b.tri(a,p,q,i%2?brass:inlay,true);
+      b.pole(a,q,.021,4,brass,.036);
+      b.blob(.067,.076,.051,1,i===0?white:brass,q.x,q.y,q.z);
+    }
+    b.pole(V(.79*s,1.097,-.378),V(.36*s,.281,-.06),.08,6,brass);
+  }
+  b.pop();
+}
+
 export function windShrine(k: Kit, yaw = 0): void {
   k.b.push().rotateY(yaw);
   k.cloth.push().rotateY(yaw);
