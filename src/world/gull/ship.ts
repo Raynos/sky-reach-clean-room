@@ -1,3 +1,5 @@
+import { lineCoil, hammock, winch, gangwayRail, belay, grating } from './waist';
+import { carronade, DECK_GUNS, ROW, roundShot, powder } from './battery';
 import { spars } from './spars';
 import { detail } from '../artDistance';
 import { sternCastle } from './castle';
@@ -17,7 +19,6 @@ import { yardCatch } from './yard';
 import type { Zone } from '../zone';
 
 const HULL: [number, number] = [0x4c3246, 0x9a5c50];
-const EMBER = { color: [0xff6a2a, 0xffc060] as [number, number], kind: 4 as const, emissive: 1.8 };
 /** Deck heights, stern to bow. */
 export const HOLD_Y = -11;
 export const GUN_Y = -5.5;
@@ -63,96 +64,36 @@ function jumpStage(k: Kit, s: number): void {
   for (const zz of [STAGE_Z0 + 0.3, STAGE_Z1 - 0.3]) {
     b.beam(V(s * 9.9, STAGE_TOP - 2.4, zz), V(s * (STAGE_OUT - 0.7), STAGE_TOP - 0.3, zz), 0.16, { color: wood });
   }
-  for (const x of [9.6, 11.3, STAGE_OUT - 0.12]) {
-    b.cyl(0.05, 0.07, 1.05, 5, { color: C.iron, kind: 7 }, s * x, STAGE_TOP, STAGE_Z1 - 0.1);
-    b.sphere(0.09, 6, 5, { color: [0xd8a23a, 0xffe090], kind: 7 }, s * x, STAGE_TOP + 1.08, STAGE_Z1 - 0.1);
-  }
-  b.beam(V(s * 9.6, STAGE_TOP + 0.95, STAGE_Z1 - 0.1), V(s * (STAGE_OUT - 0.12), STAGE_TOP + 0.95, STAGE_Z1 - 0.1), 0.05, { color: C.rope });
-  // an ember pennant on the outer post so it reads from across the deck
-  b.cyl(0.04, 0.05, 1.3, 5, { color: C.iron, kind: 7 }, s * (STAGE_OUT - 0.12), STAGE_TOP + 1.05, STAGE_Z1 - 0.1);
-  b.tri(
-    V(s * (STAGE_OUT - 0.12), STAGE_TOP + 2.3, STAGE_Z1 - 0.1),
-    V(s * (STAGE_OUT - 0.12), STAGE_TOP + 1.7, STAGE_Z1 - 0.1),
-    V(s * (STAGE_OUT - 0.12), STAGE_TOP + 2.0, STAGE_Z1 + 1.0),
-    { color: [0xff7a2a, 0xffc060], kind: 4, emissive: 1.4 },
-    true,
-  );
-}
-
-function cannon(k: Kit, x: number, y: number, zz: number, side: number): void {
-  const b = k.b;
-  b.push().translate(x, y, zz).rotateY(side > 0 ? Math.PI / 2 : -Math.PI / 2);
-  b.box(1.0, 0.5, 1.6, { color: [0x6a4434, 0x9a6c4c] }, 0, 0.35, 0);
-  for (const s of [-1, 1]) for (const e of [-0.5, 0.5]) b.cyl(0.26, 0.26, 0.14, 8, { color: 0x5a3c30 }, s * 0.56, 0.26, e).rotateZ(0);
-  b.push().translate(0, 0.78, 0.2).rotateX(Math.PI / 2 - 0.08);
-  b.cyl(0.2, 0.3, 2.3, 8, { color: [0x8a6a5a, 0xc8a078], kind: 7 });
-  b.pop();
-  b.torus(0.24, 0.05, 5, 10, EMBER, 0, 0.86, 1.3);
-  b.pop();
-  k.solid(x, y + 0.5, zz, 0.8, 0.6, 0.8);
-}
-
-/** A coil of rope lying on the deck. */
-function coil(k: Kit, x: number, y: number, zz: number, r = 0.5): void {
-  for (let i = 0; i < 3; i++) k.b.ring(r - i * 0.06, 0.07, 5, 12, { color: [0xb89868, 0xe0c090] }, x, y + 0.07 + i * 0.12, zz);
-}
-
-/** A pyramid of round shot. */
-function shot(k: Kit, x: number, y: number, zz: number): void {
-  const p = { color: [0x4a3c48, 0x8a7480] as [number, number], kind: 7 as const };
-  for (const [dx, dz] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) k.b.sphere(0.2, 7, 5, p, x + dx, y + 0.2, zz + dz);
-  k.b.sphere(0.2, 7, 5, p, x, y + 0.5, zz);
-}
-
-/** A grating in the deck with the forge's glow coming up through it. */
-function grating(k: Kit, x: number, y: number, zz: number, w: number, d: number): void {
-  const b = k.b;
-  b.box(w, 0.03, d, { color: [0xd8481a, 0xf07a2a], kind: 4, emissive: 0.7 }, x, y + 0.03, zz);
-  for (let i = 0; i <= 6; i++) b.box(0.14, 0.09, d, { color: 0x4a3030 }, x - w / 2 + (i * w) / 6, y + 0.07, zz);
-  for (let i = 0; i <= 6; i++) b.box(w, 0.09, 0.14, { color: 0x4a3030 }, x, y + 0.07, zz - d / 2 + (i * d) / 6);
-  for (const s of [-1, 1]) {
-    b.box(0.3, 0.16, d + 0.5, { color: [0x5e3a30, 0x7a4e38] }, x + (s * (w + 0.3)) / 2, y + 0.08, zz);
-    b.box(w + 0.5, 0.16, 0.3, { color: [0x5e3a30, 0x7a4e38] }, x, y + 0.08, zz + (s * (d + 0.3)) / 2);
-  }
+  gangwayRail(k, s, STAGE_TOP, STAGE_Z1 - 0.1, STAGE_OUT - 0.12, d);
 }
 
 /** A heap of plunder: coin, a chest, a few things that catch the light. */
 function dressGull(k: Kit): void {
   const b = k.b;
-  const wood: [number, number] = [0x6a4434, 0xa87850];
-  const dark: [number, number] = [0x5e3a30, 0x7a4e38];
   galleries(k);
 
   const surface = detail(b, 'throughMid');
   // ── main deck ──
   grating(k, 0, MAIN_Y, 15.5, 4.4, 4.4);
   grating(k, 0, MAIN_Y, 0.2, 3.4, 2.6);
-  // capstan forward
-  b.cyl(0.9, 1.1, 0.4, 10, { color: dark }, 0, MAIN_Y, 38.5);
-  b.cyl(0.6, 0.75, 1.1, 10, { color: wood }, 0, MAIN_Y + 0.4, 38.5);
-  b.cyl(0.85, 0.85, 0.3, 10, { color: [0xd8a23a, 0xffe090], kind: 7 }, 0, MAIN_Y + 1.5, 38.5);
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2;
-    b.beam(V(Math.cos(a) * 0.5, MAIN_Y + 1.3, 38.5 + Math.sin(a) * 0.5), V(Math.cos(a) * 2.1, MAIN_Y + 1.3, 38.5 + Math.sin(a) * 2.1), 0.12, { color: wood });
-  }
-  k.solid(0, MAIN_Y + 0.8, 38.5, 0.8, 0.8, 0.8);
-  coil(k, 3.2, MAIN_Y, 41, 0.6);
-  coil(k, -7.6, MAIN_Y, 22, 0.55);
-  coil(k, 7.4, MAIN_Y, 44, 0.5);
-  coil(k, -2.6, MAIN_Y, -5.4, 0.55);
+  winch(k);
+  lineCoil(k, 3.2, MAIN_Y, 41, 0.6);
+  lineCoil(k, -7.6, MAIN_Y, 22, 0.55);
+  lineCoil(k, -4.37, MAIN_Y, 40.65, 0.5);
+  lineCoil(k, -2.6, MAIN_Y, -5.4, 0.55);
   // rail lanterns on short iron posts
   for (const s of [-1, 1]) {
-    for (const zz of [-4, 13.6, 24, 38]) {
+    for (const zz of [-4, 16.5, 24, 38]) {
       const x = s * (halfW(zz) - 0.35);
       b.cyl(0.06, 0.08, 1.9, 5, { color: C.iron, kind: 7 }, x, MAIN_Y + 1.15, zz);
       b.beam(V(x, MAIN_Y + 3.0, zz), V(x - s * 0.7, MAIN_Y + 3.0, zz), 0.07, { color: C.iron, kind: 7 });
       k.lantern(x - s * 0.7, MAIN_Y + 2.8, zz, 1.5);
     }
-    // belaying racks with pins by the mast shrouds
-    b.box(0.2, 0.9, 3.2, { color: dark }, s * 8.7, MAIN_Y + 0.6, 3.6);
-    for (let i = 0; i < 6; i++) b.cyl(0.05, 0.05, 0.5, 5, { color: [0xb89868, 0xe0c090] }, s * 8.7, MAIN_Y + 0.9, 2.3 + i * 0.52);
-    shot(k, s * 6.6, MAIN_Y, 15.4);
-    shot(k, s * 6.6, MAIN_Y, 37.2);
+    belay(b, s);
+    const shot = detail(b, 'near');
+    roundShot(k, s * 6.6, MAIN_Y, 15.4);
+    roundShot(k, s * 5.539, MAIN_Y, 37.5);
+    shot();
   }
   surface();
   // Beyond the approach, the hull and hatch roof conceal the aisles.
@@ -165,20 +106,15 @@ function dressGull(k: Kit): void {
   // ── gun deck ──
   for (const s of [-1, 1]) {
     k.at(0, 0, 0, 0);
-    for (const zz of [-23.8, -19.2, -14.8]) shot(k, s * 5.9, GUN_Y, zz);
+    for (const zz of [-23.8, -19.2, -14.8]) roundShot(k, s * 5.9, GUN_Y, zz);
     k.at(s * 11.2, GUN_Y, -27, s * 0.3).barrel().barrel(0.9, 0, 0.3).barrel(0.4, 0.95, 0.15, 0.85).crate(0.9, -0.3, 0, 1.4, 0.3);
     k.at(0, 0, 0, 0);
-    // powder kegs marked in red
-    for (let i = 0; i < 3; i++) {
-      b.cyl(0.3, 0.3, 0.6, 8, { color: [0x7a3030, 0xc85040] }, s * (8.6 - i * 0.1), GUN_Y, -10.2 - i * 0.7);
-      b.cyl(0.32, 0.32, 0.08, 8, { color: C.iron, kind: 7 }, s * (8.6 - i * 0.1), GUN_Y + 0.5, -10.2 - i * 0.7);
-    }
-    // hammocks slung under the gangway
-    b.blob(0.5, 0.22, 1.5, 1, { color: [0xb89c78, 0xe8d0a8] }, s * 8.4, GUN_Y + 2.4, -21.4);
+    powder(k, s);
+    hammock(k, s);
   }
   k.at(0, 0, 0, 0);
   grating(k, 0, GUN_Y, -26.2, 3, 2.2);
-  coil(k, 4.2, GUN_Y, -28.4, 0.5);
+  lineCoil(k, 4.2, GUN_Y, -28.4, 0.5);
 
   // ── the hold: cargo down the aisles under the gallery, plunder by the forge ──
   for (const s of [-1, 1]) {
@@ -249,8 +185,8 @@ export function buildGull(z: Zone) {
     const wares = detail(b, 'near');
     // ── things on the decks ──
     for (const s of [-1, 1]) {
-      for (const zz of [-26, -21.5, -17, -12.5]) cannon(k, s * 7.8, GUN_Y, zz, s);
-      for (const zz of [14, 36]) cannon(k, s * 7.8, MAIN_Y, zz, s);
+      for (const zz of ROW) carronade(k, s, GUN_Y, zz);
+      for (const zz of DECK_GUNS) carronade(k, s, MAIN_Y, zz);
     }
     k.at(-6.4, MAIN_Y, 40, 0.4).crate(1).crate(0.8, 1.1, 0, 0.3, 0.3).barrel(-0.4, 0, 1.2);
     k.at(6.2, MAIN_Y, -5.6, 1.2).barrel().barrel(0.9, 0, 0.2, 0.85).crate(0.7, 0.2, 0, -1.0, 0.5);

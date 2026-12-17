@@ -1,5 +1,7 @@
 import { Group, Vector3, type BufferGeometry } from 'three';
 import { Kit } from '../../src/world/kit';
+import { carronade, DECK_GUNS } from '../../src/world/gull/battery';
+import { halfW } from '../../src/world/gull/body';
 import { spars } from '../../src/world/gull/spars';
 import { forecastle } from '../../src/world/gull/forecastle';
 import { canvasPose, sails } from '../../src/world/gull/canvas';
@@ -91,5 +93,26 @@ test('keeps clear sky above the compass and a lane across the drifting wake', ()
       }
     }
     cloth.dispose();
+  }
+});
+
+test('the forward carriages stay inboard and the barrels clear the rail and its copper cap', () => {
+  for (const s of [-1, 1]) for (const z of DECK_GUNS) {
+    const kit = new Kit();
+    carronade(kit, s, 0, z);
+    const { x, hx, hz } = kit.solids[0];
+    // The physical rail is offset .35m and its .25m half breadth rotates at the bow.
+    expect(s * x + hx).toBeLessThan(halfW(z + hz) - 0.613);
+    const geo = kit.b.build();
+    const p = geo.getAttribute('position');
+    let over = 0, clearance = Infinity;
+    for (let j = 0; j < p.count; j++) {
+      const outboard = s * p.getX(j) - halfW(p.getZ(j));
+      over = Math.max(over, outboard);
+      if (outboard > -0.75) clearance = Math.min(clearance, p.getY(j));
+    }
+    expect(over).toBeGreaterThan(0.25);
+    expect(clearance).toBeGreaterThan(1.19);
+    geo.dispose();
   }
 });

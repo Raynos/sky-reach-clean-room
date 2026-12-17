@@ -422,3 +422,13 @@ I returned to §§4.1, 4.9, 5.9 and the Highmeadow field piece. At deck height t
 | (6.012, 2.05, 36.831) to (7.65, .721, 35.951), 47° | 77 / 57 / 12 | 550,881 / 403,682 / 24 | 68 / 46 / 12 | 521,031 / 489,450 / 24 |
 
 The portrait camera adds 14°. These views already exceed the phone triangle target. Keep the 15 ship draws. Make use of the existing distance switch.
+
+The forward pair now stands 5.955 m from the centreline at station 35.7. The muzzles rise clear of the cap rail. Each piece has an open bore, timber cheek pieces, a copper cascabel, two iron side eyes, a breeching rope and trucks turning on a transverse axle. The short guns sit below mica lights at the closed ports. Hawsers wind around the capstan, shot sits in a low rack, a sling hangs above each lower aisle and a white wing leads to the jump stage.
+
+| Same frames after | Desktop calls | Desktop triangles | Portrait calls | Portrait triangles |
+|---|---|---|---|---|
+| Stage gun | 77 / 42 / 12 | 582,135 / 409,295 / 24 | 68 / 43 / 12 | 525,063 / 415,496 / 24 |
+| Lower gun | 77 / 28 / 12 | 608,721 / 285,658 / 24 | 67 / 26 / 12 | 549,765 / 338,446 / 24 |
+| Bow | 77 / 57 / 12 | 583,931 / 435,556 / 24 | 68 / 46 / 12 | 552,905 / 520,420 / 24 |
+
+The old bow lens now looks down alongside the elevated barrel. I also checked the side of the carriage at the jump stage, the cast rim, coil, capstan, belaying pins, shutters and hammocks separately. The ship stays at 15 calls. Sharing turns of rope, opening the collars and simplifying trucks cut the first complete pass from 210,421 to 200,725 triangles on the forward deck, still 32,770 over the old ship. At 143 m the cost is 60,665 versus 60,483. The portrait limit remains exceeded. These are render submissions from the Studio build. The four actual boarding routes, lower stairs and platform, machinery and sail tests passed. One new test measures the vertices against the rail as well as the hull against each solid.

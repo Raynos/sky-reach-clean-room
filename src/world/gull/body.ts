@@ -1,4 +1,5 @@
 import { BufferAttribute, BufferGeometry } from 'three';
+import { ROW, shutPort } from './battery';
 import type { Kit } from '../kit';
 import { detail } from '../artDistance';
 import { PI, SIDES, V, brass } from '../kitewick/craft';
@@ -154,8 +155,8 @@ function ribs(k: Kit): void {
 function ports(k: Kit): void {
   const b = k.b;
   for (const s of SIDES) {
-    for (const z of [-59.666, -54.895, -50.048, -45.225, -40.356, -35.549, -22.149, -18.087, -11.764, -7.837, -1.6, 2.354, 8.42, 12.552, 18.711, 22.54, 28]) {
-      const p = line(s, 0.124, z, 0.134);
+    for (const z of [-59.666, -54.895, -50.048, -45.225, -40.356, -35.549, -21.5, -17, -12.5, -7.837, -1.6, 2.354, 8.42, 12.552, 18.711, 22.54, 28]) {
+      const p = line(s, z >= -22 && z < -11 ? 0.069 : 0.124, z, 0.134);
       const ruined = s > 0 && z > -16 && z < -1;
       b.push().translate(p.x, p.y, z).rotateY(s * PI / 2);
       b.box(2.711, 2.281, 0.299, tar);
@@ -173,6 +174,15 @@ function ports(k: Kit): void {
       b.pop();
     }
 
+    const near = detail(b, 'near');
+    for (const z of ROW) {
+      const wide = z === -26;
+      b.push().translate(s * (wide ? 13.354 : 9.974), -4.621, z).rotateY(s * PI / 2);
+      shutPort(b, true);
+      b.pop();
+    }
+    near();
+
     // A shallow hull bay supports each widening of the waist, where
     // the timber-and-iron gallery overhangs the deck below it.
     b.box(0.296, 5.891, 6.317, chestnut, s * 12.966, -2.979, -27.015);
@@ -182,12 +192,14 @@ function ports(k: Kit): void {
     b.box(0.557, 0.438, 6.513, copper, s * 13.026, -5.811, -27.009);
     for (const t of SIDES) {
       const z = -27 + t * 1.337;
-      b.box(0.163, 3.441, 1.813, iron, s * 13.158, -3.073, z);
-      b.box(0.202, 2.934, 1.472, furnace, s * 13.172, -3.026, z);
-      b.box(0.267, 2.976, 0.164, tar, s * 13.192, -3.004, z);
+      // The forward light stops at the lintel of the last gunport.
+      const lift = t > 0 ? 0.376 : 0;
+      b.box(0.163, 3.441 - lift * 2, 1.813, iron, s * 13.158, -3.073 + lift, z);
+      b.box(0.202, 2.934 - lift * 2, 1.472, furnace, s * 13.172, -3.026 + lift, z);
+      b.box(0.267, 2.976 - lift * 2, 0.164, tar, s * 13.192, -3.004 + lift, z);
       b.beam(V(s * 13.097, -5.923, z), line(s, 0.372, z), 0.449, russet);
       const closeTrim = detail(b, 'near');
-      for (let i = -2; i <= 2; i++) b.box(0.291, 0.161, 1.653, iron, s * 13.203, -3.142 + i * 0.538, z);
+      for (let i = t > 0 ? -1 : -2; i <= 2; i++) b.box(0.291, 0.161, 1.653, iron, s * 13.203, -3.142 + i * 0.538, z);
       closeTrim();
     }
   }

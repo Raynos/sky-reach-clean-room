@@ -3,6 +3,7 @@ import type { Kit } from '../kit';
 import { detail } from '../artDistance';
 import { PI, SIDES, V, brass, hemp, stay } from '../kitewick/craft';
 import { ash, chestnut, copper, furnace, iron, russet, sun, tar, teal } from './naval';
+import { ROW, shutPort } from './battery';
 import { floor } from './deck';
 
 /** The run of the gunwale. Long oak caps surround a series of boards
@@ -128,12 +129,18 @@ function gallery(k: Kit, s: number): void {
         .box(0.637, 0.637, 0.369, brass).pop();
     }
   }
-  for (let i = 0; i < 5; i++) {
-    const z = -23.521 + 3.676 * i;
-    knee(k, s, z, 5.5, 9.07, 6.451, i % 2 === 1);
-    if (i === 4) continue;
-    b.push().translate(s * 9.116, -3.121, z + 1.838).rotateY(-s * PI / 2).scale(0.842);
+  const beams = [-23.521, -19.25, -14.75, -10.25, -8.817];
+  for (let i = 0; i < beams.length; i++) {
+    knee(k, s, beams[i], 5.5, 9.07, 6.451, i % 2 === 1);
+    if (i >= 3) continue;
+    b.push().translate(s * 9.116, -2.679, ROW[i + 1]).rotateY(-s * PI / 2).scale(0.842);
     light(b);
+    b.pop();
+  }
+  for (const z of ROW) {
+    const aft = z === -26;
+    b.push().translate(s * (aft ? 10.192 : 9.095), -4.632, z).rotateY(-s * PI / 2 + (aft ? -0.54 * s : 0));
+    shutPort(b, false);
     b.pop();
   }
   for (const z of [-25.2, -28.94]) knee(k, s, z, 5.5, z > -26 ? 9.868 : 11.917, 6.451, true);
