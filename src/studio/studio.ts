@@ -13,10 +13,11 @@ import { CrownTrial, crownTakes, type CrownTake } from './crown';
 import { encounters, EncounterTrial, type Encounter } from './encounters';
 import { Meadow, meadowTakes, type MeadowTake } from './meadow';
 import { previewWake } from '../world/zoneMovers';
+import { DockTrial, families, type Family } from './dock';
 import './studio.css';
 
 const scenes = {
-  launch: 'Fly Kitewick', meadow:'Fan trials', whale: 'Mossback', orchard: 'Orchard Run', boards: 'Boards', millstone: 'Millstone', encounters: 'Encounters', crown: 'Storm Crown', light: 'Light', world: 'Westgate',
+  launch: 'Fly Kitewick', meadow:'Fan trials', range:'Kite range', whale: 'Mossback', orchard: 'Orchard Run', boards: 'Boards', millstone: 'Millstone', encounters: 'Encounters', crown: 'Storm Crown', light: 'Light', world: 'Westgate',
 };
 type Scene = keyof typeof scenes;
 const launches = { passenger: 'Passenger', pilot: 'Pilot', handoff: 'Handoff' };
@@ -32,6 +33,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
   const town = zone.kitewick!;
   const roads = zone.windRoads;
   const delivery=new Delivery(game);
+  const dock=new DockTrial(game,params);
   const boards=new BoardTrial(game,params);
   let raceReady=false;
   const whale = game.sites.get('mossback')!.anchor!;
@@ -103,6 +105,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
   }
   function options():[string,string][]{
     if(stage==='launch')return Object.entries(launches);
+    if(stage==='range')return Object.entries(families);
     if(stage==='meadow')return Object.entries(meadowTakes);
     if(stage==='encounters')return Object.entries(encounters);
     if(stage==='crown')return Object.entries(crownTakes);
@@ -113,17 +116,18 @@ export function openStudio(game: Game, params: URLSearchParams) {
     if(stage==='light')return Object.entries(LIGHT_NAMES).filter(([k])=>k!=='old');
     return [];
   }
-  const active=()=>stage==='encounters'?encounter:stage==='boards'?boards.cut:stage==='meadow'?trial:stage==='crown'?crownTake:stage==='whale'?wh:stage==='launch'?launch:stage==='orchard'?tune:stage==='millstone'?mode:light;
+  const active=()=>stage==='range'?dock.family:stage==='encounters'?encounter:stage==='boards'?boards.cut:stage==='meadow'?trial:stage==='crown'?crownTake:stage==='whale'?wh:stage==='launch'?launch:stage==='orchard'?tune:stage==='millstone'?mode:light;
   function paintBar(){
     element('nav').textContent=scenes[stage]+' ⌄';
     const opts=options();
     element('choices').innerHTML=opts.map(([key,name],i)=>
       '<button data-take="'+key+'" aria-label="'+name+'" title="'+name+'" aria-pressed="'+(active()===key)+'"><b>'+String.fromCharCode(i+65)+'</b><span>'+name+'</span></button>').join('');
     for(const el of bar.querySelectorAll<HTMLElement>('[data-scene]'))el.setAttribute('aria-pressed',String(stage===el.dataset.scene));
-    hud.root.classList.toggle('st-play',stage!=='world'&&stage!=='meadow'&&stage!=='crown'&&stage!=='encounters');
-    hud.root.classList.toggle('st-meadow',stage==='meadow');
+    bar.classList.toggle('st-range',stage==='range');
+    hud.root.classList.toggle('st-play',stage!=='world'&&stage!=='range'&&stage!=='meadow'&&stage!=='crown'&&stage!=='encounters');
+    hud.root.classList.toggle('st-meadow',stage==='meadow'||stage==='range');
     hud.root.classList.toggle('st-crown',stage==='crown'||stage==='encounters');
-    bar.classList.toggle('st-meadow',stage==='meadow');
+    bar.classList.toggle('st-meadow',stage==='meadow'||stage==='range');
     bar.classList.toggle('st-crown',stage==='crown'||stage==='encounters');
     bar.classList.toggle('st-mill',stage==='millstone');
     bar.classList.toggle('st-world',stage==='world');
@@ -138,10 +142,11 @@ export function openStudio(game: Game, params: URLSearchParams) {
     hud.root.classList.toggle('st-inspect',stage==='boards'&&boards.inspecting);
     const action=(id:string,name:string)=>'<button data-do="'+id+'">'+name+'</button>';
     const next=phase==='moored'?'Launch':phase==='berth'?'Meet the Gull':phase==='broadside'?'Sail home':'';
-    const take=stage==='encounters'?(fightTrial.ready?action('begin','Start'):''):stage==='boards'?boards.actions(action):stage==='meadow'?(meadow.ready?action('begin','Start'):meadow.finished?action('round','Next encounter'):''):stage==='launch' ? (next ? action('sail',next) : '')+
+    const take=stage==='range'?action('swap-kit',dock.title+' &ensp;›')+'<span class="st-tally">'+dock.hits+(dock.hits<3?' / 3':' ✓')+'</span>':
+      stage==='encounters'?(fightTrial.ready?action('begin','Start'):''):stage==='boards'?boards.actions(action):stage==='meadow'?(meadow.ready?action('begin','Start'):meadow.finished?action('round','Next encounter'):''):stage==='launch' ? (next ? action('sail',next) : '')+
       action('outside',outside?'With rider':'See outside') : stage==='light' ? action('next',stops[stop]+' &nbsp;›') :
       stage==='millstone' ? millstoneActions(action) : stage==='crown' ? (crown.ready ? action('begin','Start') : crown.finished ? action('again','Fight again') : '') : '';
-    const sun = stage!=='boards'&&stage!=='millstone'&&stage!=='meadow'&&stage!=='light' && stage!=='world' ? action('sun',light==='paper'?'☀ Paper':'☀ Plum') : '';
+    const sun = stage!=='range'&&stage!=='boards'&&stage!=='millstone'&&stage!=='meadow'&&stage!=='light' && stage!=='world' ? action('sun',light==='paper'?'☀ Paper':'☀ Plum') : '';
     const name=options().find(([key])=>key===active())?.[1]??'';
     const html=(name?'<strong>'+name+'</strong>':'')+take+sun;
     if(ticket!==html){
@@ -245,6 +250,9 @@ export function openStudio(game: Game, params: URLSearchParams) {
     }else if(stage==='boards'){
       boards.start();
       cue(touch?'Swipe to turn · Push forward to fly':'Drag to turn · [ and ] swap boards · V changes view · W to fly',5);
+    }else if(stage==='range'){
+      dock.start();
+      cue(dock.caption(touch),5);
     }else if(stage==='meadow'){
       meadow.start(trial);
     }else if(stage==='encounters'){
@@ -275,6 +283,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
     q.set('studio',stage);q.set('look',light);
     if(stage==='light'||stage==='world')q.delete('variant');
     else q.set('variant',active());
+    if(stage==='range')q.set('item',dock.item);else q.delete('item');
     boards.remember(q);
     history.replaceState(null,'','?'+q);
   }
@@ -295,6 +304,12 @@ export function openStudio(game: Game, params: URLSearchParams) {
       whaleView();
       cue('');paintBar();remember();
       return;
+    }
+    if(stage==='range'){
+      dock.family=key as Family;
+      dock.equip();
+      cue(dock.caption(mobile()),4);
+      paintBar();remember();return;
     }
     if(stage==='meadow')trial=key as MeadowTake;
     else if(stage==='encounters')encounter=key as Encounter;
@@ -321,6 +336,9 @@ export function openStudio(game: Game, params: URLSearchParams) {
       cue('');paintActions();remember();return;
     }
     switch(name){
+      case 'swap-kit':
+        if(stage==='range'){dock.next();cue('');paintActions();remember();}
+        return;
       case 'again':if(stage==='millstone')stageMillstone(millstoneLeg);else restart();return;
       case 'begin':if(stage==='encounters')fightTrial.release();else if(stage==='crown')crown.release();else meadow.release();return;
       case 'round':if(stage==='meadow')choose(meadow.next);return;
@@ -367,7 +385,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
   });
   addEventListener('keydown',(e)=>{
     if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;
-    const keys: Record<string,string>={KeyZ:'again',KeyH:'hide',KeyG:stage==='encounters'?'begin':stage==='meadow'?meadow.finished?'round':'begin':stage==='crown'?crown.finished?'again':'begin':'sail',KeyV:stage==='light'?'next':'outside',KeyT:'nav'};
+    const keys: Record<string,string>={KeyZ:'again',KeyH:'hide',KeyG:stage==='encounters'?'begin':stage==='meadow'?meadow.finished?'round':'begin':stage==='crown'?crown.finished?'again':'begin':'sail',KeyV:stage==='range'?'swap-kit':stage==='light'?'next':'outside',KeyT:'nav'};
     if(open&&e.code==='Escape')keys.Escape='nav';
     if(e.code==='BracketLeft'||e.code==='BracketRight'){
       const opts=options();
@@ -378,6 +396,12 @@ export function openStudio(game: Game, params: URLSearchParams) {
     else return;
     e.stopImmediatePropagation();e.preventDefault();
   },true);
+  bus.on('questFlag',({flag})=>{
+    if(stage!=='range'||flag!=='kite_target_shot')return;
+    dock.hits++;
+    if(dock.hits===3)cue('Three kites! Corwin calls you a dockhand.',3);
+    paintActions();
+  });
   bus.on('windRoad',({id,status,reason})=>{
     if(stage!=='millstone'||!isMillstoneRoad(id))return;
     if(status==='armed'){millstoneLeg=id;armed=false;}

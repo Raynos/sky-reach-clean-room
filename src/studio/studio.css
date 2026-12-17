@@ -141,3 +141,8 @@
  #studio .st-list button{min-height:42px;padding:7px 9px;font-size:15px}
  #studio .st-list p,#studio .st-list a{margin:6px 9px 4px}
 }
+
+#studio.st-range .st-tally{padding:8px 10px;background:#251a2cee;border-radius:22px;color:#ffdc8d;font-variant-numeric:tabular-nums}
+#studio.st-range [data-do=swap-kit]{background:#5d2936f5}
+#studio.st-range .st-actions strong{display:none}
+@media(max-height:485px){#studio.st-range .st-help{max-width:68vw;margin-top:3px}}

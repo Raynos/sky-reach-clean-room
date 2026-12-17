@@ -1,5 +1,6 @@
-// Play the workshop through its own controls. Only the clock and lens
-// dimensions are provided by this tool. Supply a disposable local origin.
+// Play the workshop through its own controls. Supply a disposable local
+// origin. Optional fit-ITEM steps give a level 12 fixture that item at
+// the dock. Swapping, aiming, pumping and firing still use game inputs.
 // Set SKY_AUDIO=1 to render and include the game's stereo audio in each film.
 import {connect,browserUrlAsync,closeSession} from '../media/cdp.mjs';
 import {execFileSync} from 'node:child_process';
@@ -99,7 +100,15 @@ try {
    }
    if(act.startsWith('+')||act.startsWith('-')){
     const key=code.length===1?'Key'+code:code;
-    if(view==='d'||!['KeyW','KeyS','KeyA','KeyD','KeyR','Space'].includes(key)) await p.send('Input.dispatchKeyEvent',{type:act[0]==='+'?'keyDown':'keyUp',key:code.toLowerCase(),code:key});
+    const ranged={KeyK:'attack',KeyQ:'skill',KeyX:'swap'}[key];
+    if(view!=='d'&&ranged){
+      if(act[0]==='+'){
+        const xy=await p.eval(`(()=>{const n=document.querySelector('.actions .b-${ranged}');if(!n||!n.offsetWidth)return null;const r=n.getBoundingClientRect();return {x:r.left+r.width*.5,y:r.top+r.height*.5}})()`);
+        if(!xy)throw Error('No '+ranged+' button');
+        await contact('touchStart',key==='KeyK'?4:5,xy.x,xy.y);
+      }else if(fingers.size)await contact('touchEnd');
+    }
+    else if(view==='d'||!['KeyW','KeyS','KeyA','KeyD','KeyR','Space'].includes(key)) await p.send('Input.dispatchKeyEvent',{type:act[0]==='+'?'keyDown':'keyUp',key:code.toLowerCase(),code:key});
     else if(key==='KeyR'||key==='Space'){
       const action=key==='Space'?'jump':'board';
       const xy=await p.eval(`(()=>{const n=document.querySelector('.actions .b-${action}');if(!n||!n.offsetWidth)return null;const r=n.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()`);
@@ -130,7 +139,14 @@ try {
       await p.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
      }
     };
-    if(act==='read')await mouse('.dialog:not(.hidden) p');
+    if(/^fit-\w+$/.test(act))await p.eval(`(()=>{
+      const g=__dbg.game,id='${act.slice(4)}';
+      g.rpg.dev.setLevel(12);g.rpg.dev.give(id);g.rpg.equip(id);
+      const at=g.sites.pos('kitewick_dock').clone();
+      at.y=(g.physics.groundY(at.x,at.z,at.y+2,4)??at.y)+.055;
+      g.player.resetRide(at,.42);g.rig.snapBehind(.42,0);
+    })()`);
+    else if(act==='read')await mouse('.dialog:not(.hidden) p');
     else if(act==='farewell')await mouse('.dialog:not(.hidden) .choice.k-bye');
     else if(await p.eval('!!document.querySelector(\'[data-scene="'+act+'"]\')')){
       await mouse('[data-do=nav]');await mouse('[data-scene='+act+']');
