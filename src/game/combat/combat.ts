@@ -682,8 +682,8 @@ export function createCombat(deps: CombatDeps): Combat {
     get hazards() {
       return sim.hazards;
     },
-    offscreenDangers(isVisible) {
-      return dangers.sample(isVisible);
+    offscreenDangers(isVisible, onTell) {
+      return dangers.sample(isVisible, onTell);
     },
     addSpawnGroup,
     removeSpawnGroup,

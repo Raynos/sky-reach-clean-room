@@ -193,6 +193,38 @@ describe('offscreen danger cues', () => {
     expect(combat.offscreenDangers(pos => pos.x > 0).map(cue => cue.sourceId)).toEqual([west.id]);
   });
 
+  it('hands a real tell from the edge to the attacker, drops a sidestepped lane and never labels a spent windup', () => {
+    h = harness({ level: 4 });
+    const { combat, player } = h;
+    const west = combat.spawnOne('wisp', v(-8, ISLAND_Y, 0), 4, { engaged: true });
+    const east = combat.spawnOne('goat', v(6, ISLAND_Y, 0), 4, { engaged: true });
+    h.run(0.65);
+    const seen = new Map<Enemy, number>();
+    const onTell = (e: Enemy, eta: number) => seen.set(e, eta);
+    const edges = combat.offscreenDangers(hidden, onTell);
+    const ramTime = edges[0].eta;
+    expect(seen.size).toBe(0);
+    expect(combat.offscreenDangers(pos => pos.x > 0, onTell).map(c => c.sourceId)).toEqual([west.id]);
+    expect([...seen.keys()]).toEqual([east]);
+    expect(seen.get(east)).toBe(ramTime);
+    expect(combat.offscreenDangers(() => true, onTell)).toHaveLength(0);
+    expect(seen.get(west)).toBeGreaterThan(ramTime);
+    seen.clear();
+    player.pos.z = 7;
+    combat.offscreenDangers(() => true, onTell);
+    expect(seen.has(east)).toBe(false);
+    seen.clear();
+    player.pos.z = 0;
+    h.run(east.stateDur - east.stateTime + 1 / 30);
+    expect(east.state).toBe('attack');
+    combat.offscreenDangers(() => true, onTell);
+    expect(seen.get(east)).toBeLessThan(ramTime);
+    seen.clear();
+    h.run(0.52);
+    combat.offscreenDangers(() => true, onTell);
+    expect(seen.size).toBe(0);
+  });
+
   it('points at a lingering puff instead of its dead caster and clears on the real fan reversal', () => {
     h = harness({ R: 30, level: 2 });
     const { combat, player } = h;

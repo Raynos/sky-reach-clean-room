@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import type { Enemy } from '../game/contracts';
+import type { AttackTell } from './danger';
 import type { HudDeps, HudDirector } from './hud';
 import './field.css';
 
@@ -50,7 +51,14 @@ const rankStamp = (rank:string) => rankGlyph[rank]?'<svg viewBox="0 0 14 12" wid
 function tag(host:HTMLElement){
   const node = document.createElement('div');
   node.className='plate hidden';
-  node.innerHTML='<div><em></em><b></b><s><i></i></s></div>';
+  node.innerHTML=`<div><em></em><b></b><s><i></i></s>
+    <svg class="tell" aria-hidden="true" viewBox="0 0 64 22" fill="currentColor">
+      <g class="pinion"><path d="M0 0Q8 7 27 7L32 16Q16 14 10 10L16 10Q4 6 0 0"/><path class="tip" d="M4 4Q13 8 26 8L27 10Q11 9 4 4"/></g>
+      <g transform="translate(64) scale(-1 1)"><g class="pinion"><path d="M0 0Q8 7 27 7L32 16Q16 14 10 10L16 10Q4 6 0 0"/><path class="tip" d="M4 4Q13 8 26 8L27 10Q11 9 4 4"/></g></g>
+      <path d="M19 4L32 9L45 4L32 18Z"/>
+      <path d="M25 8L32 11L39 8L32 15Z" fill="#fffadf" stroke="none"/>
+      <path class="second" d="M23 0L32 3L41 0L32 8Z"/>
+    </svg></div>`;
   host.append(node);
   return {node, level:node.querySelector('em')!, name:node.querySelector('b')!, bar:node.querySelector('i')!,
     foe:null as Enemy | null,band:'' as string,caption:'',x:0,y:0};
@@ -170,29 +178,41 @@ export class FieldSigns {
     this.target.classList.remove('hidden');
   }
 
-  update(dt:number,w:number,h:number,dir:HudDirector|null,desk:boolean,danger:boolean){
+  update(dt:number,w:number,h:number,dir:HudDirector|null,desk:boolean,danger:boolean,tells:readonly AttackTell[]){
     const d=this.d;
     if(this.hold>0 && (this.hold-=dt)<=0)this.lastEnemy=null;
     const n=this.choose(w,h,d.combat.enemies);
     let count=0;
     const warden=d.rpg.level;
     const fullGap=desk?138:105;
-    this.showFocus(n?this.spots[0].foe:null,desk&&!dir?.boss);
+    const target=n?this.spots[0].foe:null;
+    this.showFocus(target,desk&&!dir?.boss);
+    // Paint the earliest credible blow first so its label wins a pile-up.
+    // The player's chosen target and aim stay put.
+    let incoming: AttackTell|undefined;
+    let first=0;
+    for(const tell of tells){
+      if(!tell.foe || (incoming && tell.eta>=incoming.eta))continue;
+      for(let j=0;j<n;j++)if(this.spots[j].foe===tell.foe){
+        first=j;incoming=tell;break;
+      }
+    }
     // Each label stays on its own creature. If two occupy the same
     // patch of screen, leave only the higher priority label.
     for(let i=0;i<n;i++){
-      const {foe,x,y}=this.spots[i];
+      const {foe,x,y}=this.spots[i===0?first:i<=first?i-1:i];
       if(!foe)continue;
       let covered=false;
       for(let j=0;j<count;j++){
         const p=this.plates[j];
-        if(Math.abs(x-p.x)<fullGap && Math.abs(y-p.y)<32){covered=true;break}
+        const padding=j===0 && incoming && y>p.y?47:32;
+        if(Math.abs(x-p.x)<fullGap && Math.abs(y-p.y)<padding){covered=true;break}
       }
       if(covered)continue;
       const pl=this.plates[count++];
       const band=relativeStrength(foe.level,warden);
-      const focused=i===0 && (foe.engaged||foe===this.lastEnemy||d.player.firstPerson);
-      const other=count>1 && !desk;
+      const focused=foe===target && (foe.engaged||foe===this.lastEnemy||d.player.firstPerson);
+      const other=count>1 && !desk && !focused;
       if(pl.foe!==foe || pl.band!==band){
         pl.foe=foe;pl.band=band;
         pl.node.dataset.con=band;
@@ -200,7 +220,11 @@ export class FieldSigns {
         pl.name.innerHTML=rankStamp(foe.rank)+foe.name;
         pl.node.setAttribute('aria-label',foe.name+', level '+foe.level+', '+band);
       }
-      const cls='plate '+foe.rank+(focused?' chosen':'')+(other?' small':'')+(foe.state==='stagger'?' broken':'');
+      let cls='plate '+foe.rank+(focused?' chosen':'')+(other?' small':'')+(foe.state==='stagger'?' broken':'');
+      if(i===0 && incoming){
+        cls+=' incoming'+(incoming.heavy?' heavy':'')+(incoming.eta<.41?' near':'');
+        pl.node.style.setProperty('--gap',(-Math.min(1,incoming.eta/.92)*12).toFixed(1)+'px');
+      }
       if(pl.caption!==cls){
         pl.node.className=cls;
         pl.caption=cls;

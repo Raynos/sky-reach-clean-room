@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import { KEG_FUSE, type Proj } from './projectiles';
 import type { Sim } from './sim';
-import type { DangerCue, Hazard, Mob } from './types';
+import type { Combat, DangerCue, Hazard, Mob } from './types';
 
 type CueKind = DangerCue['kind'];
 type IsVisible = (position: Vector3) => boolean;
@@ -20,7 +20,7 @@ export class DangerReader {
 
   constructor(private readonly sim: Sim) {}
 
-  sample(isVisible: IsVisible): readonly DangerCue[] {
+  sample(isVisible: IsVisible, onTell?: Parameters<Combat['offscreenDangers']>[1]): readonly DangerCue[] {
     const { sim, slots, offscreen, point, impact } = this;
     offscreen.length = 0;
     if (!sim.playerTargetable()) return offscreen;
@@ -33,7 +33,11 @@ export class DangerReader {
       if (source.attackCommitted && source.alive && source.atk) {
         const windup = source.state === 'windup';
         if (!windup && source.atk.shape === 'beam') point.set(source.fx.bx, source.fx.by + 0.6, source.fx.bz);
-        offer(cue, windup ? 'tell' : 'contact', point, bodyEta(sim, source), source.atk.heavy, isVisible);
+        const eta = bodyEta(sim, source);
+        // Follow a charge or a diving bird right up to first contact. A fired
+        // arrow or a rolling shockwave can outlive its caster.
+        const seen = offer(cue, windup ? 'tell' : 'contact', point, eta, source.atk.heavy, isVisible);
+        if (seen && (windup || bodyRush(source.atk.shape))) onTell?.(source, eta, source.atk.heavy);
       }
       for (const shot of sim.proj.active) {
         if (!shot.alive || shot.fromPlayer || shot.owner !== source) continue;
@@ -72,16 +76,21 @@ function hazardFront(hazard: Hazard, player: Vector3, out: Vector3): Vector3 {
   return out;
 }
 
-function offer(cue: Cue, kind: CueKind, pos: Vector3, eta: number, heavy: boolean, isVisible: IsVisible): void {
-  if (!Number.isFinite(eta) || eta < 0 || eta > LOOK_AHEAD) return;
-  if (eta >= cue.eta && (!heavy || cue.heavy || eta > cue.eta + 0.04)) return;
-  if (isVisible(pos)) return;
+/** True for a visible threat. Hidden threats compete for their source's edge marker. */
+function offer(cue: Cue, kind: CueKind, pos: Vector3, eta: number, heavy: boolean, isVisible: IsVisible): boolean {
+  if (!Number.isFinite(eta) || eta < 0 || eta > LOOK_AHEAD) return false;
+  if (eta >= cue.eta && (!heavy || cue.heavy || eta > cue.eta + 0.04)) return false;
+  if (isVisible(pos)) return true;
   cue.kind = kind;
   cue.pos.copy(pos);
   cue.eta = eta;
   cue.heavy = heavy;
+  return false;
 }
 
+function bodyRush(shape: string): boolean {
+  return shape === 'charge' || shape === 'dash' || shape === 'swoop' || shape === 'dart';
+}
 function bodyEta(sim: Sim, source: Mob): number {
   const attack = source.atk!;
   if (attack.shape === 'special' || (!attack.airOk && sim.playerAir())) return NONE;
@@ -89,6 +98,7 @@ function bodyEta(sim: Sim, source: Mob): number {
   const dx = pos.x - source.pos.x, dz = pos.z - source.pos.z;
   const distance = Math.hypot(dx, dz);
   const windup = source.state === 'windup';
+  if (!windup && bodyRush(attack.shape) && (source.hitMask & 1)) return NONE;
   const remaining = Math.max(0, source.stateDur - source.stateTime);
   const left = windup ? remaining : 0;
 

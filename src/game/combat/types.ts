@@ -58,8 +58,9 @@ export interface Combat {
   readonly projectiles: readonly Projectile[];
   /** Live shockwaves / delayed strikes (extension for the view). */
   readonly hazards: readonly HazardView[];
-  /** Up to two dangers outside the view, nearest contact first. Reused on the next call. */
-  offscreenDangers(isVisible: (pos: Vector3) => boolean): readonly DangerCue[];
+  /** Up to two dangers outside the view, nearest contact first. Reused on the next call.
+   * Also report visible windups and charges on course to hit the rider during the same sample. */
+  offscreenDangers(isVisible: (pos: Vector3) => boolean, onTell?: (actor: Enemy, eta: number, heavy: boolean) => void): readonly DangerCue[];
   addSpawnGroup(g: SpawnGroup): void;
   removeSpawnGroup(id: string): void;
   activateGroup(id: string): void;

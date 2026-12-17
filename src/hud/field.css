@@ -53,6 +53,25 @@
 #hud .plate.small > div { grid-template-areas:"flag life"; }
 #hud .plate.small b { display:none; }
 #hud .plate.small s { min-width:38px; }
+#hud .plate .tell { display:none; }
+#hud .plate.incoming > div {
+  background:linear-gradient(98deg,#641c29,#521027 80%,#36162e);
+  box-shadow:0 0 0 1.5px #ffdc7e,0 0 0 3px #511021,0 0 14px 4px #ed3a2499;
+}
+#hud .plate.incoming > div::after { display:none; }
+#hud .plate.incoming .tell {
+  display:block; position:absolute; top:calc(100% - 4px); left:50%; width:70px;
+  transform:translateX(-50%); overflow:visible;
+  color:#ff862b; stroke:#451229; stroke-width:3px; paint-order:stroke;
+  filter:drop-shadow(0 1px 1px #2112208c);
+}
+#hud .plate.incoming .pinion { transform:translateX(var(--gap)); }
+#hud .plate.incoming .tip { fill:#fffadb; stroke:none; }
+#hud .plate:not(.heavy) .second { display:none; }
+#hud .plate.incoming.near .tell { color:#ff4333; }
+#hud .plate.incoming.near > div {
+  box-shadow:0 0 0 1.5px #ffefd3,0 0 0 3px #ed3f2c,0 0 12px 4px #ff45279c;
+}
 #hud.desk .plate b { font-size:14px; }
 #hud.desk .plate s { height:6px; min-width:81px; }
 #hud .sightline {

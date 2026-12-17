@@ -1,4 +1,5 @@
 import { Vector3 } from 'three';
+import type { Enemy } from '../game/contracts';
 import type { HudDeps } from './hud';
 import './danger.css';
 
@@ -23,7 +24,18 @@ function pennant(host:HTMLElement){
   return node;
 }
 
+/** Paired with the edge pennants. Reused until the following frame. */
+export type AttackTell = { foe: Enemy | null; eta: number; heavy: boolean };
+const tell = (): AttackTell => ({foe:null,eta:Infinity,heavy:false});
+
 export class DangerWings{
+  readonly tells = [tell(),tell()];
+  private onTell = (foe:Enemy,eta:number,heavy:boolean) => {
+    // Bosses already have their own crest, attack name and world tell.
+    if(foe.rank==='boss')return;
+    const slot=this.tells[this.tells[0].foe?1:0];
+    slot.foe=foe;slot.eta=eta;slot.heavy=heavy;
+  };
   private marks:HTMLElement[];
   private ndc=new Vector3();
   private inView=(point:Vector3)=>{
@@ -41,7 +53,8 @@ export class DangerWings{
     // HUD is drawn before WebGL. Use this frame's lens and look direction
     // for the plates and the cues, even during a fast swipe.
     rig.camera.updateMatrixWorld();
-    const cues=visible?combat.offscreenDangers(this.inView):undefined;
+    this.tells[0].foe=this.tells[1].foe=null;
+    const cues=visible?combat.offscreenDangers(this.inView,this.onTell):undefined;
     let firstX=0,firstY=0;
     for(let i=0;i<2;i++){
       const cue=cues?.[i],m=this.marks[i];

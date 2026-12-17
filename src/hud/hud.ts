@@ -803,7 +803,7 @@ export class Hud {
     this.updateButtons();
     this.updateSpeed(dt);
     this.updateCross(dt);
-    this.signs.update(dt,this.w,this.h,dir,this.layout==='desk',fighting);
+    this.signs.update(dt,this.w,this.h,dir,this.layout==='desk',fighting,this.danger.tells);
 
     // The prompt is also the touch button. Make it tappable on the first
     // eligible frame, even when an interaction only lasts a few strides.
