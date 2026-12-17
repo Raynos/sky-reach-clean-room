@@ -17,6 +17,7 @@ import { wallRing } from './rootvault/alcoves';
 import { heartAngle, tieGallery, tieHeart } from './rootvault/roots';
 import { shaftProfile } from './rootvault/shaft';
 import { ventPlanks } from './rootvault/vent';
+import { keelBellows } from './rootvault/bellows';
 import { galleryControls } from './rootvault/controls';
 import { mosaic } from './rootvault/mosaic';
 import { chimeNode } from './rootvault/chimes';
@@ -145,6 +146,7 @@ function rootvault(z: Zone): void {
   z.river('keel_current', [V(cx - HR + 2, heartY + 1.5, cz + 2), V(cx - HR - 6, heartY + 1, cz + 3), V((cx + fc.x) / 2, heartY - 4, (cz + fc.z) / 2 + 12), V(land.x + 14, land.y + 6, land.z), V(land.x - 2, land.y + 3, land.z)], 6.5, 26, true, { from: 'rootvault_heart', to: 'fisher_cove' });
   k.at(cx - HR + 1.2, heartY, cz + 2, -Math.PI / 2);
   currentGate(k);
+  keelBellows(z, k, V(cx, heartY, cz));
 }
 
 export { chimeNode };

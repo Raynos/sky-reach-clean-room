@@ -12,6 +12,8 @@ import { createRpg, type Rpg } from '../../src/game/rpg';
 import { memoryStorage } from '../../src/game/rpg/save';
 import type { CameraRig } from '../../src/player/camera';
 import { Player } from '../../src/player/player';
+import { rebound } from '../../src/world/rootvault/bellows';
+import { heartAngle } from '../../src/world/rootvault/roots';
 import { buildRealWorld, printOut, type BuiltWorld } from '../world/harness';
 import { seeded } from './helpers';
 
@@ -353,5 +355,46 @@ describe('Lanternwood’s return path', () => {
       expect(remaining).toBeLessThan(2);
       expect(kit.hp).toBe(kit.maxHp);
     }
+  });
+});
+
+describe('the eight mouths of the Keel', () => {
+  it('reclaims a real sweep at each opening without undoing its damage or ending combat', () => {
+    const center = world.sites.pos('rootvault_heart')!;
+    for (let i = 0; i < 8; i++) {
+      // The cage of the return lift occupies the middle of the west bay.
+      const a = i === 3 ? Math.PI - .13 : (heartAngle(i) + heartAngle(i + 1)) / 2;
+      const out = new Vector3(Math.cos(a), 0, Math.sin(a));
+      const { player, combat, kit, step } = footPlayer(5, 'fan_reed', 43 + i);
+      player.resetRide(center.clone().addScaledVector(out, 12.1).setY(center.y + .05), 0);
+      const boss = combat.spawnOne('boss_keelwarden', center.clone().addScaledVector(out, 5), 6, { engaged: true });
+      for (let j=0;j<4;j++) step();
+      expect(player.applyHit({ damage: 42, source: boss, kind: 'ram', heavy: true, knock: out.clone().multiplyScalar(18).setY(5) })).toBe(true);
+      const hp = kit.hp;
+      let launches = 0, low = 1e9, peak = 0;
+      for (let j=0;j<135;j++) {
+        step();
+        const answer = rebound(player, center);
+        if (answer !== null) launches++;
+        low = Math.min(low, player.pos.y - center.y);
+        peak = Math.max(peak, player.pos.y - center.y);
+      }
+      if (PRINT) printOut(`Keel ${i}: ${launches} gusts, ${low.toFixed(1)} to ${peak.toFixed(1)}, landed ${player.pos.distanceTo(center).toFixed(1)} m away`);
+      expect(launches).toBe(1);
+      expect(peak).toBeGreaterThan(3);
+      expect(low).toBeGreaterThan(-2.5);
+      expect(player.pos.distanceTo(center)).toBeLessThan(14);
+      expect(player.grounded).toBe(true);
+      expect(kit.hp).toBeLessThanOrEqual(hp);
+      expect(boss.engaged).toBe(true);
+    }
+  });
+
+  it('leaves a clean drop and the current to the Cove alone', () => {
+    const center = world.sites.pos('rootvault_heart')!;
+    const { player } = footPlayer(5, 'fan_reed', 4);
+    player.resetRide(center.clone().add(new Vector3(-18, -.4, 2)), 0);
+    expect(rebound(player, center)).toBeNull();
+    expect(player.launched).toBe(false);
   });
 });

@@ -223,6 +223,7 @@ export class Player implements PlayerPort {
   private actionT = 0;
   private actionDur = 0;
   private hurtT = 9;
+  private bossImpulse = false;
   private guardT = 0;
   private fanSpread = .096;
 
@@ -471,6 +472,7 @@ export class Player implements PlayerPort {
    */
   teleport(p: Vector3, yaw?: number): void {
     this.arc = null;
+    this.bossImpulse = false;
     this.clearFineAim();
     this.pos.copy(p);
     this.crossing = undefined;
@@ -582,6 +584,20 @@ export class Player implements PlayerPort {
     this.swing = null;
     if (!skiff) audio.play('gust');
     bus.emit('playerJump', { air: true, board: this.mode === 'board' });
+  }
+
+  /** A boss can still knock us clear of an edge. A recovery vent can
+   * answer that impulse once, leaving jumps and voluntary exits alone. */
+  get thrownByBoss(): boolean {
+    return this.bossImpulse && this.hurtT < 1.15 && !this.launched && this.alive && !this.frozen;
+  }
+
+  returnOnGust(to: Vector3, height: number, dur: number, bend: Vector3): void {
+    this.bossImpulse = false;
+    if (this.mode === 'board') this.setMode('foot');
+    this.cancelRanged();
+    this.rideGust(to, height, dur, false, undefined, bend);
+    this.iframes = Math.max(this.iframes, dur + .52);
   }
 
   get launched(): boolean {
@@ -712,6 +728,10 @@ export class Player implements PlayerPort {
     this.crossing = undefined;
     this.sinceCombat = 0;
     this.hurtT = 0;
+    this.bossImpulse = hit.source?.rank === 'boss';
+    // The exit current lies across the Keelwarden's sweep. Leave it to
+    // a deliberate board press until the bellows have answered the blow.
+    if (hit.source?.kind === 'keelwarden') this.noCatchT = Math.max(this.noCatchT, 1.15);
     const k = this.mode === 'board' ? 0.6 : 1;
     this.vel.x += hit.knock.x * k;
     this.vel.z += hit.knock.z * k;
@@ -1214,6 +1234,7 @@ export class Player implements PlayerPort {
         const frac = clamp((speed - 27) * 0.022, 0.04, 0.45);
         this.rpg.takeDamage(this.rpg.maxHp * frac * (1 + this.rpg.combatStats().defense / 100), 'fall');
         this.hurtT = 0;
+        this.bossImpulse = false;
         this.stagger = 0.35;
         if (this.rpg.dead) this.die();
       }

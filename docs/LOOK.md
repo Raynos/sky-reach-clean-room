@@ -4,6 +4,8 @@
 
 ## Read receipts
 
+- §§5.9, 8.2 and 9.4 | Rootvault, MeshBuilder and gustDrop | Hang eight flared brass bellows from the underside of the Keel, one in each opening between the roots. Sound the one that blows the rider back into the fight. Keep the normal current open beyond the west gate.
+
 - §§8.2 and 11 | CameraRig, GlowStrip and the Crown HUD | Give the rider a view down the illuminated slope, clear the rail near the eye and honour a manual look. Track a moving gold collar with a hollow sight. Leave its centre and Harrow’s face clear.
 
 - §§2.4, 8.2 and 9.4 | GlowBridge and swimPath | Raise the light from Heights Dock over the whale’s camp, carry it across the top of his breathing arc and open Kite Camp toward the descent. Both directions use the same luminous surface and collider.
