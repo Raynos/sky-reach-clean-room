@@ -23,7 +23,7 @@
 #hud.portrait[data-road=call] .banner,
 #hud[data-road]:not([data-road=""]):not([data-road=call]) .banner,
 #hud.quiet:not(.threat) .road-call { visibility:hidden; }
-#hud[data-road=call] .b-board,
+#hud:is([data-road=call],[data-road=borrow],[data-road=step]) .b-board,
 #hud:is([data-road=dismount],[data-road=turn]) .b-attack {
   color:#fff3c9; outline:2px solid #fff09a; box-shadow:0 0 22px #ffa938;
 }

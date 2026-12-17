@@ -30,7 +30,7 @@ async function orchard() {
   const combat = createCombat({ world: physics, player, stats: () => kit.combatStats() });
   player.combat = combat;
   zone.bind({ player, combat, rpg: kit, fx: new Proxy({}, { get: () => () => {} }) as ZoneCtx['fx'] });
-  const run = (seconds: number, done?: () => boolean) => {
+  const run = (seconds: number, done?: () => boolean | void) => {
     for (let i = 0; i < Math.round(seconds / DT); i++) {
       physics.step(DT);
       player.update(DT);
@@ -117,3 +117,83 @@ describe('the Orchard launch, crossing and recovery', () => {
     expect(world.islandAt(player.pos.x, player.pos.z, player.pos.y)?.def.id).toBe('orchard1');
   });
 });
+
+it('carries the loaned board from the ram meadow and catches a missed first step', async () => {
+  const { player, rig, pad, kit, physics, run, flows } = await orchard();
+  kit.flagEvent('westgate_departed');
+  kit.flagEvent('starter_ram');
+  expect(kit.quests.currentStep(kit.quests.progress('mq01')!)?.id).toBe('bridges');
+  for (const [x, z, yaw, walk] of [
+    [-216, -10, 2.04, false], [-214, -12, 2.15, true],
+    [-212, -9, 1.61, true], [-217, -12.6, -1.26, false],
+    [-220, -7.1, 1.36, false], [-213, 1.8, 1.6, false],
+  ] as const) {
+    const y = physics.groundY(x, z, 253, 5)!;
+    expect(y).toBeGreaterThan(248);
+    player.resetRide(new Vector3(x, y + .06, z), yaw);
+    rig.yaw = yaw;
+    pad.move.x = pad.move.y = 0;
+    run(.3);
+    expect(player.grounded).toBe(true);
+    if (!walk) player.toggleBoard();
+    pad.move.y = .94;
+    let frames = 0;
+    const trace: string[] = [];
+    const currents = new Set<string>();
+    run(9, () => {
+      currents.add(player.currentRiver);
+      if (++frames === (walk ? 162 : 67)) pad.move.y = 0;
+      if (frames % 20 === 0) trace.push(`${player.pos.toArray().map(n => n.toFixed(1))}, ${player.mode} ${player.currentRiver}`);
+    });
+    const why = `${x} ${z} ${yaw} ${walk}\n` + trace.join('\n');
+    expect(currents, why).toContain('orchard_reed');
+    expect(currents, why).toContain('orchard_overpass');
+    expect(player.platform?.id, why).toBe('kitewick_deck');
+    expect(player.boardHold, why).toBe(true);
+    expect(flows.river('orchard_reed')).toBeUndefined();
+  }
+}, 30_000);
+
+it('leaves jumps, step-offs and the return to Westgate in the rider’s hands', async () => {
+  const { player, rig, pad, kit, physics, run, jump, flows } = await orchard();
+  kit.flagEvent('westgate_departed');
+  kit.flagEvent('starter_ram');
+  const meadow = new Vector3(-214, physics.groundY(-214, -12, 253, 5)! + .06, -12);
+  const depart = () => {
+    player.resetRide(meadow, 2.15);
+    rig.yaw = 2.15;
+    pad.move.y = 0;
+    run(.26);
+    expect(player.grounded).toBe(true);
+    pad.move.y = .96;
+  };
+  depart();
+  run(.66);
+  expect(player.grounded).toBe(true);
+  jump();
+  run(1.24);
+  expect(player.pos.y).toBeLessThan(245);
+  expect(player.mode).not.toBe('board');
+  expect(flows.river('orchard_reed')).toBeUndefined();
+  depart();
+  player.toggleBoard();
+  run(.4);
+  expect(player.currentRiver).toBe('orchard_reed');
+  player.toggleBoard();
+  run(.32);
+  expect(player.mode).not.toBe('board');
+  expect(flows.river('orchard_reed')).toBeUndefined();
+  depart();
+  player.toggleBoard();
+  run(.4);
+  pad.move.x = -1;
+  pad.move.y = 0;
+  run(.66);
+  expect(flows.river('orchard_reed')).toBeUndefined();
+  kit.flagEvent('opening_kitewick');
+  depart();
+  player.toggleBoard();
+  run(.26);
+  expect(player.mode).toBe('board');
+  expect(flows.river('orchard_reed')).toBeUndefined();
+}, 30_000);

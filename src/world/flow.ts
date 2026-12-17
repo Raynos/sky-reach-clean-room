@@ -23,6 +23,7 @@ export interface FlowSample {
 }
 
 export interface FlowField {
+  river?(id: string): River | undefined;
   sample(p: Vector3, out: FlowSample, preferred?: string, rider?: FlowRider): FlowSample;
 }
 

@@ -2,6 +2,7 @@ import { Vector3 } from 'three';
 import { STARTER_RAM_FLAG } from '../game/data/journey';
 import type { Rpg } from '../game/rpg';
 import type { Player } from '../player/player';
+import { BorrowedWind } from './borrowedWind';
 import type { River } from './flow';
 import type { Zone, ZoneCtx } from './zone';
 
@@ -68,7 +69,11 @@ export class OrchardRun {
     zone.h.world.addClearing('orchard1', this.start.x, this.start.z, 4);
     zone.h.world.addClearing('kitewick', -155, 10, 11);
     zone.onBind.push(() => this.buildShoulder(zone));
-    zone.ticks.push((_dt, ctx) => this.updateOpening(ctx));
+    const loan = new BorrowedWind(zone.h.flows);
+    zone.ticks.push((dt, ctx) => {
+      loan.update(dt, ctx, this.openingEnabled);
+      this.updateOpening(ctx);
+    });
   }
 
   setOpeningArrival(active: boolean): void {

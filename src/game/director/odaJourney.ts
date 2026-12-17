@@ -147,7 +147,10 @@ export class OdaJourney {
     const carrying=talking||!meeting||ridingOut||player.pos.x>this.skid.x;
     state.kite.holder = carrying ? 'warden' : 'oda';
     const onRoad=this.tookLine&&player.pos.x>this.home.x-17 && player.pos.x < -137 && Math.abs(player.pos.z)<26 && player.pos.y>231;
-    state.kite.visible = talking || (!rpg.flag('starter_ram') && (nearWestgate || (onRoad && carrying)));
+    const loan = player.currentRiver === 'orchard_reed' || player.currentRiver === 'orchard_underpass' ||
+      player.currentRiver === 'orchard_overpass';
+    state.kite.visible = talking || (!rpg.flag('starter_ram') && (nearWestgate || (onRoad && carrying))) ||
+      (onRoad && loan && !rpg.flag('opening_kitewick'));
 
     if (this.zone.brisaRescue?.pose('brisa') || rpg.flag('brisa_missed_ferry')) {
       state.brisa = 'idle';

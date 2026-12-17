@@ -24,6 +24,8 @@ export interface DirectorPlayer {
   readonly launched?: boolean;
   /** The river currently carrying the player board. */
   readonly currentRiver?: string;
+  /** The actual wind under the rider, including a road still being woven. */
+  readonly ridingPath?: readonly Vector3[];
   /** Input freeze (dialog, respawn fade). */
   frozen: boolean;
   mountBoard?(yaw?: number): boolean;

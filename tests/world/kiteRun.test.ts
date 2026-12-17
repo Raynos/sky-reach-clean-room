@@ -88,6 +88,16 @@ it.each([['coast', 16], ['brake', 5], ['recatch', 21]] as const)(
       expect(roads.active?.started).toBe(true);
       expect(notices).toContain('Let the wind steer. Pull back to slow down.');
 
+      run(.74);
+      const chart = director.chartRoute();
+      expect(player.currentRiver).toBe(flight);
+      expect(chart?.recovery, director.waypoint?.label).toBeNull();
+      expect(chart?.legs[0]?.id).toBe(flight);
+      expect(chart?.legs[0]?.toPlace).toBe('windfall');
+      expect(chart?.legs[0]?.points.length).toBeGreaterThan(3);
+      expect(chart?.waypoint).toEqual(route.end.toArray());
+      expect(chart?.origin).toEqual(player.pos.toArray());
+
       if (approach === 'brake') {
         run(6, () => (roads.active?.progress ?? 0) > 0.78);
         expect(player.currentRiver).toBe(flight);

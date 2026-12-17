@@ -31,6 +31,7 @@ export interface ChartRoute {
 /** The route the waypoint already chose. The chart never runs a second search. */
 export type ChartPlan =
   | { kind: 'way'; first: Leg; onward: readonly Leg[]; onwardFrom: number; onWay: boolean; exit?: Vector3 }
+  | { kind: 'ride'; id: string; path: readonly Vector3[]; toPlace: string }
   | { kind: 'air'; landing: Place; legs: readonly Leg[] }
   | { kind: 'wait' }
   | { kind: 'gangway' };
@@ -92,6 +93,11 @@ export function describeChart(
   if (ways && plan?.kind === 'way' && canUse(plan.first)) {
     legs.push(describeLeg(ways, plan.first, waypoint.label, plan.onWay ? player : undefined, plan.exit));
     append(plan.onward, plan.onwardFrom);
+  } else if (plan?.kind === 'ride') {
+    const path = fromRider(plan.path, player);
+    legs.push({ id: plan.id, kind: 'river', label: waypoint.label, fromPlace: null, toPlace: plan.toPlace,
+      entry: origin, exit: marker, points: path.filter((p, i) => !i || p.distanceToSquared(path[i - 1]) > 1e-6).map(point),
+      onWay: true });
   } else if (ways && plan?.kind === 'air') {
     const first = plan.legs[0];
     // The airborne marker is throttled. Keep that landing cue if the tracked

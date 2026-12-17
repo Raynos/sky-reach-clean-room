@@ -1,8 +1,9 @@
+import { offersBorrowedWind } from '../world/borrowedWind';
 import type { Game } from '../game/game';
 import { angleDelta, dampAngle, smoothstep } from '../util/noise';
 import { ICON } from './icons';
 
-type Hint = 'call' | 'coast' | 'dismount' | 'wait' | 'turn' | '';
+type Hint = 'borrow' | 'brake' | 'step' | 'call' | 'coast' | 'dismount' | 'wait' | 'turn' | '';
 
 /** While riding the actual road, Oda's lesson follows the sign, the
  * sheltered landing and the ram's animation. The long flight, a walker
@@ -29,6 +30,9 @@ export function guideOrchard(game: Game) {
     const fan = button('fan', 'K', 'X');
     cue.innerHTML = {
       '': '',
+      borrow: button('board', 'R', 'LB') + ' Ride to town or walk the bridge',
+      brake: 'Pull back to brake · Let go to land',
+      step: button('board', 'R', 'LB') + ' Step off in the market',
       call: button('board', 'R', 'LB') + ' Call your board at the sign',
       coast: 'Let go to land by the ram',
       dismount: fan + ' Leap off with your fan',
@@ -38,16 +42,24 @@ export function guideOrchard(game: Game) {
   }
   function update(dt: number): Hint {
     const { x, y, z } = player.pos;
-    if (x < -214 || x > -143 || Math.abs(z) > 26 || y < 243 || y > 263 || !player.alive ||
-        game.titleCam || game.paused || input.uiOpen || rpg.dialog.current ||
-        rpg.flag('starter_ram') || document.getElementById('studio')) {
+    if (x < -224 || x > -107 || Math.abs(z) > 26 || y < 243 || y > 268 || !player.alive ||
+        game.titleCam || game.paused || input.uiOpen || rpg.dialog.current || document.getElementById('studio')) {
       coasted = false;
       framing = 0;
       return '';
     }
     const q = rpg.quests.progress('mq01');
-    if (!q || rpg.quests.currentStep(q)?.id !== 'goats') return '';
+    if (!q) return '';
+    const step = rpg.quests.currentStep(q)?.id;
     const river = player.currentRiver;
+    if (rpg.flag('starter_ram')) {
+      if (step === 'bridges' && player.mode === 'foot' && player.canBoard && player.grounded &&
+          offersBorrowedWind(player.pos) && !player.isSwinging) return 'borrow';
+      if (step === 'bridges' && river.startsWith('orchard_')) return 'brake';
+      if (step === 'maren' && player.boardHold && player.platform?.id === 'kitewick_deck') return 'step';
+      return '';
+    }
+    if (step !== 'goats' || x < -214 || x > -143 || y > 263) return '';
     if (river === 'orchard_shoulder') coasted = true;
     if (coasted && river !== 'orchard_shoulder') {
       if (player.boardHold && rig.idleLook > .55) framing = 1.15;

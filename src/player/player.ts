@@ -254,6 +254,10 @@ export class Player implements PlayerPort {
   private hoverBob = 0;
   private inFlow = '';
   get currentRiver(): string { return this.mode === 'board' && !this.boardHold ? this.inFlow : ''; }
+  get ridingPath(): readonly Vector3[] | undefined {
+    const river = this.currentRiver && this.flow?.river?.(this.currentRiver);
+    return river && river.active ? river.pts : undefined;
+  }
   readonly riverBend = new Vector3();
   private flowT = 0;
   private onGlow = false;
@@ -1799,7 +1803,8 @@ export class Player implements PlayerPort {
     // Back-stick brakes in the current direction. A slow board can pivot in place.
     const onRay = this.inFlow.startsWith('galespine_ray_');
     // The ray banks farther than the follow camera. A forward stick stays with the wind.
-    const alongRay = onRay && inp.move.y > 0.2 && Math.abs(inp.move.x) < 0.38;
+    const onLoan = this.inFlow === 'orchard_reed';
+    const alongRay = (onRay || onLoan) && inp.move.y > 0.2 && Math.abs(inp.move.x) < 0.38;
     // The paving lends its heading until a real turn, brake or jump.
     // A neutral hand can look around the entire way across.
     if (this.crossing) {
@@ -1814,7 +1819,7 @@ export class Player implements PlayerPort {
     }
     const wantYaw = mag > 0.12 && !alongRay && !this.crossing ? Math.atan2(_move.x, _move.z) : this.boardYaw;
     const steer = angleDelta(this.boardYaw, wantYaw);
-    const back = onRay ? inp.move.y < -0.3 : mag > 0.3 && Math.abs(steer) > 2.4;
+    const back = onRay || onLoan ? inp.move.y < -0.3 : mag > 0.3 && Math.abs(steer) > 2.4;
     if (tune) {
       const finishingStop = this.boardHandling === 'deep-carve' && this.boardBraking && this.boardSupported
         && this.boardSpeed <= 1.1 && mag <= 0.11 && !useBoost && !jump && !attack;
@@ -1914,7 +1919,8 @@ export class Player implements PlayerPort {
         const side = Math.abs(inp.move.x);
         const deliberate = lift ? side > 0.83 && away > 0.7 && this.pos.y > 300
           : weaving ? !threadHollow && !parade && side > 0.78 && _flow.strength < 0.38 : draft || orchard ? side > 0.78 : true;
-        const peeling = deliberate && mag > 0.65 && (away > 0.44 || (across > 0.75 && away > -0.15));
+        const peeling = deliberate && mag > 0.65 &&
+          (_flow.id === 'orchard_reed' || away > 0.44 || (across > 0.75 && away > -0.15));
         this.carveT = peeling ? this.carveT + dt : 0;
         if (this.carveT >= (lift ? 0.48 : tune.riverRelease) || (this.boardBraking && !lift && !practice)) {
           this.releasedRiver = _flow.id;

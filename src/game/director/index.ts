@@ -1212,6 +1212,36 @@ export class Director {
     return true;
   }
 
+  /** A new road does not exist in Ways until the far pennant accepts
+   * it. While it carries the rider its curve is the route. A landing or
+   * a real carve out of the wind hands routing back to the quest. */
+  private followFirstFlight(wp: Required<Waypoint>, opening: boolean): boolean {
+    const { player, rpg } = this.host;
+    const id = player.currentRiver;
+    if (!id) return false;
+    const run = id === 'line:practice:skyward' || (id === 'road:practice' && rpg.quests.isActive('mq02'));
+    const reed = id === 'orchard_reed';
+    const orchard = (opening || rpg.quests.isActive('mq01')) &&
+      (reed || id === 'orchard_overpass' || id === 'orchard_underpass' || id === 'orchard_shoulder');
+    if (!run && !orchard) return false;
+    const path = player.ridingPath;
+    if (!path || path.length < 2) return false;
+    this.leg = null;
+    this.legRode = this.legTop = false;
+    this.airTick = 0;
+    wp.kind = 'river';
+    wp.onWay = true;
+    wp.wayId = id;
+    wp.pos.copy(path[path.length - 1]);
+    wp.exit.copy(wp.pos);
+    wp.legs = 1;
+    wp.label = run ? 'Ride the Kite Run to the lake'
+      : reed ? 'Follow the wind over the rope bridge'
+      : rpg.flag(STARTER_RAM_FLAG) ? 'Let go to land in Kitewick' : 'Let go to land by the ram';
+    this.chartPlan = { kind: 'ride', id, path, toPlace: run ? 'windfall' : reed ? 'orchard1' : 'kitewick' };
+    return true;
+  }
+
   /**
    * `wp` holds the objective; when it is on another place than the one the
    * player stands on, point at the first way of the cheapest open route
@@ -1229,6 +1259,7 @@ export class Director {
     const ways = this.host.ways;
     if (!ways) return;
     const pl = this.host.player;
+    if (this.followFirstFlight(wp, openingCrossing)) return;
     // The basket can overlap the shore footprint. A visit already aboard
     // leads straight to the trader instead of sending the rider back across.
     if (key === 'reach:merchant_balloon' && pl.platform?.id === 'merchant_balloon') return;

@@ -4,6 +4,8 @@
 
 ## Read receipts
 
+- §§8.2 and 9.4 | Flows, Brush and the opening shot | Let Brisa’s spare plank draw a reed-blue stroke above the first bridge from the player’s own footing. Let the grip go in the Orchard and preserve the split around the wheel. The stroke must disappear when the rider peels away.
+
 - §§8.2, 9.4 and 10 | CatmullRomCurve3, Rig and OdaJourney | Give the freed Zephra an arc-length spine through the Orchard. Bank into the bend, look back at Oda and answer the three Chimes. Keep the rider's hands on the board and the camera.
 - §§9.1b and 9.5 | BufferGeometry and ShaderMaterial | Trace the true outer quills into long ribbons that break into short, sunlit curls as the dragon dives away.
 
