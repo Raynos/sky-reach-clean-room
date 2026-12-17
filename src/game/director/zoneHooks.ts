@@ -177,8 +177,11 @@ function installTidesWake(zone: Zone): void {
   if (!wharf) return;
   const land = wharf.pos.clone();
   const route = [
-    zone.pt('heights_dock', -12, 3, 1.6), new Vector3(149, 361, 119), new Vector3(108, 349, 143),
-    new Vector3(49, 334, 143), new Vector3(-5, 317, 131), new Vector3(-50, 293, 105),
+    // Descend outside Mossback's eastern lap, then cross below his belly.
+    // The departure must work even after he leaves the Heights pier.
+    zone.pt('heights_dock', -12, 3, 1.6), new Vector3(168, 350, 132), new Vector3(150, 332, 157),
+    new Vector3(120, 316, 163), new Vector3(85, 312, 154), new Vector3(46, 312, 147),
+    new Vector3(0, 308, 133), new Vector3(-49, 292, 104),
     new Vector3(land.x + 7, land.y + 14, land.z + 38), land.add(new Vector3(3, 1.8, 4)),
   ];
   const id = 'tides_home_wake';

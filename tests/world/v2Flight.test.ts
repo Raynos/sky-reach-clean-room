@@ -14,7 +14,7 @@ import { CREW_VOYAGES, KITEWICK_PATHS } from '../../src/world/kitewickRoutes';
 import { GREAT_UPDRAFT, HEIGHT_LEGS } from '../../src/world/layout';
 import { OUTER_BRIDGES } from '../../src/world/trails/outer';
 import type { ZoneCtx } from '../../src/world/zone';
-import { STOP_DOCK, swimPath } from '../../src/world/zoneMovers';
+import { previewWake, STOP_DOCK, swimPath } from '../../src/world/zoneMovers';
 import { seeded } from '../combat/helpers';
 import { buildRealWorld } from './harness';
 
@@ -643,20 +643,8 @@ it('reaches both Goatfell slivers directly after the arrival vent without being 
 it.each([
   { id: 'low_road', island: 'sunken_belfry', time: 7 },
   { id: 'gale_road', island: 'storm_crown', time: 10 },
-  { id: 'tides_home_wake', island: 'kitewick', time: 13 },
 ])('lands a real rider at the end of $id', async ({ id, island, time }) => {
-  const { zone, flows, player, pad, run, world, physics, sites } = await flightWorld();
-  const whale = sites.get('mossback')!.platform as MovingPlatform;
-  if (id === 'tides_home_wake') {
-    // Let him actually come alongside before heading back. At the
-    // default phase of his lap he is on the far side of the Reach.
-    rpg!.flagEvent('mossback_landed');
-    for (let i = 0; i < 54 * 4; i++) zone.update(.25);
-    const stop = swimPath(STOP_DOCK, new Vector3());
-    expect(whale.object.position.distanceTo(stop)).toBeLessThan(1.7);
-  }
-  let boarded = false;
-  const watch = () => { if (player.platform === whale) boarded = true; };
+  const { zone, flows, player, pad, run, world, physics } = await flightWorld();
   const river = flows.river(id)!;
   zone.setWind(id, true);
   const origin = river.curve.getPointAt(0);
@@ -664,19 +652,59 @@ it.each([
   player.resetRide(origin, Math.atan2(facing.x, facing.z));
   player.toggleBoard();
   pad.move.y = 0.72;
-  run(0.4, watch);
+  run(0.4);
   pad.move.y = 0;
-  run(time, watch);
+  run(time);
   if (player.mode === 'board') player.toggleBoard();
-  run(1.5, watch);
-  expect(boarded).toBe(false);
-  if (id === 'tides_home_wake') {
-    // Only after the board is clear should he turn west.
-    expect(whale.object.position.x).toBeLessThan(75);
-  }
+  run(1.5);
   expect(player.grounded).toBe(true);
   expect(physics.isOpenGround(player.pos)).toBe(true);
   expect(world.islandAt(player.pos.x, player.pos.z, player.pos.y)?.def.id).toBe(island);
+}, WORLD_TEST_TIMEOUT);
+
+it.each([30, 60])('lands the Tides wake after early and late departures from Heights Dock at %s Hz', async (hz) => {
+  const { zone, flows, player, pad, run, world, physics, sites } = await flightWorld(1 / hz);
+  const river = flows.river('tides_home_wake')!;
+  const whale = sites.get('mossback')!.platform as MovingPlatform;
+  const origin = river.curve.getPointAt(0);
+  const end = river.pts.at(-1)!;
+  const facing = river.curve.getTangentAt(0);
+  const dock = swimPath(STOP_DOCK, new Vector3());
+  for (const wait of [0, 29, 36, 43, 56, 63, 84]) {
+    rpg!.reset(false);
+    previewWake(zone, 'belfry');
+    rpg!.flagEvent('mossback_called');
+    rpg!.flagEvent('mossback_landed');
+    rpg!.dev.give('chime_tides');
+    player.resetRide(origin, Math.atan2(facing.x, facing.z));
+    for (let i = 0; i < (6 + wait) * 4; i++) zone.update(.25);
+    if (wait === 0) expect(whale.object.position.distanceTo(dock)).toBeLessThan(1.7);
+    run(0.45);
+    expect(player.grounded, `${wait}s wait`).toBe(true);
+    expect(river.active).toBe(true);
+    player.toggleBoard();
+    let boarded = false;
+    let embedded = false;
+    let entered = false;
+    const watch = () => {
+      boarded ||= player.platform === whale;
+      embedded ||= physics.embeddedSpot(player.pos);
+      entered ||= player.currentRiver === river.id;
+      return entered && player.currentRiver !== river.id && player.pos.distanceTo(end) < 7;
+    };
+    pad.move.y = .72;
+    run(0.4, watch);
+    pad.move.y = 0;
+    run(21, watch);
+    expect(entered && player.pos.distanceTo(end) < 7, `${wait}s wait`).toBe(true);
+    if (player.mode === 'board') player.toggleBoard();
+    run(1.5, () => { watch(); });
+    expect(boarded, `${wait}s wait`).toBe(false);
+    expect(embedded, `${wait}s wait`).toBe(false);
+    expect(player.grounded, `${wait}s wait`).toBe(true);
+    expect(world.islandAt(player.pos.x, player.pos.z, player.pos.y)?.def.id).toBe('kitewick');
+    if (wait === 0) expect(whale.object.position.x).toBeLessThan(75);
+  }
 }, WORLD_TEST_TIMEOUT);
 
 it.each([30, 60])('holds the Gale Road or Meadow Rise through their junction at %s Hz', async (hz) => {
