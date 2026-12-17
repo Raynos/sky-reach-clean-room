@@ -561,7 +561,7 @@ function landOn(dest: string, budget: number, avoid?: string, goal?: Vector3): W
 }
 
 /** Ride a wind river from its mouth until it lets go, then land on `dest`. */
-function rideRiver(way: Pick<Way, 'id' | 'path'>, dest: string, budget: number, finishRadius = 10): WalkResult {
+function rideRiver(way: Pick<Way, 'id' | 'path'>, dest: string, budget: number, finishRadius = 10, landing?: Vector3): WalkResult {
   const t0 = gameTime;
   mount();
   const pts = way.path;
@@ -601,7 +601,7 @@ function rideRiver(way: Pick<Way, 'id' | 'path'>, dest: string, budget: number, 
   trace(`out of ${way.id} at ${fmt(player.pos)}`);
   const left = budget - (gameTime - t0);
   if (W.place(dest)?.kind === 'mover' && dest === 'cinder_gull') return dropOnGull(left);
-  return landOn(dest, Math.max(30, left), way.id);
+  return landOn(dest, Math.max(30, left), way.id, landing);
 }
 
 /** The Ember Wake circles over the Cinder Gull: step off the board above her and the wind sets you in her rigging. */
@@ -1214,9 +1214,10 @@ function doObjective(questId: string, at: number, o: Objective, i: number, wp: W
       if (o.flag === 'oda_last_ride') {
         useIt('oda_ride_start', step);
         const road = W.ways.find((way) => way.id === 'orchard_overpass')!;
+        const finish = B.sites.get('oda_ride_finish')!;
         const walk = walkTo(() => road.from.pos, 1.8, 180);
         if (!walk.ok) walkIssues.push(`${step}: walking to the Orchard pennant: ${walk.why}`);
-        const trip = rideRiver(road, 'kitewick', 60, 2.5);
+        const trip = rideRiver(road, 'kitewick_deck', 60, 2.5, finish.pos);
         if (!trip.ok) walkIssues.push(`${step}: flying with Oda: ${trip.why}`);
         return;
       }
