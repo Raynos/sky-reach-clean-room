@@ -171,6 +171,7 @@ describe('returning ferry watch', () => {
     r = rig;
     const { rpg, director, player, sites } = r;
     expect(director.startHappening('ferry_watch')).toBe(true);
+    expect(director.ferryWatch.phase).toBe('warning');
     player.platform = deck;
     r.run(2);
     expect(rpg.happenings.active).toEqual([]);
@@ -187,6 +188,7 @@ describe('returning ferry watch', () => {
     player.platform = deck;
     r.run(0.6);
     expect(r.of('encounterStarted')).toEqual([{ id: 'ferry_watch_bow', waves: 2 }]);
+    expect(director.ferryWatch).toEqual({ phase: 'watch', nextTie: 'bow', bowTied: false, sternTied: false });
     expect(director.waypoint?.label).toBe('Lash the bow cargo tie');
 
     director.use(sites.interactable('ferry_watch_stern_tie')!);
@@ -195,10 +197,12 @@ describe('returning ferry watch', () => {
     r.use('ferry_watch_bow_tie');
     r.run(0.4);
     expect(director.waypoint?.label).toBe('Lash the stern cargo tie');
+    expect(director.ferryWatch).toEqual({ phase: 'watch', nextTie: 'stern', bowTied: true, sternTied: false });
     r.use('ferry_watch_stern_tie');
     r.run(0.4);
     expect(rpg.marks).toBe(marks + 28);
     expect(rpg.ferry.status).toBe('saved');
+    expect(director.ferryWatch).toEqual({ phase: 'secured', nextTie: null, bowTied: true, sternTied: true });
     expect(rpg.flag('ferry_weave_stock')).toBe(1);
     expect(rpg.happenings.active).toEqual([]);
     expect(r.of('encounterCleared')).toEqual([]);

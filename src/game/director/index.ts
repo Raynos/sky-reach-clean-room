@@ -177,6 +177,7 @@ export class Director {
     return this.loot.orbs;
   }
   get odaFlight() { return this.campaign.odaFlight; }
+  get ferryWatch() { return this.campaign.ferryWatch.view; }
   /** The moving ferry attracting the warning kites. */
   get raidCenter(): Vector3 | null {
     return this.host.rpg.ferry.status === 'at_risk' || this.campaign.ferryWatch.warning ? this.host.sites.pos('ferry_deck') : null;

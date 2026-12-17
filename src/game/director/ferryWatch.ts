@@ -6,15 +6,25 @@ import type { DirectorHost } from './types';
 import type { Spawner } from './spawner';
 
 const BELL = 'ferry_watch_bell';
-const BOW = { id: 'ferry_watch_bow_tie', label: 'Lash the bow cargo tie' };
-const STERN = { id: 'ferry_watch_stern_tie', label: 'Lash the stern cargo tie' };
+const BOW = { id: 'ferry_watch_bow_tie', label: 'Lash the bow cargo tie', side: 'bow' } as const;
+const STERN = { id: 'ferry_watch_stern_tie', label: 'Lash the stern cargo tie', side: 'stern' } as const;
+const COOLDOWN = 25;
+const SECURED_DURATION = 12;
 const ROUNDS = [
   { encounter: 'ferry_watch_bow', ties: [BOW, STERN] },
   { encounter: 'ferry_watch_stern', ties: [STERN, BOW] },
 ] as const;
 
+interface Rigging {
+  phase: 'idle' | 'warning' | 'watch' | 'secured';
+  nextTie: 'bow' | 'stern' | null;
+  bowTied: boolean;
+  sternTied: boolean;
+}
+
 /** An opt-in crossing after the original sailcloth shipment is resolved. */
 export class FerryWatch {
+  private readonly rigging: Rigging = { phase: 'idle', nextTie: null, bowTied: false, sternTied: false };
   private offered = 0;
   private accepted = false;
   private cooldown = 0;
@@ -25,6 +35,7 @@ export class FerryWatch {
 
   constructor(private readonly host: DirectorHost, private readonly spawner: Spawner) {}
 
+  get view(): Readonly<Rigging> { return this.rigging; }
   get pending(): boolean { return this.offered > 0; }
   get warning(): boolean { return this.pending || this.round !== null; }
   get target() {
@@ -55,6 +66,7 @@ export class FerryWatch {
     const deck = sites.pos('ferry_deck');
     if (!deck || deck.distanceToSquared(player.pos) > 145 ** 2 || this.pending || !this.available) return false;
     this.offered = REACH_CALLS.ferry_watch.expires;
+    this.rigging.phase = 'warning';
     rpg.reach.post('ferry_watch');
     return true;
   }
@@ -68,6 +80,7 @@ export class FerryWatch {
   private withdraw(): void {
     this.offered = 0;
     this.accepted = false;
+    if (this.rigging.phase === 'warning') this.rigging.phase = 'idle';
     this.host.rpg.reach.close('ferry_watch');
   }
 
@@ -84,7 +97,10 @@ export class FerryWatch {
       this.reply('meet');
       return;
     }
+    if (id === BOW.id) this.rigging.bowTied = true;
+    else this.rigging.sternTied = true;
     this.tied++;
+    this.rigging.nextTie = this.round?.ties[this.tied]?.side ?? null;
     if (this.tied === 2) {
       rpg.happenings.advance('ferry_watch', happeningNeed(HAPPENINGS.ferry_watch));
     } else if (this.target) rpg.core.toast(`First tie firm. ${this.target.label}.`, 'info');
@@ -95,7 +111,16 @@ export class FerryWatch {
     // Kills finish inside combat's update. Leave its defeated bodies to the encounter's normal cleanup.
     if (!success || this.tied === 2) this.disperse = this.round.encounter;
     this.round = null;
-    this.cooldown = 25;
+    this.cooldown = COOLDOWN;
+    this.rigging.nextTie = null;
+    if (success) this.rigging.phase = 'secured';
+    else this.clearRigging();
+  }
+
+  private clearRigging(): void {
+    this.rigging.phase = 'idle';
+    this.rigging.nextTie = null;
+    this.rigging.bowTied = this.rigging.sternTied = false;
   }
 
   reset(): void {
@@ -105,6 +130,7 @@ export class FerryWatch {
     this.withdraw();
     this.host.rpg.happenings.stop('ferry_watch', false);
     this.cooldown = 0;
+    this.clearRigging();
   }
 
   private flushDisperse(): void {
@@ -117,6 +143,7 @@ export class FerryWatch {
     const { rpg, player, sites } = this.host;
     this.flushDisperse();
     if (this.cooldown > 0) this.cooldown -= dt;
+    if (this.rigging.phase === 'secured' && this.cooldown <= COOLDOWN - SECURED_DURATION) this.clearRigging();
     if (this.round) {
       const deck = sites.pos('ferry_deck');
       this.away = deck && deck.distanceToSquared(player.pos) < 36 ** 2 ? 0 : this.away + dt;
@@ -137,6 +164,8 @@ export class FerryWatch {
     this.round = ROUNDS[run % ROUNDS.length];
     this.tied = this.away = 0;
     this.withdraw();
+    this.rigging.phase = 'watch';
+    this.rigging.nextTie = this.round.ties[0].side;
     rpg.happenings.start('ferry_watch');
     rpg.flagEvent('ferry_watch_runs');
     this.spawner.arm(this.round.encounter);
