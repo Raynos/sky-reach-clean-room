@@ -245,13 +245,14 @@ export class GameAudio {
     this.lfz = fz;
   }
 
-  /** Air rush: grows with player speed; airier and thinner with altitude. Call every frame. */
-  setWind(speed01: number, altitude01: number): void {
+  /** Air rush: grows with player speed, thins with altitude and gives way to authored calms. */
+  setWind(speed01: number, altitude01: number, strength = 1): void {
     const b = this.beds;
     if (!b) return;
     b.wind.engaged = true;
     b.wind.speed = clamp01(speed01 || 0);
     b.wind.alt = clamp01(altitude01 || 0);
+    b.wind.strength = clamp01(strength);
   }
 
   /** Hoverboard hum / whirr; pitch follows speed. Call every frame. */

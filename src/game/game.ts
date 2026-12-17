@@ -430,7 +430,7 @@ export class Game {
     const cam = this.engine.camera.position;
     audio.setListener(cam.x, cam.y, cam.z, this.rig.forward.x, this.rig.forward.z);
     if (audio.ready) {
-      audio.setWind(p.speed01, clamp((p.pos.y - 12) / 430, 0, 1));
+      audio.setWind(p.speed01, clamp((p.pos.y - 12) / 430, 0, 1), 1 - this.director.windfallStillness);
       audio.setBoard(p.mode === 'board', clamp(hs / 26, 0, 1), p.boostT > 0);
       audio.setDive(p.mode === 'dive' ? clamp((-p.vel.y - 15) / 30, 0, 1) : 0);
     }

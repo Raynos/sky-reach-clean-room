@@ -1,6 +1,7 @@
 import type { Emitter, GameEvents } from '../../core/events';
 import { audio } from '../../core/audio';
 import type { Vector3 } from 'three';
+import { smoothstep } from '../../util/noise';
 import { SIDE_ENDINGS, WINDGLASS_LINES } from '../data/journey';
 import { FERRY_SALVAGE } from '../rpg/ferry';
 import { objectiveNeed } from '../rpg/quests';
@@ -22,6 +23,9 @@ const SHRINE_CONTROL: Readonly<Record<string, string>> = {
   shrine_echo: 'shrine_echo_answer',
 };
 
+const WINDFALL_RAID_CUE = 2.5;
+const WINDFALL_WIND_RETURN = 4;
+
 /** Campaign interactions whose effects touch both a quest and the simulation. */
 export class Campaign {
   readonly ferryWatch: FerryWatch;
@@ -34,6 +38,7 @@ export class Campaign {
   private ferryDefense = 0;
   private listening: { id: 'mossback_listen' | 'crew_song_pipe'; seconds: number; sounded: boolean } | null = null;
   private lanternProgress = 0;
+  private lookoutAge: number | null = null;
 
   constructor(
     private readonly host: DirectorHost,
@@ -53,12 +58,26 @@ export class Campaign {
     this.ferryWatch.reset();
     this.listening = null;
     this.lanternProgress = 0;
+    this.lookoutAge = null;
   }
 
   private step(quest: string, step: string): boolean {
     const { quests } = this.host.rpg;
     const progress = quests.progress(quest);
     return !!progress && quests.currentStep(progress)?.id === step;
+  }
+
+  beforeTalk(npcId: string): void {
+    if (npcId === 'pim' && this.step('mq03', 'pim')) this.lookoutAge = 0;
+  }
+
+  get lookoutHoldingRaid(): boolean {
+    return this.lookoutAge !== null && this.lookoutAge < WINDFALL_RAID_CUE;
+  }
+
+  get windfallStillness(): number {
+    const age = this.lookoutAge;
+    return age === null ? 0 : smoothstep(0, 1.15, age) * (1 - smoothstep(WINDFALL_RAID_CUE, WINDFALL_WIND_RETURN, age));
   }
 
   practiceGust({ origin, dir, air }: GameEvents['playerGust']): void {
@@ -429,6 +448,12 @@ export class Campaign {
 
   update(dt: number, canStartHappening: boolean): void {
     const { rpg, combat, player, sites } = this.host;
+    if (this.lookoutAge !== null) {
+      const talking = this.lookoutAge <= WINDFALL_RAID_CUE && rpg.dialog.current?.npcId === 'pim';
+      const age = this.lookoutAge + dt;
+      this.lookoutAge = talking ? Math.min(age, WINDFALL_RAID_CUE)
+        : age < WINDFALL_WIND_RETURN ? age : null;
+    }
     combat.setGraskAnchorRing(this.step('mq09', 'grask') && !rpg.flag('gull_louvers') ? sites.pos('gull_louvers') : null);
     this.updateFerry(dt, canStartHappening);
     this.ferryWatch.update(dt, canStartHappening);

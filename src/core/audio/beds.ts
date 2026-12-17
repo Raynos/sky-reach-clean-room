@@ -108,6 +108,7 @@ abstract class Bed {
 export class WindBed extends Bed {
   speed = 0;
   alt = 0;
+  strength = 1;
   /** set once the game starts driving the wind (no wind on the title screen) */
   engaged = false;
   private rushLP!: BiquadFilterNode;
@@ -138,6 +139,7 @@ export class WindBed extends Bed {
 
   protected apply(now: number): void {
     const s = this.speed, a = this.alt;
+    glide(this.out.gain, this.strength, now, 0.18);
     const g1 = gustNoise(now, 1.3), g2 = gustNoise(now * 1.7, 4.1);
     const gust = 0.7 + 0.6 * g1;
     glide(this.rushG.gain, (0.025 + 0.42 * s * s) * (1 - 0.35 * a) * gust, now, 0.12);

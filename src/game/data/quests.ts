@@ -223,10 +223,7 @@ const MAIN: QuestDef[] = [
       {
         id: 'raid', title: 'Raid on the Windfall', hint: 'windfall',
         objectives: [{ type: 'encounter', id: 'windfall_raid', kills: 6, text: 'Defeat the kite raiders or turn their sail' }],
-        onStart: [
-          { do: 'startEncounter', id: 'windfall_raid' },
-          { do: 'toast', text: 'Red kites on the wind! Knock them off the Windfall.', kind: 'quest' },
-        ],
+        onStart: [{ do: 'startEncounter', id: 'windfall_raid' }],
         onComplete: [
           { do: 'giveItem', item: 'pirate_orders' },
           { do: 'toast', text: 'A raider dropped sealed orders.', kind: 'quest' },

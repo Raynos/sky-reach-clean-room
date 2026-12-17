@@ -9,7 +9,7 @@ import { afterEach, expect, it } from 'vitest';
 import { Vector3 } from 'three';
 import { bus } from '../../src/core/events';
 import { MAIN_QUEST_IDS, QUESTS } from '../../src/game/data/quests';
-import { ambient, ISLAND_Y, makeRig, type Rig } from './helpers';
+import { advanceTo, ambient, ISLAND_Y, makeRig, type Rig } from './helpers';
 
 let r: Rig | null = null;
 afterEach(() => {
@@ -161,12 +161,19 @@ it('mq01 → mq10 is reachable through the director', () => {
   flag('updraft_ridden');
   expect(step(rig)).toBe('mq03/roads');
   rig.goto('windfall_lookout');
-  rig.talk('pim');
+  rig.use('pim');
 
-  // ── mq04: the raid lands where the player stands
+  // ── mq04: the wind drops while Pim is still speaking; the raiders arrive on release.
   expect(step(rig)).toBe('mq04/raid');
+  expect(rpg.dialog.current?.npcId).toBe('pim');
+  rig.run(8);
+  expect(rig.director.windfallStillness).toBe(1);
+  expect(rig.of('encounterStarted')).toEqual([]);
+  rpg.dialog.close();
   rig.run(0.5);
   expect(rig.of('encounterStarted').map((e) => e.id)).toEqual(['windfall_raid']);
+  rig.run(1.3);
+  expect(rig.director.windfallStillness).toBe(0);
   clearEncounter(rig, 'windfall_raid');
   expect(rpg.has('pirate_orders')).toBe(true);
   rig.talk('ilse');
@@ -295,4 +302,22 @@ it('mq01 → mq10 is reachable through the director', () => {
   for (const id of MAIN_QUEST_IDS) expect(rpg.quests.isComplete(id), id).toBe(true);
   expect(rig.of('bossCleared').map((b) => b.defId)).toEqual(['boss_keelwarden', 'boss_grask', 'boss_vane']);
   expect(rig.player.pos.y).toBe(ISLAND_Y);
+});
+
+it('plays Pim’s quiet beat after a short talk and restores the pending raid on Continue', () => {
+  const rig = r = makeRig();
+  layout(rig);
+  advanceTo(rig, 'mq03', 'pim');
+  rig.use('pim');
+  rig.rpg.dialog.close();
+  rig.run(1.3);
+  expect(rig.director.windfallStillness).toBe(1);
+  expect(rig.of('encounterStarted')).toEqual([]);
+  expect(rig.director.save()).toBe(true);
+  expect(rig.director.load()).toBe(true);
+  expect(step(rig)).toBe('mq04/raid');
+  expect(rig.director.windfallStillness).toBe(0);
+  rig.goto('windfall_lookout');
+  rig.run(0.5);
+  expect(rig.of('encounterStarted').map(({ id }) => id)).toEqual(['windfall_raid']);
 });

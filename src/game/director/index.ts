@@ -182,6 +182,7 @@ export class Director {
     return this.loot.orbs;
   }
   get odaFlight() { return this.campaign.odaFlight; }
+  get windfallStillness(): number { return this.campaign.windfallStillness; }
   get ferryWatch() { return this.campaign.ferryWatch.view; }
   /** The moving ferry attracting the warning kites. */
   get raidCenter(): Vector3 | null {
@@ -213,6 +214,9 @@ export class Director {
     on('encounterRequested', (p) => {
       this.spawner.arm(p.id);
       this.gateDirty = true;
+    });
+    on('encounterStarted', ({ id }) => {
+      if (id === 'windfall_raid') this.host.rpg.core.toast('Red kites on the wind! Knock them off the Windfall.', 'quest');
     });
     on('interacted', () => (this.gateDirty = true));
     on('playerGust', (event) => this.campaign.practiceGust(event));
@@ -548,6 +552,7 @@ export class Director {
     switch (it.kind) {
       case 'npc':
         // dialog.open emits npcTalked itself (rpg's quests listen to that)
+        this.campaign.beforeTalk(it.id);
         rpg.dialog.open(it.id);
         if (it.id === 'bartleby') this.bus.emit('interacted', { id: 'merchant_balloon' });
         break;
@@ -870,7 +875,8 @@ export class Director {
     }
     const done = this.done;
     done.length = 0;
-    this.spawner.updateEncounters(dt, live, done);
+    const ready = live && !this.host.rpg.dialog.current && !this.campaign.lookoutHoldingRaid;
+    this.spawner.updateEncounters(dt, ready, done);
     for (const id of done) {
       this.bus.emit('encounterCleared', { id });
       this.saveSoon(1);
