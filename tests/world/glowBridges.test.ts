@@ -9,6 +9,7 @@
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { G } from '../../src/core/physics';
+import { glowBridgeApproach } from '../../src/world/ways';
 import { buildRealWorld, type BuiltWorld } from './harness';
 
 let B: BuiltWorld;
@@ -77,13 +78,12 @@ describe('glow bridges (real world, headless)', () => {
     for (const bridge of B.zone.ways.ways.filter((way) => way.kind === 'glow')) {
       for (const reversed of [false, true]) {
         const start = reversed ? bridge.to : bridge.from;
-        const next = reversed ? bridge.path.at(-2)! : bridge.path[1];
-        const across = next.clone().sub(start.pos).setY(0).normalize();
-        const runway = start.pos.clone().addScaledVector(across, -6);
+        const runway = glowBridgeApproach(bridge, reversed);
+        const along = start.pos.clone().sub(runway).normalize();
         const y = B.physics.groundY(runway.x, runway.z, start.pos.y + 1, 3);
         expect(y, `${bridge.id} from ${start.place}`).not.toBeNull();
         expect(B.physics.isOpenGround(runway.setY(y! + 0.06))).toBe(true);
-        const light = start.pos.clone().addScaledVector(across, 2).add(new Vector3(0, 2, 0));
+        const light = start.pos.clone().addScaledVector(along, 2).add(new Vector3(0, 2, 0));
         expect(B.physics.cast(light, DOWN, 3, G.GLOW), `${bridge.id} from ${start.place}`).toBeGreaterThanOrEqual(0);
       }
     }

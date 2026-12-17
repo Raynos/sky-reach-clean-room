@@ -58,6 +58,15 @@ export interface Way {
   open(): boolean;
 }
 
+export const GLOW_APPROACH_DISTANCE = 6;
+
+/** The level run-in behind a glow bridge mouth. Sample terrain for its final elevation. */
+export function glowBridgeApproach(way: Way, reversed = false, out = new Vector3()): Vector3 {
+  const entry = reversed ? way.to.pos : way.from.pos;
+  const next = way.path.at(reversed ? -2 : 1) ?? (reversed ? way.from.pos : way.to.pos);
+  return out.copy(next).sub(entry).setY(0).normalize().multiplyScalar(-GLOW_APPROACH_DISTANCE).add(entry);
+}
+
 /** One step of a route: a way taken in a direction. */
 export interface Leg {
   readonly way: Way;

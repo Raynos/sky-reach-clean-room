@@ -16,7 +16,7 @@ import { bus as globalBus, type Emitter, type GameEvents } from '../../core/even
 import type { Enemy } from '../contracts';
 import { zephraLockPos } from '../combat/bosses';
 import type { Interactable, Site } from '../../world/sites';
-import type { Leg } from '../../world/ways';
+import { GLOW_APPROACH_DISTANCE, glowBridgeApproach, type Leg } from '../../world/ways';
 import '../../world/worldEvents';
 import '../combat/events';
 import './events';
@@ -943,11 +943,16 @@ export class Director {
     let any = false;
     let found = false;
     let bd = Infinity;
+    // The gallery brakes open in order. A fall below them can make the last
+    // controls closer in a straight line while the first room is still shut.
+    const focus = tq.id === 'mq05' && step.id === 'galleries'
+      ? tq.objectives.findIndex(objective => !objective.done)
+      : tq.focusObjective;
     wp.hold = '';
     for (let pass = 0; pass < 2 && !any; pass++) {
       for (let i = 0; i < step.objectives.length; i++) {
         const o = step.objectives[i];
-        if (tq.focusObjective !== undefined && i !== tq.focusObjective) continue;
+        if (focus !== undefined && i !== focus) continue;
         if (!!o.optional !== (pass === 1) || tq.objectives[i]?.done) continue;
         any = true;
         if (!this.resolve(o, qp?.progress[i] ?? 0, hint, _w)) continue;
@@ -1044,6 +1049,18 @@ export class Director {
     if (!ways) return;
     const pl = this.host.player;
     const p = pl.pos;
+    if (pl.platform?.id === 'rootvault_lift_car') {
+      const gangway = this.host.sites.pos('rootvault_lift_gangway');
+      const shore = this.host.sites.pos('rootvault_lift_exit');
+      if (gangway && shore && p.y >= gangway.y - 0.15) {
+        wp.pos.copy(shore);
+        wp.exit.copy(shore);
+        wp.kind = 'mover';
+        wp.wayId = 'rootvault_return_lift';
+        wp.label = 'Cross the gangway onto Anchorhold';
+        return;
+      }
+    }
     const board = this.host.rpg.unlocked('board') && (!openingCrossing || pl.mode !== 'foot');
     const span = { mode: pl.mode, launched: pl.launched };
     const movingWithRiver = this.leg?.kind === 'river' && this.leg.way.open() &&
@@ -1133,7 +1150,11 @@ export class Director {
       }
     }
     this.airTick = 0;
-    if (!leg) return;
+    if (!leg) {
+      const entrance = here === 'anchorhold' && key.startsWith('mq05#') && this.host.sites.pos('rootvault_entrance');
+      if (entrance && wp.target.distanceToSquared(entrance) < 0.01) this.guideRootvaultRim(wp, p);
+      return;
+    }
     // out on the way (or carried on from it, not yet set down anywhere): show where it comes out
     if (!here && (finishRiver || ways.onSpan(leg, p, span))) this.legRode = true;
     // The fixed town ramps sit above the wharf but inside its footprint.
@@ -1168,18 +1189,42 @@ export class Director {
     if (!on && here && leg.kind === 'glow') {
       this.guideGlowBridge(wp, leg, pl.mode === 'foot', p);
     }
+    if (!on && leg.kind === 'vent' && leg.to.place?.startsWith('rootvault_')) {
+      wp.label = 'Step into the gust vent';
+      wp.near = 0.9;
+      if (here === 'anchorhold') this.guideRootvaultRim(wp, p);
+    }
     if (!on && leg.way.id.startsWith('gull_departure')) {
       const ascent = this.campaign.gullDepartureGuide(wp.pos);
       if (ascent) wp.label = ascent;
     }
   }
 
+  /** The first vent is on the south lip. Keep the approach around the shaft and outside its pillars. */
+  private guideRootvaultRim(wp: Required<Waypoint>, player: Vector3): void {
+    const shaft = this.host.sites.pos('rootvault_heart');
+    if (!shaft) return;
+    const x = player.x - shaft.x;
+    const z = player.z - shaft.z;
+    const range = Math.hypot(x, z);
+    if (range < 19 || (Math.abs(x) < 2.5 && z > 21)) return;
+    const angle = Math.atan2(x, z);
+    const sector = Math.PI / 6;
+    const next = range < 25 ? angle : Math.sign(angle) * Math.max(0, Math.ceil((Math.abs(angle) - 0.14) / sector) - 1) * sector;
+    const px = shaft.x + 30 * Math.sin(next);
+    const pz = shaft.z + 30 * Math.cos(next);
+    const ground = this.host.world.groundY(px, pz, player.y + 5, 18);
+    if (ground === null) return;
+    wp.pos.set(px, ground, pz);
+    wp.near = 1.2;
+    wp.label = 'Go around the shaft to the signed arch';
+  }
+
   /** Line up on level ground before the shelf drops below the glow bridge. */
   private guideGlowBridge(wp: Required<Waypoint>, leg: Leg, onFoot: boolean, player: Vector3): void {
     const entry = leg.from.pos;
-    const path = leg.way.path;
-    const next = path[leg.reversed ? path.length - 2 : 1];
-    const direction = _v.copy(next).sub(entry).setY(0).normalize();
+    const approach = glowBridgeApproach(leg.way, leg.reversed, wp.pos);
+    const direction = _v.copy(entry).sub(approach).divideScalar(GLOW_APPROACH_DISTANCE);
     const dx = player.x - entry.x;
     const dz = player.z - entry.z;
     const along = dx * direction.x + dz * direction.z;
@@ -1189,7 +1234,6 @@ export class Director {
       wp.label = onFoot ? 'Face the glow bridge, then mount to cross' : 'Ride straight along the glow bridge';
       return;
     }
-    wp.pos.copy(entry).addScaledVector(direction, -6);
     wp.pos.y = this.host.world.groundY(wp.pos.x, wp.pos.z, entry.y + 1, 3) ?? entry.y;
     wp.near = 1.1;
     wp.label = 'Line up at the glow bridge';

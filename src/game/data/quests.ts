@@ -288,7 +288,7 @@ const MAIN: QuestDef[] = [
       },
       {
         id: 'entrance', title: 'Find the Rootvault', hint: 'rootvault_entrance',
-        objectives: [{ type: 'reach', location: 'rootvault_entrance', text: 'Find the way into the Rootvault' }],
+        objectives: [{ type: 'reach', location: 'rootvault_entrance', text: 'Find the signed arch on the Rootvault’s south rim' }],
       },
       {
         id: 'galleries', title: 'The three galleries', hint: 'rootvault_g1',

@@ -198,3 +198,99 @@ it('returns a lost Keelwarden attempt to the last vent and reenters the fight wi
     rpg.core.state.quests.active = rpg.core.state.quests.active.filter(q => q.id !== 'mq05');
   }
 }, 30_000);
+
+it('guides a fall past the sealed galleries back to the first vent by the real return cage', async () => {
+  const { zone, physics, sites, world: islands, flows } = await buildRealWorld();
+  const kit = createRpg({ storage: memoryStorage(), autoload: false });
+  let interact = false;
+  const controls = { ...pad, move: { x: 0, y: 0 }, pressed: (action: string) => action === 'interact' && interact };
+  const camera = { ...rig, position: rig.position.clone(), yaw: 0 };
+  const rider = new Player(physics, controls as unknown as Input, camera as unknown as CameraRig, kit);
+  const combat = createCombat({ world: physics, player: rider, stats: () => kit.combatStats(), rng: seeded(86) });
+  rider.combat = combat;
+  rider.flow = flows;
+  zone.bind({ player: rider, rpg: kit, combat, fx: new Proxy({}, { get: () => () => {} }) as ZoneCtx['fx'] });
+  const director = createDirector({ rpg: kit, player: rider, combat, sites, input: controls, ways: zone.ways,
+    islands: islands.byId, world: physics, ground: physics }, { storage: memoryStorage(), ambient: [], happenings: false });
+  const run = (seconds: number, until?: () => boolean) => {
+    const dt = 1 / 60;
+    for (let i = 0; i < Math.round(seconds / dt); i++) {
+      physics.step(dt);
+      rider.update(dt);
+      sites.update();
+      combat.update(dt);
+      kit.update(dt);
+      director.update(dt);
+      zone.update(dt);
+      interact = false;
+      if (until?.()) break;
+    }
+  };
+  const walk = (point: Vector3, until: () => boolean) => {
+    camera.yaw = Math.atan2(point.x - rider.pos.x, point.z - rider.pos.z);
+    controls.move.y = 0.6;
+    run(5, until);
+    controls.move.y = 0;
+    expect(until(), `at ${rider.pos.toArray()}, walking to ${point.toArray()}`).toBe(true);
+  };
+  try {
+    for (const id of ['mq01', 'mq02', 'mq03', 'mq04']) kit.dev.completeQuest(id);
+    kit.dev.setLevel(6);
+    kit.quests.track('mq05');
+    kit.dev.completeStep('mq05');
+    kit.dev.completeStep('mq05');
+    const quest = kit.quests.progress('mq05')!;
+    expect(kit.quests.currentStep(quest)?.id).toBe('galleries');
+    const lift = zone.ways.ways.find(way => way.id === 'rootvault_return_lift')!;
+    const heart = sites.pos('rootvault_heart')!;
+    const rim = sites.pos('rootvault_entrance')!;
+    // Just inside an unmarked southwest gap, missing all three gallery floors.
+    rider.resetRide(new Vector3(heart.x - 7.4, rim.y + 1, heart.z + 12.82), 0);
+    run(6, () => rider.grounded && director.zone === 'rootvault_heart');
+    run(0.4);
+    expect(rider.alive && rider.grounded).toBe(true);
+    expect(director.zone).toBe('rootvault_heart');
+    expect(kit.flag('rootvault_lift_open')).toBe(0);
+    expect(director.waypoint?.wayId).toBe(lift.id);
+
+    walk(lift.from.pos, () => director.prompt?.id === 'rootvault_lift');
+    interact = true;
+    run(0.1);
+    run(15);
+    expect(rider.platform?.id).toBe('rootvault_lift_car');
+    expect(rider.pos.y).toBeGreaterThan(rim.y);
+    expect(director.waypoint?.label).toBe('Cross the gangway onto Anchorhold');
+    const shore = sites.pos('rootvault_lift_exit')!;
+    walk(shore, () => !rider.platform && rider.grounded && Math.hypot(rider.pos.x - shore.x, rider.pos.z - shore.z) < 1);
+    run(0.4);
+    expect(director.waypoint).toMatchObject({ wayId: 'vent:anchorhold-rootvault_g1', label: 'Go around the shaft to the signed arch' });
+    let sawVent = false;
+    controls.move.y = 0.54;
+    run(18, () => {
+      if (rider.launched) return true;
+      const guide = director.waypoint!;
+      camera.yaw = Math.atan2(guide.pos.x - rider.pos.x, guide.pos.z - rider.pos.z);
+      if (guide.label === 'Step into the gust vent') sawVent = guide.near === 0.9;
+      return false;
+    });
+    controls.move.y = 0;
+    expect(sawVent).toBe(true);
+    expect(rider.launched, `at ${rider.pos.toArray()}`).toBe(true);
+    run(3.2);
+    expect(director.zone).toBe('rootvault_g1');
+    expect(kit.quests.currentStep(quest)?.id).toBe('galleries');
+    expect(kit.flag('rootvault_g1')).toBe(0);
+
+    kit.dev.completeStep('mq05');
+    expect(kit.quests.currentStep(quest)?.id).toBe('keelwarden');
+    expect(lift.open()).toBe(false);
+    kit.dev.completeStep('mq05');
+    expect(kit.quests.currentStep(quest)?.id).toBe('chime');
+    expect(lift.open()).toBe(false);
+    kit.dev.completeStep('mq05');
+    expect(kit.flag('rootvault_lift_open')).toBe(1);
+    expect(lift.open()).toBe(true);
+  } finally {
+    director.dispose();
+  }
+}, 30_000);

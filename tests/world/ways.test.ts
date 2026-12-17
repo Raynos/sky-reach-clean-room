@@ -492,6 +492,15 @@ describe('the ways across (real world, headless)', () => {
               if (route[0].kind === 'glow') {
                 expect(wp.pos.distanceTo(route[0].from.pos)).toBeCloseTo(6, 1);
                 expect(wp.label).toBe('Line up at the glow bridge');
+              } else if (route[0].kind === 'vent' && route[0].to.place?.startsWith('rootvault_')) {
+                if (route[0].from.place === 'anchorhold') {
+                  expect(wp.label).toBe('Go around the shaft to the signed arch');
+                  expect(wp.wayId).toBe('vent:anchorhold-rootvault_g1');
+                } else {
+                  expect(wp.pos.distanceTo(route[0].from.pos)).toBeLessThan(0.5);
+                  expect(wp.label).toBe('Step into the gust vent');
+                  expect(wp.near).toBeLessThan(1);
+                }
               } else {
                 // An entry on a moving deck may have moved since the last refresh.
                 expect(wp.pos.distanceTo(route[0].from.pos), `${key} waypoint at the first leg's entry`).toBeLessThan(0.5);
@@ -500,7 +509,12 @@ describe('the ways across (real world, headless)', () => {
               expect(wp.kind, key).toBe(route[0].kind);
             } else {
               expect(wp.kind ?? null, key).toBe(null);
-              expect(wp.label, key).toBe(wp.finalLabel);
+              if (key === 'mq05/entrance') {
+                expect(wp.label).toBe('Go around the shaft to the signed arch');
+                expect(wp.target!.distanceTo(B.sites.pos('rootvault_entrance')!)).toBeLessThan(0.1);
+              } else {
+                expect(wp.label, key).toBe(wp.finalLabel);
+              }
             }
           }
         }
