@@ -1,12 +1,12 @@
 # Features
 
-The ways to get around and the things that happen: the hoverboard, wind rivers, updrafts, gust vents, bridges, the skiff, the ferry, Old Mossback, the Cinder Gull, wind shrines, collectibles and the happenings. Movement is the zone's heart (ZONE-DESCRIPTION.md, Movement).
+The ways to get around and the things that happen: the board, wind rivers, updrafts, gust vents, bridges, the skiff, the ferry, Old Mossback, the Cinder Gull, Kitewick casting off, wind shrines, collectibles and the happenings. In V2 flying is given away in the opening minute and the same move later flies the whole town (docs/V2-FULL-REMAKE-PLAN.md, The verb that connects the zone).
 
 Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions live in `tools/media/shots.js`; regenerate this file with `node tools/media/readme.mjs`.
 
 ## Contents
 
-- [The hoverboard in a wind river](#the-hoverboard-in-a-wind-river)
+- [The board in a wind river](#the-board-in-a-wind-river)
 - [Boarding a glow bridge](#boarding-a-glow-bridge)
 - [Crossing a rope bridge on foot](#crossing-a-rope-bridge-on-foot)
 - [A gust vent launches the hero](#a-gust-vent-launches-the-hero)
@@ -14,9 +14,10 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 - [Riding the Great Updraft](#riding-the-great-updraft)
 - [Diving, then catching the board](#diving-then-catching-the-board)
 - [Flying the windskiff](#flying-the-windskiff)
-- [Aboard the Kitewick ferry](#aboard-the-kitewick-ferry)
+- [Aboard a ferry](#aboard-a-ferry)
 - [Riding Old Mossback](#riding-old-mossback)
 - [On the Cinder Gull's deck](#on-the-cinder-gulls-deck)
+- [Kitewick casts off](#kitewick-casts-off)
 - [Attuning a wind shrine](#attuning-a-wind-shrine)
 - [A wind chime to find](#a-wind-chime-to-find)
 - [A treasure cache](#a-treasure-cache)
@@ -30,15 +31,15 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 - [The Gale Road to the Storm Crown](#the-gale-road-to-the-storm-crown)
 - [Down the Rootvault's vents](#down-the-rootvaults-vents)
 
-## The hoverboard in a wind river
+## The board in a wind river
 
-<a href="hoverboard-p.jpg"><img src="hoverboard-p.jpg" height="180" alt="The hoverboard in a wind river, portrait 402x874"></a> <a href="hoverboard-l.jpg"><img src="hoverboard-l.jpg" height="180" alt="The hoverboard in a wind river, landscape 874x402"></a> <a href="hoverboard-d.jpg"><img src="hoverboard-d.jpg" height="180" alt="The hoverboard in a wind river, desktop 1440x900"></a>
+<a href="hoverboard-p.jpg"><img src="hoverboard-p.jpg" height="180" alt="The board in a wind river, portrait 402x874"></a> <a href="hoverboard-l.jpg"><img src="hoverboard-l.jpg" height="180" alt="The board in a wind river, landscape 874x402"></a> <a href="hoverboard-d.jpg"><img src="hoverboard-d.jpg" height="180" alt="The board in a wind river, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The hero on her hoverboard carving along the Kite Run, the wind river's pale ribbons and a dotted trail under her, Goatfell and the road isles beyond; the board's dash button shows its charge.
-- **Where:** The Kite Run, 30% along it from Kitewick Sky Dock toward the Windfall.
-- **Why:** "Rivers of wind ... carry you along when you ride into them on your board" (ZONE-DESCRIPTION.md, Movement; z.river in src/world/zoneRoad.ts).
+- **What:** The hero on her board carving along the Kite Run, the wind river's pale ribbons and a dotted trail under her, Goatfell and the road isles beyond; the board's dash button shows its charge.
+- **Where:** The Kite Run, 30% along it from Kitewick toward the Windfall.
+- **Why:** V2 gives away flying in the opening minute: own a board, then learn what a great rider can do (docs/V2-FULL-REMAKE-PLAN.md, The big decisions; kite_run in src/world/zoneRoad.ts).
 
 ## Boarding a glow bridge
 
@@ -56,9 +57,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A rope bridge slung between Westgate and Orchard Steps, the hero small on its planks mid-crossing, the drop to the islands below.
+- **What:** A rope bridge slung between Westgate and the Orchard Steps, the hero small on its planks mid-crossing, the drop to the islands below.
 - **Where:** The rope bridge from Westgate (-207, 250, 2) to Orchard Steps (-194, 251, 3).
-- **Why:** Rope bridges work on foot (way 'rope:westgate-orchard1' in src/world/ways.ts).
+- **Why:** Rope bridges work on foot: the walking way to Kitewick in mq01 (way kind 'rope' in src/world/ways.ts).
 
 ## A gust vent launches the hero
 
@@ -66,7 +67,7 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The gust vent throwing the hero high over Kitewick's rim toward Goatfell, her arms out, the vent's isle below.
+- **What:** The gust vent throwing the hero up off Kitewick's north rim toward Goatfell, arms out over the cherry trees, the town's tower and timber houses below her.
 - **Where:** The Kitewick to Goatfell vent (vent:kitewick-goatfell), (-124, 254, -21).
 - **Why:** "Gust vents launch you up" (ZONE-DESCRIPTION.md, Movement; z.vent in src/world/zoneRoad.ts).
 
@@ -76,7 +77,7 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The hero carried up the Windfall's updraft beside the lookout, wind streaks rising round her, the road isles falling away below.
+- **What:** The hero carried up the Windfall's updraft, Old Mossback swimming past close behind her with his isle on his back, the Windfall below.
 - **Where:** The Windfall updraft (37, 271, -77).
 - **Why:** "Updrafts throw you high" (ZONE-DESCRIPTION.md; windfall_updraft in src/world/zoneRoad.ts).
 
@@ -88,7 +89,7 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 - **What:** The hero on her board inside the Great Updraft, its pale column streaming up past her toward the islands overhead.
 - **Where:** Over the Sunken Belfry (104, 200, 108), main quest at "Riding Old Mossback".
-- **Why:** The longest updraft, from the Underglow to Old Mossback's path (great_updraft in src/world/zoneDeep.ts).
+- **Why:** The longest updraft, raised when the last Belfry bell is struck in mq06 (great_updraft in src/world/zoneDeep.ts).
 
 ## Diving, then catching the board
 
@@ -98,7 +99,7 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 - **What:** The hero caught by her board after a dive, a trail behind her and the road isles rushing below.
 - **Where:** Dropped from (-40, 330, -170) over the road isles, the board called mid-fall.
-- **Why:** "Falling is the danger ... catch your board in the air" (ZONE-DESCRIPTION.md, Movement; the catch in Player.update, src/player/player.ts).
+- **Why:** "Falling is the danger ... catch your board in the air" (ZONE-DESCRIPTION.md, Movement; the catch in src/player/player.ts).
 
 ## Flying the windskiff
 
@@ -106,19 +107,19 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The hero flying the windskiff, a little sail-winged flyer, low over a meadow isle, the skiff's sink and climb buttons on screen.
-- **Where:** Skiff 0, from Kitewick's dock (-38, 252, 12), flown north.
-- **Why:** A vehicle that flies anywhere under the Heights (skiff in src/world/zoneExtras.ts).
+- **What:** The windskiff, first person: the hero at the skiff's helm flying low over a meadow isle, its sink and climb buttons on screen.
+- **Where:** Skiff 0, flown north from Kitewick's wharf (-38, 252, 12).
+- **Why:** A vehicle that flies anywhere under the Heights; V2 keeps a skiff as a way back to the town wherever it is (docs/V2-FULL-REMAKE-PLAN.md, No forced tour; src/world/zoneExtras.ts).
 
-## Aboard the Kitewick ferry
+## Aboard a ferry
 
-<a href="ferry-p.jpg"><img src="ferry-p.jpg" height="180" alt="Aboard the Kitewick ferry, portrait 402x874"></a> <a href="ferry-l.jpg"><img src="ferry-l.jpg" height="180" alt="Aboard the Kitewick ferry, landscape 874x402"></a> <a href="ferry-d.jpg"><img src="ferry-d.jpg" height="180" alt="Aboard the Kitewick ferry, desktop 1440x900"></a>
+<a href="ferry-p.jpg"><img src="ferry-p.jpg" height="180" alt="Aboard a ferry, portrait 402x874"></a> <a href="ferry-l.jpg"><img src="ferry-l.jpg" height="180" alt="Aboard a ferry, landscape 874x402"></a> <a href="ferry-d.jpg"><img src="ferry-d.jpg" height="180" alt="Aboard a ferry, desktop 1440x900"></a>
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Aboard the Kitewick ferry: the hero on its deck between rails, the balloon's red-and-white envelope overhead, the isles slipping past.
-- **Where:** The ferry from Kitewick to Eastgate (ferry:kitewick-eastgate), on its deck.
-- **Why:** A ride you can just stand on (the ferry in src/world/zoneExtras.ts).
+- **What:** Aboard a ferry in flight: the hero on its plank deck between rails with diamond-painted boards, the balloon's envelope and its ropes overhead, bunting, and islands slipping past in the haze.
+- **Where:** The Anchorhold ferry once it has cast off from the landing (ferry_deck), mid-crossing.
+- **Why:** A ride you can just stand on; Corwin's ferry is the way round if you miss the leap to the Gull (docs/V2-FULL-REMAKE-PLAN.md, Broadside; src/world/zoneExtras.ts).
 
 ## Riding Old Mossback
 
@@ -126,9 +127,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** On Old Mossback's back: the hero on the meadow isle he carries, standing stones, a glowing ring and bunting round her, the sky sliding past.
+- **What:** On Old Mossback's back: the hero on the meadow isle he carries, the shrine and Suli the kite-mother, bunting round her, the sky sliding past.
 - **Where:** On Mossback mid-flight, main quest at "Riding Old Mossback".
-- **Why:** "Land on it and ride it across the zone" (ZONE-DESCRIPTION.md; src/world/zoneMovers.ts).
+- **Why:** "Catch his slipstream, skim the fin and land on the shrine island" (mq07 in docs/V2-FULL-REMAKE-PLAN.md; src/world/zoneMovers.ts).
 
 ## On the Cinder Gull's deck
 
@@ -138,7 +139,17 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 - **What:** On the Cinder Gull's main deck: planks and rails, the great mast's timbers, the hero aboard in the low sun.
 - **Where:** The Gull's main deck, circling the Storm Crown, main quest at "The Cinder Gull".
-- **Why:** The flying dungeon (ZONE-DESCRIPTION.md; GULL_SITES in src/world/zoneCrown.ts).
+- **Why:** The flying dungeon, boarded from the rigging down (ZONE-DESCRIPTION.md; GULL_SITES in src/world/zoneCrown.ts).
+
+## Kitewick casts off
+
+<a href="casting-off-p.jpg"><img src="casting-off-p.jpg" height="180" alt="Kitewick casts off, portrait 402x874"></a> <a href="casting-off-l.jpg"><img src="casting-off-l.jpg" height="180" alt="Kitewick casts off, landscape 874x402"></a> <a href="casting-off-d.jpg"><img src="casting-off-d.jpg" height="180" alt="Kitewick casts off, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** Kitewick casting off: the town's great red and gold kite open over its roofs as the timber town lifts off its stone island into the wind lanes, the Heights' isles above; the tracker reads "Lead Kitewick from its cradle to the Heights berth" and Tam's line "Follow the gold thread to the pier" is on screen.
+- **Where:** Kitewick (-110, 258, 20), main quest at "Cast off" (mq08); the launch is the game's own (zone.kitewick.launch and takeLine), the lens fixed south-east of the town.
+- **Why:** "Every roof in the village opens. The long market awnings turn out to be one folded sail" (docs/V2-FULL-REMAKE-PLAN.md, The launch of Kitewick; src/world/kitewickJourney.ts).
 
 ## Attuning a wind shrine
 
@@ -148,7 +159,7 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 - **What:** Attuning a wind shrine: the hero in its ring of light, the "Lanternwood" place banner and "Wind shrine attuned. You will return here if you fall."
 - **Where:** Lanternwood's wind shrine (-85, 246, 136).
-- **Why:** Shrines are where the clouds return you, and the fast-travel ends (Director.use, 'shrine' case, in src/game/director/index.ts).
+- **Why:** Shrines are where the clouds return you, and the fast-travel ends (Director.use in src/game/director/index.ts).
 
 ## A wind chime to find
 
@@ -186,8 +197,8 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** A level gained: "Level 6" in gold across the top with sparkles, and its line "The wind knows your name a little better" in the feed, the hero in Kitewick square.
-- **Where:** Kitewick square; experience given with the game's own rpg.dev.addXp.
+- **What:** A level gained: "Level 6" in gold across the middle of the frame, the hero among townsfolk in Kitewick's market, Tam's sign, the Post and Fennick Fans behind.
+- **Where:** Kitewick square (-104, 258, 24); experience given with the game's own rpg.dev.addXp.
 - **Why:** Levels and their banner (Hud in src/hud/hud.ts).
 
 ## The merchant balloon happening
@@ -196,9 +207,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Merchant Balloon happening: its card in the middle ("A patched, striped balloon drifts in on the evening wind"), the timer card top right, the balloon over Kitewick's dock.
-- **Where:** Kitewick, near the sky dock; started with director.startHappening.
-- **Why:** Happenings are the zone's events (HAPPENINGS in src/game/data/quests.ts; Director.startHappening).
+- **What:** The Merchant Balloon happening: Bartleby's striped balloon and its basket coming down over Kitewick's wharf among the hanging rocks; desktop shows the happening's timer under the tracker.
+- **Where:** A lens over Kitewick's stone wharf (-62, 262, 18) on the balloon; started with director.startHappening.
+- **Why:** Happenings are the zone's events (HAPPENINGS in src/game/data/quests.ts; src/game/director/merchantVoyage.ts).
 
 ## The starfall happening
 
@@ -206,9 +217,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Starfall happening: its card ("Windglass is falling like shooting stars"), the timer with bronze, silver and gold, streaks of falling windglass over Kitewick.
-- **Where:** Kitewick square.
-- **Why:** A happening (starfall in src/game/data/quests.ts; Starfall in src/game/director).
+- **What:** The Starfall happening: streaks of falling windglass across the sky over Kitewick's east stairs, the hero by the KITEWICK sign; landscape and desktop carry its timer. A wind-shrine note sits at the left.
+- **Where:** Kitewick's east stairs (-72, 258, 22).
+- **Why:** A happening (starfall in src/game/data/quests.ts): "Windglass is falling like shooting stars".
 
 ## The kite raid happening
 
@@ -216,9 +227,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Kite Raid happening: the timer card counting raiders down (0 of 12), the happening card fading over Kitewick; in landscape and desktop two Kite Raiders swoop in close on the left.
-- **Where:** Kitewick square; the raid spawns are the game's own (spawner.startRaid).
-- **Why:** A happening (kite_raid in src/game/data/quests.ts).
+- **What:** The Kite Raid happening: Kite Raiders on their red kites swooping over the Anchorhold ferry at its Kitewick pier, their plates over them, the hero on the ferry's deck under the balloon's ropes and bunting.
+- **Where:** The ferry pier east of Kitewick (-30, 253, 20), the hero aboard; the raid and its raiders are the game's own (director.startHappening).
+- **Why:** V2's raid comes for the ferry: "Red kites are bearing down on the Anchorhold ferry. Guard the crew and keep the sailcloth aboard" (kite_raid in HAPPENINGS, src/game/data/quests.ts).
 
 ## Old Mossback sings
 
@@ -226,8 +237,8 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Mossback Sings happening: its card ("Old Mossback is singing ... Land on his back before it ends") and timer over Kitewick.
-- **Where:** Kitewick, main quest at "Riding Old Mossback".
+- **What:** The Mossback Sings happening: Old Mossback, the spotted sky whale, swimming past beyond Kitewick's east gate with his isle on his back; desktop carries its timer. Weak: the KITEWICK sign and a roof crowd the frame's edges, and a wind-shrine note sits at the left.
+- **Where:** Kitewick's east stairs (-72, 258, 22), main quest at "Riding Old Mossback"; the lens over the hero's shoulder held on him.
 - **Why:** A happening (mossback_song in src/game/data/quests.ts).
 
 ## The Gale Ring wind rivers
@@ -246,9 +257,9 @@ Re-shoot: `node tools/media/shoot.mjs features/` (see `../README.md`). Captions 
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Gale Road: the hero on the board in the great wind river climbing through the Stormwall to the Storm Crown, ribbons of wind all round.
+- **What:** The Gale Road: the hero on the board in the great wind river climbing through the Stormwall to the Storm Crown, the Cinder Gull close by, ribbons of wind all round.
 - **Where:** The Gale Road, halfway along, main quest at "The Storm Crown".
-- **Why:** The last road up, opened by the main quest (gale_road in src/world/zoneCrown.ts).
+- **Why:** The last road up, joined when the Gull's hold exhales (mq09, mq10; gale_road in src/world/zoneCrown.ts).
 
 ## Down the Rootvault's vents
 
