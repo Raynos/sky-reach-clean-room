@@ -1,11 +1,12 @@
 import type { Emitter, GameEvents } from '../../core/events';
 import { audio } from '../../core/audio';
-import type { Vector3 } from 'three';
+import type { Object3D, Vector3 } from 'three';
 import { smoothstep } from '../../util/noise';
 import { KITE_RUN_ARRIVAL, SIDE_ENDINGS, WINDGLASS_LINES } from '../data/journey';
 import { FERRY_SALVAGE } from '../rpg/ferry';
 import { objectiveNeed } from '../rpg/quests';
 import type { Interactable, Site } from '../../world/sites';
+import { HOLD_Y, MAIN_Y, STAGE_TOP, STAGE_Z0 } from '../../world/gull/ship';
 import type { Spawner } from './spawner';
 import type { DirectorHost } from './types';
 import { LookoutPass } from './lookout';
@@ -191,6 +192,14 @@ export class Campaign {
     const hold = sites.get('gull_hold_way');
     if (!hold?.anchor || hold.platform !== player.platform) return null;
     const local = hold.anchor.worldToLocal(player.pos.clone());
+    const crownLeg = this.step('mq10', 'crown');
+    if (crownLeg && hold.local && local.y < HOLD_Y + 0.55 && local.z <= hold.local.z - 4.75) {
+      const vent = sites.interactable('gull_vent');
+      if (vent?.enabled && vent.anchor === hold.anchor && vent.canUse?.()) {
+        out.copy(vent.pos);
+        return 'Ride the Gallery Vent';
+      }
+    }
     for (const [stairs, upper, label] of [
       [hold.local, sites.get('gull_gundeck')?.local, 'Climb from the hold to the gun deck'],
       [sites.get('gull_gundeck_way')?.local, sites.get('gull_deck')?.local, 'Climb from the gun deck to the open deck'],
@@ -207,7 +216,36 @@ export class Campaign {
       hold.anchor.localToWorld(out);
       return label;
     }
-    return null;
+    return crownLeg && player.mode === 'foot' && !player.launched
+      ? this.gullStageRamp(hold.anchor, local, out) : null;
+  }
+
+  private gullStageRamp(hull: Object3D, local: Vector3, out: Vector3): string | null {
+    const stage = hull.worldToLocal(out.clone());
+    if (local.y > STAGE_TOP + 0.55 || Math.abs(stage.y - STAGE_TOP) > 0.2) return null;
+    // The centre between the galleries is open to the gun deck. Stay on
+    // the catwalk until it joins the main deck before crossing the ship.
+    if (local.z < -7.4) {
+      const bank = Math.sign(local.x) || Math.sign(stage.x);
+      const join = local.z < -24 && Math.abs(local.x) > 8.9 ? local.z : -6.3;
+      hull.localToWorld(out.set(bank * 8.15, MAIN_Y, join));
+      return 'Follow the gallery onto the open deck';
+    }
+    const side = Math.sign(stage.x);
+    const rampX = side * 8.1;
+    if (local.y > STAGE_TOP - 0.24 && side * local.x > 7 && local.z >= STAGE_Z0 - 0.3) {
+      if (Math.abs(local.z - stage.z) <= 0.5) return null;
+      // Walk out to the lip along the stage, clear of its forward rail.
+      hull.localToWorld(out.set(Math.max(8.1, Math.min(Math.abs(stage.x), side * local.x)) * side, STAGE_TOP, stage.z));
+      return 'Turn along the departure stage';
+    }
+    const foot = STAGE_Z0 - 2.2;
+    if (Math.abs(local.x - rampX) < 0.8 && local.z >= foot - 0.5 && local.z < STAGE_Z0 + 0.25) {
+      hull.localToWorld(out.set(rampX, STAGE_TOP, STAGE_Z0 + 0.65));
+      return 'Walk up the departure ramp';
+    }
+    hull.localToWorld(out.set(rampX, MAIN_Y, foot));
+    return 'Line up with the departure ramp';
   }
 
   flagTarget(flag: string): string | null {

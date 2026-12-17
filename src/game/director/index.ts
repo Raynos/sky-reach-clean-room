@@ -1352,7 +1352,10 @@ export class Director {
     }
     if (!on && leg.way.id.startsWith('gull_departure')) {
       const ascent = this.campaign.gullDepartureGuide(wp.pos);
-      if (ascent) wp.label = ascent;
+      if (ascent) {
+        wp.label = ascent;
+        wp.near = 0.85;
+      }
     }
   }
 
