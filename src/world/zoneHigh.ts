@@ -384,7 +384,7 @@ function highmeadow(z: Zone): void {
   mast.banner(1.2, 10.4, 0, 2.2, 2.8, C.red, 0x3a2a34);
   mast.solid(0, 3, 0, 0.25, 3.2, 0.25);
   z.put(id, 12, 8, 0.4, 2.8).crate(1).crate(0.8, 1.1, 0, 0.3, 0.4).barrel(-1.1, 0, 0.5).barrel(-1.2, 0, -0.6, 0.85).sack(0.7, 0, -1.0);
-  z.put(id, -14, 8, 1.1, 3).lookoutTower(8, 2.2);
+  z.put(id, -14, 8, 1.1, 3).lookoutTower(8, 2.2, 'meadow');
   z.put(id, 6, 14, 0.3, 2.4).cart();
   for (let i = 0; i < 3; i++) z.put(id, -18 + i * 3, 14 + i, rng.range(0, 3), 1).crate(rng.range(0.6, 0.9));
 }

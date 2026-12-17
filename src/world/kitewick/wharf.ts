@@ -79,8 +79,8 @@ export function oldWharf(z: Zone): void {
   // Spyglass on its old hill above the Goatfell vent.
   const look = z.put(id, -6, -33, 0, 3.4);
   look.lookoutTower(7.2, 2.1);
-  look.kite(0, 8.8, 0, 8.5, 16.2, 5, P.red, P.ivory, 1.43);
-  look.kite(0, 8.8, 0, 4.1, 13.4, 8.3, P.amber, P.plum, 1.06);
+  look.kite(0, 14.13, 0, 8.5, 16.2, 5, P.red, P.ivory, 1.43);
+  look.kite(0, 14.13, 0, 4.1, 13.4, 8.3, P.amber, P.plum, 1.06);
 
   // The old Eastgate ferry berth stays put even on the long voyages.
   const dock = z.rim(id, 400, kw.z + 3, 0.9);

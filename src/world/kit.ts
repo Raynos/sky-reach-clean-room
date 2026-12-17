@@ -12,6 +12,7 @@ import { cargoCase, cask, cookFire, hayCart, lampPost, lantern, sack } from './k
 import { windShrine } from './kitewick/shrine';
 import { waymarks, type Waymark } from './kitewick/waymarks';
 import { archway, oldColumn } from './rootvault/stonework';
+import { lookout, type Lookout } from './windfall/lookout';
 import { gatehouse } from './kitewick/gatehouse';
 import type { Rng } from '../util/rng';
 
@@ -426,50 +427,9 @@ export class Kit {
     return this;
   }
 
-  /** A round lookout tower with a spiral ramp; platform top at local y = h. */
-  lookoutTower(h = 9, r = 2.6): this {
-    const b = this.b;
-    b.cyl(r * 0.82, r, h, 12, { color: C.stone, kind: KIND.rock, ao: [0.55, 1], jitter: 0.06 }, 0, -0.5, 0);
-    b.cyl(r + 1.5, r * 0.84, 0.5, 12, { color: C.stoneDark, kind: KIND.rock }, 0, h - 0.5, 0);
-    b.cyl(r + 1.5, r + 1.5, 0.14, 12, { color: C.plank }, 0, h, 0);
-    this.walk.cyl(r + 1.5, r + 1.5, 0.3, 12, { color: 0 }, 0, h - 0.16, 0);
-    // battlement posts and rope
-    const n = 10;
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2;
-      if (i === 0) continue; // the ramp arrives here
-      b.boxOn(0.24, 1.15, 0.24, { color: C.timber }, Math.cos(a) * (r + 1.3), h + 0.1, Math.sin(a) * (r + 1.3));
-      const a2 = ((i + 1) / n) * Math.PI * 2;
-      if (i < n - 1) b.beam(V(Math.cos(a) * (r + 1.3), h + 1.1, Math.sin(a) * (r + 1.3)), V(Math.cos(a2) * (r + 1.3), h + 1.1, Math.sin(a2) * (r + 1.3)), 0.07, { color: C.rope });
-    }
-    // conical roof on posts
-    for (let i = 0; i < 4; i++) {
-      const a = (i / 4) * Math.PI * 2 + 0.78;
-      b.boxOn(0.2, 3.0, 0.2, { color: C.timber }, Math.cos(a) * r * 0.9, h + 0.1, Math.sin(a) * r * 0.9);
-    }
-    b.cone(r + 1.2, 2.6, 10, { color: ROOFS[0], ao: [0.75, 1] }, 0, h + 3.0, 0);
-    b.sphere(0.2, 6, 5, { color: C.brass, kind: KIND.metal }, 0, h + 5.65, 0);
-    this.banner(0, h + 7.2, 0, 0.9, 1.6, C.red, C.mustard);
-    b.cyl(0.04, 0.04, 1.6, 4, { color: C.timber }, 0, h + 5.7, 0);
-    this.lantern(0, h + 2.6, 0, 1.6);
-    // spiral ramp: wedge steps around the drum
-    const turns = 1.25;
-    const steps = Math.round(h / 0.3);
-    for (let i = 0; i < steps; i++) {
-      const t = i / steps;
-      const a = -t * turns * Math.PI * 2;
-      const y = t * h;
-      for (const bb of [b, this.walk]) {
-        bb.push().translate(Math.cos(a) * (r + 0.55), y, Math.sin(a) * (r + 0.55)).rotateY(-a);
-        bb.box(1.5, 0.3, 1.25, { color: i % 2 ? C.plank : C.woodPale, ao: 0.9 }, 0.1, -0.05, 0);
-        bb.pop();
-      }
-      if (i % 4 === 0) {
-        b.boxOn(0.12, 1.0, 0.12, { color: C.timber }, Math.cos(a) * (r + 1.25), y + 0.1, Math.sin(a) * (r + 1.25));
-        b.beam(V(Math.cos(a) * (r + 1.25), y - 0.3, Math.sin(a) * (r + 1.25)), V(Math.cos(a) * r * 0.9, y - 1.3, Math.sin(a) * r * 0.9), 0.1, { color: C.timberDark });
-      }
-    }
-    this.solid(0, h / 2, 0, r * 0.66, h / 2, r * 0.66, 'stone');
+  /** A continuous boardwalk leads to the raised lookout. */
+  lookoutTower(h = 9, r = 2.6, kind: Lookout = 'coast'): this {
+    lookout(this,h,r,kind);
     return this;
   }
 
