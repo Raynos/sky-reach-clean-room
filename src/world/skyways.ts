@@ -15,6 +15,7 @@ import {
   type Scene,
 } from 'three';
 import { GLSL_FOG, GLSL_NOISE, GLSL_UNIFORMS, withShared } from '../render/shared';
+import { approach, type BridgeFit } from './trails/landings';
 import { crossing } from './trails/crossing';
 import type { Kit } from './kit';
 
@@ -37,7 +38,7 @@ export interface BridgeSpan {
  * A plank-and-rope bridge from a to b (world points on each rim). The deck
  * sags like a real one; lanterns hang at both ends.
  */
-export function ropeBridge(kit: Kit, a: Vector3, b: Vector3, o: { width?: number; sag?: number; lanterns?: boolean } = {}): BridgeSpan {
+export function ropeBridge(kit: Kit, a: Vector3, b: Vector3, o: { width?: number; sag?: number; lanterns?: boolean; banks?: BridgeFit['banks'] } = {}): BridgeSpan {
   kit.at(0, 0, 0, 0);
   const w = o.width ?? 2.0;
   const len = a.distanceTo(b);
@@ -61,11 +62,25 @@ export function ropeBridge(kit: Kit, a: Vector3, b: Vector3, o: { width?: number
       idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
     }
   }
+  if (o.banks) {
+    approach(kit, o.banks[0], a, b, w, verts, idx);
+    approach(kit, o.banks[1], b, a, w, verts, idx);
+  }
   const rails: BridgeSpan['rails'] = [];
   for (const s of [-1, 1]) {
     const off = side.clone().multiplyScalar(s * (w / 2 + 0.02));
-    const mid = at(0.5).add(off);
-    rails.push({ x: mid.x, y: mid.y + 0.6 + sag * 0.3, z: mid.z, hx: 0.06, hy: 0.9 + sag * 0.5, hz: len / 2, yaw });
+    // On a banked span one long rail box stands well above the low
+    // landing and disappears below the uphill planks. Follow each rise.
+    const climb = Math.abs(b.y - a.y);
+    const count = climb > 3 ? Math.ceil(climb / .58) : 1;
+    const run = Math.hypot(dir.x, dir.z);
+    for (let i = 0; i < count; i++) {
+      const mid = at((i + .5) / count).add(off);
+      const rise = Math.abs(at((i + 1) / count).y - at(i / count).y);
+      const hy = count === 1 ? .9 + sag * .5 : .68 + rise * .5;
+      const hz = count === 1 ? len / 2 : run / (2 * count);
+      rails.push({ x: mid.x, y: mid.y + .6 + sag * .3 / count, z: mid.z, hx: .06, hy, hz, yaw });
+    }
   }
   return { a, b, vertices: new Float32Array(verts), indices: new Uint32Array(idx), rails, length: len };
 }

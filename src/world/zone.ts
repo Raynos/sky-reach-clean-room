@@ -25,6 +25,7 @@ import type { Island } from './island';
 import { C, Kit } from './kit';
 import { stageIslandArt, stageMobileArt } from './artDistance';
 import { buildWindShrine } from './kitewick/shrine';
+import { fitSpan } from './trails/landings';
 import { buildWestgate } from './kitewick/westgate';
 import { Lamps } from '../render/lamps';
 import { NpcActors } from './npcs';
@@ -219,7 +220,8 @@ export class Zone {
     const pb = this.rim(b, tb[0], tb[1], 0.86);
     this.h.world.addClearing(a, pa.x, pa.z, 2.6);
     this.h.world.addClearing(b, pb.x, pb.z, 2.6);
-    const span = ropeBridge(this.kit(a), pa, pb);
+    const fit = fitSpan(this.isl(a), this.isl(b), pa, pb);
+    const span = ropeBridge(this.kit(a), pa, pb, fit);
     this.h.physics.addTrimesh(span.vertices, span.indices, { surface: 'wood' });
     for (const r of span.rails) this.h.physics.addBox(r.x, r.y, r.z, r.hx, r.hy, r.hz, r.yaw, { surface: 'wood' });
     this.ways.add({ id: `rope:${a}-${b}`, kind: 'rope', from: { place: a, pos: pa }, to: { place: b, pos: pb }, speed: 5 });
