@@ -108,6 +108,9 @@ function installHerdBells(zone: Zone): void {
     const herd = combat.enemies.filter((enemy) => enemy.alive && enemy.kind === 'goat' && enemy.spawnId.startsWith('goatfell_') &&
       enemy.pos.distanceToSquared(player.pos) < 75 * 75);
     const goat = herd[Math.floor(time / 2.4) % herd.length];
-    if (goat) audio.play('wisp_chime', { pos: goat.pos, power: 0.24 });
+    if (goat) {
+      goat.fx.herdNote = zone.time;
+      audio.play('wisp_chime', { pos: goat.pos, power: 0.24, pitch: [.842, 1.251, 1.494][goat.id % 3] });
+    }
   });
 }

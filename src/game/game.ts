@@ -39,6 +39,7 @@ import { createMenus } from '../hud/menus';
 import { FerryWatchView } from '../fx/ferryWatch';
 import { HappeningView } from '../fx/happeningView';
 import { OrbView } from '../fx/orbView';
+import { cartBells } from '../world/keepsakes/dell';
 import { kiteMothersFlock } from '../world/keepsakes/flock';
 import { pimWall } from '../world/keepsakes/pim';
 import { marketMemories } from '../world/keepsakes/square';
@@ -146,8 +147,13 @@ export class Game {
     this.fx = new GameFx(this.engine.scene, this.player, this.rig, this.combat, coarse ? 1100 : 1800, physics);
     this.enemyViews = new EnemyViews(this.engine.scene, this.fx.fx);
     this.zone.bind({ player: this.player, combat: this.combat, rpg: this.rpg, fx: this.fx.fx });
+    const bells = cartBells(this.zone, this.enemyViews);
+    this.onLate.push(bells.update);
     bus.on('playerSwingHit', ({ tag, origin, dir, range, arcDeg }) => {
-      if (tag === 'fan' || tag === 'gust') this.zone.windRoads.millstone.fan(origin, dir, range, arcDeg);
+      if (tag === 'fan' || tag === 'gust') {
+        this.zone.windRoads.millstone.fan(origin, dir, range, arcDeg);
+        bells.strike(origin, dir, range, arcDeg);
+      }
     });
     const miller = new MillerJourney(this.zone, this.reachTravel);
     const airways = new AirwayView(this.engine.scene, this.zone, this.player, this.reachTravel, miller);
