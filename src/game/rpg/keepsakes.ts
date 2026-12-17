@@ -1,5 +1,6 @@
 import { ENEMY_DEFS } from '../data/enemies';
 import { BOARD_PATCHES, type BoardPatch } from '../data/journey';
+import { HUNT_REWARD, SIGHTINGS } from '../data/sightings';
 import type { RpgCore } from './core';
 import type { Result } from './inventory';
 
@@ -15,7 +16,28 @@ export class TownKeepsakes {
     const hunt = hunts.find(({ id }) => id === defId);
     if (!hunt || this.core.flag(proof(defId))) return;
     this.core.setFlag(proof(defId));
-    this.core.toast(`Wick can display a trophy from ${hunt.name}.`, 'discovery');
+    if (hunt.rank === 'rare') {
+      const n = this.rareCount;
+      this.core.toast(n === SIGHTINGS.length ? 'All twelve found! Collect the Night Watch from Wick.' :
+        `Wick’s Twelve · ${n}/${SIGHTINGS.length} · ${hunt.name}`, 'discovery');
+    } else this.core.toast(`Wick can display a trophy from ${hunt.name}.`, 'discovery');
+  }
+
+  hasProof(id: string): boolean { return !!this.core.flag(proof(id)); }
+
+  get rareCount(): number {
+    return SIGHTINGS.filter((s) => this.hasProof(s.defId)).length;
+  }
+
+  get nightWatchReady(): boolean {
+    return !this.core.flag('wick_watch') && this.rareCount === SIGHTINGS.length;
+  }
+
+  claimWatch(): boolean {
+    if (!this.nightWatchReady) return false;
+    this.core.setFlag('wick_watch');
+    this.core.inventory.add(HUNT_REWARD, 1, { required: true });
+    return true;
   }
 
   get trophies(): { id: string; name: string }[] {

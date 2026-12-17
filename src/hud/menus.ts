@@ -26,6 +26,7 @@ import type { ReachCall } from '../game/rpg/reach';
 import { Vector3, type WebGLRenderer } from 'three';
 import type { Rpg, InvSlotView, QuestLogEntry, BountyView, ShopItemView } from '../game/rpg';
 import { ITEMS, type EquipSlot, type ItemDef, type ItemStats } from '../game/data/items';
+import { SIGHTINGS } from '../game/data/sightings';
 import { QUESTS } from '../game/data/quests';
 import { CHIME_QUEST } from '../game/rpg/ora';
 import { NPCS } from '../game/data/npcs';
@@ -388,6 +389,8 @@ class MenuSystem implements Menus {
   private bagFilter: BagFilter = 'all';
   private bagSel: BagSel | null = null;
   private questSel: string | null = null;
+  private huntPage: 'posters' | 'book' | number = 'posters';
+  private huntScroll = 0;
   private shopSel: string | null = null;
   private qty = 1;
   private refTab: Scheme | null = null;
@@ -477,6 +480,10 @@ class MenuSystem implements Menus {
       this.detailShown = false;
       this.qty = 1;
       if (screen === 'shop') this.shopSel = null;
+      if (screen === 'bounty') {
+        this.huntPage = arg === 'twelve' ? 'book' : 'posters';
+        this.huntScroll = 0;
+      }
       if (screen === 'reach') this.channel = 'Calls';
     }
     this.cur = screen;
@@ -694,7 +701,8 @@ class MenuSystem implements Menus {
       return;
     }
     if (s === 'bounty') {
-      this.titleEl.innerHTML = `Bounty Board<small>${esc(NPCS.wick?.name ?? 'Wick')}</small>`;
+      this.titleEl.innerHTML = this.huntPage === 'posters' ? `Bounty Board<small>${esc(NPCS.wick?.name ?? 'Wick')}</small>`
+        : `Wick’s Twelve<small>${this.d.rpg.keepsakes.rareCount} / ${SIGHTINGS.length} found</small>`;
       return;
     }
     const tab = TABS.find((t) => t.id === s)!;
@@ -1703,12 +1711,102 @@ class MenuSystem implements Menus {
 
   // ───────────── bounty board ─────────────
 
+  private turnPage(page: 'posters' | 'book' | number): void {
+    if (this.huntPage === 'book') this.huntScroll = this.body.querySelector('.hunt-book')?.scrollTop ?? 0;
+    this.huntPage = page;
+    this.sfx('ui_click');
+    this.render();
+  }
+
+  private huntPortrait(index: number): HTMLElement {
+    const photo = h('div', 'hunt-face');
+    photo.style.backgroundPosition = `${index % 4 * 100 / 3}% ${Math.floor(index / 4) * 50}%`;
+    return photo;
+  }
+
+  private renderHunts(root: HTMLElement, page: 'book' | number): void {
+    const rpg = this.d.rpg, keeps = rpg.keepsakes;
+    const board = rpg.bounties.list();
+    const back = (to: 'posters' | 'book') => btn('ghost hunt-back', to === 'book' ? '‹ All twelve' : '‹ Posters', () => this.turnPage(to));
+    root.classList.add('hunt-book');
+    if (typeof page === 'number') {
+      const s = SIGHTINGS[page];
+      const signed = board.find((b) => b.id === s.id);
+      const seen = keeps.hasProof(s.defId);
+      const frame = h('div', 'hunt-open');
+      const copy = h('div', 'hunt-copy');
+      copy.append(back('book'));
+      copy.append(h('div', 'hunt-no', `Nº ${String(page+1).padStart(2,'0')}  ·  ${esc(placeName(s.island))}`));
+      copy.append(h('h3', '', esc(s.name)), h('p', '', '“' + esc(s.lead) + '”'));
+      copy.append(h('div', 'hunt-price', `Lv ${s.level} &nbsp; · &nbsp; ${marksHtml(s.marks)}`));
+      if (signed?.done) {
+        copy.append(btn('gold', 'Collect reward', () => {
+          if (this.result(rpg.bounties.turnIn(s.id), 'quest_complete', `Paid ${s.marks} marks.`)) this.rebuild();
+        }));
+      } else if (seen && !signed?.accepted) {
+        const hung = keeps.trophy === s.defId;
+        copy.append(btn('gold', hung ? 'On display' : 'Hang this trophy', () => {
+          if (keeps.hangTrophy(s.defId)) {
+            this.sfx('quest_complete');
+            this.toast('Displayed at Wick’s board.');
+            this.rebuild();
+          }
+        }, hung));
+      } else {
+        const locked = rpg.level < s.minLevel;
+        copy.append(btn('gold', locked ? `Opens at level ${s.minLevel}` : signed?.accepted ? 'Track hunt' : 'Take and track', () => {
+          if (this.result(rpg.bounties.followLead(s.id), 'quest_accept')) {
+            rpg.reach.stopFollowing();
+            this.close();
+          }
+        }, locked));
+      }
+      frame.append(this.huntPortrait(page), copy);
+      root.append(frame);
+      return;
+    }
+    const header = h('div', 'hunt-head');
+    header.append(back('posters'));
+    if (keeps.nightWatchReady) {
+      header.append(btn('gold', 'Collect Night Watch', () => {
+        if (keeps.claimWatch()) {
+          this.sfx('quest_complete');
+          this.toast('Night Watch · Look in your pack.');
+          this.rebuild();
+        }
+      }));
+    } else header.append(h('p', '', keeps.rareCount === SIGHTINGS.length
+      ? 'All twelve found. Pick a trophy for the board.' : 'Find all twelve to earn Night Watch, Wick’s owl charm.'));
+    const pages = h('div', 'hunt-grid');
+    SIGHTINGS.forEach((s,i) => {
+      const slot = board.find(b => b.id === s.id);
+      const seen = keeps.hasProof(s.defId);
+      const label = slot?.done ? 'Collect' : slot?.accepted ? 'Taken' : seen ? '✓ Found' : 'Lv ' + s.minLevel;
+      const card = h('button', 'hunt-card' + (seen ? ' seen' : ''));
+      const photo = this.huntPortrait(i);
+      photo.append(h('span','',label));
+      card.append(photo, h('b','',esc(s.name)), h('small','',esc(placeName(s.island))));
+      card.addEventListener('click', () => this.turnPage(i));
+      pages.append(card);
+    });
+    root.append(header, pages);
+    root.scrollTop = this.huntScroll;
+  }
+
   private renderBounty(): void {
     const rpg = this.d.rpg;
     const root = h('div', 'mn-pane board');
     root.dataset.scroll = 'board';
+    if (this.huntPage !== 'posters') {
+      this.body.append(root);
+      this.renderHunts(root, this.huntPage);
+      return;
+    }
     const list = rpg.bounties.list();
-    root.append(h('p', 'board-line', `Wick taps the board. "Proof, Warden. I pay for proof." <span>${rpg.core.state.bounties.turnedIn} collected so far</span>`));
+    const header = h('div', 'hunt-head');
+    header.append(h('p', 'board-line', `Wick taps the board. “Proof, Warden. I pay for proof.” <span>${rpg.core.state.bounties.turnedIn} collected so far</span>`),
+      btn('ghost', rpg.keepsakes.nightWatchReady ? 'Collect Night Watch ›' : `Wick’s Twelve · ${rpg.keepsakes.rareCount}/12 ›`, () => this.turnPage('book')));
+    root.append(header);
     const wall = h('div', 'posters');
     for (const b of list) {
       const p = h('div', `poster${b.elite ? ' elite' : ''}${b.done ? ' ready' : b.accepted ? ' taken' : ''}`);

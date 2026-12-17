@@ -4,6 +4,7 @@ import { BOARD_PATCHES, type BoardPatch } from '../data/journey';
 import { NPCS } from '../data/npcs';
 import { QUESTS } from '../data/quests';
 import { SHOPS } from '../data/shops';
+import { SIGHTINGS } from '../data/sightings';
 import type { BountyBoard } from './bounties';
 import type { RpgCore } from './core';
 import type { DialogChoice, DialogView } from './events';
@@ -120,6 +121,7 @@ export class DialogEngine {
     }
     if (npcId === 'wick') {
       out.push({ id: 'bounty', label: this.bounties.hasTurnIn ? 'Collect bounty' : 'Bounty board', kind: 'bounty' });
+      out.push(this.huntChoice());
       if (this.keepsakes.trophies.length) out.push({ id: 'trophies', label: 'Hang a hunt trophy', kind: 'more' });
     }
     const npc = NPCS[npcId];
@@ -166,9 +168,51 @@ export class DialogEngine {
         choices.push({ id: `bounty_accept:${b.id}`, label: `Take: ${b.title}`, kind: 'accept' });
       }
     }
+    choices.push(this.huntChoice());
     if (this.keepsakes.trophies.length) choices.push({ id: 'trophies', label: 'Hang a hunt trophy', kind: 'more' });
     choices.push({ id: 'bye', label: this.data(npcId).bye ?? 'Goodbye', kind: 'bye' });
     return this.make(npcId, lines, choices);
+  }
+
+  private huntChoice(): DialogChoice {
+    if (this.keepsakes.nightWatchReady) return { id: 'night_watch', label: 'Collect Night Watch', kind: 'turnin' };
+    const next = SIGHTINGS.findIndex((s) => !this.keepsakes.hasProof(s.defId));
+    return { id: 'sightings:' + Math.floor(Math.max(0, next) / 4),
+      label: `Wick’s Twelve · ${this.keepsakes.rareCount}/${SIGHTINGS.length}`, kind: 'more' };
+  }
+
+  private sightings(page: number): DialogView {
+    const choices: DialogChoice[] = SIGHTINGS.slice(page * 4, page * 4 + 4).map((s) => {
+      const status = this.keepsakes.hasProof(s.defId) ? 'Found' : this.bounties.wantsQuarry(s.id) ? 'Taken' : 'Lv ' + s.minLevel;
+      return { id: 'lead:' + s.id, label: s.name + ' · ' + status, kind: 'more' };
+    });
+    const next = (page + 1) % Math.ceil(SIGHTINGS.length / 4);
+    choices.push({ id: 'sightings:' + next, label: 'Next page · ' + (next + 1) + '/3', kind: 'more' },
+      { id: 'bounty', label: 'Bounty board', kind: 'bounty' });
+    const line = this.keepsakes.rareCount === SIGHTINGS.length
+      ? 'All twelve crossed off in your hand. Want to hear a story again?'
+      : 'Every rare you bring down goes in my book. Find all twelve and you get my lucky charm. Pick a name for a lead.';
+    return this.make('wick', [line], choices);
+  }
+
+  private describeLead(id: string): DialogView {
+    const index = SIGHTINGS.findIndex((s) => s.id === id);
+    const s = SIGHTINGS[index];
+    const choices: DialogChoice[] = [];
+    const lines = [s.lead];
+    const slot = this.bounties.list().find((b) => b.id === id);
+    if (slot?.done) choices.push({ id: 'bounty_turnin:' + id, label: `Collect ${s.marks} marks`, kind: 'turnin' });
+    else if (slot?.accepted) choices.push({ id: 'bounty_track:' + id, label: 'Track ' + s.name, kind: 'more' });
+    else if (this.keepsakes.hasProof(s.defId)) {
+      choices.push({ id: 'trophy:' + s.defId, label: 'Hang this trophy', kind: 'more' });
+    } else if (this.core.state.level < s.minLevel) {
+      lines.push(`Come back at level ${s.minLevel}. I’ll keep an ear out.`);
+    } else {
+      choices.push({ id: 'hunt:' + id, label: `Take and track · ${s.marks} marks`, kind: 'accept' });
+    }
+    choices.push({ id: 'sightings:' + Math.floor(index / 4), label: 'Other sightings', kind: 'more' },
+      { id: 'bounty', label: 'Bounty board', kind: 'bounty' });
+    return this.make('wick', lines, choices);
   }
 
   private trophyView(npcId: string, lead = 'One good hook. Choose what goes on it.'): DialogView {
@@ -227,7 +271,7 @@ export class DialogEngine {
     if (this.canAskMarenHome(npcId)) {
       return this.set(this.make(npcId, ['Everyone is aboard. I can take the bridle if you’d like to see the Reach from the deck.'], this.menuChoices(npcId)))!;
     }
-    if (npcId === 'wick' && this.bounties.hasTurnIn) {
+    if (npcId === 'wick' && (this.bounties.hasTurnIn || this.keepsakes.nightWatchReady)) {
       return this.set(this.bountyView(npcId, 'Ah. Proof. I like proof.'))!;
     }
     if (npcId === 'brisa' && this.quests.isActive('mq03') && this.core.flag('first_road_passenger') &&
@@ -375,6 +419,17 @@ export class DialogEngine {
           : ['Hm. Perhaps another time.'];
         return this.set(this.make(npcId, lines, this.menuChoices(npcId)));
       }
+      case 'sightings':
+        return this.set(this.sightings(Number(arg)));
+      case 'lead':
+        return this.set(this.describeLead(arg!));
+      case 'hunt': {
+        const result = this.bounties.followLead(arg!);
+        return this.set(result.ok ? null : this.bountyView(npcId, result.reason));
+      }
+      case 'night_watch':
+        if (!this.keepsakes.claimWatch()) return cur;
+        return this.set(this.bountyView(npcId, 'I counted the stones every night you were out. All twelve. Your turn to keep watch.'));
       case 'bounty':
         return this.set(this.bountyView(npcId));
       case 'bounty_accept': {

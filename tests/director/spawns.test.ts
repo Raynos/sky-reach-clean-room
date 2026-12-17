@@ -32,9 +32,11 @@ describe('spawn tables', () => {
     for (const g of allGroups) {
       const d = ENEMY_DEFS[g.defId];
       expect(d, g.id).toBeTruthy();
-      if (d.rank === 'normal') expect(g.level, `${g.id} ${g.defId}`).toBeGreaterThanOrEqual(d.levelMin);
-      if (d.rank === 'normal') expect(g.level, `${g.id} ${g.defId}`).toBeLessThanOrEqual(d.levelMax);
-      if (d.rank !== 'normal') expect(g.level, g.id).toBe(d.levelMin);
+      // A posted rare shares its species' band. Named elites and bosses
+      // have a single authored level, independent of their home island.
+      expect(g.level, g.id).toBeGreaterThanOrEqual(d.levelMin);
+      expect(g.level, g.id).toBeLessThanOrEqual(d.levelMax);
+      if (d.rank === 'elite' || d.rank === 'boss') expect(g.level, g.id).toBe(d.levelMin);
     }
   });
 

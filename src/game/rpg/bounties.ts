@@ -1,5 +1,6 @@
 /** Wick's bounty board: 3 offered at a time, the turned-in slot re-rolls. */
 import { BOUNTIES, type BountyDef } from '../data/quests';
+import { SIGHTINGS } from '../data/sightings';
 import type { RpgCore } from './core';
 import { mobXp } from './progression';
 import { killMatches, type KillLike, type TrackedQuestView } from './quests';
@@ -135,6 +136,23 @@ export class BountyBoard {
 
   wantsQuarry(id: string): boolean {
     return this.board.some((slot) => slot.id === id && slot.accepted && slot.have < (BY_ID[id]?.count ?? 0));
+  }
+
+  /** A sighting can replace a loose poster. A signed contract, even a
+   * completed one, belongs to the player until Wick has paid it. */
+  followLead(id: string): Result {
+    const sighting = SIGHTINGS.find((s) => s.id === id);
+    if (!sighting || this.core.state.level < sighting.minLevel) return { ok: false, reason: 'Too soon for that hunt.' };
+    let slot = this.board.find((s) => s.id === id);
+    if (!slot) {
+      slot = this.board.find((s) => !s.accepted);
+      if (!slot) return { ok: false, reason: 'Three signed posters already. Finish one and I’ll pin this up.' };
+      slot.id = id;
+      slot.have = 0;
+    }
+    if (!slot.accepted) this.accept(id);
+    this.track(id);
+    return { ok: true };
   }
 
   accept(id: string): Result {

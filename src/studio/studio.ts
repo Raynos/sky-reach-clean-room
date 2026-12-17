@@ -19,6 +19,7 @@ import { highTakeFromURL, heightsTakes, startHeights } from './heights';
 import './studio.css';
 
 const scenes = {
+  hunts:'Wick’s Twelve',
   launch: 'Fly Kitewick', meadow:'Sparring', range:'Kite range', whale: 'Mossback', heights: 'Heights', orchard: 'Orchard Run', boards: 'Boards', millstone: 'Millstone', encounters: 'Encounters', crown: 'Storm Crown', light: 'Light', tide: 'Lantern Tide', market: 'Market day', world: 'Westgate', home:'Oda’s kite', kestrel:'Kestrel', keepsakes:'Keepsakes',
 };
 type Scene = keyof typeof scenes;
@@ -37,7 +38,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
   const delivery=new Delivery(game);
   const dock=new DockTrial(game,params);
   const boards=new BoardTrial(game,params);
-  let raceReady=false;
+  let raceReady=false, inField=false;
   const whale = game.sites.get('mossback')!.anchor!;
   const bar = document.createElement('aside');
   bar.id = 'studio';
@@ -137,17 +138,18 @@ export function openStudio(game: Game, params: URLSearchParams) {
     for(const el of bar.querySelectorAll<HTMLElement>('[data-scene]'))el.setAttribute('aria-pressed',String(stage===el.dataset.scene));
     bar.classList.toggle('st-range',stage==='range');
     hud.root.classList.toggle('st-tide',stage==='tide');
-    hud.root.classList.toggle('st-play',stage!=='heights'&&stage!=='world'&&stage!=='range'&&stage!=='meadow'&&stage!=='crown'&&stage!=='encounters');
+    hud.root.classList.toggle('st-play',stage!=='heights'&&stage!=='world'&&stage!=='hunts'&&stage!=='range'&&stage!=='meadow'&&stage!=='crown'&&stage!=='encounters');
     hud.root.classList.toggle('st-meadow',stage==='heights'||stage==='meadow'||stage==='range');
     hud.root.classList.toggle('st-crown',stage==='crown'||stage==='encounters');
     bar.classList.toggle('st-meadow',stage==='heights'||stage==='meadow'||stage==='range');
     bar.classList.toggle('st-crown',stage==='crown'||stage==='encounters');
     bar.classList.toggle('st-mill',stage==='millstone');
-    bar.classList.toggle('st-world',stage==='world');
+    bar.classList.toggle('st-world',stage==='world'||stage==='hunts');
     bar.classList.toggle('st-boards',stage==='boards');
     paintActions();
   }
   function paintActions(){
+    bar.classList.toggle('st-trail',stage==='hunts' && inField);
     const phase=town.state.phase;
     const fight=fightTrial.fighting||(stage==='crown' && !crown.ready && !crown.finished);
     hud.root.classList.toggle('st-fighting',fight);
@@ -155,18 +157,65 @@ export function openStudio(game: Game, params: URLSearchParams) {
     hud.root.classList.toggle('st-inspect',stage==='boards'&&boards.inspecting);
     const action=(id:string,name:string)=>'<button data-do="'+id+'">'+name+'</button>';
     const next=phase==='moored'?'Launch':phase==='berth'?'Meet the Gull':phase==='broadside'?'Sail home':'';
-    const take=stage==='keepsakes'?action('swap-kit','Next charm ›')+action('inspect','Inspect')+action('closet','Bag')+action('hero','Character'):
+    const take=stage==='hunts'?huntActions(action):
+      stage==='keepsakes'?action('swap-kit','Next charm ›')+action('inspect','Inspect')+action('closet','Bag')+action('hero','Character'):
       stage==='range'?action('swap-kit',dock.title+' &ensp;›')+action('inspect','Inspect')+'<span class="st-tally">'+dock.hits+(dock.hits<3?' / 3':' ✓')+'</span>':
       stage==='encounters'?(fightTrial.ready?action('begin','Start'):''):stage==='boards'?boards.actions(action):stage==='meadow'?(meadow.ready?action('begin','Start'):meadow.finished?action('round','Next encounter'):''):stage==='launch' ? (next ? action('sail',next) : '')+
       action('outside',outside?'With rider':'See outside') : stage==='light' ? action('next',stops[stop]+' &nbsp;›') :
       stage==='millstone' ? millstoneActions(action) : stage==='crown' ? (crown.ready ? action('begin','Start') : crown.finished ? action('again','Fight again') : '') : '';
     const sun = stage!=='range'&&stage!=='boards'&&stage!=='millstone'&&stage!=='meadow'&&stage!=='light' && stage!=='tide' && stage!=='world' ? action('sun',light==='tide'?'◌ Tide':light==='paper'?'☀ Paper':'☀ Plum') : '';
     const name=options().find(([key])=>key===active())?.[1]??'';
-    const html=(name?'<strong>'+name+'</strong>':'')+take+(stage==='keepsakes'?'':sun);
+    const html=(name?'<strong>'+name+'</strong>':'')+take+(stage==='keepsakes'||stage==='hunts'?'':sun);
     if(ticket!==html){
       ticket=html;
       element('actions').innerHTML=html;
     }
+  }
+  function huntActions(action:(id:string,name:string)=>string):string {
+    const tracked=rpg.bounties.tracked;
+    return (!inField && tracked && !tracked.done ? action('trail','To the hunt') : '') +
+      action('wick',tracked?.done?'Collect at Wick’s':inField?'Back to Wick':'Open book');
+  }
+  // Only this workshop offers a lift. Combat, proof, bounty contracts,
+  // equipment, collection and the island populations stay on the normal path.
+  function visitWick(){
+    inField=false;
+    paintActions();
+    const start=town.node.localToWorld(cursor.set(12.68,.072,7.37));
+    place(start.x,start.y,start.z,town.node.rotation.y+.476);
+    rpg.dialog.close();
+    game.menus.open('bounty',rpg.bounties.hasTurnIn?'':'twelve');
+  }
+  function followHunt(){
+    const tracked=rpg.bounties.tracked;
+    if(!tracked||tracked.done)return;
+    const target=game.director.spawner.ambient.find(rec=>rec.fromBounty===tracked.id);
+    if(!target){ cue('Follow the pin on your map to this poster.',4);return }
+    const center=target.g.center;
+    const island=game.world.byId.get(tracked.location??'')?.def;
+    const angle=island?Math.atan2(island.x-center.x,island.z-center.z):0;
+    // Approach along the contour, away from the pickup in the Belfry
+    // and with a clear sightline past the tents and giant mushrooms.
+    const aim=center.clone(); aim.y+=1.1;
+    let score=-Infinity;
+    const start=new Vector3(),eye=new Vector3();
+    for(let i=0;i<24;i++){
+      const a=angle+Math.PI*(.5+(i%2)+Math.floor(i/2)/12);
+      const x=center.x+9*Math.sin(a),z=center.z+9*Math.cos(a);
+      const y=game.physics.groundY(x,z,center.y+4,12);
+      if(y===null||!game.physics.isOpenGround(cursor.set(x,y+.06,z)))continue;
+      const rim=island?Math.hypot(x-island.x,z-island.z)/island.r:.5;
+      if(rim>.92)continue;
+      eye.set(x,y+1.55,z);
+      const rank=(game.physics.lineOfSight(eye,aim)?20:0)-8*Math.abs(.64-rim)-Math.abs(y-center.y);
+      if(rank>score){score=rank;start.copy(cursor)}
+    }
+    if(score===-Infinity){cue('Follow the pin on your map to this island.',4);return}
+    rpg.dialog.close();
+    place(start.x,start.y,start.z,Math.atan2(center.x-start.x,center.z-start.z));
+    inField=true;
+    paintActions();
+    cue('');
   }
   function millstoneActions(action: (id: string, name: string) => string): string {
     if(delivery.watching)return action('send','Back to rider');
@@ -232,7 +281,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
     raceReady=false;
     game.menus.close();
     rpg.dialog.close();
-    outside=locked=armed=false;
+    outside=locked=armed=inField=false;
     hud.root.classList.remove('st-outside');
     rig.cine=rig.cineTarget=0;
     fightTrial.leave();
@@ -312,6 +361,18 @@ export function openStudio(game: Game, params: URLSearchParams) {
       place(start.x-1.47,start.y+.136,start.z-.43,1.589);
       rig.snapBehind(1.589,-.038);
       cue(touch?'Tap Fly with. Call the board, then push forward.':'F to fly with Oda · R to mount · Hold W onto the bridge',6.7);
+    }else if(stage==='hunts'){
+      const quest=rpg.core.state.quests;
+      quest.active=[];
+      quest.completed=[...EARLIER_QUESTS,'mq10'];
+      quest.tracked=null;
+      rpg.dev.setLevel(9);
+      for(const flag of ['starter_ram','zephra_freed','kitewick_home','shrine_order:ember','shrine_order:gale','shrine_order:echo'])rpg.core.setFlag(flag);
+      for(const unlock of ['board','gust','threaded_line','great_updraft'] as const)rpg.core.unlock(unlock);
+      for(const id of ['board_swift','fan_storm','xbow_bellows'])rpg.core.inventory.add(id,1,{required:true,silent:true,equip:true});
+      rpg.core.inventory.add('tonic_major',5,{silent:true});
+      rpg.bounties.refresh();
+      visitWick();
     }else if(stage==='keepsakes'){
       rpg.dev.setLevel(12);
       rpg.core.inventory.add('board_plank',1,{required:true,silent:true,equip:true});
@@ -321,7 +382,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
       const start=town.node.localToWorld(cursor.set(-11.55,.072,1.22));
       place(start.x,start.y,start.z,town.node.rotation.y);
       rig.snapBehind(town.node.rotation.y,-.063);
-      cue('Wear any of the 19 charms. Open Character and choose Charm to see it on your bag.',7);
+      cue(`Wear any of the ${jewels.length} charms. Open Character and choose Charm to see it on your bag.`,7);
     }else if(stage==='market'){
       const start=town.node.localToWorld(cursor.set(-15.14,.072,1.22));
       place(start.x,start.y,start.z,town.node.rotation.y);
@@ -343,7 +404,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
   function remember(){
     const q=new URLSearchParams(location.search);
     q.set('studio',stage);q.set('look',light);
-    if(stage==='light'||stage==='world'||stage==='tide'||stage==='market'||stage==='home'||stage==='kestrel'||stage==='keepsakes')q.delete('variant');
+    if(stage==='light'||stage==='world'||stage==='tide'||stage==='market'||stage==='home'||stage==='kestrel'||stage==='keepsakes'||stage==='hunts')q.delete('variant');
     else q.set('variant',active());
     if(stage==='range')q.set('item',dock.item);
     else if(stage==='keepsakes')q.set('item',jewel.id);
@@ -401,6 +462,8 @@ export function openStudio(game: Game, params: URLSearchParams) {
       cue('');paintActions();remember();return;
     }
     switch(name){
+      case 'wick':if(stage==='hunts')visitWick();return;
+      case 'trail':if(stage==='hunts')followHunt();return;
       case 'inspect':
         if(stage==='range'){dock.equip();game.menus.inspect('ranged');}
         if(stage==='keepsakes')game.menus.inspect('charm');
@@ -474,6 +537,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
     else return;
     e.stopImmediatePropagation();e.preventDefault();
   },true);
+  rpg.core.bus.on('bountiesChanged',()=>{if(stage==='hunts')paintActions()});
   rpg.core.bus.on('equipmentChanged',({slot,itemId})=>{
     if(stage==='keepsakes'&&slot==='charm'&&itemId&&game.menus.isOpen){
       jewel=jewels.find(d=>d.id===itemId)??jewel;

@@ -67,6 +67,49 @@ class Bench {
     if(this.fine)sweep(b,[foot,ridge,tip],.012,vein,4);
     b.pop();
   }
+  /** Wick's twelve settings run from cool dawn to the last light. The
+   * body is a pair of shut wings beneath a gold, heart-shaped face. */
+  watch(){
+    const b=this.b;
+    this.disk(.722,0,oldGold,.153);
+    this.disk(.678,.079,ink,.077);
+    this.rim(.699,.079,edge,.041);
+    this.mill(.712,.022,60,brass);
+    this.rim(.478,.123,brass,.023);
+    for(let i=0;i<12;i++){
+      b.push().rotateZ(-tau*(i+.5)/12);
+      const stone=[star,sea,sky,blue,plum,blood,copper,sun,edge,sun,pearl,silver][i];
+      this.leaf(0,.591,.122,.089,.105,0,edge,pearl);
+      this.bead(0,.589,.151,.067,stone,1.16);
+      if(this.fine){
+        this.rim(.068,.151,brass,.014,0,.589);
+        for(const s of [-1,1])this.bead(s*.071,.613,.18,.014,pearl);
+      }
+      b.pop();
+    }
+    b.push().translate(0,.023,.069).scale(.772);
+    for(const s of [-1,1]){
+      this.leaf(.343*s,.371,.152,.152,.371,-.557*s,brass,edge);
+      this.leaf(.344*s,.383,.191,.079,.291,-.557*s,plum,pearl);
+      for(let j=0;j<3;j++){
+        const y=-.158-.113*j;
+        this.leaf((.287-.084*j)*s,y,.168+.043*j,.146,.414,.332*s,j===0?sky:j===1?blue:plum,edge);
+      }
+      b.push().translate(.181*s,.137,.217);
+      this.disk(.208,0,edge,.071);
+      this.disk(.172,.044,ink);
+      this.bead(0,0,.089,.113,sun);
+      this.bead(-.021*s,.012,.161,.063,ink);
+      if(this.fine)this.bead(-.019,.047,.184,.026,pearl);
+      b.pop();
+      this.leaf(.194*s,.334,.329,.08,.299,-1.197*s,edge,pearl);
+    }
+    this.leaf(0,.026,.389,.089,.172,0,copper,edge);
+    b.pop();
+    this.rim(.082,.032,brass,.023,0,-.778);
+    this.leaf(0,-.959,.029,.132,.19,0,edge,pearl);
+    this.leaf(0,-.953,.078,.09,.135,0,star,pearl);
+  }
   mount(){
     const b=this.b;
     b.scale(.069);
@@ -483,6 +526,7 @@ export function makeCharm(id:string,fine:boolean){
     case 'charm_horizon': w.lens('horizon');break;
     case 'charm_hoard': w.key();break;
     case 'charm_zephra': w.scale();break;
+    case 'charm_watch': w.watch();break;
     default:throw new Error('Missing charm model for '+id);
   }
   const root=new Group();

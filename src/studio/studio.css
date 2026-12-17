@@ -149,4 +149,10 @@
 #studio.st-range .st-actions strong{display:none}
 @media(max-height:485px){#studio.st-range .st-help{max-width:68vw;margin-top:3px}}
 
+#studio.st-trail .st-head { display:none }
+#studio.st-trail.st-world { bottom:auto;top:max(env(safe-area-inset-top),5px) }
+#studio.st-trail .st-actions { margin-top:0 }
+@media (orientation:portrait) {
+  #studio.st-trail.st-world { top:auto;bottom:max(env(safe-area-inset-bottom),8px) }
+}
 body:has(#hud.mn-covered) #studio{display:none}

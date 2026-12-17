@@ -1486,6 +1486,58 @@
 }
 
 /* ───────── bounty board ───────── */
+#hud .hunt-head {
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  flex-wrap:wrap; margin:0 0 14px;
+}
+#hud .hunt-head p { margin:0; color:var(--ink-dim); font:italic 500 15px/1.35 var(--serif); flex:1 1 10em }
+#hud .hunt-head .mbx { flex:none; margin:0 }
+#hud .hunt-grid {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:15px; padding:2px;
+}
+#hud .hunt-card {
+  display:flex; flex-direction:column; align-items:stretch; cursor:pointer; touch-action:pan-y;
+  background:linear-gradient(143deg,#fff0cb,#f5d8b0 62%,#e4b87f);
+  border:1px solid #f6cb86; border-radius:8px; color:#411d3d;
+  padding:4px 4px 10px; box-shadow:0 4px 12px #210a2d66; text-align:center;
+}
+#hud .hunt-card:is(:focus-visible,:hover) { outline:2px solid var(--gold); outline-offset:2px }
+#hud .hunt-card b { margin:8px 0 3px; font:700 clamp(14px,1.45vw,20px)/1.1 var(--serif) }
+#hud .hunt-card small { font:600 12px/1.2 system-ui,sans-serif; color:#763a43 }
+#hud .hunt-face {
+  position:relative; aspect-ratio:55/43; background-image:url('./wick.webp'); background-size:400% 300%;
+  box-shadow:inset 0 0 0 1px #55243a85,inset 0 -14px 22px #36132c40; border-radius:5px;
+}
+#hud .hunt-face span {
+  position:absolute; right:4px; bottom:4px; padding:4px 7px; border-radius:4px;
+  background:#32132ad9; color:#ffebbb; font:800 11px/1.2 system-ui,sans-serif; letter-spacing:.04em;
+}
+#hud .seen .hunt-face span { color:#eaffec; background:#15524fef }
+#hud .hunt-open {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:5%;
+  align-items:center; min-height:100%; max-width:910px; margin:auto;
+}
+#hud .hunt-open .hunt-face {
+  box-shadow:0 0 0 2px #d8a158,0 0 0 5px #3a1839,0 0 0 6px #dfb36b88,0 18px 34px #250d2e80;
+  margin:8px; transform:rotate(-1.7deg);
+}
+#hud .hunt-no { margin-top:20px; color:var(--gold); font:800 12px/1.35 system-ui; text-transform:uppercase; letter-spacing:.09em }
+#hud .hunt-copy h3 { margin:5px 0; font:700 clamp(26px,3.2vw,41px)/1.1 var(--serif) }
+#hud .hunt-copy p { margin:12px 0; font:italic 500 clamp(17px,1.55vw,21px)/1.35 var(--serif); color:var(--ink-dim) }
+#hud .hunt-copy .mbx { margin:0 }
+#hud .hunt-price { margin:14px 0; font:700 14px/1.3 system-ui; color:var(--gold) }
+#hud.portrait .hunt-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px }
+#hud.portrait .hunt-open { display:flex; flex-direction:column; align-items:stretch }
+#hud.portrait .hunt-open .hunt-face { margin:14px auto 21px; width:min(87%,38vh); flex-shrink:0 }
+#hud.portrait .hunt-head p { font-size:13px }
+#hud.landscape .hunt-grid { gap:10px }
+#hud.landscape .hunt-head { margin-bottom:8px }
+#hud.landscape .hunt-open { grid-template-columns:.85fr 1.15fr; gap:3% }
+#hud.landscape .hunt-open .hunt-face { width:min(85%,57vh); margin:auto }
+#hud.landscape .hunt-open p { margin:5px 0; font-size:15px }
+#hud.landscape .hunt-no { margin-top:7px }
+#hud.landscape .hunt-copy h3 { font-size:23px }
+#hud.landscape .hunt-price { margin:5px 0 }
 #hud .board {
   padding: 18px 22px 26px;
 }

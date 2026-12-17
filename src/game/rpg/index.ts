@@ -456,7 +456,7 @@ export class Rpg {
   npcMarker(npcId: string): NpcMarker {
     const m = this.quests.npcMarker(npcId);
     if (npcId !== 'wick' || m === 'turnin') return m;
-    if (this.bounties.hasTurnIn) return 'turnin';
+    if (this.bounties.hasTurnIn || this.keepsakes.nightWatchReady) return 'turnin';
     return m ?? (this.bounties.hasOffer ? 'available' : null);
   }
   /** Encounters active quest steps are waiting on (re-request after loading). */

@@ -7,6 +7,7 @@
 import type { EnemyKind } from '../contracts';
 import type { ToastKind } from '../rpg/events';
 import { STARTER_RAM_FLAG, WINDGLASS_NEED } from './journey';
+import { SIGHTINGS } from './sightings';
 
 // ───────────────────────── types ─────────────────────────
 
@@ -906,11 +907,10 @@ export const BOUNTIES: readonly BountyDef[] = [
   { id: 'b_ember', title: 'Warden of Ember', desc: 'An iron brute squatting on the Ember Shrine. Once the brazier is lit, it patrols the northwest slope.', defIds: ['elite_ember'], count: 1, minLevel: 8, maxLevel: 12, elite: true, xpKills: 8, marks: 100, location: 'shrine_ember' },
   { id: 'b_gale', title: 'Warden of Gale', desc: 'A stormcrow nesting in the Gale Shrine\'s bell. Once the beacon is lit, look northwest below the terrace.', defIds: ['elite_gale'], count: 1, minLevel: 8, maxLevel: 12, elite: true, xpKills: 8, marks: 100, location: 'shrine_gale' },
   { id: 'b_echo', title: 'Warden of Echo', desc: 'A runed sentinel, older than the shrine it guards. Once the pipes are lit, it walks the north slope.', defIds: ['elite_echo'], count: 1, minLevel: 8, maxLevel: 12, elite: true, xpKills: 8, marks: 100, location: 'shrine_echo' },
-  // rare-variant hunts
-  { id: 'r_goldhorn', title: 'Hunt: Goldhorn Cragram', desc: 'A Cragram with horns like polished brass. Dell wants a look; Wick wants it on the ledger.', defIds: ['goat_rare'], count: 1, minLevel: 1, maxLevel: 5, xpKills: 5, marks: 25, location: 'goatfell' },
-  { id: 'r_gleamling', title: 'Hunt: Gleamling', desc: 'A Zephyrling that glitters like spilled sugar. Fenn saw it beyond the lanterns in Lanternwood.', defIds: ['wisp_rare'], count: 1, minLevel: 1, maxLevel: 6, xpKills: 5, marks: 28, location: 'lanternwood' },
-  { id: 'r_crimson', title: 'Hunt: Crimson Kite', desc: 'A raider on a blood-red kite, faster than the rest and twice as smug.', defIds: ['kite_raider_rare'], count: 1, minLevel: 3, maxLevel: 9, xpKills: 5, marks: 40, location: 'windfall' },
-  { id: 'r_thunderhead', title: 'Hunt: Thunderhead', desc: 'A stormcrow wrapped in its own little storm. Bring a strong stomach and a stronger crossbow.', defIds: ['stormcrow_rare'], count: 1, minLevel: 8, maxLevel: 12, xpKills: 5, marks: 90, location: 'crows_perch' },
+  ...SIGHTINGS.map((s) => ({
+    id: s.id, title: 'Hunt: ' + s.name, desc: s.lead, defIds: [s.defId], count: 1,
+    minLevel: s.minLevel, maxLevel: s.maxLevel, xpKills: 5, marks: s.marks, location: s.island,
+  })),
   // culls, by level band
   { id: 'c_goats', title: 'Cull: Cragrams', desc: 'Too many goats on the bridge road. Wick would like fewer goats.', defIds: ['goat'], count: 8, minLevel: 1, maxLevel: 4, xpKills: 4, marks: 18 },
   { id: 'c_wisps', title: 'Cull: Zephyrlings', desc: 'The orchards are getting blown about. Puff the puffers.', defIds: ['wisp'], count: 8, minLevel: 1, maxLevel: 5, xpKills: 4, marks: 22 },

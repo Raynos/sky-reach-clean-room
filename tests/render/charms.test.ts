@@ -9,7 +9,7 @@ import { slingTool } from '../../src/entities/weapons';
 it('fits each charm in one batch on the runner and gives the same item a detailed independent study',()=>{
   const pieces=ITEM_LIST.filter(it=>it.kind==='charm');
   const shapes=new Set<string>();
-  expect(pieces.length).toBeGreaterThanOrEqual(19);
+  expect(pieces.length).toBeGreaterThanOrEqual(20);
   for(const d of pieces){
     const carried=makeCharm(d.id,false),preview=itemStudy(d)!;
     expect(preview.family).toBe('charm');

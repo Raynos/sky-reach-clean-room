@@ -169,7 +169,7 @@ function board(id: string, name: string, rarity: Rarity, level: number, stats: I
 function charm(id: string, name: string, rarity: Rarity, level: number, stats: ItemStats, desc: string, o: GearOpts = {}): ItemDef {
   const buy = o.buy ?? price(level, rarity, 1.2);
   return {
-    id, name, rarity, kind: 'charm', slot: 'charm', level, stats, sell: Math.round(buy / 4), buy,
+    id, name, rarity, kind: 'charm', slot: 'charm', level, stats, sell: o.sell ?? Math.round(buy / 4), buy,
     icon: 'charm', desc, stack: 1, noDrop: o.noDrop,
   };
 }
@@ -318,6 +318,8 @@ const LIST: ItemDef[] = [
     'It opens no lock in particular. Treasure seems to find it anyway.', { noDrop: true }),
   charm('charm_zephra', "Zephra's Scale", 'epic', 12, { crit: 0.06, critMult: 0.2, speed: 0.06 },
     'Given freely by the freed. It is cool, and it is never quite still.', { noDrop: true }),
+  charm('charm_watch', 'Night Watch', 'epic', 9, { crit: 0.06, stamina: 0.2, knock: 0.15 },
+    'Wick fitted a stone for every name you crossed off. At dusk the little owl opens both eyes.', { noDrop: true, sell: 0 }),
 
   // ── consumables ──
   {

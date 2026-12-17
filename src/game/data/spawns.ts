@@ -15,6 +15,8 @@
  * Gale Heights (y 300–440) L7–11, Storm Crown L12.
  */
 
+import { SIGHTINGS } from './sightings';
+
 export const DEFAULT_RARE_CHANCE = 0.06;
 export const DEFAULT_RESPAWN = 45;
 export const ELITE_RESPAWN = 300;
@@ -200,10 +202,8 @@ export const AMBIENT_SPAWNS: readonly AmbientSpawn[] = [
   A('aerie_guns', 'aerie', 'gunner', 2, 11, 8, [-0.35, 0.3]),
 
   // Posted quarry signs lead to these pockets, clear of the main crossings.
-  A('hunt_goldhorn', 'goatfell', 'goat_rare', 1, 1, 4, [-0.64, 0.27], { leash: 13, fromBounty: 'r_goldhorn' }),
-  A('hunt_gleamling', 'lanternwood', 'wisp_rare', 1, 2, 4, [0.28, 0.52], { leash: 13, fromBounty: 'r_gleamling' }),
-  A('hunt_crimson', 'windfall', 'kite_raider_rare', 1, 3, 5, [0.39, -0.5], { leash: 15, fromBounty: 'r_crimson' }),
-  A('hunt_thunderhead', 'crows_perch', 'stormcrow_rare', 1, 8, 6, [-0.5, -0.35], { leash: 17, fromBounty: 'r_thunderhead' }),
+  ...SIGHTINGS.map((s) => A(s.spawn, s.island, s.defId, 1, s.level, s.radius, s.off,
+    { leash: s.leash, fromBounty: s.id, lift: s.lift })),
 ];
 
 /** Interactables held by an elite: no prompt while that spawn group has a live member. */
