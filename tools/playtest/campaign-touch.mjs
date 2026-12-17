@@ -176,37 +176,49 @@ const SAMPLE = `(() => {
     start: echoWind.pts[0].toArray(), heading: echoWind.pts[1].toArray(), inside: echoWind.pts[0].clone()
       .addScaledVector(echoWind.pts[1].clone().sub(echoWind.pts[0]).setY(0).normalize(), -0.65).toArray(),
   } : null;
+  const heskWind = q?.id === 'mq08' && beat === 'hesk' ? g.flows.river('gale_ring_4') : null;
+  const heskRoad = heskWind ? { mouth: heskWind.pts[0].toArray(), dockSide: heskWind.pts.at(-1).toArray(), dock: get('hesk') } : null;
   const gullWind = route?.wayId?.startsWith('gull_departure') ? g.flows.river(route.wayId) : null;
   const gull = gullWind && p.platform?.id === 'cinder_gull' ? p.platform.object : null;
   const gullExit = gull ? (() => {
     const local = gull.worldToLocal(p.pos.clone());
+    const vent = g.sites.interactable('gull_vent');
+    const holdVent = vent?.canUse?.() && Math.abs(local.y - vent.local.y) < 1.1 ? vent.pos.toArray() : null;
+    const gallery = local.y > -0.17 && local.z < -7 && Math.abs(local.x) > 6.5
+      ? local.clone().set(Math.sign(local.x) * 8.15, 0, -6.4) : null;
     let approach = null;
     for (const [stairId, upperId] of [['gull_hold_way', 'gull_gundeck'], ['gull_gundeck_way', 'gull_deck']]) {
       const stairs = g.sites.get(stairId).local;
       const upper = g.sites.get(upperId).local;
-      if (local.y >= upper.y - 0.85) continue;
+      const highZ = stairs.z + 3.75;
       const lowerY = 2 * stairs.y - upper.y;
       const lowZ = stairs.z - 3.75;
+      const onRamp = Math.abs(local.x - stairs.x) < 2.75 && local.z > lowZ - 0.5 && local.z < highZ + 0.65;
+      if (local.y >= upper.y - 0.15 && !onRamp) continue;
       const rise = Math.max(0, Math.min(1, (local.z - lowZ) / 7.5));
       const underRamp = local.y < lowerY + (upper.y - lowerY) * rise - 0.65;
       approach = stairs.clone();
       if (underRamp) approach.set(stairs.x, lowerY, lowZ - 1.3);
       else if (Math.abs(local.x - stairs.x) > 1.35 && local.z < lowZ + 0.85) approach.set(stairs.x, local.y, local.z);
-      else approach.set(stairs.x, upper.y, stairs.z + 4.6);
+      else approach.set(stairs.x, upper.y, highZ + 1.6);
       break;
     }
     const mouth = gull.worldToLocal(routeWay.from.pos.clone());
     const rail = g.sites.get(mouth.x < 0 ? 'gull_off_port' : 'gull_off_starboard').local;
     const side = Math.sign(rail.x);
-    const oppositeStage = local.y > 0.82 && side * local.x < -7.1;
-    const onStage = !oppositeStage && local.y > rail.y - 0.25;
-    const ramp = !approach && !onStage ? rail.clone().setX(rail.x - side * 4.2) : null;
-    if (oppositeStage && ramp) ramp.set(-side * 8.1, 0, rail.z - 3.7);
-    else if (ramp && (Math.abs(local.x - ramp.x) > 1.05 || local.z < rail.z - 5 || local.z > rail.z + 0.4)) {
-      ramp.setY(0).setZ(rail.z - 3.7);
+    const footZ = rail.z - 3.4;
+    const stageZ = rail.z - 0.45;
+    const oppositeStage = local.y > 0.82 && side * local.x < -7.1 && local.z > footZ;
+    const onStage = side * local.x > 7.05 && local.y > rail.y - 0.14 && local.z > stageZ - 0.27;
+    const ramp = !approach && !onStage ? rail.clone().setX(side * 8.1) : null;
+    if (ramp) {
+      if (oppositeStage) ramp.set(-side * 8.1, 0, footZ);
+      else if (Math.abs(local.x - ramp.x) > 0.72 || local.z < footZ - 0.62 || local.z > rail.z + 0.65) ramp.setY(0).setZ(footZ);
+      else ramp.setZ(stageZ);
     }
-    const lane = onStage && Math.abs(local.z - rail.z) > 0.55 ? rail.clone().setX(side * Math.max(8.1, side * local.x)) : null;
-    return { stairs: approach ? gull.localToWorld(approach).toArray() : null,
+    const lane = onStage && Math.abs(local.z - rail.z) > 0.43 ? rail.clone().setX(side * Math.max(8.1, side * local.x)) : null;
+    return { vent: holdVent, gallery: gallery ? gull.localToWorld(gallery).toArray() : null,
+      stairs: approach ? gull.localToWorld(approach).toArray() : null,
       ramp: ramp ? gull.localToWorld(ramp).toArray() : null, lane: lane ? gull.localToWorld(lane).toArray() : null,
       onStage, rail: routeWay.from.pos.toArray(), wind: gullWind.pts[1].toArray() };
   })() : null;
@@ -230,14 +242,14 @@ const SAMPLE = `(() => {
     }
   }
   return { time: g.time, layout: g.hud.layout, scheme: g.input.scheme, overlay: g.overlay, title: !!document.querySelector('.tt'),
-    position: p.pos.toArray(), velocity: p.vel.toArray(), yaw: g.rig.yaw, pitch: g.rig.pitch, airborne: !p.grounded,
+    position: p.pos.toArray(), velocity: p.vel.toArray(), yaw: g.rig.yaw, facing: p.yaw, pitch: g.rig.pitch, airborne: !p.grounded,
     mode: p.mode, launched: p.launched, support: p.platform?.id ?? null, place, river: p.currentRiver ?? '', onGlow: p.onGlow,
     hp: g.rpg.hp, maxHp: g.rpg.maxHp, stamina: p.stamina,
     skillReady: p.skillReady >= 1 && !!p.skillName,
     floor: g.physics.groundY(p.pos.x, p.pos.z, p.pos.y + 0.6, 3),
     level: g.rpg.level, marks: g.rpg.marks, board: g.rpg.equipped.board?.itemId ?? '', melee: g.rpg.equipped.melee?.itemId ?? '', gear,
     beat, diversion: diversion ? { id: diversion, pos: get(diversion) } : null, aimTargets, arenaVane, keelCenter, collar: collar ? collar.toArray() : null,
-    launch, gale, galeVane, echoRail, echoAway, echoAligned, echoReturn, gullExit, crownEntry, homeRoad, oda, beforeEmberTow, shrineCenter, shrineClear, incoming,
+    launch, gale, galeVane, echoRail, echoAway, echoAligned, echoReturn, heskRoad, gullExit, crownEntry, homeRoad, oda, beforeEmberTow, shrineCenter, shrineClear, incoming,
     firstPerson: p.firstPerson, eye: g.engine.camera.position.toArray(), aimBlend: g.rig.fp,
     step: q ? q.id + '/' + q.stepIndex : '', objective: visible('.tracker'), hint: visible('.hint.show'), dialog: g.rpg.dialog.current?.npcId ?? null,
     prompt: real ? { id: real.id, kind: real.kind, name: real.name, pos: real.pos.toArray() } : null,
@@ -307,6 +319,12 @@ const angle = (n) => Math.atan2(Math.sin(n), Math.cos(n));
 
 function bearing(state, target) {
   return Math.atan2(target[0] - state.position[0], target[2] - state.position[2]);
+}
+
+function riderAligned(state, yaw, tolerance) {
+  if (Math.abs(angle(state.facing - yaw)) >= tolerance) return false;
+  const [vx, , vz] = state.velocity;
+  return Math.hypot(vx, vz) <= 2 || Math.abs(angle(Math.atan2(vx, vz) - yaw)) < tolerance;
 }
 
 function approachPoint(entry, exit, setback) {
@@ -466,6 +484,8 @@ let lastHop = -60;
 let lastDodge = -60;
 let mountedRibbon = null;
 let glidingToHesk = false;
+let heightsRunupReady = false;
+let echoRunupReady = false;
 let lastGearCheck = -60;
 
 async function equipEarned(name) {
@@ -544,18 +564,23 @@ async function trackChargedShot(enemyId = null, hold = 920) {
 
 async function jumpFromEchoPier(state, exit) {
   const faced = await face(state, exit, -0.18, 0.1);
-  if (Math.abs(angle(bearing(faced, exit) - faced.yaw)) > 0.16) return;
+  if (Math.abs(angle(bearing(faced, exit) - faced.yaw)) > 0.16) return 'align-echo-camera';
   const jump = await hitPoint('.actions .b-jump');
-  if (!jump || !await tap('.actions .b-board')) return;
-  if ((await sample()).mode !== 'board') return;
+  if (!jump || !await tap('.actions .b-board')) return 'wait-for-echo-controls';
+  const mounted = await sample();
+  if (mounted.mode !== 'board') return 'wait-for-echo-board';
   const origin = point(...stickOrigin);
   const forward = point(stickOrigin[0], stickOrigin[1] - 58);
-  mark('touch', { action: 'echo-running-jump', stick: stickOrigin, jump: jump.map(Math.round) });
+  mark('touch', { action: 'echo-running-jump', stick: stickOrigin, jump: jump.map(Math.round),
+    departure: faced.position, facing: faced.facing, camera: faced.yaw });
   let reached = false;
   await touch('touchStart', [origin]);
   try {
     await touch('touchMove', [forward]);
-    await wait(290);
+    const runupDeadline = performance.now() + 950;
+    do {
+      await wait(35);
+    } while (await page.eval('window.__dbg.game.time') - mounted.time < 0.28 && performance.now() < runupDeadline);
     await touch('touchStart', [forward, point(...jump, 2)]);
     await wait(55);
     await touch('touchEnd', [forward]);
@@ -570,6 +595,7 @@ async function jumpFromEchoPier(state, exit) {
     }
   } finally { await touch('touchEnd', []); }
   if (reached) await tap('.actions .b-board');
+  return reached ? 'echo-jump-crossed' : 'echo-jump-missed';
 }
 
 async function move(state) {
@@ -744,7 +770,10 @@ async function move(state) {
   const welcome = prompt && ['oda', 'maren', 'tam', 'pim', 'corwin', 'ilse', 'nan', 'suli', 'hesk'].includes(prompt.id);
   const arenaPrompt = prompt && ['rootvault_turn_wind', 'gull_louvers', 'crown_gale_vane', 'belfry_lure_bell_1', 'belfry_lure_bell_2'].includes(prompt.id);
   const promptRetry = arenaPrompt ? 0.55 : 4;
-  if (prompt && !prompt.id.startsWith('tide:') && state.beat !== 'kites' && (nearTask || welcome || arenaPrompt) && !(prompt.id === lastPrompt && state.time - lastPromptTime < promptRetry)) {
+  const unrelatedTalk = prompt?.kind === 'npc' && ((state.beat === 'hesk' && prompt.id !== 'hesk') ||
+    (state.beat === 'launch' && prompt.id === 'maren'));
+  if (prompt && !unrelatedTalk && !prompt.id.startsWith('tide:') && state.beat !== 'kites' && (nearTask || welcome || arenaPrompt) &&
+      !(prompt.id === lastPrompt && state.time - lastPromptTime < promptRetry)) {
     if (await tap('.prompt:not(.hidden)')) {
       lastPrompt = prompt.id;
       lastPromptTime = state.time;
@@ -978,6 +1007,11 @@ async function move(state) {
     await stick(state, state.windfallShore, 550, 0.86);
     return 'move:leave-windfall-lake';
   }
+  if (state.heskRoad?.dock && state.mode === 'board' && state.place === 'heights_dock' && state.river !== 'gale_ring_4') {
+    if (state.floor !== null && state.position[1] - state.floor < 2.3) await tap('.actions .b-board');
+    else await stick(state, state.heskRoad.dock, 160, 0.87);
+    return 'land-on-heights-dock';
+  }
   if (state.beat === 'hesk' && state.mode === 'board' && !state.place &&
       (state.river === 'great_updraft' || (glidingToHesk && state.position[1] > route.goal[1] - 1))) {
     if (state.river === 'great_updraft' && state.position[1] < route.goal[1] + 9) await wait(360);
@@ -991,14 +1025,57 @@ async function move(state) {
     }
     return 'recover-from-heights-updraft';
   }
+  if (route.id !== 'gale_ring_4' || state.place !== 'shrine_echo' || state.mode !== 'foot') heightsRunupReady = false;
+  if (state.heskRoad && route.id === 'gale_ring_4' && state.place === 'shrine_echo' && state.mode === 'foot' && !state.airborne) {
+    const { mouth, dockSide } = state.heskRoad;
+    if (horizontal(state.position, mouth) < 11) {
+      // The first bend is above the cliff. Mount facing across the gap from the dry approach.
+      const yaw = bearing({ position: mouth }, dockSide);
+      const launch = approachPoint(mouth, dockSide, 2.6);
+      const remaining = horizontal(state.position, launch);
+      if (remaining < 0.72 && riderAligned(state, yaw, 0.24)) {
+        const facing = await face(state, dockSide, -0.14, 0.18);
+        if (Math.abs(angle(bearing(facing, dockSide) - facing.yaw)) > 0.25) return 'align-heights-current';
+        if (await tap('.actions .b-board')) await wait(200);
+        return 'board:heights-current';
+      }
+      const staging = approachPoint(mouth, dockSide, 5.7);
+      if (remaining < 0.72) heightsRunupReady = false;
+      if (horizontal(state.position, staging) < 0.55) heightsRunupReady = true;
+      const target = heightsRunupReady ? launch : staging;
+      await stick(state, target, clamp(horizontal(state.position, target) * 113, 75, 370), 0.72);
+      return 'move:line-up-for-heights-current';
+    }
+  }
+  if (route.id !== 'kitewick:echo' || state.support !== 'kitewick_deck') echoRunupReady = false;
   if (route.id === 'kitewick:echo' && state.echoRail && state.support === 'kitewick_deck') {
     const walkup = horizontal(state.position, state.echoRail);
-    if (state.mode === 'board') await tap('.actions .b-board');
-    else if (walkup > (state.echoAligned ? 0.95 : 1.5)) {
+    if (state.mode === 'board') {
+      echoRunupReady = false;
+      await tap('.actions .b-board');
+    } else if (state.echoAligned) {
+      // Board mount inherits rider heading. Start the last few steps from behind
+      // the rail so the rider and camera are both aimed before the board moves.
+      const departure = bearing({ position: state.echoRail }, route.exit);
+      if (!state.airborne && walkup < 0.63 && riderAligned(state, departure, 0.23)) {
+        const result = await jumpFromEchoPier(state, route.exit);
+        if (result === 'echo-jump-missed') echoRunupReady = false;
+        return result;
+      }
+      const staging = approachPoint(state.echoRail, route.exit, 2.7);
+      const setback = horizontal(state.position, staging);
+      if (walkup < 0.63) echoRunupReady = false;
+      if (!echoRunupReady && setback > 0.5) {
+        await stick(state, staging, clamp(setback * 105, 70, 380), setback < 4 ? 0.64 : 1);
+        return 'move:stage-echo-run-up';
+      }
+      echoRunupReady = true;
+      const facing = await face(state, route.exit, -0.18, 0.18);
+      await stick(facing, state.echoRail, clamp(walkup * 115, 65, 325), 0.64);
+      return 'move:run-up-to-echo-rail';
+    } else if (walkup > 1.5) {
       await stick(state, state.echoRail, clamp(walkup * 105, 85, 390), walkup < 4 ? 0.64 : 1);
-    }
-    else if (state.echoAligned) await jumpFromEchoPier(state, route.exit);
-    else {
+    } else {
       const facing = await face(state, state.echoAway);
       await tap('.actions .b-jump');
       await stick(facing, state.echoAway, 130);
@@ -1032,7 +1109,17 @@ async function move(state) {
     if (state.mode === 'foot') route = { ...route, kind: null, pos: inside };
   }
   if (state.gullExit && state.river !== route.id) {
-    const { stairs, ramp, lane, onStage, rail, wind } = state.gullExit;
+    const { vent, gallery, stairs, ramp, lane, onStage, rail, wind } = state.gullExit;
+    if (vent) {
+      if (state.prompt?.id === 'gull_vent' && await tap('.prompt:not(.hidden)')) return 'use:gull_vent';
+      const target = walkStalls > 0 ? await safeFootHeading(state, vent) ?? vent : vent;
+      await stick(state, target, clamp(horizontal(state.position, target) * 105, 100, 410), 0.72);
+      return 'move:approach-gallery-vent';
+    }
+    if (gallery && state.mode === 'foot') {
+      await stick(state, gallery, clamp(horizontal(state.position, gallery) * 110, 110, 430), 0.75);
+      return 'move:follow-gull-gallery';
+    }
     if (stairs) {
       if (state.mode === 'board') await tap('.actions .b-board');
       else {
@@ -1049,15 +1136,20 @@ async function move(state) {
       return 'move:climb-gull-jump-stage';
     }
     if (lane && state.mode === 'foot') {
-      await stick(state, lane, 165, 0.58);
+      await stick(state, lane, clamp(horizontal(state.position, lane) * 155, 120, 290), 0.67);
       return 'move:align-gull-stage';
     }
-    if (state.mode === 'foot' && onStage && horizontal(state.position, rail) < 2.85) {
-      const facing = await face(state, wind, -0.14, 0.14);
-      if (Math.abs(angle(bearing(facing, wind) - facing.yaw)) > 0.25) return 'align-gull-departure';
-      await tap('.actions .b-board');
-      await stick(facing, wind, 350, 0.85);
-      return 'board:gull-departure';
+    if (state.mode === 'foot' && onStage) {
+      const distance = horizontal(state.position, rail);
+      if (distance < 0.85) {
+        const facing = await face(state, wind, -0.14, 0.14);
+        if (Math.abs(angle(bearing(facing, wind) - facing.yaw)) > 0.25) return 'align-gull-departure';
+        await tap('.actions .b-board');
+        await stick(facing, wind, 350, 0.85);
+        return 'board:gull-departure';
+      }
+      await stick(state, rail, clamp(distance * 120, 100, 380), 0.72);
+      return 'move:walk-to-gull-rail';
     }
     if (state.mode === 'foot') route = { ...route, kind: null, pos: rail };
   }
