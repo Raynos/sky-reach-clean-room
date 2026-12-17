@@ -49,7 +49,8 @@ export interface Paint {
    * longest transformed dimension of a beam, cylinder or plank. */
   grain?: boolean | 'x' | 'y' | 'z';
   /** Explicit low five bits of the surface byte. Overrides grain.
-   * 16 woven cloth, 17 skin, 18 hair, 19 eyes, 20 leather. */
+   * 16 woven cloth, 17 skin, 18 hair, 19 eyes, 20 leather.
+   * 29–31 store garment UVs in place of sway and sss. */
   finish?: number;
   sway?: number;
   emissive?: number;

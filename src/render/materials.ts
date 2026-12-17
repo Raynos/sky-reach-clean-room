@@ -5,6 +5,7 @@
 import { Color, DoubleSide, FrontSide, ShaderMaterial, Vector3, Vector4, type Side } from 'three';
 import { GLSL_COMMON, GLSL_VCOMMON, withShared } from './shared';
 import { RAY_SKIN } from './raySkin';
+import { NEEDLEWORK } from './needlework';
 import { SAIL_PRINT } from './woven';
 import { KEEL_SHADOW, CLOTH_LIGHT } from './kitewickLight';
 import { detailPlate, SURFACE } from './detail';
@@ -302,7 +303,7 @@ void main(){
   vec4 wp = modelMatrix * lp;
   float mode=floor(aMat.x*255.+.5);
   bool fire=mode==149.;
-  float sway = aMat.y * uSwayScale;
+  float sway = mode>=29. && mode<=31. ? 0. : aMat.y * uSwayScale;
   if(fire){
     float tick=wp.x*1.77+wp.z*2.6+uTime*9.1;
     float curl=wp.y*5.6;
@@ -342,6 +343,7 @@ ${KEEL_SHADOW}
 ${CLOTH_LIGHT}
 ${SURFACE}
 ${SAIL_PRINT}
+${NEEDLEWORK}
 varying vec3 vWpos;
 varying vec3 vNormal;
 varying vec4 vColor;
@@ -398,7 +400,8 @@ void main(){
     float phase=dot(vRest,vec3(2.14,4.65,-1.42));
     emissive*=.98+.18*sin(phase+uTime*12.7)+.24*sin(phase*2.11-uTime*17.35);
   }
-  float sss = material.w;
+  bool stitched=kind==0. && finish>=29.;
+  float sss = stitched ? .32 : material.w;
   float metal = kind == 7.0 ? 1.0 : 0.0;
   float grain = floor((material.x * 255. - kind * 32. + .5) * .25);
   float rough=.79, gloss=.17;
@@ -420,6 +423,7 @@ void main(){
     #ifdef KITEWICK_SAIL
       if(vBolt.z>.5) face=vBolt.xy*vec2(6.65,4.45);
     #endif
+    if(stitched)face=material.yw*(finish==29.?vec2(.13,.86):vec2(.69,.81));
     vec4 detail=texture2D(uDetailPlate,face*.37);
     if(timber) {
       vec2 uv=grain<1.5?vec2(p.x,ln.z>ln.y?p.y:p.z):
@@ -436,7 +440,8 @@ void main(){
       rough=mix(.68,.40,polish);
       gloss=.57;
       N=bumped(N,vWpos,streak,.0026*nearFade);
-    } else if(kind==0. && finish==16.){
+    } else if((kind==0. && finish==16.) || stitched){
+      float thread=stitched?needlework(albedo,finish,material.yw,detail):0.;
       #ifdef KITEWICK_SAIL
         if(vBolt.z>.5) sailPrint(albedo,sss,ao,vBolt.xy,detail);
       #endif
@@ -449,7 +454,7 @@ void main(){
       float flax=slub*.36+.055*weave.x+.045*weave.y;
       albedo*=1.+flax*nearFade;
       N=bumped(N,vWpos,flax,.00062*nearFade);
-      rough=.81;gloss=.26;
+      rough=.81-thread*.32;gloss=.26+thread*.31;
     } else if(kind==0. && finish==28.) {
       // Storm dragon nacre. The thin growth ridges travel with the scales,
       // including when a wing or the lower jaw rolls away from the light.

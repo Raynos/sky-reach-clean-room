@@ -3,7 +3,7 @@ import { Rng, hashStr } from '../../util/rng';
 import type { HumanLook } from '../humanoid';
 import type { Features } from './profile';
 import { tideRegalia } from './tides';
-import { type BoneSetter, HAIR, cloth, ellipse, leather, loft, metal, mix, patch, piping, skin, stud, sweep, tint, v, TAU } from './shape';
+import { type BoneSetter, HAIR, QUILT, cloth, ellipse, leather, loft, metal, mix, patch, piping, skin, stud, sweep, tint, v, TAU } from './shape';
 
 const brass=metal(0xd59143), lip=metal(0xffda83), dark=leather(0x502530);
 const teak:Paint={color:0x7d4234,grain:true};
@@ -105,14 +105,13 @@ export function insignia(b:MeshBuilder,bone:BoneSetter,L:HumanLook,k:Features,cl
         }
       }
     }
-    const panel=[0xc57649,0xb44b4a,0xe5a861,0x61848a,0x7a5160,0x39576a];
     for(const s of [-1,1]){
-      patch(b,16,close?16:9,cloth(0xb05d39,.32),(_i,_j,u,t)=>{
+      patch(b,16,close?16:9,{color:0x385569,finish:QUILT},(_i,_j,u,t)=>{
         const a=u*2.35-.92;
         const x=s*(.092+.185*t)*Math.cos(a);
         const y=1.462-.283*t+.050*Math.sin(a*2)*t+.025*Math.sin(3.1*u);
         const z=.004+(t*.087+.084)*Math.sin(a)+.009*Math.cos(23*u);
-        return {p:v(x,y,z),color:t>.89?0xebc378:panel[(Math.floor(u*4)*5+Math.floor(t*4)+3)%6]};
+        return {p:v(x,y,z),ao:.79+.21*t};
       },false,s<0);
       drop(b,.214*s,1.179,.113,.87);
     }

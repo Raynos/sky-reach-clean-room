@@ -7,6 +7,9 @@ import { clamp } from '../../util/noise';
 export const TAU=Math.PI*2;
 export const v=(x=0,y=0,z=0)=>new Vector3(x,y,z);
 export const CLOTH=16, SKIN=17, HAIR=18, EYE=19, HIDE=20, LIP=21, CORNEA=22, LENS=23;
+/** On a moving bolt the frame already comes from the bones. Reuse
+ * sway and translucence for the two coordinates of the pattern. */
+export const SCARF=29, MANTLE=30, QUILT=31;
 export const metal=(color:number):Paint=>({color,kind:KIND.metal});
 export const cloth=(color:number,sss=.12):Paint=>({color,finish:CLOTH,sss});
 export const leather=(color:number):Paint=>({color,finish:HIDE});
@@ -30,6 +33,7 @@ export function patch(b:MeshBuilder, width:number,height:number, paint:Paint,
   const w=loop?width:width+1;
   const points:Spot[]=[];
   const bone=b.bone;
+  const printed=paint.finish!==undefined && paint.finish>=SCARF && paint.finish<=QUILT;
   for(let j=0;j<=height;j++)for(let i=0;i<w;i++)points.push(sample(i,j,i/width,j/height));
   const base=b.vertexCount;
   const color=paint.color as number;
@@ -46,7 +50,7 @@ export function patch(b:MeshBuilder, width:number,height:number, paint:Paint,
     const c=a.color===undefined?rgb:hexRgb(a.color);
     b.bone=a.bone??bone;
     b.rawVertex(a.p.x,a.p.y,a.p.z,N.x,N.y,N.z,c[0],c[1],c[2],a.ao??(typeof paint.ao==='number'?paint.ao:1),
-      paint.kind??KIND.plain,paint.sway??0,paint.emissive??0,paint.sss??0,paint.grain,paint.finish);
+      paint.kind??KIND.plain,printed?i/width:paint.sway??0,paint.emissive??0,printed?j/height:paint.sss??0,paint.grain,paint.finish);
     if(j===height || i>=width)continue;
     const a0=base+q,a1=base+j*w+right;
     if(reverse){b.rawTri(a0,a0+w,a1);b.rawTri(a1,a0+w,a1+w)}

@@ -1,7 +1,7 @@
 import type { MeshBuilder } from '../../util/meshBuilder';
 import type { HumanLook } from '../humanoid';
 import type { Features } from './profile';
-import { type BoneSetter, cloth, ellipse, leather, loft, metal, mix, patch, piping, strap, stud, sweep, tint, v } from './shape';
+import { type BoneSetter, MANTLE, QUILT, SCARF, cloth, ellipse, leather, loft, metal, mix, patch, piping, strap, stud, sweep, tint, v } from './shape';
 import { smoothstep } from '../../util/noise';
 
 /** Clothing which trails behind the skeleton, the courier's rig, and the
@@ -43,16 +43,13 @@ export function trappings(b:MeshBuilder,bone:BoneSetter,L:HumanLook,k:Features,c
       const hue=tint(c,i?.73:1);
       const rows=close?28:10;
       const cols=close?12:5;
-      patch(b,cols,rows,cloth(hue,.40),(_a,_j,u,t)=>{
+      patch(b,cols,rows,{color:hue,finish:SCARF},(_a,_j,u,t)=>{
         const q=u*2-1;
         const f=t*length;
         const z=-.127-f+.039*Math.sin(u*3.14)*smoothstep(.88,1,t);
         const x=-.055+.038*Math.sin(f*6+i)+q*(i?.037:.066)*(.72+.35*t)+f*(i?.202:-.032);
         const y=1.439-f*.14+Math.sin(f*12+.4)*.017+(i?-.020:0)+.016*Math.sin(u*5+t*12)+q*.022*Math.sin(f*10+i);
-        const selvedge=u<.087||u>.913||t>.95;
-        const motif=Math.abs(t-.86+Math.abs(q)*.065)<.036;
-        return {p:v(x,y,z),bone:z>-.4?j1:z>-.68?j2:j3,ao:.73+.26*smoothstep(0,.22,t),
-          color:motif?L.trim:selvedge?mix(L.trim,hue,.62):hue};
+        return {p:v(x,y,z),bone:z>-.4?j1:z>-.68?j2:j3,ao:.73+.26*smoothstep(0,.22,t)};
       });
     }
     b.bone=chest;
@@ -97,16 +94,13 @@ export function trappings(b:MeshBuilder,bone:BoneSetter,L:HumanLook,k:Features,c
     const short=ident==='maren'||L.outfit==='warden';
     const cp1=bone('cp1'),cp2=bone('cp2');
     const hue=L.cape;
-    patch(b,close?32:14,close?20:9,cloth(hue,.29),(_i,_j,u,t)=>{
+    patch(b,close?32:14,close?20:9,{color:hue,finish:ident==='maren'?QUILT:MANTLE},(_i,_j,u,t)=>{
       const q=u*2-1;
       const x=q*(k.shoulder+.027+.116*t);
       const y=1.434-t*(short?.60:.954)+(.15*t-.015)*q*q+.033*t*Math.cos(u*13);
       const ripple=Math.cos(u*28+.68*t)*(.016+.014*t);
       const z=-.137-.132*t+.099*q*q*(1-t)+ripple;
-      const hem=t>.934||Math.abs(q)>.908;
-      const diamonds=(Math.abs(Math.abs(q)-.67)-.20)**2+(t-.75)**2<.0128;
-      const tile=ident==='maren'?[0xc15b45,0xc1724e,0x48767e,0x517f8c,0xb46976,0xe2b76f][(Math.floor(u*8)+Math.floor(t*7)*11)%6]:hue;
-      return {p:v(x,y,z),bone:y>1.?cp1:cp2,color:hem||diamonds?L.trim:tile,ao:.84+.16*t};
+      return {p:v(x,y,z),bone:y>1.?cp1:cp2,ao:.84+.16*t};
     });
   }
   bone('hips');

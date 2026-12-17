@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { Humanoid } from '../../src/entities/humanoid';
+import { HERO_LOOK, Humanoid } from '../../src/entities/humanoid';
 import { Delivery } from '../../src/entities/people/delivery';
-import { LIP } from '../../src/entities/people/shape';
+import { LIP, MANTLE, QUILT, SCARF } from '../../src/entities/people/shape';
 import { NPC_LOOKS } from '../../src/world/npcs';
 
 const reading = (line: string, hz = 60, id = 'oda') => {
@@ -72,5 +72,33 @@ describe('dialogue at conversation distance', () => {
     }
     expect(open).toBeGreaterThan(.002);
     expect(open).toBeLessThan(.011);
+  });
+});
+
+describe('the cloth on the road', () => {
+  it.each([
+    { look: HERO_LOOK, finish: SCARF },
+    { look: { ...NPC_LOOKS.oda, id: 'oda' }, finish: MANTLE },
+    { look: { ...NPC_LOOKS.maren, id: 'maren' }, finish: QUILT },
+  ])('keeps every edge of $look.id embroidery at both detail levels', ({ look, finish }) => {
+    const actor = new Humanoid(look, 0);
+    for (const close of [false, true]) {
+      actor.setDetail(close);
+      const mat = actor.rig.mesh.geometry.getAttribute('aMat');
+      const corners = new Set<number>();
+      let samples = 0, interior = 0, glowing = 0;
+      for (let i = 0; i < mat.count; i++) {
+        if (Math.round(mat.getX(i) * 255) !== finish) continue;
+        const u = mat.getY(i), v = mat.getW(i);
+        if (Number.isInteger(u) && Number.isInteger(v)) corners.add(u + v * 2);
+        if (u > 0 && v > 0 && u < 1 && v < 1) interior++;
+        glowing += mat.getZ(i);
+        samples++;
+      }
+      expect(corners).toEqual(new Set([0, 1, 2, 3]));
+      expect(samples).toBeGreaterThan(48);
+      expect(interior).toBeGreaterThan(samples * .45);
+      expect(glowing).toBe(0);
+    }
   });
 });
