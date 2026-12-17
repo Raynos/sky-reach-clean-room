@@ -439,20 +439,22 @@ export class Campaign {
       if (!point || age <= dt || combat.pulseBelfryBell(point) > 0) this.ringing.delete(id);
       else this.ringing.set(id, age - dt);
     }
-    if (player.mode !== 'board') return;
-    if (rpg.flag('shrine_gale_aligned') && !rpg.flag('shrine_gale_ready')) {
-      if (!rpg.flag('shrine_gale_check') && this.at('shrine_gale_check')) rpg.flagEvent('shrine_gale_check');
-      if (rpg.flag('shrine_gale_check') && this.at('shrine_gale_finish')) rpg.flagEvent('shrine_gale_ready');
-    }
+    const onBoard = player.mode === 'board';
     if (this.odaRide) {
-      if (this.at('oda_ride_watch')) this.odaPassedOrchard = true;
-      if (this.odaPassedOrchard && this.at('oda_ride_finish')) {
+      if (onBoard && this.at('oda_ride_watch')) this.odaPassedOrchard = true;
+      const arriving = onBoard || (player.mode === 'foot' && player.grounded);
+      if (arriving && this.odaPassedOrchard && this.at('oda_ride_finish')) {
         const repeat = this.odaRide === 'repeat';
         this.odaRide = null;
         if (repeat) rpg.flagEvent('oda_repeat_ride');
         else rpg.flagEvent('oda_last_ride');
         this.bus.emit('odaRideFinished', { repeat, sideEndings: Object.values(SIDE_ENDINGS).filter((id) => rpg.flag(id) > 0) });
       }
+    }
+    if (!onBoard) return;
+    if (rpg.flag('shrine_gale_aligned') && !rpg.flag('shrine_gale_ready')) {
+      if (!rpg.flag('shrine_gale_check') && this.at('shrine_gale_check')) rpg.flagEvent('shrine_gale_check');
+      if (rpg.flag('shrine_gale_check') && this.at('shrine_gale_finish')) rpg.flagEvent('shrine_gale_ready');
     }
     if (this.step('mq10', 'epilogue') && !rpg.flag('brisa_home_road_taken')) {
       if (this.at('brisa_home_road_start') && player.vel.x < -2) this.homewardRide = true;

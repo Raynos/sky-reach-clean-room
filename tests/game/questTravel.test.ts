@@ -1216,7 +1216,7 @@ function doObjective(questId: string, at: number, o: Objective, i: number, wp: W
         const road = W.ways.find((way) => way.id === 'orchard_overpass')!;
         const walk = walkTo(() => road.from.pos, 1.8, 180);
         if (!walk.ok) walkIssues.push(`${step}: walking to the Orchard pennant: ${walk.why}`);
-        const trip = rideRiver(road, 'kitewick', 60);
+        const trip = rideRiver(road, 'kitewick', 60, 2.5);
         if (!trip.ok) walkIssues.push(`${step}: flying with Oda: ${trip.why}`);
         return;
       }
