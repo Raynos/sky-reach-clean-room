@@ -3,6 +3,7 @@ import { type MeshBuilder, type Paint } from '../../util/meshBuilder';
 import { Rng,hashStr } from '../../util/rng';
 import type { HumanLook } from '../humanoid';
 import type { Features } from './profile';
+import { cutHair, underCap, beard, peakedCap } from './locks';
 import { pilotBand, pilotHair } from './pilotHair';
 import { type BoneSetter, HAIR,LENS,TAU,arc,cloth,curve,ellipse,leather,loft,metal,mix,patch,piping,stud,sweep,tint,v } from './shape';
 
@@ -20,6 +21,7 @@ export function hairAndHeadwear(b:MeshBuilder,bone:BoneSetter,l:HumanLook,k:Feat
   const maxR=.114*width;
   const wild=style==='tuft', clipped=id==='oda'||id==='fenn'||id==='corwin';
   const thick=style==='long'||style==='tail';
+  const peaked=hat==='cap'&&(id==='pim'||id==='fenn');
   const cover=hat==='helm'||hat==='hood'||hat==='cap'||hat==='tricorn'||hat==='straw';
 
   // A curved lock with a broad shoulder, a sharp tip and a ridge of
@@ -49,25 +51,32 @@ export function hairAndHeadwear(b:MeshBuilder,bone:BoneSetter,l:HumanLook,k:Feat
     // Hairline cut away at the brow, longer over the nape. The tilted
     // crown and side part are visible even when the head fills 40 pixels.
     const capLevel=cover?.9:1;
+    const bareTemple=id==='wick'||id==='bartleby'||id==='tam'||id==='pim';
+    const outline=bareTemple?.043:(clipped?.035:0);
+    const gathered=id==='maren'||id==='brisa'||id==='oda';
+    const cut=gathered||bareTemple||clipped;
+    const root=tint(mid,cut?(id==='brisa'?.67:.86):.63);
     patch(b,close?36:20,close?14:7,hair,(_i,_j,u,t)=>{
-      const a=u*TAU,s=Math.sin(a),c=Math.cos(a);
-      const lower=1.487+.036*Math.abs(s)+.165*Math.max(0,c)**1.6 + (clipped?.035:0);
+      const a=u*TAU,s=Math.sin(a),c=Math.cos(a),front=Math.max(0,c);
+      const nape=gathered?1-front:0;
+      const lower=1.487+.036*Math.abs(s)+.165*front**1.6+outline
+        +nape*(id==='oda'?.012:.034)+(id==='maren'?.055*front**2:0);
       const minPhi=Math.asin(Math.max(-1,Math.min(.95,(lower-1.615)/.16)));
       const phi=minPhi+(1.566-minPhi)*t;
-      const r=Math.cos(phi)*(1+.018*Math.sin(11*a+4*t));
+      const r=Math.cos(phi)*(1+.018*Math.sin(11*a+4*t))*(1-.087*nape*(1-t)**3);
       const x=maxR*s*r+.008*Math.sin(phi);
       const y=1.615+.166*Math.sin(phi)*capLevel;
       const z=-.011+.145*c*r;
-      return {p:v(x,y,z),color:mix(tint(mid,.63),hi,t*.8),ao:.7+.26*t};
+      return {p:peaked?underCap(v(x,y,z),width):v(x,y,z),color:mix(root,hi,cut?.08+t*.75:t*.8),ao:.7+.26*t};
     },true);
     if(id==='warden')pilotHair(b,bone,l.hair,close);
-    else {
-      const count=clipped?14:(close?27:15);
+    else if(!cutHair(b,l,k,close)) {
+      const count=close?27:15;
       for(let j=0;j<count;j++){
         const t=j/(count-1);
         const a=.825+4.63*t+rng.range(-.07,.07),s=Math.sin(a),c=Math.cos(a);
         const normal=v(s,0,c);
-        const y=1.513+.039*Math.abs(s)+(clipped?.046:0)-(thick?.053:0)+rng.range(-.031,.023);
+        const y=1.513+.039*Math.abs(s)-(thick?.053:0)+rng.range(-.031,.023);
         const r=maxR*(wild?1.21:1.07);
         const kick=(wild?.04:.024)*rng.next();
         const x=(r+kick*.77)*s,z=-.021+(.132+kick)*c;
@@ -80,22 +89,22 @@ export function hairAndHeadwear(b:MeshBuilder,bone:BoneSetter,l:HumanLook,k:Feat
       // Sideburns float forward of the ears, clear of the blink and gaze.
       for(const s of [-1,1]){
         lock(v(s*.061*width,1.716,.076),v(s*.111*width,1.632,.055),
-          v(s*.084*width,clipped?1.597:1.539,.046),.016,v(s*.8,0,.6),hi,true);
-        if(close&&!clipped)lock(v(.066*s*width,1.671,.093),v(.088*s*width,1.615,.061),
+          v(s*.084*width,1.539,.046),.016,v(s*.8,0,.6),hi,true);
+        if(close)lock(v(.066*s*width,1.671,.093),v(.088*s*width,1.615,.061),
           v(.077*s*width,1.57,.069),.0064,v(s*.75,0,.64),hi);
       }
-      const bangs=wild?12:clipped?7:9;
+      const bangs=wild?12:9;
       for(let i=0;i<bangs;i++){
         const u=i/(bangs-1),x=(u-.5)*.186*width;
         const z=.126-.041*(2*u-1)**2;
-        const sy=clipped?1.664:1.631;
+        const sy=1.631;
         const y=sy+.028*Math.sin(Math.PI*u)+.022*Math.sin(9*u+1)+rng.range(-.007,.01);
         const end=v(x,y,z+.008);
         const a=v(x*.27+.017,1.737,.054);
         const m=v(x*.91+.037,1.684+rng.range(-.013,.022),z+.032);
         lock(a,m,end,.018*rng.range(.78,1.22),v(0,0,1),hi,i%2===0);
       }
-      if(!cover&&!clipped){
+      if(!cover){
         const n=wild?17:10;
         for(let i=0;i<n;i++){
           const a=i*TAU/n,s=Math.sin(a),c=Math.cos(a);
@@ -143,17 +152,20 @@ export function hairAndHeadwear(b:MeshBuilder,bone:BoneSetter,l:HumanLook,k:Feat
     b.bone=head;
   }
   if(l.beard!==undefined){
-    const white=l.beard;
-    for(const s of [-1,1])for(let j=0;j<(close?8:5);j++){
-      const t=j/(close?7:4),x=s*(.005+.078*t);
-      const z=.082-.073*t*t;
-      const drop=(id==='corwin'?.16:id==='grask'?.103:.074)*(1-t*.58);
-      const a=v(x,1.535+.041*t*t,z);
-      const m=v(x,1.465+.043*t*t,z+.061);
-      const end=v(x*.81,1.497-drop+.072*t*t,z+.02);
-      lock(a,m,end,.021,v(0,0,1),white,j%2===0);
+    if(id==='corwin'||id==='fenn')beard(b,k,l.beard,close);
+    else {
+      const white=l.beard;
+      for(const s of [-1,1])for(let j=0;j<(close?8:5);j++){
+        const t=j/(close?7:4),x=s*(.005+.078*t);
+        const z=.082-.073*t*t;
+        const drop=(id==='grask'?.103:.074)*(1-t*.58);
+        const a=v(x,1.535+.041*t*t,z);
+        const m=v(x,1.465+.043*t*t,z+.061);
+        const end=v(x*.81,1.497-drop+.072*t*t,z+.02);
+        lock(a,m,end,.021,v(0,0,1),white,j%2===0);
+      }
+      for(const s of [-1,1])lock(v(0,1.556,.109),v(.035*s,1.548,.137),v(.058*s,1.515,.091),.011,v(0,0,1),white,true);
     }
-    for(const s of [-1,1])lock(v(0,1.556,.109),v(.035*s,1.548,.137),v(.058*s,1.515,.091),.011,v(0,0,1),white,true);
     if(id==='corwin'){
       b.cyl(.028,.029,.018,10,trim,0,1.381,.115);
       b.cyl(.025,.025,.019,10,hide,0,1.361,.11);
@@ -182,6 +194,8 @@ export function hairAndHeadwear(b:MeshBuilder,bone:BoneSetter,l:HumanLook,k:Feat
       return {p:v(r*Math.sin(a),1.396+t*.422,-.035+r*1.31*Math.cos(a)),color:(u<.04||u>.96)?l.trim:l.hatColor};
     });
     ellipse(b,0,1.756,-.02,.14,.086,.19,fabric);
+  } else if(peaked){
+    peakedCap(b,k,l.hatColor??l.top,l.trim,close);
   } else if(hat==='helm'||hat==='cap'||hat==='bandana'){
     const base=hat==='helm'?metal(l.hatColor??0x6d5566):cloth(l.hatColor??l.top);
     loft(b,[[1.661,maxR*1.06,.143],[1.678,maxR*1.11,.146],[1.734,maxR*1.06,.133],[1.792,.082,.085],[1.801,.004,.004]],24,base);

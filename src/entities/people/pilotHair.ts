@@ -35,7 +35,8 @@ export function pilotHair(b:MeshBuilder,bone:BoneSetter,base:number,close:boolea
   // Each curl follows two tangents. Its ridges run along the length of the
   // lock. Stronger flutes live on the inside where the hair turns back.
   function lock(a:Vector3,d:Vector3,c:Vector3,z:Vector3,normal:Vector3,size:number,shade:number,loose=false){
-    const S=close?10:6, steps=close?10:5;
+    const fine=size<=.006;
+    const S=close?(fine?4:10):5, steps=close?(fine?10:12):5;
     const ctr=(t:number)=>{
       const q=1-t;
       return a.clone().multiplyScalar(q*q*q).addScaledVector(d,3*q*q*t).addScaledVector(c,3*q*t*t).addScaledVector(z,t*t*t);
@@ -48,36 +49,36 @@ export function pilotHair(b:MeshBuilder,bone:BoneSetter,base:number,close:boolea
       return {center:ctr(t),axis,outside};
     }
     const path=Array.from({length:steps+1},(_,i)=>basis(i/steps));
-    const thickness=(t:number)=>.012+(.66+.41*sin(PI*t))*(1-t**2.64);
+    const thickness=(t:number)=>.028+(.66+.41*sin(PI*t))*(1-t**2.8);
     const sample=(i:number,u:number,w=1)=>{
       const {center,axis,outside}=path[i],t=i/steps;
       const r=size*thickness(t);
-      const fibre=1+.066*cos(5*u+.41*t+phase);
+      const fibre=1+.052*cos(5*u+.41*t+phase);
       return underStrap(center.clone().addScaledVector(axis,r*sin(u)*w).addScaledVector(outside,.52*r*cos(u)*w*fibre));
     };
     b.bone=loose?swing:head;
     patch(b,S,steps,hair,(_,j,u,t)=>{
       const rad=u*TAU;
       const crest=.5+.5*cos(5*rad+phase+t);
-      const value=Math.max(0,cos(rad)*.34)+.26*crest+.29*t;
+      const value=.15+Math.max(0,cos(rad)*.39)+.23*crest+.25*t;
       return {p:sample(j,rad),color:tint(mix(low,shade,value),.87+.24*t),ao:.63+.37*sin(2*t)};
-    },true,true);
-    if(!close)return;
-    // Two or three fine ribbons rise above each mass and taper back in.
-    // The finest strands get a slightly longer, wind-separated end.
+    },true);
+    if(!close||fine)return;
+    // Tapered lines follow the same surface as the lock, down to the tip.
+    // Adjacent umber and copper strands make the depth read as it turns.
     for(let j=0;j<(size<.015?1:3);j++){
-      const angle=j*.65-.62+rng.range(-.16,.16);
-      const points=path.map(({axis},i)=>{
-        const t=i/steps;
-        return sample(i,angle+.21*sin(t*4+phase),1.05).addScaledVector(axis,(j-1)*size*.25*t*t);
+      const angle=j*.63-.61+rng.range(-.16,.16);
+      const tone=j===1?mix(light,shade,.5):mix(shade,low,.48);
+      patch(b,1,steps,{color:tone,finish:HAIR},(_,i,u,t)=>{
+        const swell=sin(PI*t);
+        const a=angle+.19*sin(t*4+phase)+.085*(u-.5)*swell;
+        return {p:sample(i,a,1+.049*swell),ao:.72+.28*swell};
       });
-      const tone=j===1?mix(light,shade,.55):mix(shade,low,.47);
-      sweep(b,points,t=>({w:size*(.003+.035*sin(PI*t)),d:.00048,ao:.69+.31*t}),{color:tone,finish:HAIR},3,path[3].axis);
     }
   }
   // Locks below the goggle strap. The low layer covers the neck except
   // for a notch on the right. Outer ends turn up and catch the wind.
-  const n=close?27:17;
+  const n=close?21:15;
   for(let i=0;i<n;i++){
     const a=1.01+(TAU-2.02)*i/(n-1)+rng.range(-.039,.042);
     const s=sin(a),c=cos(a);
@@ -85,51 +86,83 @@ export function pilotHair(b:MeshBuilder,bone:BoneSetter,base:number,close:boolea
     const out=.158+.012*sin(3*a);
     const tint1=mix(base,light,rng.range(.19,.79));
     const len=1.459+lift+.026*(.5+.5*sin(a*5.74));
-    const e=v(s*out+.019,len,.161*c-.093);
+    const roll=.024*sin(a*9.13)+.013*cos(a*5.1);
+    const e=v(s*out+.019+c*roll,len+.011*cos(a*4.8),.163*c-.091-s*roll);
     if(Math.abs(s)>.87){e.z+=.043;e.x-=s*.033;}
-    lock(v(.087*s,1.691,.116*c-.021),v(.138*s,1.617,.165*c-.027),v(.134*s-.016,1.547+lift*.33,.149*c-.051),e,
-      v(s,-.04,c),(.024+.004*cos(i*1.9))*(close?1:1.29),tint1,true);
+    lock(v(.087*s,1.691,.116*c-.021),v(.14*s,1.608,.171*c-.027),
+      v(.145*s-.013-c*roll*.64,1.532+lift*.34,.163*c-.051+s*roll*.41),e,
+      v(s,-.04,c),(.032+.005*cos(i*1.9))*(close?1:1.2),tint1,true);
     if(close&&i%2){
-      const tip=e.clone().add(v(.014*s,.053-.022*cos(i*3.1),-.012));
-      lock(v(.111*s,1.644,.136*c-.024),v(.136*s,1.575,.178*c-.041),
-        e.clone().add(v(.041*s,.064,-.023)),tip,v(s,.21,c),.009,light,true);
+      const tip=e.clone().add(v(.021*s+.028*c,.021-.019*cos(i*2.2),-.006-.024*s));
+      lock(v(.111*s,1.641,.136*c-.024),v(.134*s,1.573,.18*c-.042),
+        e.clone().add(v(.041*s-.022*c,.05,-.018)),tip,v(s,.21,c),.008,light,true);
+      lock(v(.117*s,1.619,.143*c-.025),v(.135*s,1.579,.189*c-.047),
+        e.clone().add(v(.062*s-.029*c,.029,-.026)),tip.clone().add(v(.015*c,.016,-.004)),v(s,.21,c),.0028,light,true);
     }
   }
   // Sweep the top away from a slightly off-centre leather bridge.
-  for(let i=0;i<(close?21:11);i++){
-    const a=(.71+i/(close?20:10)*4.85);
-    const s=sin(a),c=cos(a);
-    const r=rng.next();
-    lock(v(.019,1.725,.055),v(.001+.062*s,1.805+.033*r,.013+.084*c),v(.124*s,1.777,.142*c-.006),
-      v(.104*s+.018,1.651+.018*r,.122*c-.049),v(s,.75,c),.021+.011*r,mix(base,light,.3+.54*r));
+  const layers=close?16:10;
+  for(let i=0;i<layers;i++){
+    const a=.71+i/(layers-1)*4.85,s=sin(a),c=cos(a);
+    const r=rng.next(), bend=.32+.23*cos(a*3.81);
+    const join=Math.max(0,(Math.min(a,TAU-a)-bandAngle)/endAt);
+    // Angle the comb across the back of the head and bury the ends
+    // under the two halves of the headset, down to the V at the clasp.
+    lock(v(.019,1.725,.042),v(.002+.074*sin(a-bend),1.799+.019*r,.013+.087*cos(a-bend)),
+      v(.159*sin(a-bend*.43),1.768,.179*cos(a-bend*.43)-.014),
+      v(.114*s,bandY(join)-.012,.149*c-.014),v(s,.75,c),.028+.012*r,mix(base,light,.32+.43*r));
   }
-  for(let i=0;i<5;i++){
-    const u=i/4;
-    lock(v(.026,1.742,.068),v(.018-u*.037,1.84-.012*u,.055),v(-.048+.12*u,1.796,-.057),
-      v(-.08+.137*u,1.741,-.118),v(0,.99,.27),.013+.005*u,mix(light,base,u));
-  }
-  // Curved bangs. Two passes meet below the strap and turn out at
-  // different heights, clear of the moving upper lids.
-  for(let i=0;i<12;i++){
-    const u=i/11,s=i<8?-1:1;
-    const x=s<0?-.109+.134*(i/7):.046+(i-8)*.018;
-    const y=s<0?1.573+.104*Math.pow(i/7,.71):1.66-.068*(i-8)/3;
-    const depth=.132-.046*(x/.102)**2;
-    const dir=v(.38*s,.05,1);
-    lock(v(.035,1.731,.057),v(.031+s*.036,1.698,.119),v(x-s*.017,1.643+.012*sin(u*4),depth+.018),
-      v(x,y,depth+.003),dir,.013+.010*sin(PI*u),i===3?light:mix(base,light,rng.next()*.7));
-  }
-  for(const s of [-1,1]){
-    for(let j=0;j<4;j++){
-      const q=.087+.006*j;
-      lock(v(.065*s,1.702,.074),v(s*.122,1.649,.081-.006*j),v(s*(.124-.005*j),1.561,.036-.008*j),
-        v(s*q,1.526+.015*j,.052-.019*j),v(.82*s,0,.56),.014-(j%2)*.006,j===1?light:base);
+  if(close){
+    for(let i=0;i<6;i++){
+      const a=1.87+i*.52, s=sin(a),c=cos(a);
+      const q=(Math.min(a,TAU-a)-bandAngle)/endAt;
+      const normal=v(s,.28,c);
+      const bright=i%2?light:mix(base,light,.48);
+      const at=v(.078*sin(a-.7),1.762,.07*cos(a-.7));
+      const bulge=v(.174*sin(a-.45),1.777,.196*cos(a-.45)-.009);
+      const neck=v(.141*s,1.707,.172*c-.014);
+      const tip=v(.11*s,bandY(q)-.006,.14*c-.014);
+      lock(at,bulge,neck,tip,normal,.011+i%3*.003,bright);
+      lock(at,bulge.clone().add(v(.012*s,.007,.016*c)),neck.clone().add(v(.005*c,.008,-.006*s)),tip,normal,.002,light);
     }
+  }
+  // Her cowlick is pulled backwards into the strap, then curls out.
+  // Four drawn arcs cross the circular crown in two directions.
+  const sky=v(0,.74,.69), brow=v(0,0,1);
+  lock(v(.036,1.741,.058),v(.008,1.803,.117),v(-.095,1.803,.043),v(-.117,1.718,-.013),sky,.031,mix(base,light,.78));
+  lock(v(.024,1.733,.069),v(.013,1.809,.108),v(-.071,1.795,.063),v(-.122,1.745,.026),sky,.016,light);
+  lock(v(.019,1.751,.04),v(.032,1.809,.083),v(.116,1.794,.026),v(.121,1.729,-.033),sky,.026,mix(base,light,.53));
+  lock(v(.031,1.739,.043),v(-.041,1.842,.015),v(-.013,1.814,-.06),v(.068,1.743,-.113),v(0,1,0),.024,mix(base,light,.69));
+  // Sidelong copper fringe. Keep the lower edge above both eyelids and
+  // nearly tangent to the curved leather rim under her right eye piece.
+  lock(v(.031,1.692,.067),v(-.012,1.671,.106),v(-.082,1.659,.128),v(-.105,1.581,.056),brow,.029,mix(base,light,.61));
+  lock(v(.04,1.692,.082),v(.023,1.669,.13),v(-.065,1.683,.137),v(-.096,1.623,.073),brow,.025,mix(base,light,.86));
+  lock(v(.03,1.703,.095),v(.012,1.651,.157),v(-.054,1.668,.146),v(-.076,1.623,.093),brow,.015,light);
+  lock(v(.035,1.69,.08),v(.075,1.679,.122),v(.1,1.626,.104),v(.097,1.579,.043),brow,.027,base);
+  lock(v(.022,1.68,.082),v(.047,1.658,.147),v(.078,1.654,.098),v(.098,1.595,.062),brow,.019,mix(base,light,.67));
+  lock(v(.024,1.685,.093),v(.009,1.634,.133),v(-.011,1.636,.146),v(-.043,1.643,.129),brow,.009,light);
+  // Curved pieces frame the earrings. A windward lock trails further
+  // from the jaw on the side of her bound plait.
+  for(const s of [-1,1]){
+    const n=v(.84*s,0,.62), tail=s===1?.015:0;
+    lock(v(.074*s,1.689,.048),v(.129*s,1.636,.097),v(.105*s,1.558,.033),v(.086*s,1.531,.052),n,.022,base);
+    lock(v(.072*s,1.666,.031),v(.128*s,1.615,.102),v(.094*s,1.566,.092),v((.113+tail)*s,1.507-tail,.039),n,.018,mix(base,light,.76),true);
+    lock(v(.085*s,1.687,.018),v(.13*s,1.622,.064),v(.096*s,1.541,.057),v(.093*s,1.532,.074),n,.012,mix(light,base,.2));
+    if(close){
+      lock(v(.078*s,1.658,.07),v(.13*s,1.591,.111),v(.08*s,1.557,.089),v(.121*s,1.518-tail,.056),n,.004,light,true);
+      lock(v(.079*s,1.673,.055),v(.112*s,1.624,.112),v(.079*s,1.612,.077),v(.107*s,1.569,.085),n,.003,light);
+    }
+  }
+  if(close){
+    lock(v(.033,1.684,.076),v(.006,1.639,.159),v(-.049,1.671,.146),v(-.066,1.635,.115),brow,.0038,light);
+    lock(v(.031,1.689,.08),v(.047,1.657,.144),v(.077,1.635,.124),v(.085,1.621,.087),brow,.004,light);
+    lock(v(.013,1.776,.069),v(.012,1.802,.111),v(-.121,1.811,.047),v(-.126,1.723,-.023),sky,.0018,light);
+    lock(v(.028,1.755,.03),v(.06,1.817,.096),v(.127,1.787,.04),v(.106,1.738,-.044),sky,.0022,light);
   }
   // A pressed ridge above the strap with a few fine looping flyaways.
   if(close)for(let i=0;i<14;i++){
     const s=i%2?-1:1;
-    const x=s*rng.range(.041,.102),y=1.813+rng.next()*.044;
+    const x=s*rng.range(.041,.102),y=1.803+rng.next()*.045;
     const at=v(x*.24,1.769,.039);
     const sweepMid=v(x,y,-.005);
     const tail=v(x+.052*s,1.721+.058*sin(i*1.22),-.096-.029*sin(i*2.3));
