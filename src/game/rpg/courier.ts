@@ -1,5 +1,6 @@
 import type { Result } from './inventory';
 import type { RpgCore } from './core';
+import type { TrackedQuestView } from './quests';
 
 export type CourierMode = 'stock' | 'exhibition';
 
@@ -15,6 +16,19 @@ export class CourierTrials {
   constructor(private readonly core: RpgCore) {}
 
   get active(): Readonly<Trial> | null { return this.trial; }
+
+  get tracker(): TrackedQuestView | null {
+    const trial = this.trial;
+    if (!trial) return null;
+    const stepTitle = 'Race to the Kitewick dock';
+    return {
+      id: `courier_${trial.mode}`,
+      title: trial.mode === 'stock' ? 'Brisa’s Stock Rematch' : 'Brisa’s Exhibition',
+      kind: 'side', stepTitle, stepIndex: 0, stepCount: 1,
+      objectives: [{ text: stepTitle, have: 0, need: 1, done: false, optional: false }],
+      hint: 'kitewick_dock', timeLeft: Math.ceil(trial.remaining),
+    };
+  }
 
   get records(): { post: number | null; stock: number | null; exhibition: number | null } {
     const seconds = (id: string) => this.core.flag(`brisa_${id}_ms`) / 1000 || null;

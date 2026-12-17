@@ -264,6 +264,7 @@ export class Director {
       if (p.id === 'ferry_watch') this.campaign.ferryWatch.reply(p.reply);
     });
     on('bountiesChanged', () => { this.waypointT = 0; });
+    on('courierChanged', () => { this.waypointT = 0; });
   }
 
   private syncRamFence(): void {
@@ -880,11 +881,12 @@ export class Director {
 
   private refreshWaypoint(): void {
     const rpg = this.host.rpg;
-    if (this.refreshBountyWaypoint()) return;
-    const tq = rpg.trackedQuest;
+    const trial = rpg.courier.active;
+    if (!trial && this.refreshBountyWaypoint()) return;
+    const tq = trial ? null : rpg.trackedQuest;
     const step = tq ? QUESTS[tq.id]?.steps[tq.stepIndex] : undefined;
     if (!tq || !step) {
-      const courier = rpg.courier.active ? { id: 'kitewick_dock', label: 'Race to the Kitewick dock' } : null;
+      const courier = trial ? { id: 'kitewick_dock', label: 'Race to the Kitewick dock' } : null;
       const crew = rpg.crewVoyage ? rpg.crew.nextTask ?? { id: 'kitewick_helm', label: rpg.crewVoyageReady ? 'Return to the bridle and sail home' : 'Take the bridle to depart' } : null;
       const happening = this.starfall.mouth ? { id: this.starfall.mouth, label: 'Catch the falling windglass in the current' }
         : rpg.happenings.isActive('mossback_song') ? { id: 'mossback_listen', label: 'Listen by Mossback’s shrine' }

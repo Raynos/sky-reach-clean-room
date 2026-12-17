@@ -62,6 +62,36 @@ describe('zones', () => {
     expect(r.of('locationReached').map((p) => p.id)).toEqual(['mossback']);
   });
 
+  it('guides Brisa’s active rematch to the dock and restores the previous marker at the finish', () => {
+    r = makeRig();
+    r.npc('brisa', 2, 0);
+    r.npc('pim', -48, 0);
+    r.site('windfall_lookout', -50, 0, 3);
+    r.site('kitewick_dock', 24, 0, 4);
+    r.rpg.dev.completeQuest('mq01');
+    r.rpg.dev.completeQuest('mq02');
+    r.rpg.dev.setLevel(5);
+    expect(r.rpg.quests.accept('sq_courier')).toBe(true);
+    r.rpg.dev.completeQuest('sq_courier');
+    r.run(0.2);
+    expect(r.rpg.trackedQuest?.id).toBe('mq03');
+    expect(r.director.waypoint?.target?.x).toBeLessThan(-40);
+
+    r.use('brisa');
+    r.rpg.dialog.choose('race:stock');
+    r.run(0.2);
+    expect(r.rpg.trackedActivity?.id).toBe('courier_stock');
+    expect(r.director.waypoint?.target?.x).toBe(24);
+
+    for (const x of [6, 12, 18, 22]) {
+      r.at(x, 0);
+      r.run(0.15);
+    }
+    expect(r.rpg.courier.records.stock).toBeGreaterThan(0);
+    expect(r.rpg.trackedActivity?.id).toBe('mq03');
+    expect(r.director.waypoint?.target?.x).toBeLessThan(-40);
+  });
+
   it('re-emits locationReached for zones the player is already in when a quest step changes', () => {
     r = makeRig();
     r.site('windfall_lookout', 0, 0, 40);

@@ -671,6 +671,7 @@ const SIDE: QuestDef[] = [
     offer: [
       'You. Board. Fast? Don\'t answer. Show me.',
       'Satchel goes to Corwin at the Kitewick dock. Ninety seconds. My record is sixty-one. Nobody beats sixty-one.',
+      'Catch the westbound ferry. When it drops toward Anchorhold, jump for the old Kitewick wharf and open your board. Stay aboard if you want the safe run.',
       'Late means you bring it back and we start over. I don\'t do late.',
     ],
     progress: ['Why are you still here? The clock does not care about your feelings.'],

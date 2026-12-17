@@ -11,6 +11,8 @@ export interface ChatterCond {
   notDone?: string[];
   /** All of these flags set. */
   flags?: string[];
+  /** None of these flags set. */
+  notFlags?: string[];
 }
 
 export interface Chatter {
@@ -162,7 +164,7 @@ export const DIALOG: Readonly<Record<string, NpcDialog>> = {
     greeting: ['What.', 'You again. Faster this time?', 'Talk fast.'],
     chatter: [
       { lines: ['Eastgate road runs off the edge of the map. I\'ve run it. Nothing out there but more post.'] },
-      { when: { done: ['sq_courier'] }, lines: ['Still sixty-one. Still mine.'] },
+      { when: { done: ['sq_courier'], notFlags: ['courier_medal:post', 'courier_medal:stock', 'courier_medal:exhibition'] }, lines: ['Still sixty-one. Still mine.'] },
       { when: { flags: ['courier_medal:post'] }, lines: ['It was sixty-one for three years. The bag gets lighter after the first turn. That’s where you got me.'] },
       { when: { flags: ['brisa_helped'] }, lines: ['You drew a good turn off the Orchard net. I kept it. For work.'] },
       { when: { flags: ['brisa_corwin_recovered'] }, lines: ['Corwin took the whole sky to turn. I had time to sort the mail while I waited.'] },

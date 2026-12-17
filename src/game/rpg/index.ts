@@ -435,7 +435,7 @@ export class Rpg {
     return this.quests.tracked;
   }
   get trackedActivity(): TrackedQuestView | null {
-    return this.bounties.tracked?.tracker ?? this.trackedQuest;
+    return this.courier.tracker ?? this.bounties.tracked?.tracker ?? this.trackedQuest;
   }
   get questLog(): QuestLogEntry[] {
     return this.quests.log;

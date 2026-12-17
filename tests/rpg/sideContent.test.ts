@@ -84,12 +84,13 @@ describe('dialog & side quests', () => {
     rpg.dev.completeQuest('mq01');
     rpg.dev.completeQuest('mq02');
     rpg.dev.setLevel(5);
-    expect(rpg.quests.accept('sq_courier')).toBe(true);
+    rpg.dialog.open('brisa');
+    rpg.dialog.choose('accept:sq_courier');
     expect(rpg.has('courier_satchel')).toBe(true);
-    rpg.quests.track('sq_courier');
-    expect(rpg.trackedQuest?.timeLeft).toBe(90);
+    expect(rpg.trackedActivity).toMatchObject({ id: 'sq_courier', hint: 'kitewick_dock', timeLeft: 90 });
     for (let i = 0; i < 91 * 4; i++) rpg.update(0.25);
     expect(rpg.quests.isActive('sq_courier')).toBe(false);
+    expect(rpg.trackedActivity?.id).toBe('mq03');
     expect(rpg.has('courier_satchel')).toBe(false);
     expect(rpg.npcMarker('brisa')).toBe('available');
     // second try, made in time
@@ -126,6 +127,11 @@ describe('dialog & side quests', () => {
       expect(rpg.quests.isComplete('sq_courier')).toBe(true);
       expect(rpg.courier.records.post).toBe(seconds);
       expect(rpg.flag('courier_medal:post')).toBe(medal);
+      const later = Array.from({ length: 5 }, () => rpg.dialog.open('brisa')?.lines.join(' ')).join(' ');
+      if (medal) {
+        expect(later).toContain('That’s where you got me.');
+        expect(later).not.toContain('Still mine.');
+      } else expect(later).toContain('Still mine.');
     } finally {
       rpg.dispose();
     }
@@ -141,11 +147,15 @@ describe('dialog & side quests', () => {
     rpg.dev.completeQuest('sq_courier');
     rpg.dialog.open('brisa');
     expect(rpg.dialog.choose('race:stock')).toBeNull();
+    expect(rpg.trackedActivity).toMatchObject({ id: 'courier_stock', hint: 'kitewick_dock', timeLeft: 90 });
+    expect(rpg.trackedQuest?.id).toBe('mq03');
     const elapse = (seconds: number) => {
       for (let i = 0; i < seconds * 4; i++) rpg.update(0.25);
     };
     elapse(66);
+    expect(rpg.trackedActivity?.timeLeft).toBe(24);
     bus.emit('locationReached', { id: 'kitewick_dock' });
+    expect(rpg.trackedActivity?.id).toBe('mq03');
     expect(rpg.courier.records.stock).toBe(66);
     expect(rpg.flag('courier_medal:stock')).toBe(0);
     const marks = rpg.marks;
@@ -160,6 +170,7 @@ describe('dialog & side quests', () => {
     rpg.core.setFlag('board_fitting', 1);
     expect(rpg.courier.start('stock').ok).toBe(false);
     expect(rpg.courier.start('exhibition').ok).toBe(true);
+    expect(rpg.trackedActivity).toMatchObject({ id: 'courier_exhibition', timeLeft: 90 });
     rpg.courier.observe({ x: 0, y: 250, z: 0 }, 0.1);
     rpg.courier.observe({ x: 70, y: 250, z: 0 }, 0.1);
     expect(rpg.courier.active).toBeNull();

@@ -41,6 +41,7 @@ export class DialogEngine {
     if (c.done && !c.done.every((q) => this.quests.isComplete(q))) return false;
     if (c.notDone && c.notDone.some((q) => this.quests.isComplete(q))) return false;
     if (c.flags && !c.flags.every((f) => this.core.flag(f) > 0)) return false;
+    if (c.notFlags?.some((f) => this.core.flag(f) > 0)) return false;
     return true;
   }
 
@@ -279,6 +280,10 @@ export class DialogEngine {
       case 'accept': {
         const ok = this.quests.accept(arg!);
         const q = QUESTS[arg!];
+        if (ok && q.id === 'sq_courier') {
+          this.bounties.track(null);
+          this.quests.track(q.id);
+        }
         const lines = ok
           ? [q.progress?.[0] ?? 'Good. Off you go, then.']
           : ['Hm. Perhaps another time.'];
