@@ -134,14 +134,16 @@ async function raidFrom(spot: [number, number], seed: number, seconds: number): 
 }
 
 describe('windfall_raid fought from the foot of the lookout mound', () => {
-  // (spot, combat seed): each of these left a wave-2 raider on the tower's ramp or in its drum before the fix
+  // Follow the two old approach rays past the rebuilt landing. Twelve
+  // metres west and southeast give at least five metres of height loss.
+  // The original positions on the new shoulder are checked separately.
   const cases: [[number, number], number][] = [
     [[10, -6], 16],
-    [[-8, 0], 16],
-    [[8, 6], 16],
+    [[-12, 0], 16],
+    [[9.6, 7.2], 16],
     [[0, 9], 16],
     [[10, -6], 3],
-    [[-8, 0], 9],
+    [[-12, 0], 9],
   ];
   it.each(cases)('standing %j below the site (seed %i): every raider comes to her and the raid clears', async (spot, seed) => {
     const o = await raidFrom(spot, seed, 150);
@@ -149,6 +151,16 @@ describe('windfall_raid fought from the foot of the lookout mound', () => {
     expect(o.dy).toBeLessThan(-5);
     // before the fix: 137-147 s (edge-blocked on the ramp, the tower top or in the drum, 'chase' to the end)
     // after: STRAGGLER_AFTER once it is stuck, plus however long it walked in before it got stuck
+    expect(o.worstAway, o.worstWho).toBeLessThan(STRAGGLER_AFTER + 6);
+    expect(o.clearedAt).toBeLessThan(90);
+  }, 60000);
+});
+
+describe('original raid positions on the rebuilt lookout shoulder', () => {
+  const cases: [[number, number], number][] = [[[-8, 0], 16], [[8, 6], 16], [[-8, 0], 9]];
+  it.each(cases)('answers a low player at %j (seed %i) after the approach changed', async (spot, seed) => {
+    const o = await raidFrom(spot, seed, 150);
+    expect(o.dy).toBeLessThan(-2.5);
     expect(o.worstAway, o.worstWho).toBeLessThan(STRAGGLER_AFTER + 6);
     expect(o.clearedAt).toBeLessThan(90);
   }, 60000);

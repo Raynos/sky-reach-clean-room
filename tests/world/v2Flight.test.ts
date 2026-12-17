@@ -522,7 +522,7 @@ describe('Kitewick in flight', () => {
     expect(player.platform?.id).toBe(town.platform.id);
   });
 
-  it('takes the mail, salvage and song voyages to their own berths and returns the shop home', { timeout: 15000 }, async () => {
+  it('takes the mail, salvage and song voyages to their own berths and returns the shop home', { timeout: WORLD_TEST_TIMEOUT }, async () => {
     const { player, run, town, sites, zone } = await flightWorld();
     const shop = sites.get('kitewick_boardwright')!;
     player.resetRide(shop.pos.clone().add(new Vector3(0, 0.06, 0)), Math.PI / 2);

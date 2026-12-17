@@ -4,7 +4,7 @@
  * (see src/game/game.ts), minus the renderer, the grass and the player.
  */
 import { Scene, Vector3 } from 'three';
-import { afterAll, afterEach, beforeEach } from 'vitest';
+import { afterAll, afterEach, beforeEach, vi } from 'vitest';
 import { buildWorld } from '../../src/game/buildWorld';
 import { Physics } from '../../src/core/physics';
 import { createCombat, type Combat } from '../../src/game/combat';
@@ -31,6 +31,11 @@ afterEach(() => {
   caseCleanup = null;
 });
 afterAll(() => release(sharedCleanup));
+
+// This harness builds the actual zone and every collider. A single
+// crossing can take 8 seconds of host time. In-game timing assertions
+// use the simulation clock and retain their original limits.
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 function ownCleanup(dispose: () => void): void {
   // A world built in beforeAll remains available to the whole suite.
