@@ -1,0 +1,102 @@
+{
+  "category": "assisted read-only sensing and ordinary touch inputs",
+  "continueFromTitle": true,
+  "minutes": 12,
+  "changes": [
+    {
+      "step": "mq05/0",
+      "time": 0.6832000000000009,
+      "position": [
+        -115.94266854137355,
+        251.68966964050998,
+        39.90955452558387
+      ],
+      "objective": "The Keel Chime\n\nLine up at the glow bridge"
+    },
+    {
+      "step": "mq05/1",
+      "time": 16.34939999999991,
+      "position": [
+        -46.3206063939257,
+        253.39359833567215,
+        56.085886802456116
+      ],
+      "objective": "The Keel Chime\n\nFind the signed arch on the Rootvault’s south rim"
+    },
+    {
+      "step": "mq05/2",
+      "time": 30.882099999999525,
+      "position": [
+        27.189417595598215,
+        250.3065336032858,
+        69.275913393044
+      ],
+      "objective": "The Keel Chime\n\nGo around the shaft to the signed arch"
+    }
+  ],
+  "revision": "a13582bef3d1b1fea743fa0b0c0fd66a48464b59",
+  "browserErrorsReported": 0,
+  "last": {
+    "time": 388.16511342007504,
+    "layout": "portrait",
+    "scheme": "touch",
+    "position": [
+      -106.27284226340356,
+      258.9634396994094,
+      66.21611209568567
+    ],
+    "velocity": [
+      3.597512886791622,
+      -2.817442124619424,
+      -13.654923203230494
+    ],
+    "yaw": 2.5891961084088244,
+    "pitch": -0.0957514762039148,
+    "airborne": true,
+    "mode": "board",
+    "launched": false,
+    "support": null,
+    "place": null,
+    "hp": 265,
+    "maxHp": 265,
+    "level": 5,
+    "marks": 387,
+    "step": "mq05/2",
+    "objective": "The Keel Chime\n\nRedirect the shutter and guide the worker to shelter",
+    "hint": "",
+    "prompt": null,
+    "marker": {
+      "id": "",
+      "kind": null,
+      "pos": [
+        24.766159345218988,
+        197.74002590276993,
+        48.11217122037981
+      ],
+      "goal": [
+        24.766159345218988,
+        197.74002590276993,
+        48.11217122037981
+      ],
+      "entry": [
+        24.766159345218988,
+        197.74002590276993,
+        48.11217122037981
+      ],
+      "exit": [
+        24.766159345218988,
+        197.74002590276993,
+        48.11217122037981
+      ],
+      "onWay": false,
+      "name": "Redirect the shutter and guide the worker to shelter",
+      "final": "Redirect the shutter and guide the worker to shelter",
+      "ribbonAim": null,
+      "ribbon": null
+    },
+    "beat": "galleries",
+    "diversion": null,
+    "river": "",
+    "onGlow": false
+  }
+}

@@ -1,0 +1,328 @@
+{
+  "source": "Astra’s original W9 reconstruction",
+  "interval": "First 900 seconds after Begin",
+  "menuPauseIntervalsSeconds": [
+    [
+      116.3,
+      132.1
+    ],
+    [
+      251.2,
+      267.4
+    ],
+    [
+      288.9,
+      313.5
+    ],
+    [
+      422.8,
+      431.8
+    ],
+    [
+      443.6,
+      457.0
+    ],
+    [
+      496.9,
+      502.3
+    ],
+    [
+      664.3,
+      678.1
+    ],
+    [
+      842.5,
+      848.9
+    ]
+  ],
+  "estimatedActiveTimeSeconds": 795.4,
+  "events": [
+    {
+      "kind": "notice",
+      "frame": "H005",
+      "event": "Westgate",
+      "elapsedSeconds": 4.233,
+      "estimatedActiveSeconds": 4.233
+    },
+    {
+      "kind": "notice",
+      "frame": "H020",
+      "event": "lantern gate",
+      "elapsedSeconds": 51.571,
+      "estimatedActiveSeconds": 51.571
+    },
+    {
+      "kind": "notice",
+      "frame": "H024",
+      "event": "road ram",
+      "elapsedSeconds": 71.389,
+      "estimatedActiveSeconds": 71.389
+    },
+    {
+      "kind": "notice",
+      "frame": "H032",
+      "event": "lower isles",
+      "elapsedSeconds": 104.989,
+      "estimatedActiveSeconds": 104.989
+    },
+    {
+      "kind": "notice",
+      "frame": "H039",
+      "event": "shrine",
+      "elapsedSeconds": 132.239,
+      "estimatedActiveSeconds": 116.439
+    },
+    {
+      "kind": "notice",
+      "frame": "H045",
+      "event": "Orchard Steps",
+      "elapsedSeconds": 150.689,
+      "estimatedActiveSeconds": 134.889
+    },
+    {
+      "kind": "notice",
+      "frame": "H049",
+      "event": "gold line",
+      "elapsedSeconds": 161.7,
+      "estimatedActiveSeconds": 145.9
+    },
+    {
+      "kind": "notice",
+      "frame": "H050",
+      "event": "Kitewick deck",
+      "elapsedSeconds": 166.798,
+      "estimatedActiveSeconds": 150.998
+    },
+    {
+      "kind": "notice",
+      "frame": "H059",
+      "event": "Maren",
+      "elapsedSeconds": 193.651,
+      "estimatedActiveSeconds": 177.851
+    },
+    {
+      "kind": "notice",
+      "frame": "H072",
+      "event": "Ora",
+      "elapsedSeconds": 228.634,
+      "estimatedActiveSeconds": 212.834
+    },
+    {
+      "kind": "notice",
+      "frame": "H077",
+      "event": "hidden chime lore",
+      "elapsedSeconds": 244.969,
+      "estimatedActiveSeconds": 229.169
+    },
+    {
+      "kind": "notice",
+      "frame": "H115",
+      "event": "Tam’s bench",
+      "elapsedSeconds": 365.943,
+      "estimatedActiveSeconds": 309.343
+    },
+    {
+      "kind": "notice",
+      "frame": "H130",
+      "event": "merchant event",
+      "elapsedSeconds": 412.258,
+      "estimatedActiveSeconds": 355.658
+    },
+    {
+      "kind": "notice",
+      "frame": "H147",
+      "event": "balloon sighting",
+      "elapsedSeconds": 473.189,
+      "estimatedActiveSeconds": 394.189
+    },
+    {
+      "kind": "notice",
+      "frame": "H156",
+      "event": "light bridge",
+      "elapsedSeconds": 504.752,
+      "estimatedActiveSeconds": 420.352
+    },
+    {
+      "kind": "notice",
+      "frame": "H165",
+      "event": "wind hoop",
+      "elapsedSeconds": 545.448,
+      "estimatedActiveSeconds": 461.048
+    },
+    {
+      "kind": "notice",
+      "frame": "H167",
+      "event": "Goatfell under Mossback",
+      "elapsedSeconds": 552.704,
+      "estimatedActiveSeconds": 468.304
+    },
+    {
+      "kind": "notice",
+      "frame": "H168",
+      "event": "Zephyrlings",
+      "elapsedSeconds": 558.532,
+      "estimatedActiveSeconds": 474.132
+    },
+    {
+      "kind": "notice",
+      "frame": "H175",
+      "event": "Singing Broken Line",
+      "elapsedSeconds": 587.953,
+      "estimatedActiveSeconds": 503.553
+    },
+    {
+      "kind": "notice",
+      "frame": "H205",
+      "event": "needle isle",
+      "elapsedSeconds": 700.047,
+      "estimatedActiveSeconds": 601.847
+    },
+    {
+      "kind": "notice",
+      "frame": "H232",
+      "event": "pennant",
+      "elapsedSeconds": 811.538,
+      "estimatedActiveSeconds": 713.338
+    },
+    {
+      "kind": "notice",
+      "frame": "H238",
+      "event": "Windfall pond",
+      "elapsedSeconds": 831.471,
+      "estimatedActiveSeconds": 733.271
+    },
+    {
+      "kind": "notice",
+      "frame": "H244",
+      "event": "Mossback face",
+      "elapsedSeconds": 849.603,
+      "estimatedActiveSeconds": 745.003
+    },
+    {
+      "kind": "interaction",
+      "frame": "H007",
+      "event": "help Oda",
+      "elapsedSeconds": 14.408,
+      "estimatedActiveSeconds": 14.408
+    },
+    {
+      "kind": "interaction",
+      "frame": "H026",
+      "event": "fight ram",
+      "elapsedSeconds": 77.99,
+      "estimatedActiveSeconds": 77.99
+    },
+    {
+      "kind": "interaction",
+      "frame": "H033",
+      "event": "catch board",
+      "elapsedSeconds": 109.363,
+      "estimatedActiveSeconds": 109.363
+    },
+    {
+      "kind": "interaction",
+      "frame": "H049",
+      "event": "ride in",
+      "elapsedSeconds": 161.7,
+      "estimatedActiveSeconds": 145.9
+    },
+    {
+      "kind": "interaction",
+      "frame": "H061",
+      "event": "meet Maren",
+      "elapsedSeconds": 197.996,
+      "estimatedActiveSeconds": 182.196
+    },
+    {
+      "kind": "interaction",
+      "frame": "H080",
+      "event": "trade",
+      "elapsedSeconds": 251.351,
+      "estimatedActiveSeconds": 235.4
+    },
+    {
+      "kind": "interaction",
+      "frame": "H091",
+      "event": "accept errand",
+      "elapsedSeconds": 283.067,
+      "estimatedActiveSeconds": 251.067
+    },
+    {
+      "kind": "interaction",
+      "frame": "H123",
+      "event": "pick patch",
+      "elapsedSeconds": 387.677,
+      "estimatedActiveSeconds": 331.077
+    },
+    {
+      "kind": "interaction",
+      "frame": "H141",
+      "event": "answer call",
+      "elapsedSeconds": 448.873,
+      "estimatedActiveSeconds": 378.0
+    },
+    {
+      "kind": "interaction",
+      "frame": "H158",
+      "event": "try bridge",
+      "elapsedSeconds": 512.735,
+      "estimatedActiveSeconds": 428.335
+    },
+    {
+      "kind": "interaction",
+      "frame": "H166",
+      "event": "catch vent",
+      "elapsedSeconds": 551.62,
+      "estimatedActiveSeconds": 467.22
+    },
+    {
+      "kind": "interaction",
+      "frame": "H169",
+      "event": "hunt",
+      "elapsedSeconds": 565.044,
+      "estimatedActiveSeconds": 480.644
+    },
+    {
+      "kind": "interaction",
+      "frame": "H191",
+      "event": "take last sliver",
+      "elapsedSeconds": 640.131,
+      "estimatedActiveSeconds": 555.731
+    },
+    {
+      "kind": "interaction",
+      "frame": "H219",
+      "event": "fit heart",
+      "elapsedSeconds": 758.379,
+      "estimatedActiveSeconds": 660.179
+    },
+    {
+      "kind": "interaction",
+      "frame": "H234",
+      "event": "take line",
+      "elapsedSeconds": 817.703,
+      "estimatedActiveSeconds": 719.503
+    },
+    {
+      "kind": "set piece",
+      "frame": "H032",
+      "event": "plunge and recovery",
+      "elapsedSeconds": 104.989,
+      "estimatedActiveSeconds": 104.989
+    },
+    {
+      "kind": "set piece",
+      "frame": "H050",
+      "event": "market landing",
+      "elapsedSeconds": 166.798,
+      "estimatedActiveSeconds": 150.998
+    },
+    {
+      "kind": "set piece",
+      "frame": "H237",
+      "event": "Kite Run to lake and whale",
+      "elapsedSeconds": 827.521,
+      "estimatedActiveSeconds": 729.321
+    }
+  ]
+}
