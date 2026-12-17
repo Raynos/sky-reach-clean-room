@@ -1449,6 +1449,7 @@ try {
   let previousMode = latest.mode;
   let refreshedAt = performance.now();
   const bestBossHealth = new Map();
+  const retries = new Map();
   while (!stop && performance.now() < end) {
     if (!liveEndpoint && performance.now() - refreshedAt > 60000) {
       // The daemon sees the CLI heartbeat while the gestures go over CDP directly.
@@ -1482,6 +1483,14 @@ try {
       if (enemy.rank !== 'boss' && !(latest.beat === 'shrines' && enemy.group.endsWith('_warden'))) continue;
       const key = `${latest.step}:${enemy.def}`;
       const best = bestBossHealth.get(key) ?? Infinity;
+      // A ring-out can restore the encounter without killing the pilot.
+      // Record two real retries before falling back to the best HP mark.
+      if (enemy.rank === 'boss' && enemy.hp > best * 1.35 && (retries.get(key) ?? 0) < 2) {
+        retries.set(key, (retries.get(key) ?? 0) + 1);
+        bestBossHealth.set(key, enemy.hp);
+        mark('boss-retry', { enemy: enemy.def, hp: enemy.hp, previous: best, time: latest.time });
+        continue;
+      }
       if (enemy.hp + 12 >= best) continue;
       bestBossHealth.set(key, enemy.hp);
       progressAt = latest.time;
