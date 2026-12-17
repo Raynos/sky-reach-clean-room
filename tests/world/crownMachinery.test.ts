@@ -40,6 +40,17 @@ it('fits the Crown chain sockets, seats the Chimes and resumes each visible chan
     rpg.core.setFlag('zephra_freed');
     run(1.5);
     expect(petals.every(p => p.rotation.x > 0.8)).toBe(true);
+    const vane = scene.getObjectByName('Crown • vane')!;
+    const ring = scene.getObjectByName('Crown • gust')!;
+    expect(vane.position.x).toBeCloseTo(sites.pos('crown_gale_vane')!.x);
+    expect(vane.position.z).toBeCloseTo(sites.pos('crown_gale_vane')!.z);
+    expect(ring.visible).toBe(false);
+    rpg.core.setFlag('crown_gale_turned');
+    run(0.5);
+    const advance = vane.rotation.y;
+    run(1/60);
+    expect(vane.rotation.y).toBeLessThan(advance);
+    expect(ring.visible).toBe(true);
     const released = rpg.savePayload();
     expect(rpg.load(one)).toBe(true);
     run(1/60);
@@ -47,6 +58,7 @@ it('fits the Crown chain sockets, seats the Chimes and resumes each visible chan
     expect(height(1)).toBeCloseTo(0.5);
     expect(height(2)).toBeCloseTo(0.5);
     expect(installed()).toBe(true);
+    expect(ring.visible).toBe(false);
     expect(Math.abs(bell.rotation.x)).toBeLessThan(0.001);
     expect(petals.every(p => p.rotation.x < 0)).toBe(true);
     expect(rpg.load(released)).toBe(true);

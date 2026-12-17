@@ -8,6 +8,7 @@ import { GLSL_NOISE, GLSL_UNIFORMS, withShared } from '../render/shared';
 import { C } from './kit';
 import { tower, type ChainEyes } from './crown/towers';
 import { spanCrown } from './crown/chains';
+import { crownVane } from './crown/vane';
 import { windheart } from './crown/windheart';
 import { paveCrown } from './crown/pavement';
 import { crownGuides } from './crown/winches';
@@ -229,6 +230,7 @@ function stormCrown(z: Zone): void {
   spanCrown(k.at(0, 0, 0).b, eyes, V(wp.x, wp.y + 8.981, wp.z - 3.211));
   // the Windheart: a great bronze bell-heart in a broken cage, on the north dais
   windheart(z, z.put(id, 0, -33, 0, 0), wp);
+  crownVane(z, k, c);
   z.questObject('windheart', V(wp.x, wp.y + 1.4, wp.z + 3.2), 'The Windheart', 'Set the Chimes', {
     radius: 4.2,
     onUse: () => {
