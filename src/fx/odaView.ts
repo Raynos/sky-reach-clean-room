@@ -1,7 +1,7 @@
 /** Westgate and the last ride share a kite, a piece of thread, and the people
  * holding it. The dynamic endpoint is the actual palm after the arms solve. */
 import {
-  DynamicDrawUsage, Group, Mesh, Quaternion, Sphere, Vector3, type BufferAttribute,
+  DoubleSide, DynamicDrawUsage, Group, Mesh, Quaternion, Sphere, Vector3, type BufferAttribute,
 } from 'three';
 import { makeBoard, turnBoard } from '../entities/board';
 import type { EnemyViews } from '../entities/enemyViews';
@@ -9,9 +9,10 @@ import { palm, takeHold } from '../entities/people/reach';
 import { cloth, metal, sweep, v } from '../entities/people/shape';
 import type { Rig } from '../entities/rig';
 import type { Player } from '../player/player';
-import { propMaterialDouble } from '../render/materials';
+import { makePropMaterial } from '../render/materials';
 import { MeshBuilder } from '../util/meshBuilder';
 import { damp, smoothstep } from '../util/noise';
+import { audio } from '../core/audio';
 import { setOdaKiteAway } from '../world/kitewick/odaKite';
 import type { Zone } from '../world/zone';
 import { COL, type Fx } from './fx';
@@ -29,7 +30,9 @@ function line(){
   g.boundingSphere=new Sphere(v(),18);
   const points=g.getAttribute('position') as BufferAttribute;
   points.setUsage(DynamicDrawUsage);
-  const cord=new Mesh(g,propMaterialDouble());
+  const normals=g.getAttribute('normal') as BufferAttribute;
+  normals.setUsage(DynamicDrawUsage);
+  const cord=new Mesh(g,makePropMaterial({side:DoubleSide}));
   cord.name='Oda • flax line';
   const alongLine=(t:number,p:Vector3,slack:number,time:number)=>{
     p.copy(along).multiplyScalar(t);
@@ -38,7 +41,7 @@ function line(){
     p.x+=free*(.03+slack*.3)*sin(time*3.8-3.9*t);
     p.z+=free*.04*sin(4.3*time+t*3.1);
   };
-  const aim=(from:Vector3,to:Vector3,time:number,tension:number)=>{
+  const aim=(from:Vector3,to:Vector3,time:number,tension:number,thickness=1)=>{
     cord.position.copy(from);
     along.subVectors(to,from);
     const looseness=1-tension;
@@ -48,12 +51,14 @@ function line(){
       alongLine(t,point,looseness,time);
       for(let j=0;j<ropeSides;j++){
         const theta=j*PI*2/ropeSides;
-        const r=(i===1||i===ropeSteps-1)?.016:.0085;
+        const r=((i===1||i===ropeSteps-1)?.012:.006)*thickness;
+        a.copy(side).multiplyScalar(cos(theta)).addScaledVector(up,sin(theta));
+        normals.setXYZ(i*ropeSides+j,a.x,a.y,a.z);
         a.copy(point).addScaledVector(side,r*cos(theta)).addScaledVector(up,r*sin(theta));
         points.setXYZ(i*ropeSides+j,a.x,a.y,a.z);
       }
     }
-    points.needsUpdate=true;
+    normals.needsUpdate=points.needsUpdate=true;
   };
   return {cord,aim};
 }
@@ -61,14 +66,22 @@ function reel(){
   const b=new MeshBuilder();
   b.pole(v(-.13),v(.13),.017,8,{color:0x774431,grain:'x'});
   for(const sign of [-1,1]){
-    b.pole(v(sign*.065),v(sign*.079),.057,14,metal(0xe4a145));
+    b.pole(v(sign*.065),v(sign*.074),.057,22,metal(0xe4a145));
+    b.pole(v(sign*.074),v(sign*.079),.049,22,cloth(0x5b2429));
     b.pole(v(sign*.08),v(sign*.116),.023,9,cloth(0xbc3427));
+    b.pole(v(sign*.116),v(sign*.122),.025,12,metal(0xe4a145));
+    b.pole(v(sign*.13),v(sign*.132),.009,10,metal(0x7ccecd));
+    for(let j=0;j<8;j++){
+      const angle=j*PI/4;
+      const y=.039*sin(angle),z=.039*cos(angle);
+      b.pole(v(sign*.079,y,z),v(sign*.081,y,z),.004,7,metal(0xffbd63));
+    }
   }
   for(let j=-3;j<=3;j++){
     b.push().translate(.018*j,0,0).rotateY(PI/2);
     b.torus(.035,.009,5,14,cloth(j%2?0xffe4aa:0xffefc9));b.pop();
   }
-  const grip=new Mesh(b.build(),propMaterialDouble());
+  const grip=new Mesh(b.build(),makePropMaterial({side:DoubleSide}));
   grip.name='Oda • reel';
   return grip;
 }
@@ -92,6 +105,10 @@ export class OdaView {
   private weight=0;
   private beat='';
   private hand='';
+  private offer=0;
+  private readonly giver=v();
+  private readonly spool=v();
+  private readonly lead=v();
   private readonly target=v();
   private readonly knot=v();
 
@@ -146,11 +163,14 @@ export class OdaView {
     if(wing)wing.node.scale.setScalar(1);
     this.tackle.visible=!!wing&&kite.visible;
     if(!kite.visible||!wing){
-      this.hand='';this.weight=0;
+      this.hand='';this.weight=this.offer=0;
       return;
     }
     if(this.hand!==kite.holder){
       if(!this.hand)this.knot.copy(kite.knot);
+      this.offer=state.phase==='opening'&&this.hand==='oda'&&kite.holder==='warden'&&
+        z.ctx?.rpg.dialog.current?.npcId==='oda'?1.78:0;
+      if(this.offer)this.spool.copy(this.grip.position);
       this.hand=kite.holder;this.weight=0;
     }
     const hero=kite.holder==='warden';
@@ -165,14 +185,43 @@ export class OdaView {
       if(dt>0&&!loose)takeHold(hand.rig,hero,this.target,.93*this.weight);
       hand.rig.bone(hero?'handL':'handR').localToWorld(this.target.copy(palm));
     }
-    this.knot.lerp(kite.knot,1-Math.exp(-dt*(8+7*kite.tension)));
-    if(this.knot.distanceToSquared(kite.knot)>11)this.knot.copy(kite.knot);
+    this.lead.copy(kite.knot);
+    let turn=0;
+    // "Hold this." She puts out her only hand, flips the reel into
+    // our palm and lets the line pull her wrist open. A quick skip
+    // goes straight into the toss. It never waits on the dialogue.
+    if(oda&&this.offer>0){
+      if(z.ctx?.rpg.dialog.current?.npcId!=='oda')this.offer=Math.min(this.offer,.42);
+      this.offer=Math.max(0,this.offer-dt);
+      const elapsed=1.78-this.offer;
+      const raise=smoothstep(.12,.74,elapsed);
+      const windup=smoothstep(.95,1.22,elapsed);
+      const give=smoothstep(1.22,1.43,elapsed);
+      const fly=Math.max(0,1-this.offer/.375);
+      const scale=oda.man.scale;
+      this.giver.set(-.202+.087*raise-.101*windup+.149*give,
+        1.169+.144*raise-.109*windup+.216*give,.37+.08*raise-.084*windup+.216*give).multiplyScalar(scale);
+      oda.node.localToWorld(this.giver);
+      if(dt>0)takeHold(oda.man.rig,false,this.giver,1-smoothstep(.64,1,fly));
+      oda.man.rig.bone('handR').localToWorld(this.giver.copy(palm));
+      if(fly<=0)this.spool.copy(this.giver);
+      this.target.lerpVectors(this.spool,this.target,fly);
+      this.target.y+=4*fly*(1-fly)*.116;
+      this.lead.set(-2.93,4.64,1.8);
+      oda.node.localToWorld(this.lead);
+      this.lead.lerp(kite.knot,smoothstep(.94,1.78,elapsed));
+      turn=PI*2*fly;
+      if(this.offer===0)audio.play('thread_taut',{pos:this.target,pitch:1.26,volume:.51});
+    }
+    this.knot.lerp(this.lead,1-Math.exp(-dt*(8+7*kite.tension)));
+    if(this.knot.distanceToSquared(this.lead)>11)this.knot.copy(this.lead);
     const x=this.knot.x-this.target.x,zOff=this.knot.z-this.target.z;
     const yaw=Math.atan2(x,zOff);
     this.grip.position.copy(this.target);
-    this.grip.rotation.set(-.41,yaw,.18+.08*sin(3*t),'YXZ');
+    this.grip.rotation.set(-.41+turn,yaw,.18+.08*sin(3*t),'YXZ');
     this.grip.visible=!hero||!this.player.firstPerson;
-    this.string.aim(this.target,this.knot,t,kite.tension);
+    this.grip.localToWorld(a.set(0,.035,.004));
+    this.string.aim(a,this.knot,t,kite.tension,z.ctx?.rpg.dialog.current?.npcId==='oda'?.52:1);
     wing.node.position.copy(this.knot);
     // The bridle looks into the line. The paper leans back from the holder.
     wing.node.rotation.set(.46+.06*cos(3.27*t),yaw+PI+.134*sin(t*1.64),.236*sin(t*2.41)-.17*state.wobble,'YXZ');
