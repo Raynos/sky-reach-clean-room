@@ -699,6 +699,14 @@ async function move(state) {
       return 'approach-lookout-updraft';
     }
   }
+  if (state.place === 'shrine_echo' && state.mode === 'foot' && !state.airborne && route?.name === 'Answer the pipe downwind'
+      && horizontal(state.position, route.goal) < 6.7 && !prompt && state.time-lastHop > 1.8) {
+    lastHop = state.time;
+    footPlan = [];
+    await tap('.actions .b-jump');
+    await stick(state, route.goal, 490);
+    return 'jump-down-the-pipe-steps';
+  }
   if (state.diversion?.pos && state.mode === 'foot') {
     if (prompt?.id === state.diversion.id) await tap('.prompt:not(.hidden)');
     else await stick(state, state.diversion.pos, 510);
@@ -736,7 +744,7 @@ async function move(state) {
   const welcome = prompt && ['oda', 'maren', 'tam', 'pim', 'corwin', 'ilse', 'nan', 'suli', 'hesk'].includes(prompt.id);
   const arenaPrompt = prompt && ['rootvault_turn_wind', 'gull_louvers', 'crown_gale_vane', 'belfry_lure_bell_1', 'belfry_lure_bell_2'].includes(prompt.id);
   const promptRetry = arenaPrompt ? 0.55 : 4;
-  if (prompt && state.beat !== 'kites' && (nearTask || welcome || arenaPrompt) && !(prompt.id === lastPrompt && state.time - lastPromptTime < promptRetry)) {
+  if (prompt && !prompt.id.startsWith('tide:') && state.beat !== 'kites' && (nearTask || welcome || arenaPrompt) && !(prompt.id === lastPrompt && state.time - lastPromptTime < promptRetry)) {
     if (await tap('.prompt:not(.hidden)')) {
       lastPrompt = prompt.id;
       lastPromptTime = state.time;
