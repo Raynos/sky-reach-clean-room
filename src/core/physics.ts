@@ -322,8 +322,9 @@ export class Physics implements WorldQuery {
       const count = this.kcc.numComputedCollisions();
       const c = count > 0 ? this.kcc.computedCollision(0) : null;
       const needed = want * want * 0.15;
-      if (c && c.toi < 0.001 && c.normal1.y > 0.999 && delta.y < 0 && this.kcc.computedGrounded()) {
-        // On flat ground a downward grounding push can erase the tangent move.
+      const platform = c?.collider ? this.platformOf(c.collider.handle) : null;
+      if (c && !platform && c.toi < 0.001 && c.normal1.y > 0.999 && delta.y < 0 && this.kcc.computedGrounded()) {
+        // On flat terrain a downward grounding push can erase the tangent move.
         // Try from the same feet with only the tangent and keep real support.
         _slide.set(delta.x, 0, delta.z);
         const trial = this.playerMovement(feet.x, feet.y + half, feet.z, _slide, filter);
@@ -331,12 +332,11 @@ export class Physics implements WorldQuery {
           ? trial : this.playerMovement(feet.x, feet.y + half, feet.z, delta, filter);
       }
       const floorJam = c?.collider && c.toi < 0.001 && (
-        this.platforms.has(c.collider.handle) || (c.normal1.y > 0.999 && this.floorRecovery.has(c.collider.handle))
+        platform !== null || (c.normal1.y > 0.999 && this.floorRecovery.has(c.collider.handle))
       );
       if (c && c.normal1.y >= OPEN_SLOPE && (count >= JAM_HITS || floorJam) &&
           mv.x * delta.x + mv.z * delta.z < needed) {
-        const deck = floorJam && count >= JAM_HITS && c.normal1.y > 0.999 && c.collider
-          ? this.platforms.get(c.collider.handle) : null;
+        const deck = floorJam && count >= JAM_HITS && c.normal1.y > 0.999 ? platform : null;
         const x = feet.x + c.normal1.x * SKIN;
         let y = feet.y + c.normal1.y * SKIN;
         const z = feet.z + c.normal1.z * SKIN;
