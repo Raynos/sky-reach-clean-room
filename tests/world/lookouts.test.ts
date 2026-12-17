@@ -174,3 +174,31 @@ it('steps onto the moored dory and off again as it rocks', () => {
     }
   } finally { env.rpg.dispose(); }
 });
+
+it('sets the raider wheel by the settled prompt, tacks and keeps that heading through Continue', () => {
+  const { scene, sites, physics } = world;
+  const { rpg, run } = bindStandIn(world,{director:false});
+  try {
+    const prompt = sites.interactable('windfall_raider_sail')!;
+    const sail = scene.getObjectByName('Windfall • turn the sail')!;
+    const wheel = scene.getObjectByName('Windfall • haul')!;
+    expect(physics.isOpenGround(prompt.pos)).toBe(true);
+    const face = wheel.getWorldPosition(new Vector3());
+    expect(face.y-prompt.pos.y).toBeCloseTo(1.106);
+    expect(face.setY(prompt.pos.y).distanceTo(prompt.pos)).toBeLessThan(.75);
+    const before = rpg.savePayload(), home = sail.rotation.y;
+    rpg.flagEvent(prompt.id);
+    run(.54);
+    expect(sail.rotation.y-home).toBeGreaterThan(.35);
+    expect(sail.rotation.y-home).toBeLessThan(.98);
+    run(.8);
+    const turned = sail.rotation.y, after = rpg.savePayload();
+    expect(turned-home).toBeGreaterThan(1.32);
+    expect(rpg.load(before)).toBe(true);
+    run(1/60);
+    expect(sail.rotation.y).toBeCloseTo(home);
+    expect(rpg.load(after)).toBe(true);
+    run(1/60);
+    expect(sail.rotation.y).toBeCloseTo(turned);
+  } finally { rpg.dispose(); }
+});
