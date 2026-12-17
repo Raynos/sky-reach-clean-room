@@ -197,3 +197,18 @@ A cancelled swing no longer leaves a misleading flash. The painted edge and its 
 - Corwin flies the saved patch. The same [study](../tools/v2/keepsakes.mjs) compares his plain pennant, the patched one, and Brisa’s two clock outcomes at 43.60 and 70.38 seconds.
 
 [The second visit](https://wildshard-sky-reach-v2.raynos.chatgpt.site/#returns) collects 21 in-engine views of the ten endings. These photos set story flags for the views. [Optional play](look/OPTIONAL.md) records which outcomes were actually earned and how.
+
+## Lookout Rock
+
+§§2.1, 5, 6 and 11. From the path you can see the lookout watching the sky. The [first talk](https://wildshard-sky-reach-v2.raynos.chatgpt.site/play/?studio=encounters&variant=pim) swings round to the same view. Old Mossback rests on the western stretch of his lap until the ship forces him to swim on. The distant Cinder Gull shares the encounter's hull and sail buffers. Her later deck, interior and boarding routes stay closed.
+
+The three spinning highlights on Pim’s telescope belong to nested brass tubes. The eyecup meets his right eye and his left hand follows the objective in as the tubes slide together. Brisa grabs her flying cap, heels still on the hillside. Nine open silk windsocks hang above the lake. Each section follows the previous one at the same seam length while the tube empties. The ends of the near fish fall last. High grass folds below a close lens so the steep bank stays visible when the camera drops.
+
+The ship and the three approaching kites use a [single flight clock](../src/game/director/lookout.ts). A quiet reader can watch them wheel over Windfall for as long as they like. The fight begins from their actual positions. [Four releases](../tests/director/mainQuest.test.ts) closed the dialogue immediately and after 3.05, 8.15 and 33.3 seconds. In each case three airborne enemies picked up within 1 cm. Restoring a pending raid uses the west-shore approach. The full-screen studio checkpoint skips the journey to the lookout and uses its own temporary save.
+
+The [wind failure](https://wildshard-sky-reach-v2.raynos.chatgpt.site/#lookout) is a 14-second continuous take from checkpoint 8eeacb3 with game sound. Both the boat and the whale turn through the gap. Across five nearby lap positions, [the 32 m ship corridor](../tests/world/lookout.test.ts) cleared the body by 29 m, the outer fins by 8 m and Highmeadow's footprint by 4.6 m. These are horizontal distances to the sampled rest surface. Brisa pushes out over the lake on the right and accelerates across the lip. Health and experience update as soon as the quest pays out. The camera and soundtrack wait until the conversation ends to celebrate.
+
+A separate fresh portrait run in the production build, with automated touch and read-only state sensing, reached Pim in 135.6 game seconds. The return camera found a lamp directly behind the Warden on the lakeside slope. In 07af6bf the lamp hangs beside the lookout tower and a new fighting terrace gives the raiders and player room. The limestone and slate compass points along five actual bearings. Another run from the beginning reached this version at 134.5 game seconds. All four held samples through six seconds had zero active attackers. After the farewell three approached from their circling formation. The player held 193/193 health. Both runs used a desktop browser with touch emulation.
+
+The [working street](look/KITEWICK.md) now has household trades, a public scale and new inventory for the four market stalls. [Walking up](../src/world/windfall/footpath.ts) from the water follows the west side of the lookout, past the trees above the Wind Cup.
+
