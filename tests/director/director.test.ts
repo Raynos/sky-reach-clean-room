@@ -4,6 +4,7 @@ import { bus } from '../../src/core/events';
 import type { Game } from '../../src/game/game';
 import type { DirectorHost } from '../../src/game/director';
 import { DIRECTOR_SAVE_KEY, ORB_AUTO_COLLECT } from '../../src/game/director';
+import { readSavePair } from '../../src/game/rpg/save';
 import { ENEMY_DEFS } from '../../src/game/data/enemies';
 import { ENCOUNTERS, HELD_BY } from '../../src/game/data/spawns';
 import { ENCOUNTER_HOLD_MARGIN, GALLERY_HOLD_MARGIN } from '../../src/game/director/spawner';
@@ -757,11 +758,27 @@ describe('save / load', () => {
     expect(r.rpg.trackedQuest?.id).toBe('mq01');
   });
 
-  it('autosaves on quest step changes', () => {
+  it('commits the current objective in the first frame, including a reward after the step event', () => {
     r = makeRig();
     r.run(0.1);
     r.rpg.dev.completeStep();
-    r.run(1.5);
-    expect(r.dirStorage.data.has(DIRECTOR_SAVE_KEY)).toBe(true);
+    r.rpg.dev.completeStep();
+    r.rpg.core.setFlag('reward_after_step', 1);
+    r.run(1 / 60);
+    const pair = readSavePair(r.dirStorage);
+    expect(pair.director).toBeTruthy();
+    const save = JSON.parse(pair.rpg!);
+    expect(save.quests.active).toContainEqual(expect.objectContaining({id:'mq01', stepId:'bridges'}));
+    expect(save.flags.reward_after_step).toBe(1);
+    expect(r.director.flushPendingSave()).toBe(false);
+  });
+
+  it('saves a paused change once, without waiting for the next update', () => {
+    r = makeRig();
+    r.director.reset();
+    r.rpg.core.setFlag('changed_in_bag', 1);
+    expect(r.director.flushPendingSave()).toBe(true);
+    expect(JSON.parse(readSavePair(r.dirStorage).rpg!).flags.changed_in_bag).toBe(1);
+    expect(r.director.flushPendingSave()).toBe(false);
   });
 });

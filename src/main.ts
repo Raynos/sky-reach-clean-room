@@ -85,6 +85,13 @@ export async function boot(step: (label: string) => void) {
       },
     });
   }
+  // The next tick may never come when a mobile browser suspends this tab.
+  // Never persist the title preview, or a workshop and its temporary gear.
+  if (!studio && !params.has('media') && !shortcut) {
+    const flush = () => { if (!game.titleCam) game.director.flushPendingSave(); };
+    addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+  }
   bus.on('questCompleted', (e) => {
     if (e.questId !== 'mq10') return;
     setTimeout(() => {

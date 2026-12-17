@@ -222,13 +222,15 @@ export class Director {
     const on = <K extends keyof GameEvents>(k: K, fn: (p: GameEvents[K]) => void) => this.offs.push(this.bus.on(k, fn));
     const stepChanged = () => {
       this.stepDirty = true;
-      this.saveSoon(1);
+      // The step event precedes its onStart rewards. Save the settled pair
+      // at the end of this update, before the next objective is shown.
+      this.saveSoon(0);
     };
     on('questStarted', stepChanged);
     on('questStepChanged', stepChanged);
     on('questCompleted', () => {
       this.gateDirty = true;
-      this.saveSoon(1);
+      this.saveSoon(0);
     });
     on('encounterRequested', (p) => {
       this.spawner.arm(p.id);
@@ -1865,6 +1867,13 @@ export class Director {
   private saveSoon(delay: number): void {
     const at = this.time + delay;
     if (this.saveAt < 0 || at < this.saveAt) this.saveAt = at;
+  }
+
+  /** A menu can change the character while the simulation clock is paused. */
+  flushPendingSave(): boolean {
+    if (this.resp.active || this.host.rpg.dead || !this.host.player.alive) return false;
+    if (this.saveAt < 0 && !this.host.rpg.core.dirty) return false;
+    return this.save();
   }
 
   private updateAutosave(dt: number): void {
