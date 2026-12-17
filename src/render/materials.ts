@@ -339,14 +339,14 @@ void main(){
     } else if(kind==0. && finish==16.){
       // Hand-woven linen. Stop the crossing threads as soon as the
       // footprint would let them shimmer. The large slubs remain.
-      vec2 grid=face*135.;
+      vec2 grid=face*246.;
       vec2 m=1.-smoothstep(vec2(.20),vec2(.49),fwidth(grid));
       vec2 weave=sin(6.283185*(grid+detail.r*.24))*m;
       float slub=detail.g*.48+detail.a*.52-.5;
-      float flax=slub*.43+.09*weave.x+.07*weave.y;
+      float flax=slub*.36+.055*weave.x+.045*weave.y;
       albedo*=1.+flax*nearFade;
-      N=bumped(N,vWpos,flax,.001*nearFade);
-      rough=.89;gloss=.21;
+      N=bumped(N,vWpos,flax,.00062*nearFade);
+      rough=.81;gloss=.26;
     } else if(kind==0. && finish==28.) {
       // Storm dragon nacre. The thin growth ridges travel with the scales,
       // including when a wing or the lower jaw rolls away from the light.
@@ -401,13 +401,13 @@ void main(){
         rough=finish==17.?.55:.37;
         gloss=finish==17.?.47:.58;
       } else if(finish==18.) {
-        vec2 flow=vec2(p.y,p.x+p.z*.42);
-        vec4 fibre=texture2D(uDetailPlate,flow*vec2(.86,3.47));
-        float tuft=(fibre.a-.49)*.92+(detail.g-.50)*.33;
+        vec2 flow=vec2(p.y+.21*p.z,p.x+p.z*.42+.006*sin(p.y*43.+p.x*23.));
+        vec4 fibre=texture2D(uDetailPlate,flow*vec2(.57,6.54));
+        float tuft=(fibre.a-.49)*1.43+(detail.g-.50)*.24;
         albedo*=1.+tuft*nearFade;
         N=bumped(N,vWpos,tuft,.00068*nearFade);
-        rough=.43;
-        gloss=.42;
+        rough=.39;
+        gloss=.56;
       } else if(finish==20.) {
         float hide=(detail.g-.5)*.55+(detail.r-.5)*.57;
         albedo*=1.+nearFade*hide;
@@ -509,7 +509,9 @@ void main(){
         float sky=pow(max(0.,dot(N,normalize(V+vec3(-.2,.89,.4)))),9.);
         float halo=pow(1.-nv,2.8)*smoothstep(-.48,.29,ndl)*(.13+.87*shadow);
         col=col*(.78+.19*ao)+nearFade*sqrt(albedo)*(.24*sky*vec3(.71,.82,1.)+.94*halo*uSunColor);
+        float sheen=pow(max(0.,1.-abs(dot(N,H)-.86)*1.74),9.);
         col+=nearFade*(.062*pow(nh,16.)+.075*pow(nh,65.))*uSunColor*shadow;
+        col+=nearFade*sqrt(albedo)*ao*(.17*sheen*(shadow*.78+.22)+.078*sky);
       }else if(finish==19. || finish==22.){
         vec3 daylight=ambientLight(N)*.82+uSunColor*.24*max(0.,ndl)*shadow;
         col=albedo*ao*mix(daylight,vec3(.78,.78,.89),.62);

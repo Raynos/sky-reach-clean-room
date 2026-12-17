@@ -3,6 +3,7 @@ import { type MeshBuilder, type Paint } from '../../util/meshBuilder';
 import { Rng,hashStr } from '../../util/rng';
 import type { HumanLook } from '../humanoid';
 import type { Features } from './profile';
+import { pilotBand, pilotHair } from './pilotHair';
 import { type BoneSetter, HAIR,LENS,TAU,arc,cloth,curve,ellipse,leather,loft,metal,mix,patch,piping,stud,sweep,tint,v } from './shape';
 
 export function hairAndHeadwear(b:MeshBuilder,bone:BoneSetter,l:HumanLook,k:Features,close:boolean){
@@ -59,54 +60,57 @@ export function hairAndHeadwear(b:MeshBuilder,bone:BoneSetter,l:HumanLook,k:Feat
       const z=-.011+.145*c*r;
       return {p:v(x,y,z),color:mix(tint(mid,.63),hi,t*.8),ao:.7+.26*t};
     },true);
-    const count=clipped?14:(close?27:15);
-    for(let j=0;j<count;j++){
-      const t=j/(count-1);
-      const a=.825+4.63*t+rng.range(-.07,.07),s=Math.sin(a),c=Math.cos(a);
-      const normal=v(s,0,c);
-      const y=1.513+.039*Math.abs(s)+(clipped?.046:0)-(thick?.053:0)+rng.range(-.031,.023);
-      const r=maxR*(wild?1.21:1.07);
-      const kick=(wild?.04:.024)*rng.next();
-      const x=(r+kick*.77)*s,z=-.021+(.132+kick)*c;
-      const a0=v(s*maxR*.57,1.734,c*.077-.016);
-      const c0=v(s*r*1.20,1.652,c*.165-.024);
-      const end=v(x+.018*s,y,z-.016);
-      if(wild)end.y+=rng.range(.0,.07);
-      lock(a0,c0,end,(close?.024:.031)*rng.range(.80,1.13),normal,mid,j%3===0);
-    }
-    // Sideburns float forward of the ears, clear of the blink and gaze.
-    for(const s of [-1,1]){
-      lock(v(s*.061*width,1.716,.076),v(s*.111*width,1.632,.055),
-        v(s*.084*width,clipped?1.597:1.539,.046),.016,v(s*.8,0,.6),hi,true);
-      if(close&&!clipped)lock(v(.066*s*width,1.671,.093),v(.088*s*width,1.615,.061),
-        v(.077*s*width,1.57,.069),.0064,v(s*.75,0,.64),hi);
-    }
-    const bangs=wild?12:clipped?7:9;
-    for(let i=0;i<bangs;i++){
-      const u=i/(bangs-1),x=(u-.5)*.186*width;
-      const z=.126-.041*(2*u-1)**2;
-      const sy=clipped?1.664:1.631;
-      const y=sy+.028*Math.sin(Math.PI*u)+.022*Math.sin(9*u+1)+rng.range(-.007,.01);
-      const end=v(x,y,z+.008);
-      const a=v(x*.27+.017,1.737,.054);
-      const m=v(x*.91+.037,1.684+rng.range(-.013,.022),z+.032);
-      lock(a,m,end,.018*rng.range(.78,1.22),v(0,0,1),hi,i%2===0);
-    }
-    if(!cover&&!clipped){
-      const n=wild?17:10;
-      for(let i=0;i<n;i++){
-        const a=i*TAU/n,s=Math.sin(a),c=Math.cos(a);
-        const q=rng.next(),r=wild?.102+.048*q:.081+.022*q;
-        const root=v(s*.04,1.694,c*.045);
-        const peak=v(.03+s*r,1.8+(wild?.063:.021)*q,.01+c*.097);
-        const e=v(s*r+.042,1.724+(wild?.084:.033)*q,c*r-.045);
-        lock(root,peak,e,wild?.023:.02,v(s*.51,.78,c*.48),hi,i%3===0);
+    if(id==='warden')pilotHair(b,bone,l.hair,close);
+    else {
+      const count=clipped?14:(close?27:15);
+      for(let j=0;j<count;j++){
+        const t=j/(count-1);
+        const a=.825+4.63*t+rng.range(-.07,.07),s=Math.sin(a),c=Math.cos(a);
+        const normal=v(s,0,c);
+        const y=1.513+.039*Math.abs(s)+(clipped?.046:0)-(thick?.053:0)+rng.range(-.031,.023);
+        const r=maxR*(wild?1.21:1.07);
+        const kick=(wild?.04:.024)*rng.next();
+        const x=(r+kick*.77)*s,z=-.021+(.132+kick)*c;
+        const a0=v(s*maxR*.57,1.734,c*.077-.016);
+        const c0=v(s*r*1.20,1.652,c*.165-.024);
+        const end=v(x+.018*s,y,z-.016);
+        if(wild)end.y+=rng.range(.0,.07);
+        lock(a0,c0,end,(close?.024:.031)*rng.range(.80,1.13),normal,mid,j%3===0);
       }
-      if(close){
-        for(let i=0;i<7;i++){
-          const r=rng.range(-1,1);
-          const top=1.784+rng.next()*(wild?.064:.025);
-          lock(v(r*.040,1.737,.039),v(r*.08+.041,top+.018,-.006),v(r*.094+.032,top,-.051),.003,v(0,1,0),hi);
+      // Sideburns float forward of the ears, clear of the blink and gaze.
+      for(const s of [-1,1]){
+        lock(v(s*.061*width,1.716,.076),v(s*.111*width,1.632,.055),
+          v(s*.084*width,clipped?1.597:1.539,.046),.016,v(s*.8,0,.6),hi,true);
+        if(close&&!clipped)lock(v(.066*s*width,1.671,.093),v(.088*s*width,1.615,.061),
+          v(.077*s*width,1.57,.069),.0064,v(s*.75,0,.64),hi);
+      }
+      const bangs=wild?12:clipped?7:9;
+      for(let i=0;i<bangs;i++){
+        const u=i/(bangs-1),x=(u-.5)*.186*width;
+        const z=.126-.041*(2*u-1)**2;
+        const sy=clipped?1.664:1.631;
+        const y=sy+.028*Math.sin(Math.PI*u)+.022*Math.sin(9*u+1)+rng.range(-.007,.01);
+        const end=v(x,y,z+.008);
+        const a=v(x*.27+.017,1.737,.054);
+        const m=v(x*.91+.037,1.684+rng.range(-.013,.022),z+.032);
+        lock(a,m,end,.018*rng.range(.78,1.22),v(0,0,1),hi,i%2===0);
+      }
+      if(!cover&&!clipped){
+        const n=wild?17:10;
+        for(let i=0;i<n;i++){
+          const a=i*TAU/n,s=Math.sin(a),c=Math.cos(a);
+          const q=rng.next(),r=wild?.102+.048*q:.081+.022*q;
+          const root=v(s*.04,1.694,c*.045);
+          const peak=v(.03+s*r,1.8+(wild?.063:.021)*q,.01+c*.097);
+          const e=v(s*r+.042,1.724+(wild?.084:.033)*q,c*r-.045);
+          lock(root,peak,e,wild?.023:.02,v(s*.51,.78,c*.48),hi,i%3===0);
+        }
+        if(close){
+          for(let i=0;i<7;i++){
+            const r=rng.range(-1,1);
+            const top=1.784+rng.next()*(wild?.064:.025);
+            lock(v(r*.040,1.737,.039),v(r*.08+.041,top+.018,-.006),v(r*.094+.032,top,-.051),.003,v(0,1,0),hi);
+          }
         }
       }
     }
@@ -193,12 +197,13 @@ export function hairAndHeadwear(b:MeshBuilder,bone:BoneSetter,l:HumanLook,k:Feat
   // cylindrical brass walls and a tinted convex lens with a reflected sky.
   const glasses=id==='wick';
   if(l.goggles||hat==='aviator'){
+    if(id==='warden')pilotBand(b,l.hatColor??0x9a6240,close);
     const fy=glasses?1.609:1.709;
     const fr=(glasses?.031:.037)*width;
     for(const s of [-1,1]){
       b.bone=head;
       const x=s*(glasses?.044:.049)*width;
-      if(!glasses){
+      if(!glasses&&id!=='warden'){
         sweep(b,curve(v(s*.064*width,fy,.112),v(s*.164*width,fy-.01,.044),v(s*.114*width,fy-.038,-.039)),
           ()=>({w:.021,d:.009}),hide,8,v(0,1,0));
         sweep(b,curve(v(s*.114*width,fy-.038,-.039),v(s*.114*width,fy-.082,-.163),v(0,fy-.092,-.159)),
@@ -206,14 +211,14 @@ export function hairAndHeadwear(b:MeshBuilder,bone:BoneSetter,l:HumanLook,k:Feat
       }
       if(hat==='aviator'){
         ellipse(b,s*.114*width,1.597,-.003,.027,.054,.041,leather(0x40232a));
-        b.push().translate(s*.129*width,1.602,-.002).rotateY(s*1.57);
+        b.push().translate(s*(id==='warden'?.146:.129)*width,1.602,-.002).rotateY(s*1.57);
         b.torus(.030,.005,7,16,trim);
         ellipse(b,0,0,.002,.028,.028,.014,hide);
         stud(b,0,0,.017,.009,trim);
         b.pop();
-        b.pole(v(s*.121,1.631,-.021),v(s*.118,1.69,-.084),.006,6,trim);
+        if(id!=='warden')b.pole(v(s*.121,1.631,-.021),v(s*.118,1.69,-.084),.006,6,trim);
       }
-      b.push().translate(x,fy,glasses?.128:.122).rotateY(s*.29).rotateX(glasses?0:-.34);
+      b.push().translate(x,fy,glasses?.128:id==='warden'?.136:.122).rotateY(s*.29).rotateX(glasses?0:-.34);
       if(!glasses){
         b.torus(fr,.0086,7,close?24:14,hide,0,0,-.01);
         ellipse(b,0,0,-.003,fr,fr,.018,{color:0x123e50,finish:LENS},close?20:10,9);

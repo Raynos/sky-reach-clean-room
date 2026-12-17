@@ -43,7 +43,11 @@ export function skinSeams(g:BufferGeometry) {
     } else if(j>=17&&j<=19) {
       a=z>-.535?17:18;b=a+1;t=smoothstep(.13,-.13,z+(a===17?.40:.68));
     } else if(j===20||j===21) {
-      a=20;b=21;t=smoothstep(1.20,.845,y);
+      // Sew the collar to the chest. Only the part below it lifts.
+      if(y>1.23){a=3;b=20;t=1-smoothstep(1.242,1.415,y);}
+      else {a=20;b=21;t=smoothstep(1.20,.845,y);}
+    } else if(j===22){
+      a=4;b=22;t=(1-smoothstep(1.404,1.655,y))*(.22+.78*smoothstep(.036,-.112,z));
     } else if(j===4 && z>.042 && y<1.562){
       const surface=Math.round(m.getX(i)*255);
       const lip=surface===LIP;

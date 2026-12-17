@@ -53,11 +53,19 @@ const prepare=()=>{
     p.bodyTilt.rotation.set(0,0,-bank*.5);
     p.boardMesh.rotation.copy(p.bodyTilt.rotation);
     p.boardMesh.position.set(0,-.06,0).applyQuaternion(p.boardMesh.quaternion);
-    p.bodyTilt.visible=['ride','feet','sole','turn','carve','bank','back','ahead','chase'].includes(angle);
+    const tailoring={
+      collar:['chest',-.24,.126,1.14,.041,27],cape:['chest',3.48,-.002,1.81,.14,28],
+      face:['head',0,.16,.72,.018,32],temple:['head',1.11,.159,.65,.037,34],
+      nape:['head',-2.69,.156,.78,.048,34],helm:['head',-.42,.216,.61,.36,33],
+      seam:['armL',1.1,-.042,.81,.16,33],right:['armR',-.92,-.04,.82,.145,32],
+      belt:['hips',.47,.034,1.13,.09,29],boots:['shinL',.51,-.067,1.21,-.05,31],
+      hand:['handL',.32,-.034,.88,.13,28],uniform:['hips',.34,.23,2.07,.10,36]
+    }[angle];
+    p.bodyTilt.visible=!!tailoring||['ride','feet','sole','turn','carve','bank','back','ahead','chase'].includes(angle);
     Object.assign(w.anim,{mode:'board',speed:0,action:'',grounded:true,lean:bank,pitch:0,wind:1.2,lookYaw:0,lookPitch:0});
     w.time=3.28;
     for(let i=0;i<28;i++)w.update(1/30);
-    const [theta,height,distance,pitch,fov,off=0]={
+    const [theta,height,distance,pitch,fov,off=0]=tailoring?.slice(1)??{
       ride:[1.08,.69,3.62,.27,34],back:[3.65,.676,3.5,.39,34],ahead:[-.4,.64,3.28,.31,36],
       turn:[-1.23,.762,3.74,.26,32],carve:[-.72,.73,3.7,.01,34],bank:[.45,.61,3.64,.35,34],
       chase:[3.28,.55,4.35,1.49,43],feet:[-1.22,.21,1.47,.24,39],sole:[1.57,.112,1.47,.026,31],
@@ -65,7 +73,9 @@ const prepare=()=>{
       deck:[1.572,0,.03,2.86,32],bottom:[-1.52,-.09,1.88,-1.29,40],
     }[angle];
     const a=yaw+theta;
-    at.copy(pos).y+=height;
+    if(tailoring)w.rig.bone(tailoring[0]).getWorldPosition(at);
+    else at.copy(pos);
+    at.y+=height;
     at.x+=Math.sin(yaw)*off;at.z+=Math.cos(yaw)*off;
     from.set(at.x+Math.sin(a)*distance,at.y+pitch,at.z+Math.cos(a)*distance);
     const cam=e.camera;
@@ -77,7 +87,7 @@ const prepare=()=>{
     let tris=0,meshes=0;
     p.boardMesh.traverseVisible(q=>{if(q.geometry){meshes++;tris+=(q.geometry.index?.count??q.geometry.attributes.position.count)/3}});
     const feet=p.bodyTilt.visible?[footBounds('footL'),footBounds('footR')]:null;
-    return {name,angle,tris,meshes,feet,patch:r.boardPatch,fitting:r.boardFitting,outfit:r.outfit};
+    return {name,angle,tris,meshes,feet,rider:(m.geometry.index?.count??m.geometry.attributes.position.count)/3,patch:r.boardPatch,fitting:r.boardFitting,outfit:r.outfit};
   };
 };
 try{
