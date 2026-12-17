@@ -110,6 +110,8 @@ export class OdaView {
   private hand='';
   private offer=0;
   private greeting=0;
+  private payout=0;
+  private duck=0;
   private answer=0;
   private readonly giver=v();
   private readonly spool=v();
@@ -237,6 +239,19 @@ export class OdaView {
       hand.rig.bone(hero?'handL':'handR').localToWorld(this.target.copy(palm));
     }
     this.lead.copy(kite.knot);
+    // The patched kite draws on the Warden's left wrist. Let line out
+    // as the wind catches both boards. Bank it well clear of Oda's lane.
+    const sailing=hero&&state.phase==='flight';
+    const cut=sailing&&this.player.currentRiver==='orchard_underpass'&&this.player.pos.x< -169;
+    this.payout=damp(this.payout,sailing?1:0,7,dt);
+    this.duck=damp(this.duck,cut?1:0,19,dt);
+    if(sailing){
+      const reach=this.payout*(2.897+.45*sin(1.81*t));
+      this.lead.x+=reach*cos(kite.yaw);
+      this.lead.z-=reach*sin(kite.yaw);
+      this.lead.y+=.871*this.payout;
+      this.lead.lerp(this.target,.683*this.duck);
+    }
     let turn=0;
     // "Hold this." She puts out her only hand, flips the reel into
     // our palm and lets the line pull her wrist open. A quick skip
@@ -278,7 +293,7 @@ export class OdaView {
     this.string.aim(a,this.knot,t,kite.tension,z.ctx?.rpg.dialog.current?.npcId==='oda'?.52:1);
     wing.node.position.copy(this.knot);
     // The bridle looks into the line. The paper leans back from the holder.
-    wing.node.rotation.set(.46+.06*cos(3.27*t),yaw+PI+.134*sin(t*1.64),.236*sin(t*2.41)-.17*state.wobble,'YXZ');
+    wing.node.rotation.set(.46+.06*cos(3.27*t)+.96*this.duck,yaw+PI+.134*sin(t*1.64),.236*sin(t*2.41)-.17*state.wobble-.281*this.payout,'YXZ');
     wing.pose(t+this.gustStart,.56+.71*kite.tension,z.ctx?.rpg.boardPatch??null);
   }
 }

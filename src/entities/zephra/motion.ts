@@ -1,12 +1,13 @@
-import { Vector3 } from 'three';
+import { Quaternion, Vector3, type CatmullRomCurve3 } from 'three';
 import { zephraBodyPos } from '../../game/combat';
 import type { Enemy } from '../../game/contracts';
 import { clamp, damp, smoothstep } from '../../util/noise';
-import { createGale, SEGMENTS, wings } from './body';
+import { createGale, SEGMENTS, SPAN, wings } from './body';
 import { S } from './plumes';
 
 const {sin,cos,PI,abs,atan2,hypot}=Math;
 const direction=new Vector3(),inside=new Vector3(),relative=new Vector3();
+const local=new Quaternion();
 
 export class Gale {
   readonly body=createGale();
@@ -25,7 +26,7 @@ export class Gale {
   private headPitch=.19;
 
   pose(e:Enemy,dt:number){
-    const {body,points}=this,fx=e.fx,t=fx.t??0;
+    const {points}=this,fx=e.fx,t=fx.t??0;
     const freed=!!fx.freed, charge=e.state==='windup', beam=!!fx.beam;
     const progress=clamp(e.stateTime/Math.max(.001,e.stateDur),0,1);
     this.tension=damp(this.tension,charge?smoothstep(0,.86,progress):beam?1:0,9,dt);
@@ -48,13 +49,7 @@ export class Gale {
       if(f>.75)p.y+=(1.96*tail+1.7*sin(t*2.3))*smoothstep(.75,1,f);
       if(free>.01)p.y+=free*(1-f)*3;
     }
-    for(let j=0;j<=SEGMENTS;j++){
-      const f=j/SEGMENTS,b=body.bones[j];
-      direction.subVectors(points[Math.max(0,j-1)],points[Math.min(SEGMENTS,j+1)]);
-      b.position.copy(points[j]);
-      const bank=(.122+.28*f)*sin(f*11.8-2.69*t)+.12+free*.26;
-      b.rotation.set(-atan2(direction.y,hypot(direction.x,direction.z)),atan2(direction.x,direction.z),bank,'YXZ');
-    }
+    this.orient(t,.12+free*.26);
     // The dragon looks inwards at whoever stands under the ring. During
     // breath she tracks the actual sweep, from the chest to the last ember.
     let pitch=.24+.08*sin(t*1.371), turn=-.435+.14*sin(t*1.7);
@@ -71,6 +66,54 @@ export class Gale {
     this.headPitch=damp(this.headPitch,pitch,beam?18:4.2,dt);
     this.head.rotation.set(this.headPitch-free*.743-.326*uncoiling,this.headTurn*(1-free*.714),
       -.132+.087*sin(1.33*t)-this.cast*.13,'YXZ');
+    this.expression(t,free,tight,uncoiling);
+    // The release keeps the whole serpent intact as it leaves the cloud.
+    // The shackles and the creature they hold enter on the same frame.
+    this.body.dissolve=freed?smoothstep(3.34,4,e.stateTime):0;
+  }
+
+  /** Each vertebra follows the line the nose took. Lag is in metres,
+   * so braking for Oda never compresses the tail into the wings. */
+  escort(path:CatmullRomCurve3,length:number,travel:number,t:number,dt:number,rider:Vector3,call:number){
+    const {points,body}=this;
+    for(let j=0;j<=SEGMENTS;j++){
+      const f=j/SEGMENTS;
+      const p=path.getPointAt(clamp((travel-SPAN*f)/length,0,1),points[j]);
+      p.y+=(.67+1.29*f*f)*sin(2.26*t-6.42*f);
+      p.z+=(.31+2.17*f*f)*sin(2.71*t-8.73*f);
+    }
+    this.orient(t,0,true);
+    relative.subVectors(rider,points[0]);
+    const gaze=1-smoothstep(32,57,relative.length());
+    const neck=body.bones[0].rotation;
+    relative.applyQuaternion(local.copy(body.bones[0].quaternion).invert());
+    const nod=atan2(-relative.y,hypot(relative.x,relative.z));
+    this.headTurn=damp(this.headTurn,clamp(relative.x*.079,-.862,.862)*gaze,4.1,dt);
+    this.headPitch=damp(this.headPitch,clamp(nod,-.35,.56)*gaze-call*.194,5.2,dt);
+    this.head.rotation.set(this.headPitch,this.headTurn,-.57*neck.z+.076*sin(t*2.36),'YXZ');
+    this.expression(t,.73,0,call);
+    body.setTint(1.06,1.114,1.16);
+    body.dissolve=0;
+  }
+
+  private orient(t:number,roll:number,air=false){
+    const {points,body}=this;
+    for(let j=0;j<=SEGMENTS;j++){
+      const f=j/SEGMENTS,b=body.bones[j];
+      direction.subVectors(points[Math.max(0,j-1)],points[Math.min(SEGMENTS,j+1)]);
+      b.position.copy(points[j]);
+      let bank=(.122+.28*f)*sin(f*11.8-2.69*t)+roll;
+      if(air){
+        inside.subVectors(points[j],points[Math.min(SEGMENTS,j+6)]);
+        const turn=atan2(inside.x*direction.z-inside.z*direction.x,inside.x*direction.x+inside.z*direction.z);
+        bank+=clamp(turn*1.82,-.71,.71);
+      }
+      b.rotation.set(-atan2(direction.y,hypot(direction.x,direction.z)),atan2(direction.x,direction.z),bank,'YXZ');
+    }
+  }
+
+  private expression(t:number,free:number,tight:number,uncoiling:number){
+    const {points,body}=this;
     this.jaw.rotation.x=.046+.041*sin(t*2.116)+.267*tight+.233*this.cast+.44*uncoiling+.114*free;
     const blinkT=(t+2.17)%4.31;
     const shut=smoothstep(0,.112,abs(blinkT-.164));
@@ -95,9 +138,6 @@ export class Gale {
     this.mouth.set(0,-.611,4.59).applyQuaternion(this.head.quaternion).add(this.head.position)
       .applyQuaternion(body.bones[0].quaternion).add(points[0]);
     body.setTint(.97+.29*free,1+.34*free,1.06+.36*free);
-    // The release keeps the whole serpent intact as it leaves the cloud.
-    // The shackles and the creature they hold enter on the same frame.
-    body.dissolve=freed?smoothstep(3.34,4,e.stateTime):0;
   }
 }
 

@@ -4,6 +4,9 @@
 
 ## Read receipts
 
+- §§8.2, 9.4 and 10 | CatmullRomCurve3, Rig and OdaJourney | Give the freed Zephra an arc-length spine through the Orchard. Bank into the bend, look back at Oda and answer the three Chimes. Keep the rider's hands on the board and the camera.
+- §§9.1b and 9.5 | BufferGeometry and ShaderMaterial | Trace the true outer quills into long ribbons that break into short, sunlit curls as the dragon dives away.
+
 - §§8.2, 9.1 and 9.4 | Pose, the shared lit material and EnemyViews | Feed actual hits into each creature’s body, then let ears, fins and wrists follow. Keep the 0.015 centre and a hot edge. Preserve the silhouette for at least 0.34 s on a normal finish and mask the near side of an enemy that crosses the lens.
 - §§9.1b and 9.3 | BufferGeometry, DynamicDrawUsage and ShaderMaterial | Fold six coloured paper pieces into the prevailing wind on a finishing hit. Start with a 0.41 s delay and 0.75 m radius. Clear the centre and keep the red wind-up visible. Compare the same frame with and without the draw.
 

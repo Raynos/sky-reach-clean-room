@@ -11,7 +11,7 @@ export type CrownTake = keyof typeof crownTakes;
 const ARENA = 'storm_crown_arena';
 const BOSS = 'storm_crown';
 const TICK = 1 / 60;
-const EARLIER_QUESTS = ['mq01', 'mq02', 'mq03', 'mq04', 'mq05', 'mq06', 'mq07', 'mq08', 'mq09'];
+export const EARLIER_QUESTS = ['mq01', 'mq02', 'mq03', 'mq04', 'mq05', 'mq06', 'mq07', 'mq08', 'mq09'];
 
 /** Take a campaign checkpoint into the isolated Studio session. The director
  * owns the encounter, lock saves, damage, respawns and victory as usual. */

@@ -25,6 +25,7 @@ import '../world/worldEvents';
 import { angleDelta, clamp, damp, dampAngle, smoothstep } from '../util/noise';
 import { MillerJourney } from '../world/mill/miller';
 import { AirwayView } from '../fx/airwayView';
+import { homecoming } from '../entities/zephra/home';
 import { OdaView } from '../fx/odaView';
 import { GameFx } from '../fx/gameFx';
 import { EnemyViews } from '../entities/enemyViews';
@@ -195,7 +196,7 @@ export class Game {
     const watch = new FerryWatchView(this.zone,this.director);
     this.onLate.push(dt => watch.update(dt));
     this.odaView = new OdaView(this.zone, this.player, this.fx.fx, this.enemyViews);
-    this.onLate.push(dt => this.odaView.update(dt));
+    this.onLate.push(dt => this.odaView.update(dt), homecoming(this));
     bus.on('enemyHit', ({ enemy, tag }) => {
       if (tag === 'fan_reversal' && enemy.spawnId === 'westgate_duel') {
         this.orchardGuest = enemy;

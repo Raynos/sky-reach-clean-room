@@ -9,7 +9,7 @@ import type { RoadMode } from '../world/windRoads';
 import { MILLSTONE_RACE } from '../world/millstoneJob';
 import { BoardTrial, boardCuts, type Cut } from './boards';
 import { Delivery } from './delivery';
-import { CrownTrial, crownTakes, type CrownTake } from './crown';
+import { CrownTrial, crownTakes, EARLIER_QUESTS, type CrownTake } from './crown';
 import { encounters, EncounterTrial, type Encounter } from './encounters';
 import { Meadow, meadowTakes, type MeadowTake } from './meadow';
 import { previewWake } from '../world/zoneMovers';
@@ -18,7 +18,7 @@ import { highTakeFromURL, heightsTakes, startHeights } from './heights';
 import './studio.css';
 
 const scenes = {
-  launch: 'Fly Kitewick', meadow:'Sparring', range:'Kite range', whale: 'Mossback', heights: 'Heights', orchard: 'Orchard Run', boards: 'Boards', millstone: 'Millstone', encounters: 'Encounters', crown: 'Storm Crown', light: 'Light', tide: 'Lantern Tide', market: 'Market day', world: 'Westgate',
+  launch: 'Fly Kitewick', meadow:'Sparring', range:'Kite range', whale: 'Mossback', heights: 'Heights', orchard: 'Orchard Run', boards: 'Boards', millstone: 'Millstone', encounters: 'Encounters', crown: 'Storm Crown', light: 'Light', tide: 'Lantern Tide', market: 'Market day', world: 'Westgate', home:'Oda’s kite',
 };
 type Scene = keyof typeof scenes;
 const launches = { passenger: 'Passenger', pilot: 'Pilot', handoff: 'Handoff' };
@@ -282,6 +282,21 @@ export function openStudio(game: Game, params: URLSearchParams) {
     }else if(stage==='millstone'){
       rpg.core.unlock('threaded_line');
       stageMillstone(MILLSTONE_OUTBOUND);
+    }else if(stage==='home'){
+      // This is the repeatable ride on a completed save. Fly with the
+      // same marshal and the same wind, with no end card on touchdown.
+      const quest=rpg.core.state.quests;
+      quest.active=[];
+      quest.completed=[...EARLIER_QUESTS,'mq10'];
+      quest.tracked=null;
+      for(const flag of ['starter_ram','zephra_freed','kitewick_home','oda_ride_ready','oda_last_ride'])rpg.core.setFlag(flag);
+      rpg.core.unlock('board');
+      rpg.core.inventory.add('board_plank',1,{required:true,silent:true,equip:true});
+      rpg.dev.setLevel(12);
+      const start=game.sites.pos('oda_ride_start')!;
+      place(start.x-1.47,start.y+.136,start.z-.43,1.589);
+      rig.snapBehind(1.589,-.038);
+      cue(touch?'Tap Fly with. Call the board, then push forward.':'F to fly with Oda · R to mount · Hold W onto the bridge',6.7);
     }else if(stage==='market'){
       const start=town.node.localToWorld(cursor.set(-15.14,.072,1.22));
       place(start.x,start.y,start.z,town.node.rotation.y);
@@ -303,7 +318,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
   function remember(){
     const q=new URLSearchParams(location.search);
     q.set('studio',stage);q.set('look',light);
-    if(stage==='light'||stage==='world'||stage==='tide'||stage==='market')q.delete('variant');
+    if(stage==='light'||stage==='world'||stage==='tide'||stage==='market'||stage==='home')q.delete('variant');
     else q.set('variant',active());
     if(stage==='range')q.set('item',dock.item);else q.delete('item');
     boards.remember(q);
