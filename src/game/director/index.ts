@@ -969,11 +969,13 @@ export class Director {
     if (here) {
       const dest = ways.targetPlaces(wp.target);
       const board = this.host.rpg.unlocked('board');
+      const homeGangway = here === 'kitewick_deck' && dest.includes('westgate') && this.host.rpg.flag('kitewick_home')
+        ? this.host.sites.pos('kitewick_boarding_west') : null;
       const route = dest.length ? ways.route(here, dest, {
         board,
         shrines: this.host.rpg.shrines,
         inCombat: this.host.rpg.inCombat,
-        origin: p,
+        origin: homeGangway ?? p,
       }) : null;
       leg = route?.[0] ?? (board && dest.includes(here) ? ways.localLift(here, p, wp.target) : null);
       legs = route?.length || (leg ? 1 : 0);

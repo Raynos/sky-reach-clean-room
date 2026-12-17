@@ -82,6 +82,11 @@ const SAMPLE = `(() => {
   const place = g.zone.ways.placeOf(p.pos, p.platform?.id ?? null);
   const walking = place && q?.id === 'mq01' && q.stepIndex >= 2
     ? g.zone.ways.route(place, ['kitewick_deck'], { board: false, origin: p.pos })?.[0] : null;
+  const headingHome = q?.id === 'mq10' && q.stepIndex === 4 && g.rpg.flag('kitewick_home');
+  const homeGangway = headingHome && p.platform?.id === 'kitewick_deck'
+    ? g.zone.ways.ways.find(way => way.id === 'kitewick:gangway_west' && way.open()) : null;
+  const homeWind = headingHome ? g.flows.river('orchard_brisa_home') : null;
+  const homeRoad = homeWind?.active ? homeWind.pts.map(point => point.toArray()) : null;
   const draft = g.zone.windRoads.active;
   const lookoutLift = g.zone.ways.ways.find((way) => way.id === 'windfall_updraft')?.from.pos.toArray() ?? null;
   const goatfellReturn = g.zone.ways.ways.find((way) => way.id === 'vent:goatfell-kitewick')?.from.pos.toArray() ?? null;
@@ -125,6 +130,34 @@ const SAMPLE = `(() => {
     ? routeWay.from.pos.clone().addScaledVector(routeWay.to.pos.clone().sub(routeWay.from.pos).setY(0).normalize(), -1.1).toArray()
     : echoDeck?.localToWorld(new p.pos.constructor(24.1, 0.05, -2.7)).toArray() ?? null;
   const echoAway = echoDeck?.localToWorld(new p.pos.constructor(61, 3, -2.7)).toArray() ?? null;
+  const echoWind = route?.wayId === 'kitewick_echo_return' ? g.flows.river('kitewick_echo_return') : null;
+  const echoReturn = echoWind ? {
+    start: echoWind.pts[0].toArray(), heading: echoWind.pts[1].toArray(), inside: echoWind.pts[0].clone()
+      .addScaledVector(echoWind.pts[1].clone().sub(echoWind.pts[0]).setY(0).normalize(), -0.65).toArray(),
+  } : null;
+  const gullWind = route?.wayId?.startsWith('gull_departure') ? g.flows.river(route.wayId) : null;
+  const gull = gullWind && p.platform?.id === 'cinder_gull' ? p.platform.object : null;
+  const gullExit = gull ? (() => {
+    const local = gull.worldToLocal(p.pos.clone());
+    const hold = g.sites.get('gull_hold_way').local;
+    const gundeck = g.sites.get('gull_gundeck_way').local;
+    const stairs = local.y < hold.y + 1.8 ? hold : local.y < gundeck.y + 1.8 ? gundeck : null;
+    const approach = stairs?.clone();
+    if (approach) {
+      const upper = stairs === hold ? g.sites.get('gull_gundeck').local : g.sites.get('gull_deck').local;
+      if (Math.abs(local.x - stairs.x) > 2 && local.z < stairs.z - 1) approach.z = local.z;
+      else { approach.z += 5; approach.y = upper.y; }
+    }
+    const rail = g.sites.get('gull_off_starboard').local;
+    const ramp = local.y < 0.82 && !approach ? rail.clone().setX(rail.x - 4.2) : null;
+    if (ramp && (Math.abs(local.x - ramp.x) > 1.05 || local.z < rail.z - 3.2 || local.z > rail.z + 0.4)) {
+      ramp.setY(0).setZ(rail.z - 3.7);
+    }
+    return { stairs: approach ? gull.localToWorld(approach).toArray() : null,
+      ramp: ramp ? gull.localToWorld(ramp).toArray() : null, rail: routeWay.from.pos.toArray(), wind: gullWind.pts[1].toArray() };
+  })() : null;
+  const galeRoad = route?.wayId === 'gale_road' ? g.flows.river('gale_road') : null;
+  const crownEntry = galeRoad ? { mouth: galeRoad.pts[0].toArray(), heading: galeRoad.pts[2].toArray() } : null;
   const odaActive = beat === 'last_ride' && route?.target && ['oda_ride_watch', 'oda_ride_finish']
     .some((id) => g.sites.pos(id)?.distanceToSquared(route.target) < 1);
   const odaRoad = odaActive && g.flows.river('orchard_overpass');
@@ -136,14 +169,16 @@ const SAMPLE = `(() => {
     floor: g.physics.groundY(p.pos.x, p.pos.z, p.pos.y + 0.6, 3),
     level: g.rpg.level, marks: g.rpg.marks, board: g.rpg.equipped.board?.itemId ?? '', melee: g.rpg.equipped.melee?.itemId ?? '',
     beat, diversion: diversion ? { id: diversion, pos: get(diversion) } : null, aimTargets, arenaVane, collar: collar ? collar.toArray() : null,
-    launch, gale, echoRail, echoAway, echoAligned, oda, beforeEmberTow, shrineCenter, shrineClear,
+    launch, gale, echoRail, echoAway, echoAligned, echoReturn, gullExit, crownEntry, homeRoad, oda, beforeEmberTow, shrineCenter, shrineClear,
     firstPerson: p.firstPerson, eye: g.engine.camera.position.toArray(), aimBlend: g.rig.fp,
     step: q ? q.id + '/' + q.stepIndex : '', objective: visible('.tracker'), hint: visible('.hint.show'), dialog: g.rpg.dialog.current?.npcId ?? null,
     prompt: real ? { id: real.id, kind: real.kind, name: real.name, pos: real.pos.toArray() } : null,
     marker: route ? { id: route.wayId ?? '', kind: route.kind, pos: route.pos.toArray(), goal: (route.target ?? route.pos).toArray(),
       entry: entry?.toArray(), exit: (route.exit ?? route.pos).toArray(), onWay: route.onWay, name: route.label, final: route.finalLabel, ribbonAim, ribbon } : null,
-    walking: walking?.kind === 'rope' ? { id: walking.way.id, kind: 'rope', pos: walking.from.pos.toArray(), entry: walking.from.pos.toArray(), exit: walking.to.pos.toArray(),
-      goal: route?.target?.toArray() ?? walking.to.pos.toArray() } : null,
+    walking: homeGangway ? { id: homeGangway.id, kind: 'rope', pos: homeGangway.to.pos.toArray(), entry: homeGangway.to.pos.toArray(),
+      exit: homeGangway.from.pos.toArray(), goal: route?.target?.toArray() ?? homeGangway.from.pos.toArray() }
+      : walking?.kind === 'rope' ? { id: walking.way.id, kind: 'rope', pos: walking.from.pos.toArray(), entry: walking.from.pos.toArray(),
+        exit: walking.to.pos.toArray(), goal: route?.target?.toArray() ?? walking.to.pos.toArray() } : null,
     drawing: line && next ? { id: line.id, next, end: draft.definition.end.toArray(), progress: draft.progress } : null, goatfellReturn, lookoutLift,
     actors: nearby, actions, firstRoad: g.rpg.flag('first_road_drawn') > 0, firstPassenger: g.rpg.flag('first_road_passenger') > 0,
     slivers: g.rpg.inventory.count('windglass'), patch: g.rpg.boardPatch,
@@ -595,6 +630,18 @@ async function move(state) {
   if (fight && !state.beforeEmberTow && !state.shrineClear && horizontal([fight.x, fight.y, fight.z], state.position) < (openingRam ? 29 : 13) && state.mode === 'foot') {
     const target = [fight.x, fight.y, fight.z];
     const distance = horizontal(target, state.position);
+    if (state.support === 'cinder_gull' && walkStalls > 1 && distance > 3.6) {
+      const sign = Math.floor(state.time / 2.2) % 2 ? 1 : -1;
+      const yaw = bearing(state, target);
+      for (const turn of [sign * 1.55, -sign * 1.55]) {
+        const side = [state.position[0] + Math.sin(yaw + turn) * 4, state.position[1], state.position[2] + Math.cos(yaw + turn) * 4];
+        const escape = await safeFootHeading(state, side);
+        if (!escape) continue;
+        if (state.time - lastHop > 1.8 && await tap('.actions .b-jump')) lastHop = state.time;
+        await stick(state, escape, 420, 0.8);
+        return 'fight:change-deck-angle';
+      }
+    }
     if (fight.rank !== 'normal' && fight.state === 'windup' && fight.tell < 0.54 && distance < 9 && state.time - lastDodge > 1.1) {
       const sidesteps = [0.64, -0.64].map((turn) => {
         const side = bearing(state, target) + Math.PI * turn;
@@ -655,6 +702,89 @@ async function move(state) {
       horizontal(state.position, route.exit) < 7) {
     await tap('.actions .b-board');
     return 'land-at-echo';
+  }
+  if (state.echoReturn && state.place === 'shrine_echo' && state.river !== 'kitewick_echo_return') {
+    const { start, heading, inside } = state.echoReturn;
+    if (state.mode === 'board' && currentLeg !== route.id) {
+      if (state.floor !== null && state.position[1] - state.floor < 4.5) await tap('.actions .b-board');
+      else await wait(230);
+      return 'set-down-at-echo';
+    }
+    if (state.mode === 'foot' && !state.airborne && horizontal(state.position, start) < 1.8) {
+      const facing = await face(state, heading, -0.16);
+      if (await tap('.actions .b-board')) {
+        currentLeg = route.id;
+        await stick(facing, heading, 380, 0.9);
+      }
+      return 'take-echo-return-current';
+    }
+    if (state.mode === 'foot') route = { ...route, kind: null, pos: inside };
+  }
+  if (state.gullExit && state.river !== route.id) {
+    const { stairs, ramp, rail, wind } = state.gullExit;
+    if (stairs) {
+      if (state.mode === 'board') await tap('.actions .b-board');
+      else {
+        const target = walkStalls > 0 ? await safeFootHeading(state, stairs) ?? stairs : stairs;
+        if (walkStalls > 1 && state.time - lastHop > 1.6 && await tap('.actions .b-jump')) lastHop = state.time;
+        await stick(state, target, 410, 0.8);
+      }
+      return 'move:climb-gull-stairs';
+    }
+    if (ramp && state.mode === 'foot') {
+      const target = walkStalls > 0 ? await safeFootHeading(state, ramp) ?? ramp : ramp;
+      if (walkStalls > 2 && state.time - lastHop > 1.6 && await tap('.actions .b-jump')) lastHop = state.time;
+      await stick(state, target, clamp(horizontal(state.position, target) * 110, 100, 410), 0.75);
+      return 'move:climb-gull-jump-stage';
+    }
+    if (state.mode === 'foot' && horizontal(state.position, rail) < 1.45 && Math.abs(state.position[1] - rail[1]) < 1.6) {
+      const facing = await face(state, wind);
+      await tap('.actions .b-board');
+      await stick(facing, wind, 350, 0.85);
+      return 'board:gull-departure';
+    }
+    if (state.mode === 'foot') route = { ...route, kind: null, pos: rail };
+  }
+  if (state.crownEntry && state.place === 'shrine_gale' && state.river !== 'gale_road') {
+    const { mouth, heading } = state.crownEntry;
+    if (state.mode === 'board' && currentLeg !== route.id) {
+      if (state.floor !== null && state.position[1] - state.floor < 4.5) await tap('.actions .b-board');
+      else await wait(220);
+      return 'land-before-gale-road';
+    }
+    if (state.mode === 'foot' && !state.airborne && horizontal(state.position, mouth) < 2.3) {
+      const facing = await face(state, heading, -0.16);
+      if (await tap('.actions .b-board')) {
+        currentLeg = route.id;
+        await stick(facing, heading, 330, 0.78);
+      }
+      return 'take-gale-road';
+    }
+    if (state.mode === 'foot') route = { ...route, kind: null, pos: mouth };
+  }
+  if (state.homeRoad && !state.support && (state.place !== 'westgate' || state.mode === 'board')
+      && (state.place === 'kitewick' || state.river === 'orchard_brisa_home'
+      || (currentLeg === 'orchard_brisa_home' && state.position[1] > 240 && horizontal(state.position, state.homeRoad.at(-1)) < 52))) {
+    const course = state.homeRoad;
+    if (state.river === 'orchard_brisa_home') await wait(325);
+    else if (state.mode === 'foot' && !state.airborne && horizontal(state.position, course[0]) < (walkStalls ? 2.8 : 1.85)) {
+      const facing = await face(state, course[2], -0.14);
+      if (walkStalls) await tap('.actions .b-jump');
+      if (await tap('.actions .b-board')) {
+        currentLeg = 'orchard_brisa_home';
+        await stick(facing, course[3], 375, 0.76);
+      }
+    } else if (state.mode === 'board' && currentLeg === 'orchard_brisa_home') {
+      if (state.place === 'westgate' && state.floor !== null && state.position[1] - state.floor < 4) await tap('.actions .b-board');
+      else {
+        const nearest = course.reduce((best, point, index) => horizontal(state.position, point) < horizontal(state.position, course[best]) ? index : best, 0);
+        await stick(state, course[Math.min(course.length - 1, nearest + 2)], 250, 0.8);
+      }
+    } else {
+      if (state.mode === 'board' && state.floor !== null && state.position[1] - state.floor < 4) await tap('.actions .b-board');
+      else await stick(state, course[0], clamp(horizontal(state.position, course[0]) * 85, 105, 620), 0.85);
+    }
+    return 'move:follow-brisa-home';
   }
   const distance = horizontal(state.position, route.pos);
   const airWay = route.kind === 'river' || route.kind === 'glide' || route.kind === 'updraft' || route.kind === 'glow';
