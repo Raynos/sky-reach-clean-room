@@ -19,7 +19,7 @@ import { TAU, V, type Zone } from './zone';
 
 // Only the comparison workshop may reset a lap. Campaign departures
 // use the handoff from the Chime of Tides below.
-type WorkshopWake = boolean | 'belfry';
+type WorkshopWake = boolean | 'belfry' | 'windfall';
 const trial = new WeakMap<Zone, (start: WorkshopWake) => void>();
 export function previewWake(z: Zone, start: WorkshopWake): void {
   trial.get(z)?.(start);
@@ -245,6 +245,8 @@ function mossback(z: Zone): void {
   // While Nan and the Warden clear the belfry, the Chime of Depths
   // draws him near the eastern shoals, a single glide from the tower.
   const shoal = .067;
+  // Lookout Rock looks west across the lower half of the lap.
+  const lookout = .57;
   let heard = false;
   let calledWest = false;
   let comparing = false;
@@ -258,7 +260,7 @@ function mossback(z: Zone): void {
   trial.set(z, (start) => {
     comparing = calledWest = start===true;
     answering = heard = false;
-    if (start) ready(start==='belfry'?shoal:restAt);
+    if (start) ready(start==='belfry'?shoal:start==='windfall'?lookout:restAt);
   });
   // A Continue after visiting Maren starts with his homeward swim
   // already complete. On a live lap only pace changes, never position.
@@ -268,6 +270,7 @@ function mossback(z: Zone): void {
     else if(!rpg.flag('mossback_landed')){
       if(rpg.flag('mossback_called'))ready(STOP_UP-.006);
       else if(rpg.quests.progress('mq06'))ready(shoal);
+      else if(rpg.quests.progress('mq03'))ready(lookout);
     }
   }));
   place(0);
@@ -281,7 +284,13 @@ function mossback(z: Zone): void {
     const holdUp = called && !everLanded;
     const listening = !everLanded && !called && !comparing && player.platform!==plat &&
       player.pos.y < 273 && !!rpg.quests.progress('mq06');
-    if(listening)dwell=0;
+    // The herd call draws him above Goatfell while Tam fits the heart.
+    // He drifts there until the red sails drive him on. No jump in
+    // position at the conversation, and no delay to a rider on his back.
+    const pausing = !everLanded && !called && !comparing && player.platform!==plat &&
+      !rpg.happenings?.isActive('mossback_song') &&
+      (!!rpg.quests.progress('mq02') || !!rpg.quests.progress('mq03'));
+    if(listening||pausing)dwell=0;
     if (holdUp && dwell > 0 && Math.abs(u - STOP_UP) > 1e-6) dwell = 0;
     // Leaving Heights Dock on the homeward wind calls him over. The
     // usual lap goes on if the Warden leaves or catches him instead.
@@ -316,6 +325,10 @@ function mossback(z: Zone): void {
         const toInlet = u>=shoal&&u<.085 ? 0 : (shoal-u+1)%1;
         want = Math.min(2.64,toInlet*LAP/12);
       }
+      if(pausing){
+        const toLookout=u>=lookout&&u<lookout+.029 ? 0 : (lookout-u+1)%1;
+        want=Math.min(2.52,toLookout*LAP/12);
+      }
       if (escort) {
         // He can beat the rider home but must let the town catch up.
         // Ease into a stop, then match the first bank by swimming
@@ -327,7 +340,7 @@ function mossback(z: Zone): void {
       const speed = CRUISE * pace;
       u = (u + (speed * dt) / LAP) % 1;
       for (const stop of [STOP_DOCK, STOP_UP]) {
-        if (escort || listening || (holdUp && stop === STOP_DOCK)) continue;
+        if (escort || listening || pausing || (holdUp && stop === STOP_DOCK)) continue;
         const crossed = before < stop ? u >= stop && u - before < 0.5 : before > 0.9 && u >= stop && u < 0.5;
         if (crossed) {
           u = stop;
