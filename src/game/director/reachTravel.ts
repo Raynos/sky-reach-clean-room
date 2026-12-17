@@ -216,6 +216,10 @@ export class ReachTravel {
     const npc = resident.it.id;
     const cargo = this.shipment.target(npc);
     if (cargo !== undefined) return cargo;
+    // The shop releases the bridle. Keep its operator with the tool
+    // until the last ratchet drops, then go out to the launch post.
+    if (npc === 'tam' && (phase === 'unfurling' ||
+      (phase === 'moored' && (this.rpg.quests.isActive('mq07') || this.rpg.flag('kitewick_home'))))) return null;
     if (npc === 'corwin' && phase !== 'moored' && this.onKitewick(resident.pose.pos)) return CORWIN_CLOTH_POST;
     if (npc === 'brisa') {
       if (this.rpg.flag('first_road_passenger') && this.rpg.quests.isActive('mq03')) {

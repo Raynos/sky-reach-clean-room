@@ -22,3 +22,23 @@ it('gives every possible Wick proof a finished badge confined to its hook',()=>{
   }
   expect(prints.size).toEqual(hunts.length);
 });
+
+import { Vector3 } from 'three';
+import { LAUNCH_STRIKES, launchStrike } from '../../src/world/kitewick/launchActing';
+
+it('closes the hammer on the bell release exactly on the three knocks',()=>{
+  const grip=new Vector3(),head=new Vector3();
+  const z=new Vector3(0,0,1);
+  function lift(t:number){
+    const rotate=launchStrike(t,grip);
+    return head.set(-.346,-.124,0).applyAxisAngle(z,rotate).add(grip);
+  }
+  for(const t of LAUNCH_STRIKES){
+    expect(lift(t).distanceTo(new Vector3(-15.662,1.162,-5.835))).toBeLessThan(1e-5);
+    expect(lift(t-1/30).y).toBeGreaterThan(1.17);
+    expect(lift(t+1/30).y).toBeGreaterThan(1.17);
+  }
+  expect(lift(.934).y).toBeGreaterThan(1.7);
+  for(let i=0;i<130;i++)expect(lift(i/80).y).toBeGreaterThan(1.16199);
+});
+

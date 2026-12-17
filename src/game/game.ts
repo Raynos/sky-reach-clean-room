@@ -38,6 +38,7 @@ import { FerryWatchView } from '../fx/ferryWatch';
 import { HappeningView } from '../fx/happeningView';
 import { OrbView } from '../fx/orbView';
 import { marketMemories } from '../world/keepsakes/square';
+import { departureWork } from '../world/kitewick/launchActing';
 import { Zone } from '../world/zone';
 import { defaultStorage, purgeLegacySaves } from './rpg/save';
 import { buildWorld } from './buildWorld';
@@ -162,6 +163,7 @@ export class Game {
     );
     this.zone.odaJourney = new OdaJourney(this.zone, this.player, this.rpg, this.director, this.reachTravel);
     this.onLate.push(marketMemories(this.zone));
+    this.onLate.push(departureWork(this.zone));
     const watch = new FerryWatchView(this.zone,this.director);
     this.onLate.push(dt => watch.update(dt));
     const odaView = new OdaView(this.zone, this.player, this.fx.fx, this.enemyViews);
