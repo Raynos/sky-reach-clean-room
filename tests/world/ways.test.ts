@@ -550,6 +550,27 @@ describe('the ways across (real world, headless)', () => {
           expect(director.waypoint!.wayId).toBeNull();
           expect(director.waypoint!.pos.distanceTo(B.sites.pos('rootvault_entrance')!)).toBeLessThan(0.1);
           player.mode = 'foot';
+        } else if (key === 'mq07/suli') {
+          const mossback = B.sites.get('mossback')!;
+          const deck = mossback.anchor!;
+          for (const [x, z, detour] of [[-6.35, 12.09, [-3.45, 0.75]], [0, 12, [3.45, 7]],
+            [5.2, 12, null], [-5, -4, null]] as const) {
+            player.teleport(deck.localToWorld(new Vector3(x, 0.05, z)));
+            player.platform = mossback.platform;
+            run(0.3);
+            const mark = director.waypoint!;
+            const suli = B.sites.interactable('suli')!;
+            expect(mark.target!.distanceTo(suli.pos)).toBeLessThan(0.6);
+            if (detour) {
+              const at = deck.worldToLocal(mark.pos.clone());
+              expect(Math.hypot(at.x - detour[0], at.z - detour[1]), `from ${x}, ${z} toward ${at.toArray()}`).toBeLessThan(0.6);
+              expect(mark.near).toBe(1.1);
+            } else {
+              expect(mark.pos.distanceTo(suli.pos)).toBeLessThan(0.6);
+              expect(mark.near).toBe(5);
+            }
+          }
+          rpg.dev.completeStep(id);
         } else if (key === 'mq08/report') {
           standOn('shrine_gale');
           run(0.3);

@@ -131,6 +131,8 @@ export class Director {
   private readonly done: string[] = [];
 
   private waypointT = 0;
+  private readonly suliMarkerLocal = new Vector3();
+  private followSuliOnDeck = false;
   private readonly wp: Required<Waypoint> = {
     pos: new Vector3(), label: '', near: WAYPOINT_NEAR, finalLabel: '', target: new Vector3(), kind: null, wayId: null, exit: new Vector3(), legs: 0, onWay: false, hold: '',
   };
@@ -352,6 +354,7 @@ export class Director {
       this.waypointT = 0.25;
       this.refreshWaypoint();
     }
+    if (this.followSuliOnDeck) this.moveSuliWaypoint();
     this.updateBalloon();
     if (this.runHappenings) this.updateHappenings();
     this.updateAutosave(dt);
@@ -908,6 +911,7 @@ export class Director {
   private refreshWaypoint(): void {
     const rpg = this.host.rpg;
     this.wp.near = WAYPOINT_NEAR;
+    this.followSuliOnDeck = false;
     const trial = rpg.courier.active;
     if (!trial && this.refreshBountyWaypoint()) return;
     const tq = trial ? null : rpg.trackedQuest;
@@ -973,9 +977,52 @@ export class Director {
     if (found) {
       const openingCrossing = tq.id === 'mq01' && (step.id === 'goats' || step.id === 'bridges');
       this.routeWaypoint(wp, `${tq.id}#${tq.stepIndex}`, openingCrossing);
+      if (!wp.kind && tq.id === 'mq07' && step.id === 'suli') this.guideSuliApproach(wp, p);
       this.stairsUp(wp);
     }
     this.waypoint = found ? wp : null;
+  }
+
+  /** Take the near side of the shrine when its base crosses a walking line to Suli. */
+  private guideSuliApproach(wp: Required<Waypoint>, player: Vector3): void {
+    if (this.host.player.platform?.id !== 'mossback') return;
+    const deck = this.host.sites.get('mossback')?.anchor;
+    if (!deck) return;
+    const from = deck.worldToLocal(_v.copy(player));
+    const to = deck.worldToLocal(_w.copy(wp.target));
+    this.suliMarkerLocal.copy(to);
+    this.followSuliOnDeck = true;
+    const front = 6;
+    const back = 2;
+    const halfWidth = 2;
+    if (from.z <= back || to.z >= back) return;
+    const changeX = (to.x - from.x) / (from.z - to.z);
+    const enterX = from.x + changeX * Math.max(0, from.z - front);
+    const leaveX = from.x + changeX * (from.z - back);
+    if (Math.min(enterX, leaveX) >= halfWidth || Math.max(enterX, leaveX) <= -halfWidth) return;
+
+    const side = from.x < -0.6 ? -1 : 1;
+    const corner = from.z > front && Math.abs(from.x) < 2.6;
+    deck.localToWorld(wp.pos.set(side * 3.45, 0, corner ? 7 : 0.75));
+    wp.pos.y = this.host.world.groundY(wp.pos.x, wp.pos.z, wp.pos.y + 1, 4) ?? wp.pos.y;
+    deck.worldToLocal(this.suliMarkerLocal.copy(wp.pos));
+    wp.near = 1.1;
+    wp.label = 'Walk around the shrine to Suli';
+  }
+
+  private moveSuliWaypoint(): void {
+    const { sites, player } = this.host;
+    if (player.platform?.id !== 'mossback') {
+      this.followSuliOnDeck = false;
+      this.waypointT = 0;
+      return;
+    }
+    const suli = sites.interactable('suli');
+    const deck = sites.get('mossback')?.anchor;
+    if (!suli || !deck) return;
+    this.wp.target.copy(suli.pos);
+    this.wp.exit.copy(suli.pos);
+    deck.localToWorld(this.wp.pos.copy(this.suliMarkerLocal));
   }
 
   private refreshBountyWaypoint(): boolean {
