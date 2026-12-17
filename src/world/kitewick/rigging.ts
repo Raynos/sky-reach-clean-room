@@ -4,8 +4,8 @@ import { PI, P, V, ease, TAU, type Pose } from './craft';
 import { detail } from '../artDistance';
 
 const { sin, cos } = Math;
-type Run = { start: number; a: Vector3; b: Vector3; n: number; sides: number; radius: number; drop: number };
-type Pennant = { start: number; tip: Vector3; side: number; span: number; width: number; phase: number; n: number; center: boolean };
+type Run = { start: number; a: Vector3; b: Vector3; n: number; sides: number; radius: number; drop: number; bound: boolean };
+type Pennant = { start: number; tip: Vector3; side: number; span: number; width: number; phase: number; n: number; center: boolean; vane: boolean };
 
 /**
  * The yards and the line ends use actual seam coordinates each frame.
@@ -22,12 +22,12 @@ export function rigging(b: MeshBuilder, index: (panel: number, u: number, v: num
     b.rawVertex(0, 0, 0, 0, 1, 0, r, g, bl, shade, kind, 0, 0, cloth ? 0.57 : 0, undefined, cloth ? 16 : 0);
   }
 
-  function rope(a: Vector3, c: Vector3, radius: number, drop: number): void {
+  function rope(a: Vector3, c: Vector3, radius: number, drop: number, bound = false): void {
     const sides = radius > 0.08 ? 6 : 4;
-    const n = 7;
-    lines.push({ start: b.vertexCount, a, b: c, n, sides, radius, drop });
+    const n = bound ? 5 : 7;
+    lines.push({ start: b.vertexCount, a, b: c, n, sides, radius, drop, bound });
     for (let i = 0; i <= n; i++) {
-      const end = i === 1 || i === n - 1;
+      const end = (bound && (i === 0 || i === n)) || i === 1 || i === n - 1;
       const base = b.vertexCount;
       for (let j = 0; j < sides; j++) {
         vertex(end ? P.gold : radius > 0.08 ? P.oil : P.oak, end ? KIND.metal : KIND.plain, j < 2 ? 0.88 : 1);
@@ -40,11 +40,12 @@ export function rigging(b: MeshBuilder, index: (panel: number, u: number, v: num
   }
 
   function streamer(tip: Vector3, side: number, span: number, width: number, phase: number, center: boolean): void {
-    const n = 30;
-    pennants.push({ start: b.vertexCount, tip, side, span, width, phase, n, center });
+    const vane = span < 5;
+    const n = vane ? 9 : 30;
+    pennants.push({ start: b.vertexCount, tip, side, span, width, phase, n, center, vane });
     for (let i = 0; i <= n; i++) {
       const base = b.vertexCount;
-      const color = [2, 4, 21, 25].includes(i) ? P.ivory : i === 24 || i === 5 ? P.gold : P.red;
+      const color = vane ? (i === 5 ? P.ivory : P.gold) : [2, 4, 21, 25].includes(i) ? P.ivory : i === 24 || i === 5 ? P.gold : P.red;
       for (let j = 0; j < 3; j++) {
         vertex(j === 0 && i < n ? P.brick : color, KIND.plain, j === 1 ? 1 : 0.91, true);
       }
@@ -74,7 +75,17 @@ export function rigging(b: MeshBuilder, index: (panel: number, u: number, v: num
     rope(center, shoulder, 0.104, 0);
     rope(shoulder, tip, 0.094, 0);
     rope(tip, luff, 0.09, 0);
-    rope(luff, peak, 0.074, 0);
+    // The line remains under tension between the reinforced corners
+    // while the mouths of the eight scallops fill with air.
+    let clew = peak;
+    for (let i = 1; i <= 8; i++) {
+      const next = i === 8 ? luff : knot(i / 8, 1);
+      rope(clew, next, .072, 0, true);
+      if (i % 2 === 0 && i !== 8) {
+        streamer(next, s, (i === 4 ? 3.1 : 2.35) * (d < 0 ? .82 : 1), .54, 4.7 * i + s * d, d > 0);
+      }
+      clew = next;
+    }
     rope(peak, center, 0.11, 0);
     rope(peak, d < 0 ? head : beak, 0.07, 0.07);
     rope(foot, shoulder, 0.057, 0.31);
@@ -116,11 +127,12 @@ export function rigging(b: MeshBuilder, index: (panel: number, u: number, v: num
       z.crossVectors(d, x);
       const sag = line.drop * Math.min(1, length * 0.29) * (1.08 - 0.5 * f);
       for (let i = 0; i <= n; i++) {
-        const t = i / n;
+        const u = Math.min(i, n - i);
+        const t = line.bound ? (i <= 2 ? 0 : 1) + (i <= 2 ? 1 : -1) * u * .036 : i / n;
         const ox = a.x + t * (c.x - a.x);
         const oy = a.y + t * (c.y - a.y) - 4 * sag * t * (1 - t);
         const oz = a.z + t * (c.z - a.z);
-        const r = (i === 0 || i === n ? 1.44 : 1) * Math.min(radius, length);
+        const r = (line.bound && u < 2 ? 2.43 : u === 0 ? 1.44 : 1) * Math.min(radius, length);
         for (let j = 0; j < 12; j += 12 / sides) {
           const nx = x.x * cs[j] + z.x * sn[j], ny = x.y * cs[j] + z.y * sn[j], nz = x.z * cs[j] + z.z * sn[j];
           pos[offset] = ox + nx * r;
@@ -134,7 +146,7 @@ export function rigging(b: MeshBuilder, index: (panel: number, u: number, v: num
       }
     }
     for (const p of pennants) {
-      const { tip, n, side, center, phase } = p;
+      const { tip, n, side, center, phase, vane } = p;
       let offset = 3 * p.start;
       const spread = ease(center ? 0.59 : 0.41, 0.96, f);
       const scale = 0.17 + spread * 0.83;
@@ -146,15 +158,18 @@ export function rigging(b: MeshBuilder, index: (panel: number, u: number, v: num
         const t = i / n;
         const wave = 3.85 * time - t * 9 + phase;
         const flutter = sin(wave * 1.87 - 2.4 * t);
-        const dx = center ? 6.2 * t : 1.18 * sin(PI * t) + t * 1.19;
+        // The little ribbons stream away from the sail on short
+        // swivels. At rest their tails hang below the cuff.
+        const dx = vane ? .35 * t : center ? 6.2 * t : 1.18 * sin(PI * t) + t * 1.19;
         const fx = tip.x + side * (spread * dx + 0.71 * sin(wave) * wind * t * scale);
-        const fy = tip.y - (1 - spread) * t * 1.18 + (center ? 1.28 : -2.3 + length * sin(sweep)) * t * spread
+        const fy = vane ? tip.y - (.93 + .64 * (1 - spread)) * t
+          + t * wind * scale * (.43 * sin(wave + 2.14) + .15 * flutter) : tip.y - (1 - spread) * t * 1.18 + (center ? 1.28 : -2.3 + length * sin(sweep)) * t * spread
           + (1.38 * sin(wave + 2.14) + 0.28 * flutter) * t * wind * scale;
-        const fz = tip.z + length * t * cos(sweep) + t * 0.26 * (1 - spread) * (0.6 + sin(wave + 1.63));
+        const fz = tip.z + length * t * (vane ? (center ? .96 : -.96) : cos(sweep)) + t * 0.26 * (1 - spread) * (0.6 + sin(wave + 1.63));
         const roll = (center ? 0.42 : 1.12) + t * (1.42 * sin(phase + 4.5 * t + 2.9 * time) + 0.35 * flutter) * wind;
         const nx = sin(roll), ny = cos(roll);
         const width = 0.5 * p.width * scale * (0.34 + 0.69 * ease(0, 0.24, t) - 0.47 * ease(0.8, 1, t));
-        const notch = ease(0.87, 1, t) * 1.24 * scale;
+        const notch = ease(vane ? .7 : .87, 1, t) * (vane ? .55 * (center ? 1 : -1) : 1.24) * scale;
         for (let j = -1; j <= 1; j++) {
           pos[offset] = fx + j * ny * width;
           pos[offset + 1] = fy - j * nx * width + (j === 0 ? 0.12 * width : 0);

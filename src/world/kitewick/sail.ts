@@ -1,6 +1,6 @@
-import { BufferAttribute, DynamicDrawUsage, Mesh, Sphere, type Group } from 'three';
+import { BufferAttribute, DoubleSide, DynamicDrawUsage, Mesh, Sphere, type Group } from 'three';
 import { LAYER_SHADOW } from '../../render/engine';
-import { propMaterialDouble } from '../../render/materials';
+import { makePropMaterial } from '../../render/materials';
 import { hexRgb, KIND, MeshBuilder } from '../../util/meshBuilder';
 import { PI, V, ease, type Pose } from './craft';
 import type { BoardPatch } from '../../game/data/journey';
@@ -59,7 +59,8 @@ export function canopy(parent: Group, chosen: () => BoardPatch | null = () => nu
   // Each quarter has a pieced sun. Follow the same knots on the
   // rectangular outer border and put intermediate pins on radial seams.
   const cols = 14, rows = 11;
-  const rims = [linen, ochre, rufous, wine, ochre, wine, rufous, wine, ochre, linen, fold[1]];
+  const rims = [linen, ochre, rufous, wine, ochre, wine, rufous, wine, ochre, linen,
+    ...Array<number>(5).fill(fold[1])];
   for (let panel = 0; panel < 4; panel++) {
     const start = panel * (N + 1) * stride;
     for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) {
@@ -89,6 +90,10 @@ export function canopy(parent: Group, chosen: () => BoardPatch | null = () => nu
       const ray = Math.pow(0.5 + 0.5 * cos(Math.atan2(y, x) * 8), 2.3);
       const dirs = [0.086, 0.129 + 0.022 * ray, 0.173, 0.192, 0.203, 0.235, 0.264 + 0.162 * ray,
         0.277 + 0.164 * ray, 0.288 + 0.164 * ray, 0.302 + 0.164 * ray];
+      // Intermediate rings keep the ragged paint and the broad folds
+      // outside the applique following the actual bilinear surface.
+      const inner = dirs[dirs.length - 1];
+      for (let p = 1; p < 5; p++) dirs.push(inner + (r - inner) * p / 5);
       const next = [start, ...dirs.map((d) => pin(x * d / r, y * d / r)), start + a * stride + c];
       if (i) for (let j = 0; j < rims.length; j++) {
         const trim = i === 1 ? ochre : i === cols + rows ? wine : rims[j];
@@ -116,7 +121,22 @@ export function canopy(parent: Group, chosen: () => BoardPatch | null = () => nu
   const workshop = shade(pos.array as Float32Array, nm.array as Float32Array, colors);
   geo.boundingSphere = new Sphere(V(0, 15, 0), 41);
   geo.boundingBox = null;
-  const mesh = new Mesh(geo, propMaterialDouble());
+  // Rest coordinates are cut from each original bolt. Subsequent
+  // movement deforms the cloth but leaves the dye where it was laid.
+  const bolt = new Float32Array(pos.count * 3);
+  for (let i = 0; i < refs.length; i++) {
+    const j = refs[i] / 3;
+    const pin = (j - grid) * 5;
+    const cell = j < grid ? j : pins[pin] / 3;
+    const panel = Math.floor(cell / ((N + 1) * stride));
+    const u = Math.floor(cell / stride) % (N + 1) + (j < grid ? 0 : pins[pin + 2] + pins[pin + 4]);
+    const v = cell % stride + (j < grid ? 0 : pins[pin + 3] + pins[pin + 4]);
+    bolt[3 * i] = u / N * (panel % 2 ? 1 : -1);
+    bolt[3 * i + 1] = v / M * (panel >= 2 ? 1 : -1);
+    bolt[3 * i + 2] = panel + 1;
+  }
+  geo.setAttribute('aBolt', new BufferAttribute(bolt, 3));
+  const mesh = new Mesh(geo, makePropMaterial({ side: DoubleSide, nearFade: true, sail: true }));
   mesh.name = 'Kitewick • four quarters of the sun';
   mesh.layers.enable(LAYER_SHADOW);
   parent.add(mesh);
@@ -144,7 +164,9 @@ export function canopy(parent: Group, chosen: () => BoardPatch | null = () => nu
         const sx = s * 33 * u;
         const sx1 = x + (sx - x) * fan;
         for (let j = 0; j <= M; j++) {
-          const v = j / M, along = v * (1 - u);
+          const v = j / M;
+          const scallop = sin(8 * PI * u) ** 2 * sin(PI * u) * ease(.78, 1, v);
+          const along = v * (1 - u) - .039 * taut * scallop;
           const camber = sin(v * PI);
           const roof = (3.54 + 1.03 * v + 0.52 * (1 - u) - 0.39 * camber - gather);
           const foldZ = direction * (3.67 + 4.45 * v);
@@ -155,7 +177,13 @@ export function canopy(parent: Group, chosen: () => BoardPatch | null = () => nu
           const y = roof + (high - roof) * liftY;
           const baseZ = -7 * (1 - u) - 2.3 * u + (aft ? 23.1 : -4.6) * along;
           const slack = sin(PI * pull) * (0.8 * camber + 0.94 * tension);
-          const inflate = taut * (0.29 + 2.2 * tension) * camber * (1 - u) * (0.65 + 0.46 * gust);
+          // A broad pulse of air starts at the mast, then travels
+          // down the battens. Leave the common chord and peak pinned.
+          const catchAt = .19 + .41 * u;
+          const pulse = sin(PI * ease(catchAt, catchAt + .41, f));
+          const flute = sin(PI * 8 * u) ** 2;
+          const pressure = (1.32 + 3.04 * tension) * (.52 + .67 * gust);
+          const inflate = (taut * (pressure + .38 * flute) + pulse * .97) * camber * (1 - u);
           const flounce = (0.13 * sin(u * PI * 12) ** 2 + 0.06) * (1 - lift);
           points[p++] = sx1 + s * (0.18 * inflate * u + 0.19 * sin(wave) * tension * wind * fan);
           points[p++] = y + inflate - 0.55 * slack - flounce + waveY * (0.3 + 0.7 * fan) * wind * (1 - u) * (0.1 + camber);

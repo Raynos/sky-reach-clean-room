@@ -1,3 +1,5 @@
+import { PALM } from './woven';
+
 /** A broad contact shadow for the hull as its supports clear the cradle.
  * The horizontal plane at local y=0 contains the same steps as hull.ts.
  * Preserve the fine shadow taps while the ground is still in range. */
@@ -32,6 +34,7 @@ float keelShade(vec3 p,inout float shadow){
  * Match the sunburst's radial cuts and long seams in sail.ts. */
 export const CLOTH_LIGHT = /* glsl */ `
 uniform vec4 uTownDye;
+${PALM}
 vec3 clothLight(vec3 p,vec3 N){
   float f=uTownSun.z;
   if(f<.36 || p.y<-.35 || p.y>10. || abs(p.x)>26. || abs(p.z)>19.)return vec3(0.);
@@ -63,6 +66,12 @@ vec3 clothLight(vec3 p,vec3 N){
     vec3 darn=uTownDye.w<0.?vec3(1.52,1.28,.75):uTownDye.w>1.?vec3(.12,.68,.7):vec3(1.,.61,.1);
     light=mix(light,darn,seam);
   }
+  // The dye casts a soft, coloured echo on the boards, following the
+  // same quarter and its movement across the spar.
+  vec3 ink=vec3(0.);
+  float panel=(dz>0.?2.:0.)+(q.x<0.?1.:2.);
+  float print=keeperPrint(vec2(x,v/max(1.-x,.01)),panel,0.,.12,ink);
+  light=mix(light,ink*.47,print*.69);
   float spar=.56+.44*smoothstep(.001,.052,abs(r-star));
   float catchWind=1.-smoothstep(.74,1.,f);
   return light*weight*spar*(.39+.33*catchWind);

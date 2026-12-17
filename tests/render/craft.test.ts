@@ -85,9 +85,24 @@ describe('Kitewick canvas', () => {
     const mesh = town.children[0] as Mesh;
     const pos = mesh.geometry.getAttribute('position');
     const normals = mesh.geometry.getAttribute('normal');
+    const bolts = mesh.geometry.getAttribute('aBolt');
+    const cut = bolts.array.slice();
+    expect(bolts.count).toBe(pos.count);
+    const panels = new Set<number>();
+    let valid = true;
+    for (let i = 0; i < bolts.count; i++) {
+      const u = bolts.getX(i), v = bolts.getY(i), panel = bolts.getZ(i);
+      panels.add(panel);
+      const x = u * (panel % 2 ? -1 : 1), y = v * (panel <= 2 ? -1 : 1);
+      valid &&= panel === 0 ? !u && !v : x >= 0 && x <= 1 && y >= 0 && y <= 1;
+    }
+    // The four quarters share one draw with unprinted rope and trim.
+    expect(panels).toEqual(new Set([0, 1, 2, 3, 4]));
+    expect(valid).toBe(true);
     for (let i = 0; i <= 24; i++) {
       pose(i * 0.47, i / 24, 1);
       expect(mesh.geometry.getAttribute('position')).toBe(pos);
+      expect(mesh.geometry.getAttribute('aBolt')).toBe(bolts);
       expect(pos.array.every(Number.isFinite)).toBe(true);
       expect(normals.array.every(Number.isFinite)).toBe(true);
       mesh.geometry.computeBoundingBox();
@@ -97,6 +112,7 @@ describe('Kitewick canvas', () => {
       expect(max.z).toBeLessThan(36);
       expect(Math.max(-min.x, max.x)).toBeLessThan(i === 0 ? 25 : 36);
     }
+    expect(cut.every((v, i) => bolts.array[i] === v)).toBe(true);
     expect(mesh.geometry.boundingBox!.max.x).toBeGreaterThan(32.9);
     expect(mesh.geometry.boundingBox!.max.y).toBeGreaterThan(29);
     expect(mesh.geometry.boundingBox!.max.z).toBeGreaterThan(33);

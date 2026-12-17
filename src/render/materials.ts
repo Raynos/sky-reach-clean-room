@@ -4,6 +4,7 @@
  */
 import { Color, DoubleSide, FrontSide, ShaderMaterial, Vector3, Vector4, type Side } from 'three';
 import { GLSL_COMMON, GLSL_VCOMMON, withShared } from './shared';
+import { SAIL_PRINT } from './woven';
 import { KEEL_SHADOW, CLOTH_LIGHT } from './kitewickLight';
 import { detailPlate, SURFACE } from './detail';
 import type { Tread } from '../world/trails/ruts';
@@ -260,7 +261,14 @@ varying vec3 vRest;
 varying vec3 vRestNormal;
 varying vec4 vMat;
 uniform float uSwayScale;
+#ifdef KITEWICK_SAIL
+attribute vec3 aBolt;
+centroid varying vec3 vBolt;
+#endif
 void main(){
+  #ifdef KITEWICK_SAIL
+    vBolt=aBolt;
+  #endif
   vRest = position;
   vRestNormal = normal.xyz;
   vec3 transformed = position;
@@ -307,6 +315,7 @@ ${GLSL_COMMON}
 ${KEEL_SHADOW}
 ${CLOTH_LIGHT}
 ${SURFACE}
+${SAIL_PRINT}
 varying vec3 vWpos;
 varying vec3 vNormal;
 varying vec4 vColor;
@@ -367,10 +376,17 @@ void main(){
   float rough=.79, gloss=.17;
   bool timber = kind==0. && grain>0.5 && grain<3.5;
   float nearFade = 1. - smoothstep(16.,54.,distance(cameraPosition,vWpos));
-  if (uPaint>.5 && nearFade>0.) {
+  bool detailed=nearFade>0.;
+  #ifdef KITEWICK_SAIL
+    detailed=detailed || vBolt.z>.5;
+  #endif
+  if (uPaint>.5 && detailed) {
     vec3 ln = abs(normalize(vRestNormal));
     vec3 p = vRest;
     vec2 face=ln.y>max(ln.x,ln.z)?p.xz:(ln.x>ln.z?p.zy:p.xy);
+    #ifdef KITEWICK_SAIL
+      if(vBolt.z>.5) face=vBolt.xy*vec2(6.65,4.45);
+    #endif
     vec4 detail=texture2D(uDetailPlate,face*.37);
     if(timber) {
       vec2 uv=grain<1.5?vec2(p.x,ln.z>ln.y?p.y:p.z):
@@ -388,6 +404,9 @@ void main(){
       gloss=.57;
       N=bumped(N,vWpos,streak,.0026*nearFade);
     } else if(kind==0. && finish==16.){
+      #ifdef KITEWICK_SAIL
+        if(vBolt.z>.5) sailPrint(albedo,sss,ao,vBolt.xy,detail);
+      #endif
       // Hand-woven linen. Stop the crossing threads as soon as the
       // footprint would let them shimmer. The large slubs remain.
       vec2 grid=face*246.;
@@ -634,6 +653,7 @@ void main(){
 export interface PropMatOpts {
   side?: Side;
   swayScale?: number;
+  sail?: boolean;
   /** Dither away within arm's reach of the camera (static set dressing only: never a viewmodel). */
   nearFade?: boolean;
 }
@@ -662,7 +682,10 @@ export function makePropMaterial(opts: PropMatOpts = {}): ShaderMaterial {
     }),
     vertexColors: true,
     side,
-    defines: side === DoubleSide ? { DOUBLE_SIDED_N: 1 } : {},
+    defines: {
+      ...(side === DoubleSide ? { DOUBLE_SIDED_N: 1 } : {}),
+      ...(opts.sail ? { KITEWICK_SAIL: 1 } : {}),
+    },
   });
 }
 
