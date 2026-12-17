@@ -12,6 +12,7 @@ import { Vector3 } from 'three';
 import { parapet, vaultSign } from './rootvault/gate';
 import { C, ROOFS } from './kit';
 import { buildKitewick, crew } from './kitewick';
+import { fields } from './mill/crops';
 import { millhouse } from './mill/house';
 import { installMillstone } from './mill';
 import { orchardWorks } from './kitewick/orchard';
@@ -122,17 +123,7 @@ export function buildRoadTier(z: Zone): void {
     millhouse(z, z.put(id, -8, -6, 0.5, 6.5));
     z.put(id, 4, -9, -0.3, 5.5).cottage(rng, { roof: ROOFS[1], floors: 2, porch: true });
     z.put(id, 12, 2, 1.2, 5).cottage(rng, { thatch: true, floors: 1, w: 6.4, d: 4.6, chimney: false });
-    // fields
-    for (let f = 0; f < 2; f++) {
-      const fk = z.put(id, -4 + f * 13, 11 + f * 2, 0.2 + f * 0.3, 6.5);
-      fk.fence(-5, -3.6, 5, -3.6).fence(5, -3.6, 5, 3.6).fence(5, 3.6, -5, 3.6).fence(-5, 3.6, -5, -1);
-      for (let r = 0; r < 5; r++) {
-        for (let c = 0; c < 8; c++) {
-          const col = f === 0 ? [0xf2c84a, 0xfff0a0] : [0x6aa84a, 0xc8e070];
-          fk.b.blob(0.3, f === 0 ? 0.55 : 0.3, 0.3, 0, { color: col as [number, number], kind: 3, sway: 0.3, sss: 0.5, ao: [0.7, 1] }, -4.2 + c * 1.2, 0.25, -2.8 + r * 1.4);
-        }
-      }
-    }
+    fields(z);
     z.put(id, 1.5, -1.5, 0.3, 1.6).cart();
     z.put(id, -1, 3.2, 0).lampPost();
     const cl = z.put(id, 7.5, -3.5, 0.6, 1.5);
