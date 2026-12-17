@@ -262,6 +262,7 @@ function use(id: string): void {
   }
   frameFn(true);
   run(DT);
+  if (id === 'belfry_bell') run(1.3);
 }
 
 function talk(npc: string, keepOpen = false): void {

@@ -200,6 +200,9 @@ it('mq01 → mq10 is reachable through the director', () => {
   rig.kill('sunken_belfry');
   expect(step(rig)).toBe('mq06/bell');
   rig.use('belfry_bell');
+  expect(step(rig)).toBe('mq06/bell');
+  expect(rpg.flag('belfry_bell_rung')).toBe(1);
+  rig.run(1.3);
 
   // ── mq07: Old Mossback
   expect(step(rig)).toBe('mq07/land');

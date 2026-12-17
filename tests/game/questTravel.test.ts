@@ -1069,6 +1069,7 @@ function useIt(id: string, step: string, keepDialog = false): void {
   pad.stick(0, 0);
   press('interact');
   frame();
+  if (id === 'belfry_bell') idle(1.3);
   if (rpg.dialog.current && !keepDialog) {
     rpg.dialog.close();
     frame();
