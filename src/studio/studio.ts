@@ -454,7 +454,8 @@ export function openStudio(game: Game, params: URLSearchParams) {
     if(elapsed>0 && (elapsed-=dt)<=0)element('help').style.opacity='0';
     if(locked!==!!document.pointerLockElement){
       locked=!!document.pointerLockElement;
-      if(locked&&stage!=='boards'&&stage!=='world'&&stage!=='meadow'&&stage!=='crown'&&stage!=='encounters')cue('T scenes · [ ] take · Z restart · H hide · G launch · V view',4);
+      if(locked&&stage==='range')cue('[ ] weapon family · V next weapon · Z restart · H hide',4);
+      else if(locked&&stage!=='boards'&&stage!=='world'&&stage!=='meadow'&&stage!=='crown'&&stage!=='encounters')cue('T scenes · [ ] take · Z restart · H hide · G launch · V view',4);
     }
     if(stage==='launch'&&lastPhase!==town.state.phase){lastPhase=town.state.phase;paintActions()}
   });

@@ -44,7 +44,13 @@ const prepare=()=>{
     const root=e.scene;
     root.add(gear);
     gear.visible=true;gear.position.copy(pos);gear.rotation.set(0,yaw,0);gear.scale.setScalar(1);
+    const pistol=name.startsWith('pistol_'),hawk=name.startsWith('hawk_');
+    const back=angle==='makers'||angle==='bench'||angle==='sketch';
+    const long=name==='pistol_sergeant'||name==='pistol_deadeye';
     const [theta,h,d,rise,fov,off]={
+      bench:pistol?[1.29,-.005,.88,.48,long?31:28,0]:hawk?[.463,.027,1.054,.972,34,0]:[.452,.036,1.13,1.09,37,0],
+      makers:pistol?[2.13,-.018,.86,.413,long?31:28,0]:hawk?[2.71,.029,1.03,.706,35,0]:[2.74,.005,1.19,.859,36,0],
+      sketch:pistol?[1.56,-.028,.88,.16,long?33:28,0]:hawk?[.96,.017,.907,.904,36,0]:[.699,.036,1.232,.976,36,0],
       front:[0,.131,2.07,.08,34,0],reverse:[3.04,.11,2.15,.27,34,0],
       lean:[.78,.128,1.84,.278,38,0],ink:[-.43,.387,.93,.12,39,-.073],
       closed:[.85,.109,2.25,.18,32,0],ready:[-.26,.137,2.05,.21,35,0],clasp:[.031,-.129,.78,.125,42,0],
@@ -55,6 +61,10 @@ const prepare=()=>{
     }[angle];
     const a=yaw+theta;
     at.copy(pos);at.y+=h;at.x+=off*Math.cos(yaw);at.z-=off*Math.sin(yaw);
+    if(back){
+      const slide=pistol?(long?.178:.092):hawk?.146:.124;
+      at.x+=slide*Math.sin(yaw);at.z+=slide*Math.cos(yaw);
+    }
     from.set(at.x+Math.sin(a)*d,at.y+rise,at.z+Math.cos(a)*d);
     cam.position.copy(from);cam.lookAt(at);cam.near=.035;cam.fov=fov*(innerWidth<innerHeight?1.60:1);
     cam.updateProjectionMatrix();cam.updateMatrixWorld();

@@ -14,6 +14,7 @@ const id='sky-take-'+process.pid, p=await connect(await browserUrlAsync(id));
 const errors=[], rows=[];
 const withAudio=process.env.SKY_AUDIO==='1';
 const framesFor=act=>{
+ if(act.startsWith('look:'))return Number(act.split(':')[3]);
  if(act.startsWith('@'))return Number(act.slice(1));
  if(act.startsWith('+')||act.startsWith('-')||act==='rec'||act==='cut')return 0;
  if(act.startsWith('^')||act.startsWith('~')||['hit','evade','use'].includes(act))return 1;
@@ -69,10 +70,33 @@ try {
     else fingers.set(id,{x,y,id});
     await p.send('Input.dispatchTouchEvent',{type,touchPoints:[...fingers.values()]});
   };
+  let cursorX=w/2,cursorY=h/2;
   for(const act of commands){
    const code=act.slice(1);
    if(act==='rec'){fs.mkdirSync(feed,{recursive:true});capture=true;continue}
    if(act==='cut'){capture=false;continue}
+   if(act==='grab'){
+    if(view!=='d')throw Error('Pointer lock requires a mouse');
+    for(const type of ['mouseMoved','mousePressed','mouseReleased']){
+      await p.send('Input.dispatchMouseEvent',{type,x:cursorX,y:cursorY,...(type==='mouseMoved'?{}:{button:'left',clickCount:1})});
+    }
+    await new Promise(ok=>setTimeout(ok,335));
+    if(!await p.eval('!!document.pointerLockElement'))throw Error('Could not lock mouse on game');
+    if(capture)await record(framesFor(act));else await p.eval('stepGame('+framesFor(act)+')');
+    continue;
+   }
+   if(act.startsWith('look:')){
+    const [,dx,dy,n]=act.split(':').map(Number);
+    const fromX=cursorX,fromY=cursorY;
+    for(let j=1;j<=n;j++){
+      const f=.5-.5*Math.cos(Math.PI*j/n);
+      cursorX=fromX+Math.round(dx*f);
+      cursorY=fromY+Math.round(dy*f);
+      await p.send('Input.dispatchMouseEvent',{type:'mouseMoved',x:cursorX,y:cursorY,button:'none'});
+      if(capture)await record(1);else await p.eval('stepGame(1)');
+    }
+    continue;
+   }
    if(['hit','evade','use'].includes(act)){
     const what={hit:'attack',evade:'dodge',use:'interact'}[act];
     if(view==='d'&&act==='hit'){
