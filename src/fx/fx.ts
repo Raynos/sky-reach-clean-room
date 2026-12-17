@@ -11,12 +11,12 @@ import {
   BufferGeometry,
   DoubleSide,
   Mesh,
-  PlaneGeometry,
   ShaderMaterial,
   Vector3,
   type Scene,
 } from 'three';
-import { GLSL_FOG, GLSL_NOISE, GLSL_UNIFORMS, withShared } from '../render/shared';
+import { GLSL_NOISE, GLSL_UNIFORMS, withShared } from '../render/shared';
+import { followGround, warningFragment, warningGrid, warningVertex, type WarningFloor } from './groundWarnings';
 import { P, Particles } from './particles';
 
 export type Rgb = readonly [number, number, number];
@@ -134,68 +134,6 @@ function arcGeometry(seg = 56): BufferGeometry {
 
 // ───────────────────────── ground telegraphs ─────────────────────────
 
-const TEL_VERT = /* glsl */ `
-varying vec2 vUv;
-varying vec3 vWpos;
-void main(){
-  vUv = uv * 2.0 - 1.0;
-  vec4 w = modelMatrix * vec4(position, 1.0);
-  vWpos = w.xyz;
-  gl_Position = projectionMatrix * viewMatrix * w;
-}
-`;
-
-const TEL_FRAG = /* glsl */ `
-${GLSL_UNIFORMS}
-${GLSL_NOISE}
-${GLSL_FOG}
-uniform float uKind;   // 0 circle, 1 ring, 2 line, 3 arc
-uniform float uT;      // 0..1 fill
-uniform float uFade;
-uniform float uArc;    // half arc in radians
-uniform float uInner;  // ring: inner radius fraction
-uniform vec3 uColor;
-varying vec2 vUv;
-varying vec3 vWpos;
-void main(){
-  float a = 0.0;
-  float r = length(vUv);
-  float aa = fwidth(r) * 1.5 + 0.004;
-  if (uKind < 0.5 || uKind > 2.5) {
-    float inside = smoothstep(1.0, 1.0 - aa, r);
-    float rim = smoothstep(0.1, 0.0, abs(r - 0.955)) ;
-    float fill = smoothstep(uT, uT - 0.06, r);
-    float pulse = 0.5 + 0.5 * sin(uTime * 14.0);
-    a = inside * (0.16 + fill * (0.34 + 0.1 * pulse)) + rim * 0.95 * inside;
-    // the leading edge of the fill burns brighter
-    a += smoothstep(0.07, 0.0, abs(r - uT)) * 0.7 * inside;
-    if (uKind > 2.5) {
-      float ang = abs(atan(vUv.x, vUv.y));
-      float m = smoothstep(uArc, uArc - 0.05, ang);
-      float side = smoothstep(0.06, 0.0, abs(ang - uArc + 0.03)) * inside;
-      a = a * m + side * 0.9;
-    }
-  } else if (uKind < 1.5) {
-    float band = smoothstep(uInner - aa, uInner, r) * smoothstep(1.0, 1.0 - aa, r);
-    float rim = smoothstep(0.05, 0.0, abs(r - 0.97)) + smoothstep(0.05, 0.0, abs(r - uInner - 0.02));
-    a = band * (0.2 + 0.3 * uT) + rim * 0.8 * step(r, 1.0);
-  } else {
-    vec2 p = abs(vUv);
-    float inside = step(p.x, 1.0) * step(p.y, 1.0);
-    float rim = smoothstep(0.12, 0.0, abs(p.x - 0.94)) + smoothstep(0.03, 0.0, abs(p.y - 0.985));
-    float along = vUv.y * 0.5 + 0.5;
-    float fill = smoothstep(uT, uT - 0.04, along);
-    float chev = smoothstep(0.35, 0.5, fract(along * 6.0 - uTime * 2.5 - p.x * 0.6));
-    a = inside * (0.14 + fill * 0.34 + chev * 0.12) + rim * 0.9 * inside;
-    a += smoothstep(0.04, 0.0, abs(along - uT)) * 0.7 * inside;
-  }
-  a *= uFade;
-  if (a < 0.004) discard;
-  vec3 col = uColor * (0.75 + 0.25 * vnoise(vWpos.xz * 2.0 + uTime));
-  gl_FragColor = vec4(col * a * 0.6, min(a * 0.9, 0.92));
-}
-`;
-
 interface TelFx {
   mesh: Mesh;
   mat: ShaderMaterial;
@@ -215,11 +153,9 @@ export class Fx {
   private arcs: ArcFx[] = [];
   private tels: TelFx[] = [];
   private arcGeo = arcGeometry();
-  private telGeo: BufferGeometry;
 
-  constructor(private scene: Scene, maxParticles = 1400) {
+  constructor(private scene: Scene, maxParticles = 1400, private floor?: WarningFloor) {
     this.parts = new Particles(scene, maxParticles);
-    this.telGeo = new PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
     for (let i = 0; i < 12; i++) this.arcs.push(this.makeArc());
     for (let i = 0; i < 20; i++) this.tels.push(this.makeTel());
   }
@@ -253,8 +189,8 @@ export class Fx {
 
   private makeTel(): TelFx {
     const mat = new ShaderMaterial({
-      vertexShader: TEL_VERT,
-      fragmentShader: TEL_FRAG,
+      vertexShader: warningVertex,
+      fragmentShader: warningFragment,
       uniforms: withShared({
         uKind: { value: 0 },
         uT: { value: 0 },
@@ -273,7 +209,7 @@ export class Fx {
       polygonOffsetFactor: -4,
       polygonOffsetUnits: -4,
     });
-    const mesh = new Mesh(this.telGeo, mat);
+    const mesh = new Mesh(warningGrid(), mat);
     mesh.frustumCulled = false;
     mesh.visible = false;
     mesh.renderOrder = 1990;
@@ -364,6 +300,7 @@ export class Fx {
       m.scale.set(radius, 1, radius);
     }
     m.rotation.set(0, yaw, 0);
+    if (this.floor) followGround(m, this.floor);
     m.visible = true;
   }
 

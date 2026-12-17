@@ -4,7 +4,7 @@
  */
 import { Mesh, Object3D, Vector3, type Scene } from 'three';
 import { bus } from '../core/events';
-import type { Projectile } from '../game/contracts';
+import type { Projectile, WorldQuery } from '../game/contracts';
 import type { Combat } from '../game/combat';
 import type { Player } from '../player/player';
 import type { CameraRig } from '../player/camera';
@@ -45,8 +45,9 @@ export class GameFx {
     private rig: CameraRig,
     private combat: Combat,
     maxParticles = 1400,
+    floor?: Pick<WorldQuery, 'groundY'>,
   ) {
-    const fx = (this.fx = new Fx(scene, maxParticles));
+    const fx = (this.fx = new Fx(scene, maxParticles, floor));
 
     // ── the player's own moves ──
     bus.on('playerSwing', (e) => {

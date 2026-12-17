@@ -127,7 +127,7 @@ export class Game {
 
     this.combat = createCombat({ world: physics, player: this.player, stats: () => this.rpg.combatStats() });
     this.player.combat = this.combat;
-    this.fx = new GameFx(this.engine.scene, this.player, this.rig, this.combat, coarse ? 1100 : 1800);
+    this.fx = new GameFx(this.engine.scene, this.player, this.rig, this.combat, coarse ? 1100 : 1800, physics);
     this.enemyViews = new EnemyViews(this.engine.scene, this.fx.fx);
     this.zone.bind({ player: this.player, combat: this.combat, rpg: this.rpg, fx: this.fx.fx });
     bus.on('playerSwingHit', ({ tag, origin, dir, range, arcDeg }) => {
