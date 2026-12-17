@@ -10,6 +10,7 @@ import { DangerWings } from './danger';
 import { bus } from '../core/events';
 import type { Input } from '../core/input';
 import type { Action } from '../core/input/actions';
+import type { Physics } from '../core/physics';
 import type { Enemy } from '../game/contracts';
 import type { Combat } from '../game/combat';
 import type { Rpg } from '../game/rpg';
@@ -60,6 +61,7 @@ export interface HudDeps {
   player: Player;
   rig: CameraRig;
   combat: Combat;
+  physics: Pick<Physics, 'occludesCamera'>;
   world: World;
   sites: Sites;
 }

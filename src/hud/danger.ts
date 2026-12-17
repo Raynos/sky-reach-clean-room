@@ -27,8 +27,10 @@ export class DangerWings{
   private marks:HTMLElement[];
   private ndc=new Vector3();
   private inView=(point:Vector3)=>{
-    const p=this.ndc.copy(point).project(this.deps.rig.camera);
-    return p.z>-1&&p.z<1&&Math.abs(p.x)<1&&Math.abs(p.y)<1;
+    const { camera } = this.deps.rig;
+    const p = this.ndc.copy(point).project(camera);
+    return p.z > -1 && p.z < 1 && Math.abs(p.x) < 1 && Math.abs(p.y) < 1 &&
+      !this.deps.physics.occludesCamera(camera.position, point);
   };
   constructor(private deps:HudDeps){
     this.marks=[pennant(deps.root),pennant(deps.root)];

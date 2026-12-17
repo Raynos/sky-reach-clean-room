@@ -224,9 +224,35 @@ describe('offscreen danger cues', () => {
     const { combat, player } = h;
     const boss = combat.spawnOne('boss_keelwarden', v(0, ISLAND_Y, 0), 6);
     h.run(2.72);
-    expect(combat.offscreenDangers(hidden)).toEqual([expect.objectContaining({ sourceId: boss.id, kind: 'hazard' })]);
+    const [cue] = combat.offscreenDangers(hidden);
+    expect(cue).toMatchObject({ sourceId: boss.id, kind: 'hazard' });
+    const wave = combat.hazards.find((hazard) => hazard.kind === 'ring' && hazard.sourceId === boss.id)!;
+    const front = player.pos.clone().sub(wave.pos).setY(0).normalize().multiplyScalar(wave.r).add(wave.pos);
+    expect(cue.pos.distanceTo(front.add(v(0, 0.22, 0)))).toBeLessThan(1e-6);
+    expect(combat.offscreenDangers((p) => Math.hypot(p.x - wave.pos.x, p.z - wave.pos.z) < 0.1)).toHaveLength(1);
+    expect(combat.offscreenDangers((p) => p.distanceTo(front) < 0.1)).toHaveLength(0);
     player.pos.y += 0.8;
     expect(combat.offscreenDangers(hidden)).toHaveLength(0);
+  });
+
+  it('follows the moving breath impact during Zephra’s active sweep', () => {
+    h = harness({ R: 50, level: 12, pz: 5 });
+    const { combat } = h;
+    combat.setCrownCheckpoint({ phase: 'locks', broken: 0, galeTurned: false });
+    combat.addSpawnGroup({ id: 'storm_crown', defId: 'boss_vane', center: v(0, ISLAND_Y, 0), count: 1, level: 12, radius: 28, respawn: 0 });
+    let observed = false;
+    h.run(10, () => {
+      if (observed) return;
+      const zephra = combat.enemies.find((e) => e.kind === 'zephra' && e.state === 'attack' && e.attackId === 'breath');
+      if (!zephra) return;
+      const cue = combat.offscreenDangers(hidden).find(({ sourceId }) => sourceId === zephra.id);
+      if (!cue) return;
+      expect(cue.kind).toBe('contact');
+      expect(cue.pos.toArray()).toEqual([zephra.fx.bx, zephra.fx.by + 0.6, zephra.fx.bz]);
+      expect(cue.pos.distanceTo(zephra.pos)).toBeGreaterThan(4);
+      observed = true;
+    });
+    expect(observed).toBe(true);
   });
 
   it('follows a lobbed keg onto the floor and stops when its fuse ends', () => {

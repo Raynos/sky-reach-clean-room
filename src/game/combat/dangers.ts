@@ -31,7 +31,9 @@ export class DangerReader {
       cue.heavy = false;
       point.copy(source.pos).y += source.height * 0.62;
       if (source.attackCommitted && source.alive && source.atk) {
-        offer(cue, source.state === 'windup' ? 'tell' : 'contact', point, bodyEta(sim, source), source.atk.heavy, isVisible);
+        const windup = source.state === 'windup';
+        if (!windup && source.atk.shape === 'beam') point.set(source.fx.bx, source.fx.by + 0.6, source.fx.bz);
+        offer(cue, windup ? 'tell' : 'contact', point, bodyEta(sim, source), source.atk.heavy, isVisible);
       }
       for (const shot of sim.proj.active) {
         if (!shot.alive || shot.fromPlayer || shot.owner !== source) continue;
@@ -39,7 +41,9 @@ export class DangerReader {
       }
       for (const hazard of sim.hazards) {
         if (!hazard.threat || hazard.source !== source) continue;
-        offer(cue, 'hazard', hazard.pos, hazardEta(sim, hazard), hazard.heavy, isVisible);
+        const eta = hazardEta(sim, hazard);
+        if (eta > LOOK_AHEAD) continue;
+        offer(cue, 'hazard', hazardFront(hazard, sim.player.pos, point), eta, hazard.heavy, isVisible);
       }
       if (cue.eta === NONE) continue;
       cue.sourceId = source.id;
@@ -52,6 +56,20 @@ export class DangerReader {
     }
     return offscreen;
   }
+}
+
+/** Sample the part of the effect traveling toward the player. */
+function hazardFront(hazard: Hazard, player: Vector3, out: Vector3): Vector3 {
+  out.copy(hazard.pos).y += 0.22;
+  if (hazard.kind === 'line') return out.addScaledVector(hazard.dir, hazard.r);
+  if (hazard.kind === 'strike') return out;
+  const dx = player.x - hazard.pos.x, dz = player.z - hazard.pos.z;
+  const distance = Math.hypot(dx, dz);
+  if (distance > 1e-3) {
+    out.x += dx / distance * hazard.r;
+    out.z += dz / distance * hazard.r;
+  }
+  return out;
 }
 
 function offer(cue: Cue, kind: CueKind, pos: Vector3, eta: number, heavy: boolean, isVisible: IsVisible): void {

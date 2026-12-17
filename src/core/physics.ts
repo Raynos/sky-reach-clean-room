@@ -33,6 +33,7 @@ const _q = new Quaternion();
 const _v = new Vector3();
 const _s = new Vector3();
 const _euler = new Euler(0, 0, 0, 'YXZ');
+const _occlusionEdge = new Vector3();
 
 /** A rigid moving piece of world that carries whatever stands on it. */
 export class MovingPlatform implements Platform {
@@ -441,6 +442,31 @@ export class Physics implements WorldQuery {
     if (len < 1e-3) return true;
     _v.multiplyScalar(1 / len);
     return this.cast(a, _v, len, SOLID) < 0;
+  }
+
+  /** Screen cues use a solid span. An outer collider edge can leave the tell visible. */
+  occludesCamera(from: Vector3, to: Vector3): boolean {
+    _v.subVectors(to, from);
+    const len = _v.length();
+    if (len < 1e-3) return false;
+    _v.multiplyScalar(1 / len);
+    const near = this.cast(from, _v, len, SOLID);
+    if (near < 0) return false;
+    const handle = this.lastHandle;
+    if (this.platforms.has(handle)) {
+      // Some moving hulls have a single collision face across a visible opening.
+      const far = this.cast(to, _v.negate(), len, SOLID);
+      _v.negate();
+      if (far < 0 || this.lastHandle !== handle || near + far >= len - 0.005) return false;
+    }
+
+    const side = Math.atan2(_v.x, _v.z);
+    const span = this.playerRadius * 2;
+    const x = Math.cos(side) * span, z = -Math.sin(side) * span;
+    _occlusionEdge.set(from.x + x, from.y, from.z + z);
+    if (this.cast(_occlusionEdge, _v, len, SOLID) < 0 || this.lastHandle !== handle) return false;
+    _occlusionEdge.set(from.x - x, from.y, from.z - z);
+    return this.cast(_occlusionEdge, _v, len, SOLID) >= 0 && this.lastHandle === handle;
   }
 
   windAt(p: Vector3, out: Vector3): Vector3 {
