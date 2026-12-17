@@ -354,3 +354,20 @@ I returned to §§5.4–5.8 and 6.2. On the run to Crow's Perch I can count out 
 | Perch stone 417 at (−145.719, 403.280, 218.549) | 58 / 64 / 12 | 406,222 / 252,364 / 24 | 51 / 52 / 12 | 296,854 / 219,454 / 24 |
 
 Keep each of the 537 little landing surfaces and the real flight corridors. Follow the strata through broken fingers, riven pendants and broad thin shelves. Let the exposed stone and what grows there tell the heights apart. The current merge of the tiny stones draws both variants of each turf rim at once. Recover that cost before adding small detail. On named isles carry a strong silhouette across the horizon so the rider can pick a landing while moving.
+
+Six cuts give the little stones broken faces at the summit, a pair of teeth, a tilted rib, or a thin weathered shelf. Their upper contact vertices are unchanged. I checked 548 stones before the last travel exclusions. The riding test passed fourteen Heights landings each at 30 and 60 Hz. In the final dressed build the desktop and portrait rider paths agree to the recorded metre with the original on the first Gale Ring, Meadow Rise, Galespine, Kite Run and Low Road. The stone mesh lost 22,876 triangles before adding growth, in part by dropping a duplicated turf border. A single index buffer selects the nearby quartz, vines and fungi. Ivy uses the existing windblown canopy. The Ember portrait view now gives 141 / 275 / 12 calls and 1,037,687 / 1,092,779 / 24 triangles. The total still exceeds the original phone target. These are game counters from a phone-sized desktop browser.
+
+### Outer Heights
+
+The last live-board surveys revealed that from the Heights Dock, the Aerie is two and a half seconds of dark wall, then upright cylinders with bowls of light. Galespine lies ahead as a series of cones with cyan rings. Both have brass vista markers very close to obstacles. I returned to §§4.3, 5.4–5.9, 6.2, 6.4, 7–8 and 9.5. I also checked the Stormcrow anatomy in this game and the exact entry and return wind paths. Carry the shape of a place down into its exposed rock, so it can be recognised from below. Keep the lookout, enemies and both wind paths on each shoulder. Use broken stone, bone-white scars and lost feather shafts around the rookery. Let the clasp and peg-work be visible in Galespine's wind harp, then follow the wire out to its speaking crags. For the outer pastures work on how the houses, fences, packs and watches make practical use of the available ground.
+
+Before measurements use angles relative to each island centre's ground height. The portrait lens adds 14 degrees to the stated desktop vertical angle.
+
+| Place, eye to target, angle | Desktop calls | Desktop triangles | Portrait calls | Portrait triangles |
+|---|---|---|---|---|
+| Aerie, (−2.166, −12.299, −45.117) to (6.17, −10.739, −19.717), 63° | 76 / 44 / 12 | 474,610 / 268,303 / 24 | 68 / 40 / 12 | 428,544 / 241,457 / 24 |
+| Aerie, (−5.506, 4.591, −10.277) to (2.217, 4.951, −2.1), 61° | 68 / 39 / 13 | 373,016 / 263,715 / 26 | 52 / 36 / 12 | 337,194 / 231,906 / 24 |
+| Galespine, (−24.63, 8.415, 34.117) to (0, 8.718, −3), 55° | 114 / 43 / 13 | 706,603 / 197,024 / 26 | 102 / 41 / 12 | 624,937 / 182,177 / 24 |
+| Highmeadow, (3.383, 3.33, 12.773) to (.846, 2.481, 3.311), 64° | 198 / 202 / 12 | 1,823,332 / 1,562,988 / 24 | 179 / 151 / 12 | 1,670,458 / 1,260,726 / 24 |
+| Skyfold, (−16.183, 4.034, −6.981) to (−7.132, 2.504, .664), 58° | 53 / 642 / 13 | 430,798 / 2,149,060 / 26 | 48 / 475 / 12 | 402,268 / 1,792,936 / 24 |
+| Crow's Perch, (14.384, 3.711, 16.339) to (2.763, 4.113, 1.102), 61° | 55 / 89 / 12 | 242,285 / 339,935 / 24 | 49 / 54 / 12 | 232,017 / 257,443 / 24 |
