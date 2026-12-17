@@ -296,7 +296,7 @@ export class Zone {
     if (wind) wind.target = 1;
   }
 
-  shrine(isl: string, lx: number, lz: number, siteId: string, radius: number, yawOut: number, name: string): void {
+  shrine(isl: string, lx: number, lz: number, siteId: string, radius: number, yawOut: number, name: string, faceYaw = yawOut): void {
     const k = this.put(isl, lx, lz, 0, 3.4);
     buildWindShrine(this, k, siteId, yawOut);
     const p = this.pt(isl, lx, lz);
@@ -304,7 +304,7 @@ export class Zone {
     const wake = V(p.x + Math.sin(yawOut) * 4.4, p.y, p.z + Math.cos(yawOut) * 4.4);
     const i = this.isl(isl);
     wake.y = (i.topY(wake.x, wake.z) ?? p.y) + 0.05;
-    this.site(siteId, wake, radius, yawOut);
+    this.site(siteId, wake, radius, faceYaw);
     this.ways.addShrine(siteId, wake, isl);
     this.h.sites.addInteractable({ id: `windshrine_${siteId}`, kind: 'shrine', pos: V(p.x, p.y + 1, p.z), name, verb: 'Attune', radius: 3.6, markerY: 2.2 });
   }

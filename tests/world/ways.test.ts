@@ -417,6 +417,13 @@ describe('the ways across (real world, headless)', () => {
     const eastbound = W.route('kitewick', ['kitewick_deck'], { board: false, origin: east });
     expect(westbound?.[0].way.id).toBe('kitewick:gangway_west');
     expect(eastbound?.[0].way.id).toBe('kitewick:gangway');
+    for (const [side, path] of [['west', westbound], ['east', eastbound]] as const) {
+      const climb = path![0];
+      expect(W.label(climb)).toBe(`Climb the ${side} stairs to the market`);
+      const walkDown = W.route('kitewick_deck', ['kitewick'], { board: false, origin: climb.to.pos });
+      expect(walkDown?.[0].way.id).toBe(climb.way.id);
+      expect(W.label(walkDown![0])).toBe(`Descend the ${side} stairs to the wharf`);
+    }
     expect(W.targetPlaces(B.sites.interactable('maren')!.pos)).toEqual(['kitewick_deck']);
     expect(W.targetPlaces(B.zone.pt('kitewick', 0, 0))).toEqual(['kitewick']);
   });

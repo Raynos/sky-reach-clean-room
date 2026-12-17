@@ -39,7 +39,9 @@ export function oldWharf(z: Zone): void {
     z.h.world.addClearing(id, kw.x + s * 33, kw.z, 9);
     approach(z, s);
   }
-  z.shrine(id, -9.5, 22.5, id, 60, 2.2, 'Kitewick Shrine');
+  // The crystal points under the keel. Turn arrivals towards the west
+  // stairs, with the road in front of them and the market up on the right.
+  z.shrine(id, -9.5, 22.5, id, 60, 2.2, 'Kitewick Shrine', -2.1);
   z.site('kitewick_return', z.pt(id, 39, 0), 0, -PI / 2);
   cradle(z);
 

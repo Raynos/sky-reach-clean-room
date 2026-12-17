@@ -651,6 +651,14 @@ export class Ways {
   label(l: Leg): string {
     const where = mid(this.placeName(l.to.place));
     if (l.kind === 'shrine') return `Ride the wind to ${where} (from the map)`;
+    // The island and the moving town share a place name. Name the
+    // actual stairs and destination on both the HUD and the map.
+    if (l.way.id === 'kitewick:gangway' || l.way.id === 'kitewick:gangway_west') {
+      const side = l.way.id === 'kitewick:gangway' ? 'east' : 'west';
+      return l.to.place === 'kitewick_deck'
+        ? `Climb the ${side} stairs to the market`
+        : `Descend the ${side} stairs to the wharf`;
+    }
     if (l.way.label && !l.reversed) return l.way.label;
     const noun = l.way.noun ?? NOUN[l.kind];
     return `${noun} to ${where}${WARN_BOARD.has(l.kind) ? ' (needs your board)' : ''}`;
