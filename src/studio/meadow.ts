@@ -80,7 +80,7 @@ export class Meadow {
     const level=old?4:apple?1:2;
     for(const rec of g.director.spawner.ambient)if(normalHerd.includes(rec.g.id))g.director.spawner.remove(rec);
     rpg.dev.setLevel(level);
-    const fan=old?'fan_hornrib':'fan_paper';
+    const fan=apple?'fan_reed':old?'fan_hornrib':'fan_paper';
     rpg.core.inventory.add(fan,1,{required:true,silent:true,equip:true});
     rpg.core.inventory.add('board_plank',1,{required:true,silent:true,equip:true});
     rpg.core.unlock('board');
@@ -105,6 +105,15 @@ export class Meadow {
     }else combat.addSpawnGroup({id:GROUP,defId,level,center,count:1,radius:0,leash:22,respawn:0,rareChance:0,dormant:true,hold:22});
     combat.activateGroup(this.group);
     const e=this.opponent=combat.enemies.find(n=>n.spawnId===this.group&&n.alive)!;
+    if(apple){
+      // A new wild spawn can wander 2.5 m. Give rehearsal the same
+      // starting distance on every retry, while keeping the live ram,
+      // terrain and charge. The campaign retains the roaming group.
+      e.pos.copy(center);
+      e.pos.x-=.31;e.pos.z-=1.57;
+      e.pos.y=physics.groundY(e.pos.x,e.pos.z,center.y+1.3,4)??center.y;
+      e.vel.set(0,0,0);
+    }
     e.yaw=yaw-Math.PI;
     e.engaged=false;
     e.state='idle';

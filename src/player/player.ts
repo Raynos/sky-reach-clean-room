@@ -12,6 +12,7 @@ import type { Rpg } from '../game/rpg';
 import { audio } from '../core/audio';
 import { DECK_TOP } from '../entities/board/stance';
 import { Humanoid, HERO_LOOK } from '../entities/humanoid';
+import { openFan } from '../entities/foldingFan';
 import { BOARD_STYLES, FAN_STYLES, turnBoard, makeBoard, makeCrossbow, makeFan, makeFlintlock, makeGlaive, makeHawkLauncher, makeMaul, type RangedModel } from '../entities/weapons';
 import { HERO_AT, NEAR_FADE } from '../render/materials';
 import { LAYER_SHADOW } from '../render/engine';
@@ -214,6 +215,7 @@ export class Player implements PlayerPort {
   private actionDur = 0;
   private hurtT = 9;
   private guardT = 0;
+  private fanSpread = .096;
 
   // ranged
   pumps = 0;
@@ -413,7 +415,11 @@ export class Player implements PlayerPort {
         const fan = cls === 'fan';
         m.rotation.set(0, 0, fan ? 2.05 : .39);
         m.position.set(fan ? -.103 : .022, fan ? -.034 : -.156, -.033);
-        if (fan) m.scale.set(.15, .65, .76);
+        if (fan) {
+          m.scale.setScalar(.72);
+          this.fanSpread=.096;
+          openFan(m,this.fanSpread);
+        }
         else m.scale.setScalar(cls === 'glaive' ? .60 : .91);
       } else {
         m.scale.setScalar(1);
@@ -2053,9 +2059,14 @@ export class Player implements PlayerPort {
     else this.bodyTilt.rotation.set(this.bodyPitch, 0, this.bodyRoll, 'YXZ');
     this.placeMelee();
     if (this.meleeMesh && this.meleeClass === 'fan') {
-      // the fan snaps open for a swing
-      const open = this.meleeMesh.parent === this.hero.gripR ? 1 : .15;
-      this.meleeMesh.scale.x = damp(this.meleeMesh.scale.x, open, 20, dt);
+      // Reach full span before contact, relax across the palm on guard,
+      // then close flat as the handle goes back onto the shoulder.
+      if(this.meleeMesh.parent===this.hero.gripR){
+        const attacking=this.isSwinging;
+        const open=attacking?1:.185+.39*smoothstep(1.26,5.61,this.guardT);
+        this.fanSpread=damp(this.fanSpread,open,attacking?39:6,dt);
+        openFan(this.meleeMesh,this.fanSpread);
+      }
     }
 
     // first person: hide the body from the main camera but keep its shadow

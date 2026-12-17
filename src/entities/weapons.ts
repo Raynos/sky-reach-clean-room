@@ -6,6 +6,7 @@
  * Ranged weapons: grip at the origin, barrel along +Z.
  */
 import { Group, Mesh, Object3D, Vector3 } from 'three';
+import { fanSilk, hingeFan } from './foldingFan';
 import { KIND, MeshBuilder } from '../util/meshBuilder';
 import { makePropMaterial } from '../render/materials';
 import { LAYER_SHADOW } from '../render/engine';
@@ -25,43 +26,31 @@ export interface FanStyle {
   rib: number;
   edge: number;
   glow: number;
+  print?:'reed'|'orchard'|'gale'|'horn'|'lantern'|'moss'|'bellsong'|'feather'|'moth'|'crow'|'heights'|'dawn';
 }
 export const FAN_STYLES: Record<string, FanStyle> = {
-  fan_reed: { cloth: [0xb9c46a, 0xf2e6a8], rib: 0x8a6a3c, edge: 0x6f8f3a, glow: 0 },
-  fan_gale: { cloth: [0x3f9fae, 0xf4fbf2], rib: 0x8a5a3c, edge: 0x7ff4ff, glow: 2.2 },
-  fan_storm: { cloth: [0x4a3f8c, 0xb7a6f2], rib: 0x3c3350, edge: 0x9ff0ff, glow: 3 },
-  fan_dawn: { cloth: [0xf08a4a, 0xfff0b8], rib: 0xd9a441, edge: 0xffe9a0, glow: 3.2 },
+  fan_reed: { print:'reed', cloth: [0xb9c46a, 0xf2e6a8], rib: 0x8a6a3c, edge: 0x6f8f3a, glow: 0 },
+  fan_paper: { print:'orchard', cloth:[0xdb5445,0xffedbe], rib:0x95452e, edge:0x609568, glow:0 },
+  fan_gale: { print:'gale', cloth: [0x3f9fae, 0xf4fbf2], rib: 0x8a5a3c, edge: 0x7ff4ff, glow: 2.2 },
+  fan_hornrib: { print:'horn', cloth:[0x8f4829,0xffc463], rib:0xebe0a3, edge:0xdd9934, glow:.45 },
+  fan_lantern: { print:'lantern', cloth:[0x971c30,0xffb642], rib:0x491631, edge:0xff9241, glow:2.05 },
+  fan_mossleaf: { print:'moss', cloth:[0x147560,0xaed747], rib:0x224738, edge:0xe2f664, glow:.96 },
+  fan_bellsong: { print:'bellsong', cloth:[0x106a87,0x57e4dd], rib:0x986b40, edge:0x92ffdc, glow:1.9 },
+  fan_storm: { print:'feather', cloth: [0x4a3f8c, 0xb7a6f2], rib: 0x3c3350, edge: 0x9ff0ff, glow: 3 },
+  fan_moonmoth: { print:'moth', cloth:[0x4d2659,0xe497c7], rib:0x441e42, edge:0xfee6ff, glow:2.2 },
+  fan_crowquill: { print:'crow', cloth:[0x101d35,0x3d4284], rib:0x0d1023, edge:0x829fff, glow:2.78 },
+  fan_heights: { print:'heights', cloth:[0xb71b36,0xffe2b6], rib:0x6c3124, edge:0xffb42e, glow:1.63 },
+  fan_dawn: { print:'dawn', cloth: [0xf08a4a, 0xfff0b8], rib: 0xd9a441, edge: 0xffe9a0, glow: 3.2 },
   default: { cloth: [0xc8443c, 0xf6d98a], rib: 0x7a4a34, edge: 0xf2c75c, glow: 0.6 },
 };
 
 /** War fan, opened. `spread` in radians (full arc). */
 export function makeFan(style: FanStyle = FAN_STYLES.default, radius = 0.66, spread = 2.5): Mesh {
   const b = new MeshBuilder();
-  const ribs = 9;
-  b.cyl(0.03, 0.026, 0.2, 7, { color: style.rib }, 0, -0.14, 0);
-  b.sphere(0.036, 8, 6, { color: 0xf2c75c, kind: KIND.metal }, 0, 0, 0);
-  for (let i = 0; i < ribs; i++) {
-    const a = -spread / 2 + (i / (ribs - 1)) * spread;
-    const dx = Math.sin(a);
-    const dy = Math.cos(a);
-    b.beam(V(0, 0, 0), V(dx * radius, dy * radius, 0), 0.016, { color: style.rib }, 0.012);
-    if (i < ribs - 1) {
-      const a2 = -spread / 2 + ((i + 1) / (ribs - 1)) * spread;
-      const ex = Math.sin(a2);
-      const ey = Math.cos(a2);
-      const r0 = radius * 0.3;
-      const r1 = radius * 0.94;
-      const r2 = radius * 1.02;
-      // pleat: alternate the fold so the cloth catches light
-      const z = i % 2 === 0 ? 0.012 : -0.012;
-      b.quad(V(dx * r0, dy * r0, z), V(ex * r0, ey * r0, -z), V(ex * r1, ey * r1, -z), V(dx * r1, dy * r1, z), { color: [style.cloth[0], style.cloth[1]], sss: 0.7, sway: 0.02 }, true);
-      b.quad(V(dx * r1, dy * r1, z), V(ex * r1, ey * r1, -z), V(ex * r2, ey * r2, -z), V(dx * r2, dy * r2, z), { color: style.edge, kind: style.glow > 0 ? KIND.glow : KIND.plain, emissive: style.glow }, true);
-    }
-  }
-  // tassel
-  b.cyl(0.006, 0.006, 0.16, 4, { color: 0xe8503c, sway: 0.25 }, 0, -0.32, 0);
-  b.cone(0.03, 0.09, 6, { color: 0xe8503c, sway: 0.35 }, 0, -0.4, 0);
-  return finish(b);
+  fanSilk(b,style,radius,spread);
+  const fan=finish(b);
+  hingeFan(fan);
+  return fan;
 }
 
 export function makeGlaive(tint: [number, number] = [0xcfd6dc, 0xf6fbff], glow = 0, shaft = 0x7a5238): Mesh {
