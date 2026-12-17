@@ -44,6 +44,8 @@ export interface River {
   active: boolean;
   /** A loop (first point = last): it has no mouths, the current never lets go at the seam. */
   closed: boolean;
+  /** An optional circuit whose start and landing are on this island. */
+  readonly localIsland?: string;
   min: Vector3;
   max: Vector3;
   /** A freshly taken line has steering priority over a finished crossing. */
@@ -81,6 +83,7 @@ export class Flows implements FlowField {
 
   addRiver(id: string, points: Vector3[], radius = 7, speed = 26, active = true, options: {
     curve?: CatmullRomCurve3; draft?: boolean; exitSpeed?: number; exitFade?: number; secondaryMouth?: boolean; alignedEntry?: boolean;
+    localIsland?: string;
   } = {}): River {
     const closed = points.length > 3 && points[0].distanceToSquared(points[points.length - 1]) < 1;
     const curve = options.curve ?? new CatmullRomCurve3(closed ? points.slice(0, -1) : points, closed, 'catmullrom', 0.5);
@@ -100,6 +103,7 @@ export class Flows implements FlowField {
       draft: options.draft ?? false, exitSpeed: options.exitSpeed ?? speed, exitFade: options.exitFade ?? 0,
       secondaryMouth: options.secondaryMouth ?? false,
       alignedEntry: options.alignedEntry ?? false,
+      localIsland: options.localIsland,
     };
     this.rivers.push(r);
     return r;

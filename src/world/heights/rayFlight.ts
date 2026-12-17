@@ -36,7 +36,7 @@ function rayLane(zone: Zone, side: -1 | 1): River {
   ];
   zone.h.world.addClearing(ISLAND, mouth.x, mouth.z, 4.4);
   const river = zone.h.flows.addRiver(side === 1 ? 'galespine_ray_east' : 'galespine_ray_west', points, RADIUS, SPEED, false, {
-    draft: true, alignedEntry: true, exitSpeed: 9, exitFade: 3,
+    draft: true, alignedEntry: true, exitSpeed: 9, exitFade: 3, localIsland: ISLAND,
   });
   zone.h.world.clearFlyingRocks(river.pts, 13);
   return river;

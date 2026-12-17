@@ -155,7 +155,14 @@ describe('the ways across (real world, headless)', () => {
   it('records every connecting wind, every glow bridge and the four barred roads', () => {
     const ids = new Set(W.ways.map((w) => w.id));
     const roomWinds = new Set(['rootvault_keel_draft', 'shrine_gale_circuit']);
-    for (const r of B.flows.rivers) expect(ids.has(r.id), `river ${r.id}`).toBe(!roomWinds.has(r.id));
+    for (const river of B.flows.rivers) {
+      if (river.localIsland) {
+        expect(W.place(river.localIsland)?.kind, `${river.id} host`).toBe('island');
+        expect(W.placeOf(river.pts[0]), `${river.id} departure`).toBe(river.localIsland);
+        expect(W.placeOf(river.pts.at(-1)!), `${river.id} landing`).toBe(river.localIsland);
+      }
+      expect(ids.has(river.id), `river ${river.id}`).toBe(!river.localIsland && !roomWinds.has(river.id));
+    }
     for (const u of B.flows.updrafts) expect(ids.has(u.id), `updraft ${u.id}`).toBe(true);
     const count = (k: string) => W.ways.filter((w) => w.kind === k).length;
     expect(count('glow')).toBe(3);
