@@ -208,6 +208,7 @@ function stormCrown(z: Zone): void {
   // a paved floor of storm-slate, cut with rings of bound wind
   paveCrown(b);
   crownGuides(z, k, c);
+  k.walkSurface = 'stone';
   k.walk.cyl(30, 30.6, 0.5, 24, { color: 0 }, 0, -0.34, 0);
   const eyes: ChainEyes[] = [];
   for (let i = 0; i < 10; i++) {

@@ -126,6 +126,7 @@ function altar(b:MeshBuilder):void {
 function dais(k:Kit):void {
   const b = k.b;
   // Keep the existing walkable stages, including the bevel into the arena.
+  k.walkSurface='stone';
   k.walk.cyl(5.4,6,1,12,{color:0},0,-0.3,0).cyl(3.6,4,0.6,10,{color:0},0,0.7,0);
   b.cyl(5.469,5.973,0.918,24,slate,0,-0.301,0);
   b.cyl(5.394,5.491,0.093,24,iron,0,0.611,0);

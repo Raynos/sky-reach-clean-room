@@ -64,6 +64,8 @@ it.each([
     for (let frame=0;frame<550 && radius()>3.8;frame++) step();
     expect(radius(), 'opening '+i).toBeLessThanOrEqual(3.8);
     expect(player.pos.y).toBeGreaterThan(center.y+.99);
+    physics.groundY(player.pos.x,player.pos.z,player.pos.y+.081,.45);
+    expect(physics.surfaceOf(physics.lastHandle)).toBe('stone');
   }
 },30_000);
 

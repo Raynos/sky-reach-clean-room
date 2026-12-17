@@ -78,6 +78,8 @@ export class Kit {
   readonly cloth = new MeshBuilder();
   /** Walkable extras that need exact shapes (stairs, ramps, decks). */
   readonly walk = new MeshBuilder();
+  /** Footfalls on the shared stair and floor mesh of a static kit. */
+  walkSurface = 'wood';
   readonly solids: Solid[] = [];
   /** Warm light points for the glow pass (lanterns, windows): x,y,z,size. */
   readonly lights: { pos: Vector3; size: number; color: number }[] = [];

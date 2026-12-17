@@ -8,6 +8,7 @@ export const stair = [
 export const at = (r:number,angle:number,y:number)=>V(r*Math.sin(angle),y,r*Math.cos(angle));
 
 export function stairSupport(k: Kit): void {
+  k.walkSurface='stone';
   const walk=k.walk;
   const n=36;
   const cap=V(0,stair[0][1],0), low=V(0,stair[stair.length-1][1],0);
