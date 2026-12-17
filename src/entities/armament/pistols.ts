@@ -7,6 +7,7 @@ import { smoothstep } from '../../util/noise';
 import { ellipse, leather, metal, piping, sweep, v } from '../people/shape';
 import { batten, black, brass, copper, cos, edge, ferrule, grip, type Kit, list, part, peep,
   PI, type RangedModel, rivet, shine, sin, tau, timber } from './bench';
+import { cradle, jamb, low, reach } from './charger';
 import { gauntlet } from './gauntlet';
 
 interface Pattern {
@@ -143,7 +144,15 @@ function chambers(root:Group,p:Pattern,kit:Kit){
   const roll=new MeshBuilder(),tail=new MeshBuilder();
   const trim=metal(p.plate),dye=metal(p.enamel);
   const end=cluster?p.span-.055:.154;
-  // The wheel has a fixed pivot. One shell sits high, under the bead.
+  // One shell sits high, under the bead.
+  if(full){
+    roll.push().rotateX(PI/2);
+    roll.cyl(.058,.058,.004,24,dye,0,-.037);
+    roll.ring(.057,.002,5,32,edge,0,-.037);
+    roll.ring(.021,.003,5,18,trim,0,-.037);
+    roll.pop();
+    rivet(roll,0,0,-.041,.014,.32,brass);
+  }
   for(const [z,r,w] of [[-.023,.061,.023],[.121,.059,.016],[.137,.059,.006]]){
     ferrule(roll,0,0,z,r,w,trim);
   }
@@ -151,6 +160,11 @@ function chambers(root:Group,p:Pattern,kit:Kit){
   for(let i=0;i<p.cap;i++){
     const a=tau*i/p.cap;
     roll.push().rotateZ(a).translate(0,chamber,0);
+    if(full){
+      roll.torus(.012,.002,6,14,trim,0,0,-.038);
+      ellipse(roll,0,0,-.038,.01,.01,.002,black,12,5);
+      ellipse(roll,0,0,-.039,.006,.006,.002,copper,10,5);
+    }
     if(cluster){
       tube(roll,p,.0151,.014,i%2?dye:shell,full);
       roll.box(.0073,.0024,.215,trim,0,.0147,.132);
@@ -174,6 +188,7 @@ function chambers(root:Group,p:Pattern,kit:Kit){
     // The leaf is fixed on the frame above the rotating barrels.
   }
   const rotary=part(root,roll,'Gull • cylinder',kit);
+  const loader=full?cradle(root,kit,p.cap,p.plate,p.heat):null;
   const lights=full?part(root,tail,'Gull • live primers',kit):null;
   const face=lights?.geometry;
   const sector=(face?.index?.count??0)/p.cap;
@@ -181,11 +196,13 @@ function chambers(root:Group,p:Pattern,kit:Kit){
   return (load:number,flash:number,reload:number)=>{
     const t=reload>0?1-reload/1.3:0;
     const swing=smoothstep(.067,.286,t)*(1-smoothstep(.695,.93,t));
-    const returnSpin=smoothstep(.2,.84,t);
-    rotary.position.x=.139*swing;
-    rotary.position.z=-.037*swing;
+    const returnSpin=smoothstep(.421,.56,t);
+    const a=-2*swing;
+    rotary.position.x=jamb*(1-cos(a))-reach*sin(a);
+    rotary.position.y=low-jamb*sin(a)+reach*cos(a);
+    loader?.(a,t);
     rotary.rotation.z=(p.cap-load-flash)*tau/p.cap+tau*returnSpin;
-    const fresh=Math.floor(smoothstep(.39,.781,t)*p.cap);
+    const fresh=Math.floor(smoothstep(.473,.897,t)*p.cap);
     face?.setDrawRange(0,Math.max(load,fresh)*sector);
   };
 }
@@ -220,6 +237,10 @@ export function makeFlintlock(id='pistol_spark',kit?:Kit):RangedModel{
   const stock=new MeshBuilder(),root=new Group();
   const full=kit!==undefined;
   carver(stock,p,full);
+  if(full){
+    stock.box(.093,.022,.043,shell,.019,-.047,-.012);
+    ferrule(stock,jamb,low,-.019,.018,.029,brass,12);
+  }
   if(p.cap===8){
     // Straps above and below the revolving cluster, with open sides.
     stock.box(.019,.009,.318,black,0,.078,.109);
