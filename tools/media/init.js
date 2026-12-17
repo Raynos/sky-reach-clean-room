@@ -93,7 +93,7 @@
   const later = (fn, ms, args, every) => { timers.set(++tid, { fn, args, due: H.now() + ms, every }); kick(); return tid; };
   // only while fast frames run: a timer set while frozen, or while real frames are awaited
   // (a frame-rate cap's own setTimeout), must run on the wall clock, or nothing would ever fire it
-  const virt = (ms) => H.fast && !H.frozen && H.real <= 0 && ms > 0;
+  const virt = (ms) => (H.manual || (H.fast && !H.frozen && H.real <= 0)) && ms > 0;
   window.setTimeout = (fn, ms = 0, ...args) => (virt(ms) ? later(fn, ms, args, 0) : T.setTimeout(fn, ms, ...args));
   window.setInterval = (fn, ms = 0, ...args) => (virt(ms) ? later(fn, ms, args, ms) : T.setInterval(fn, ms, ...args));
   window.clearTimeout = (id) => { if (!timers.delete(id)) T.clearTimeout(id); };
@@ -107,6 +107,10 @@
       try { if (typeof t.fn === 'function') t.fn(...t.args); else (0, eval)(String(t.fn)); } catch (e) { console.error(e); }
     }
   };
+
+  // An offline recorder can advance a paused page itself. Only callers
+  // that opt in own the clock for timers as well as simulation frames.
+  H.stepTimers = () => { if (H.manual) fire(H.now()); };
 
   let pending = false;
   const pump = (real) => {

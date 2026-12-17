@@ -2,6 +2,8 @@
 // origin. Optional fit-ITEM steps give a level 12 fixture that item at
 // the dock. gate-M-D puts a stationary rider D metres inland of bridge
 // mouth M (0–5). Movement, aiming and firing still use game inputs.
+// Start with "title" to use normal story UI, then "enter" to
+// press Begin. enter, read, farewell and menu tabs all use CDP.
 // Set SKY_AUDIO=1 to render and include the game's stereo audio in each film.
 import {connect,browserUrlAsync,closeSession} from '../media/cdp.mjs';
 import {execFileSync} from 'node:child_process';
@@ -22,6 +24,8 @@ const framesFor=act=>{
  return act==='outside'?33:3;
 };
 const commands=actions.split(',');
+const story=commands[0]==='title';
+if(story && commands.some(a=>/^(fit|gate)-/.test(a)))throw Error('Keep fixtures out of the story film');
 p.on(m=>{if(m.method==='Runtime.exceptionThrown') errors.push(m.params.exceptionDetails?.exception?.description||'exception');if(m.method==='Runtime.consoleAPICalled'&&m.params.type==='error')errors.push(m.params.args.map(a=>a.value).join(' '))});
 const src=fs.readFileSync(new URL('../media/init.js',import.meta.url),'utf8');
 try {
@@ -31,14 +35,29 @@ try {
   const [w,h,dpr]={p:[402,874,2],l:[874,402,2],d:[1440,900,1]}[view];
   await p.viewport(w,h,dpr);
   await p.send('Emulation.setTouchEmulationEnabled',{enabled:view!=='d',maxTouchPoints:5});
-  await p.open(url.replace(/\/$/,'')+'/?media&studio=launch&nogov&tier='+(view==='d'?'desktop':'phone'));
+  await p.open(url.replace(/\/$/,'')+'/?media&'+(story?'':'studio=launch&')+'nogov&tier='+(view==='d'?'desktop':'phone'));
   await p.eval('new Promise((ok,fail)=>{let i=0; const ready=()=>window.__dbg?.game?.zone?.kitewick?ok(1):++i>100?fail(new Error(document.body.innerText)):setTimeout(ready,80);ready()})');
   await p.eval(`(()=>{
    __media.freeze();
    const g=__dbg.game;
+   const starts=new WeakMap();
+   if(${story}){
+     __media.manual=true;
+     if(__media.t0===null)__media.t0=performance.now();
+   }
+   const animateUi=()=>{
+     __media.stepTimers();
+     for(const a of document.getAnimations()){
+       if(!starts.has(a)){
+         starts.set(a,__media.frame);
+         a.pause();
+       }
+       a.currentTime=(__media.frame-starts.get(a))*1000/60;
+     }
+   };
    window.stepGame=async n=>{
      const eng=g.engine, rend=eng.render;
-     const tick=()=>{__media.frame+=2;g.frame(1/30)};
+     const tick=()=>{__media.frame+=2;g.frame(1/30);if(__media.manual)animateUi()};
      eng.render=dt=>{eng.time+=dt};
      try{for(let i=1;i<n;i++){tick();if(window.__takeAudio)await __takeAudio.advance()}} finally{eng.render=rend}
      tick();
@@ -46,12 +65,15 @@ try {
      return new Promise(ok=>__media.raf(()=>__media.raf(()=>ok(1))));
    };
    window.readTake=()=>({ ...__dbg.stats(),
-     eye:g.engine.camera.position.toArray(), cine:g.rig.cine,
+     eye:g.engine.camera.position.toArray(), cine:g.rig.cine, title:g.titleCam,
+     speaking:g.rpg.dialog.current?.npcId, prompt:g.director.prompt?.id,
+     dialog:document.querySelector('.dialog:not(.hidden)')?.innerText,
+     objective:g.rpg.trackedActivity?.id,step:g.rpg.trackedActivity?.stepIndex,
      mill:(()=>{const {carrier,...state}=g.zone.windRoads.millstone.state;
        const pose=g.reachTravel.pose('dell');
        return {...state,parked:g.player.boardHold,receipts:[g.rpg.flag('millstone:outbound:freight:signed'),g.rpg.flag('millstone:return:post:signed')],cheer:g.zone.npcs.get('dell')?.cheer,dell:pose&&[pose.motion,pose.canTalk,...pose.pos.toArray()], ride:carrier&&[carrier.serial,carrier.kind,carrier.progress,...carrier.pos.toArray()]};
      })(),
-     town:g.zone.kitewick.node.position.toArray().map(v=>+v.toFixed(1)),ram:g.rpg.flag('starter_ram'),danger:[...document.querySelectorAll('.danger-wing:not([hidden])')].map(x=>[x.className,x.style.transform]),enemy:g.combat.enemies.filter(e=>(e.spawnId==='studio_goatfell'||(location.search.includes('variant=apple')&&e.spawnId==='westgate_duel'))&&e.state!=='dead').map(e=>({state:e.state,atk:e.attackId,k:e.stateTime,dur:e.stateDur,xyz:e.pos.toArray(),alive:e.alive,hp:e.hp,rest:e.fx.shoulderRest,apple:[e.fx.appleX,e.fx.appleY,e.fx.appleZ]})),health:g.rpg.hp,held:g.holdCombat,takeTime:g.time,actions:document.querySelector('.st-help').textContent,broken:g.rpg.flag('butterhorn_fence_broken'), url:location.search, scheme:g.input.scheme, layout:g.hud.layout, deck:g.player.platform?.id, j:g.zone.kitewick.state, road:g.zone.windRoads.active?.progress, done:!!g.zone.windRoads.get('millstone'), flow:g.player.inFlow, hud:document.querySelector('.st-head')?.innerText, saves:Object.keys(localStorage), overflow:document.documentElement.scrollWidth-innerWidth });
+     town:g.zone.kitewick.node.position.toArray().map(v=>+v.toFixed(1)),ram:g.rpg.flag('starter_ram'),danger:[...document.querySelectorAll('.danger-wing:not([hidden])')].map(x=>[x.className,x.style.transform]),enemy:g.combat.enemies.filter(e=>(e.spawnId==='studio_goatfell'||e.spawnId==='westgate_duel')&&e.state!=='dead').map(e=>({state:e.state,atk:e.attackId,k:e.stateTime,dur:e.stateDur,xyz:e.pos.toArray(),alive:e.alive,hp:e.hp,rest:e.fx.shoulderRest,apple:[e.fx.appleX,e.fx.appleY,e.fx.appleZ]})),health:g.rpg.hp,held:g.holdCombat,takeTime:g.time,actions:document.querySelector('.st-help')?.textContent,broken:g.rpg.flag('butterhorn_fence_broken'), url:location.search, scheme:g.input.scheme, layout:g.hud.layout, deck:g.player.platform?.id, j:g.zone.kitewick.state, road:g.zone.windRoads.active?.progress, done:!!g.zone.windRoads.get('millstone'), flow:g.player.inFlow, hud:document.querySelector('.st-head')?.innerText, saves:Object.keys(localStorage), overflow:document.documentElement.scrollWidth-innerWidth });
   })()`);
   let i=0,capture=false,frame=0;
   const feed=join(out,view+'-film');
@@ -187,6 +209,8 @@ try {
       at.y=(g.physics.groundY(at.x,at.z,at.y+2,4)??at.y)+.055;
       g.player.resetRide(at,.42);g.rig.snapBehind(.42,0);
     })()`);
+    else if(act==='title'&&story){/* stay at the live title */}
+    else if(act==='enter'&&story)await mouse('.tt-btn.gold');
     else if(act==='read')await mouse('.dialog:not(.hidden) p');
     else if(act==='farewell')await mouse('.dialog:not(.hidden) .choice.k-bye');
     else if(await p.eval('!!document.querySelector(\'[data-scene="'+act+'"]\')')){
