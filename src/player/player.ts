@@ -1200,6 +1200,20 @@ export class Player implements PlayerPort {
     this.actionDur = dur;
   }
 
+  /** A contextual cut can flourish without queuing a second attack,
+   * spending a combo or dragging the player toward a passing enemy. */
+  cutLine(at: Vector3): number {
+    const weapon=this.meleeClass;
+    if(this.mode!=='foot'||this.firstPerson||!weapon||this.isSwinging||this.dodgeT>0)return 0;
+    const stroke=MELEE[weapon].swings[0];
+    this.guardT=Math.max(1.18,this.guardT);
+    this.yaw=Math.atan2(at.x-this.pos.x,at.z-this.pos.z);
+    const duration = Math.min(.538,stroke.dur*1.22);
+    this.startAction(stroke.anim,duration);
+    audio.play(stroke.sfx,{volume:.76,pitch:1.083});
+    return duration*stroke.hit;
+  }
+
   private cancelRanged(): void {
     this.rangedQueued = this.pumping = false;
     this.pumps = this.pumpT = 0;
@@ -2121,7 +2135,7 @@ export class Player implements PlayerPort {
       // Reach full span before contact, relax across the palm on guard,
       // then close flat as the handle goes back onto the shoulder.
       if(this.meleeMesh.parent===this.hero.gripR){
-        const attacking=this.isSwinging;
+        const attacking=this.isSwinging||this.actionAnim==='fan1';
         const open=attacking?1:.185+.39*smoothstep(1.26,5.61,this.guardT);
         this.fanSpread=damp(this.fanSpread,open,attacking?39:6,dt);
         openFan(this.meleeMesh,this.fanSpread);

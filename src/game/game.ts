@@ -11,6 +11,7 @@ import { shared } from '../render/shared';
 import { lightFromQuery, setLight } from '../render/look';
 import { Sky } from '../render/sky';
 import { World } from '../world/world';
+import { boardingView } from '../world/leviathan/boarding';
 import { ZONE } from '../world/layout';
 import { Flows } from '../world/flow';
 import { Sites } from '../world/sites';
@@ -179,7 +180,7 @@ export class Game {
     this.vigil=new WindfallVigil(this);
     this.zone.odaJourney = new OdaJourney(this.zone, this.player, this.rpg, this.director, this.reachTravel);
     this.onLate.push(marketMemories(this.zone), pimWall(this.zone), kiteMothersFlock(this.zone));
-    this.onLate.push(departureWork(this.zone));
+    this.onLate.push(departureWork(this.zone), boardingView(this.zone, this.director));
     const watch = new FerryWatchView(this.zone,this.director);
     this.onLate.push(dt => watch.update(dt));
     const odaView = new OdaView(this.zone, this.player, this.fx.fx, this.enemyViews);
@@ -366,6 +367,17 @@ export class Game {
       // the follow camera picks up from behind the hero, looking the way they were talking
       this.rig.yaw = p.yaw;
       this.rig.pitch = this.watchingRaid ? (this.engine.camera.aspect<1?.092:.145) : -.12;
+      // The first incoming shot comes from the flank. Let Suli's
+      // farewell hand the player that bearing once, then release it.
+      const line=this.director.mossbackLine;
+      if(line?.phase==='taut'&&(line.age??0)<.125&&line.anchor.pos.distanceToSquared(p.pos)<115){
+        const at=line.anchor.pos;
+        const bearing=Math.atan2(at.x-p.pos.x,at.z-p.pos.z);
+        // Leave the cutting eye at the side of the Warden's head.
+        const cross=(at.z-p.pos.z)*(line.landing.pos.x-at.x)-(at.x-p.pos.x)*(line.landing.pos.z-at.z);
+        this.rig.yaw = bearing + (cross>0 ? .167 : -.167);
+        this.rig.pitch = -.211;
+      }
       this.watchingRaid=false;
     }
     // lowering a ranged weapon: the view you were aiming with (often up at the sky) settles back behind the shoulder

@@ -492,7 +492,8 @@ export class Campaign {
 
   update(dt: number, canStartHappening: boolean): void {
     const { rpg, combat, player, sites } = this.host;
-    if (this.step('mq07', 'boarding')) this.mossbackLineTautAge += dt;
+    // The talk arms the wave immediately. The harpoon flies when Suli lets go.
+    if (this.step('mq07', 'boarding') && (!rpg.dialog.current || this.mossbackLineTautAge > 0)) this.mossbackLineTautAge += dt;
     if (this.mossbackLineCutAge !== null) this.mossbackLineCutAge += dt;
     if(this.lookout.time>=0){
       const rock=sites.pos('windfall_lookout');

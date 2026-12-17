@@ -1,7 +1,7 @@
 import type { Game } from '../game/game';
 import { MAIN_QUEST_IDS } from '../game/data/quests';
 
-export const encounters={bell:'Great Bell',ring:'Hauling ring',step:'Sidestep',pim:'Lookout'};
+export const encounters={bell:'Great Bell',suli:'Boarders',ring:'Hauling ring',step:'Sidestep',pim:'Lookout'};
 export type Encounter=keyof typeof encounters;
 
 /** Start at the actual campaign checkpoint. Keep the last deck unfinished
@@ -51,25 +51,37 @@ export class EncounterTrial {
       this.cue(g.hud.layout==='desk'?'Press F to talk to Pim.':'Tap Talk to hear from Pim.',6);
       return;
     }
-    const bell=shot==='bell';
-    this.waiting=!bell;
-    g.holdCombat=true;
+    const bell=shot==='bell',boarding=shot==='suli';
+    this.waiting=!bell&&!boarding;
+    g.holdCombat=!boarding;
     const q=rpg.core.state.quests;
     q.active=[];
-    q.completed=MAIN_QUEST_IDS.slice(0,bell?5:8);
+    q.completed=MAIN_QUEST_IDS.slice(0,bell?5:boarding?6:8);
     q.tracked=null;
-    rpg.dev.setLevel(bell?7:10);
+    rpg.dev.setLevel(bell?7:boarding?8:10);
+    if(boarding){
+      rpg.core.setFlag('mossback_called',1);
+      rpg.core.setFlag('mossback_landed',1);
+    }
     rpg.quests.checkAutoStart();
-    for(const item of ['board_plank',bell?'fan_bellsong':'fan_heights','xbow_bellows']){
+    for(const item of ['board_plank',bell||boarding?'fan_bellsong':'fan_heights','xbow_bellows']){
       rpg.core.inventory.add(item,1,{required:true,silent:true,equip:true});
     }
     rpg.core.inventory.add('tonic_major',3,{silent:true});
     rpg.core.unlock('board');
     rpg.core.unlock('gust');
-    const quest=bell?'mq06':'mq09';
-    for(let i=0;i<2;i++)rpg.dev.completeStep(quest);
+    const quest=bell?'mq06':boarding?'mq07':'mq09';
+    if(!boarding)for(let i=0;i<2;i++)rpg.dev.completeStep(quest);
     rpg.quests.track(quest);
-    if(bell){
+    if(boarding){
+      sites.update();
+      const back=sites.get('mossback')!.anchor!;
+      const p=back.localToWorld(player.pos.clone().set(1.672,.12,-2.192));
+      const to=sites.pos('mossback_approach_line')!.clone().sub(p);
+      player.resetRide(p,Math.atan2(to.x,to.z));
+      rig.snapBehind(player.yaw,-.164);
+      this.cue(g.hud.layout==='desk'?'Press F to talk to Suli.':'Tap Talk to hear from Suli.',6);
+    }else if(bell){
       // This is the instant after the last flock is cleared. Sleeping
       // nests should not leave frozen wings or nameplates on the bell.
       for(const group of g.director.spawner.ambient){
@@ -122,6 +134,13 @@ export class EncounterTrial {
   update(){
     if(!this.active)return;
     const {rpg,input,director}=this.g;
+    if(this.shot==='suli'){
+      if(!this.started&&rpg.dialog.current?.npcId==='suli'){
+        this.started=true;
+        this.cue('');
+      }
+      return;
+    }
     if(this.shot==='pim'){
       if(!this.started&&rpg.dialog.current?.npcId==='pim'){
         this.started=true;
