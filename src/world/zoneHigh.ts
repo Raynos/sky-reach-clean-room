@@ -3,6 +3,9 @@
  * shrines and the Gale Ring that carries you between them, the kite
  * pirates' camp and Crow's Perch.
  */
+import { powderStore } from './heights/powder';
+import { foldWall } from './heights/stonefold';
+import { sheaf, trough, pastureBell } from './heights/fodder';
 import { standard } from './heights/redStandard';
 import { battery } from './heights/battery';
 import { HARP } from './heights/approach';
@@ -277,41 +280,17 @@ function highmeadow(z: Zone): void {
 function skyfold(z: Zone): void {
   const id = 'skyfold';
   const rng = z.rng;
-  // the fold: a ring of drystone and hurdle fence with a gap
-  const n = 14;
-  for (let i = 0; i < n; i++) {
-    if (i === 3) continue;
-    const a0 = (i / n) * TAU;
-    const a1 = ((i + 1) / n) * TAU;
-    z.put(id, 0, 0, 0, 0).fence(Math.cos(a0) * 11 - 4, Math.sin(a0) * 11 + 2, Math.cos(a1) * 11 - 4, Math.sin(a1) * 11 + 2, 1.05);
-  }
-  z.h.world.addClearing(id, z.pt(id, -4, 2).x, z.pt(id, -4, 2).z, 11);
-  // the herders' hut and hay
+  foldWall(z);
   z.put(id, 12, -8, -2.3, 5).cottage(rng, { w: 4.6, d: 3.8, floors: 1, roof: ROOFS[1], thatch: true, chimney: true });
   for (let i = 0; i < 4; i++) {
     const k = z.put(id, -7 + (i % 2) * 2.4, 4 + Math.floor(i / 2) * 2.2, rng.range(0, 3), 0);
-    k.b.cyl(0.9, 1.0, 1.1, 10, { color: [0xc8a040, 0xf0d070], ao: [0.6, 1], jitter: 0.08 }, 0, -0.1, 0);
-    k.solid(0, 0.5, 0, 0.9, 0.6, 0.9);
+    sheaf(k, i);
   }
   z.put(id, -1, -3, 0.9, 2.2).cart();
-  // a water trough and the bell the herders called the goats with
-  const tr = z.put(id, -9, -3, 0.4, 0);
-  tr.b.box(2.6, 0.5, 0.9, { color: [C.timberDark, C.timber] }, 0, 0.25, 0).box(2.3, 0.06, 0.6, { color: [0x6ac8d8, 0xb0f0ff], kind: 5 }, 0, 0.48, 0);
-  tr.solid(0, 0.3, 0, 1.3, 0.35, 0.5);
-  z.put(id, 5, 6, 0, 2).bell(0.9);
-  // the raiders' powder: kegs under a tarp, fuse-lanterns red
-  const pw = z.put(id, 10, 10, 0.5, 4);
-  for (let i = 0; i < 7; i++) pw.barrel(-1.6 + (i % 4) * 1.05, 0, -0.6 + Math.floor(i / 4) * 1.1, 0.95);
-  pw.barrel(-0.6, 1.0, -0.1, 0.9).barrel(0.5, 1.0, -0.1, 0.9);
-  pw.cloth.quad(V(-2.6, 2.6, -1.6), V(2.6, 2.6, -1.6), V(2.9, 1.5, 2.2), V(-2.9, 1.5, 2.2), { color: [0x7a3a34, 0xc8684a], kind: 3, sway: 0.12, sss: 0.5, ao: 1 }, true);
-  for (const s of [-1, 1]) pw.b.cyl(0.06, 0.08, 2.7, 5, { color: C.timber }, s * 2.6, 0, -1.6).cyl(0.06, 0.08, 1.6, 5, { color: C.timber }, s * 2.9, 0, 2.2);
-  pw.lantern(2.9, 1.7, 2.2, 1.2, 0xff6a3a);
-  pw.lantern(-2.9, 1.7, 2.2, 1.2, 0xff6a3a);
-  pw.solid(0, 0.8, 0.2, 2.2, 0.9, 1.2);
+  trough(z);
+  pastureBell(z);
+  powderStore(z);
   z.put(id, 16, 2, 2.4, 4).tent('lookout', 1.2);
-  const mast = z.put(id, 14, 14, 0, 0);
-  mast.b.cyl(0.12, 0.2, 9, 6, { color: [C.timberDark, C.timber] }, 0, -0.3, 0);
-  mast.banner(1.1, 8.4, 0, 2.0, 2.5, C.red, 0x3a2a34);
 }
 
 /** The Aerie: storm-crow nests the size of carts on needles of rock, eggs glowing in the dusk. */
