@@ -293,7 +293,6 @@ export class Director {
       this.reemitPending = true;
       this.waypointT = 0;
       this.markerT = 0;
-      this.leg = null;
     }
     if (this.reemitPending && live) {
       this.reemitPending = false;
@@ -929,13 +928,18 @@ export class Director {
     wp.onWay = false;
     const ways = this.host.ways;
     if (!ways) return;
-    if (key !== this.legKey) {
-      this.legKey = key;
-      this.leg = null;
-    }
     const pl = this.host.player;
     const p = pl.pos;
     const span = { mode: pl.mode, launched: pl.launched };
+    if (key !== this.legKey) {
+      const divider = key.indexOf('#');
+      const sameQuest = divider > 0 && this.legKey.startsWith(key.slice(0, divider + 1));
+      const current = this.leg;
+      const bridge = current && (current.kind === 'rope' || current.kind === 'glow');
+      // A reach objective can count while the rider is still over the gap.
+      if (!sameQuest || !bridge || !ways.onSpan(current, p, span)) this.leg = null;
+      this.legKey = key;
+    }
     let here = ways.placeOf(p, pl.platform?.id ?? null);
     // standing on a pier, a rim or a deck by an island counts as on it, unless she stands on the way itself (a bridge's planks)
     const standing = pl.mode === 'foot' && (pl.grounded ?? Math.abs(pl.vel.y) < 0.5);

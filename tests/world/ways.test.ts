@@ -423,7 +423,20 @@ describe('the ways across (real world, headless)', () => {
             }
           }
         }
-        if (key === 'mq05/galleries') {
+        if (key === 'mq05/anchorhold') {
+          const bridge = W.ways.find((way) => way.id === 'glow:kitewick-anchorhold')!;
+          const mid = bridge.path[Math.floor(bridge.path.length * 0.35)].clone().add(new Vector3(0, 0.6, 0));
+          player.teleport(mid);
+          player.mode = 'board';
+          run(0.3);
+          expect(director.waypoint!.wayId).toBe(bridge.id);
+          rpg.dev.completeStep(id);
+          run(0.3);
+          expect(director.waypoint!.wayId).toBe(bridge.id);
+          expect(director.waypoint!.onWay).toBe(true);
+          expect(director.waypoint!.pos.distanceTo(bridge.to.pos)).toBeLessThan(0.1);
+          player.mode = 'foot';
+        } else if (key === 'mq05/galleries') {
           for (const [gallery, next] of [['rootvault_g1', 'rootvault_g2'], ['rootvault_g2', 'rootvault_g3'], ['rootvault_g3', 'rootvault_heart']]) {
             const vent = W.ways.find((way) => way.id === `vent:${gallery}-${next}`)!;
             expect(vent.open(), gallery).toBe(false);
