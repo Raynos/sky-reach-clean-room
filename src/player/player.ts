@@ -458,6 +458,7 @@ export class Player implements PlayerPort {
    */
   teleport(p: Vector3, yaw?: number): void {
     this.arc = null;
+    this.clearFineAim();
     this.pos.copy(p);
     this.vel.set(0, 0, 0);
     this.platform = null;
@@ -651,6 +652,7 @@ export class Player implements PlayerPort {
     if (m === this.mode) return;
     const prev = this.mode;
     this.mode = m;
+    if (!this.firstPerson) this.clearFineAim();
     this.boardMesh.visible = m === 'board';
     if (prev === 'board') this.boardHold = false;
     this.boardNeutralTime = 0;
@@ -796,6 +798,7 @@ export class Player implements PlayerPort {
       this.wind();
       if (_flow.strength > 0.3) this.toggleBoard();
     }
+    this.updateFineAim(live && !this.arc && !inp.uiOpen);
     if (live && inp.pressed('use')) this.rpg.inventory.useTonic();
 
     if (this.brink > 0) {
@@ -1232,7 +1235,7 @@ export class Player implements PlayerPort {
     } else {
       this.weaponOut = 'melee';
       this.cancelRanged();
-      this.rig.adsTarget = 0;
+      this.clearFineAim();
       audio.play('holster');
     }
     bus.emit('playerWeaponOut', { slot: this.weaponOut });
@@ -1394,7 +1397,6 @@ export class Player implements PlayerPort {
   mountBoard(yaw?: number): boolean {
     if (!this.canBoard || this.mode !== 'foot') return false;
     this.weaponOut = 'melee';
-    this.rig.adsTarget = 0;
     this.setMode('board');
     if (yaw !== undefined) this.boardHeading = this.boardYaw = this.yaw = yaw;
     this.startAction('mount', 0.3);
@@ -1439,6 +1441,22 @@ export class Player implements PlayerPort {
     if (e) this.target = e;
   }
 
+  private clearFineAim(): void {
+    this.input.aiming = false;
+    this.rig.adsTarget = 0;
+  }
+
+  private updateFineAim(active: boolean): void {
+    if (!active || !this.firstPerson) {
+      this.clearFineAim();
+      return;
+    }
+    const inp = this.input;
+    if (inp.settings?.aimMode === 'hold') inp.aiming = inp.held('aim') || inp.held('skill');
+    else if (inp.pressed('aim') || inp.pressed('skill')) inp.aiming = !inp.aiming;
+    this.rig.adsTarget = inp.aiming ? 1 : 0;
+  }
+
   private updateCombatInput(dt: number, mag: number): void {
     const inp = this.input;
     const st = this.rpg.combatStats();
@@ -1451,11 +1469,9 @@ export class Player implements PlayerPort {
     }
 
     if (fp) {
-      this.rig.adsTarget = inp.held('aim') || inp.held('skill') ? 1 : 0;
       this.updateRanged(dt);
       return;
     }
-    this.rig.adsTarget = 0;
 
     const cls = this.meleeClass;
     if (!cls) return;

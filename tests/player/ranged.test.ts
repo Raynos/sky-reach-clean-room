@@ -28,9 +28,10 @@ async function range(hz: number, wall = false, itemId = 'xbow_reed') {
   const rig = new CameraRig(engine as unknown as Engine, physics);
   const pad = {
     move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, scheme: 'kbm',
-    attack: false, uiOpen: false, trigger: '',
+    attack: false, aim: false, aiming: false, uiOpen: false, trigger: '',
+    settings: { aimMode: 'toggle' as 'toggle' | 'hold' },
     pressed(action: string) { return this.trigger === action; },
-    held(action: string) { return this.attack && action === 'attack'; },
+    held(action: string) { return (this.attack && action === 'attack') || (this.aim && action === 'aim'); },
   };
   const rpg = createRpg({ storage: memoryStorage(), autoload: false });
   rpg.dev.setLevel(Math.max(6, ITEMS[itemId].level));
@@ -69,6 +70,48 @@ async function range(hz: number, wall = false, itemId = 'xbow_reed') {
   run(5);
   return { player, pad, rig, combat, shots, wallHits, run };
 }
+
+it('toggles fine aim only with a drawn ranged weapon and clears it on interruption or holster', async () => {
+  const { player, pad, rig, run } = await range(60);
+  run(1, 'aim');
+  expect(rig.adsTarget).toBe(0);
+  run(1, 'swap');
+  expect(player.firstPerson).toBe(true);
+  run(1, 'aim');
+  run(24);
+  expect(rig.adsTarget).toBe(1);
+  expect(rig.ads).toBeGreaterThan(0.9);
+  expect(pad.aiming).toBe(true);
+  run(1, 'aim');
+  expect(rig.adsTarget).toBe(0);
+  run(1, 'skill'); // The existing touch fine-aim button uses this action while ranged is out.
+  expect(rig.adsTarget).toBe(1);
+  pad.uiOpen = true;
+  run(1);
+  expect(rig.adsTarget).toBe(0);
+  pad.uiOpen = false;
+  run(1, 'aim');
+  run(1, 'swap');
+  expect(player.firstPerson).toBe(false);
+  expect(pad.aiming).toBe(false);
+  run(1, 'swap');
+  expect(rig.adsTarget).toBe(0);
+});
+
+it('holds fine aim when the Hold setting is selected', async () => {
+  const { pad, rig, run } = await range(60);
+  pad.settings.aimMode = 'hold';
+  run(1, 'swap');
+  pad.aim = true;
+  run(1, 'aim');
+  run(3);
+  expect(rig.adsTarget).toBe(1);
+  expect(pad.aiming).toBe(true);
+  pad.aim = false;
+  run(1);
+  expect(rig.adsTarget).toBe(0);
+  expect(pad.aiming).toBe(false);
+});
 
 it.each([30, 60])('keeps a deliberate trigger press during the draw at %s Hz', async (hz) => {
   const { player, pad, shots, run } = await range(hz);

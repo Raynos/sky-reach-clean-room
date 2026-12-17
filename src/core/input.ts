@@ -67,6 +67,7 @@ import {
 export { ACTIONS, type Action } from './input/actions';
 
 export type Scheme = 'touch' | 'kbm' | 'gamepad';
+export type AimMode = 'toggle' | 'hold';
 
 /** CSS px; dx,dy = knob offset clamped to radius. The same object is reused: read it, don't keep it. */
 export interface JoystickVisual {
@@ -87,6 +88,7 @@ export interface InputSettings {
   padSens: number;
   invertY: boolean;
   gyroAim: boolean;
+  aimMode: AimMode;
   /** 0 = no acceleration, 1 = default, up to ~2. */
   touchAccel: number;
   /** Gyro multiplier (default 1 = the camera turns exactly as far as the phone). */
@@ -101,6 +103,7 @@ export const DEFAULT_INPUT_SETTINGS: Readonly<InputSettings> = Object.freeze({
   padSens: 1,
   invertY: false,
   gyroAim: false,
+  aimMode: 'toggle',
   touchAccel: 1,
   gyroSens: 1,
 });
@@ -132,6 +135,8 @@ const DEG = Math.PI / 180;
 
 const A_DODGE = ACTION_ID.dodge;
 const A_ATTACK = ACTION_ID.attack;
+const A_AIM = ACTION_ID.aim;
+const A_SKILL = ACTION_ID.skill;
 const A_SPRINT = ACTION_ID.sprint;
 const A_SWAP = ACTION_ID.swap;
 const A_MENU = ACTION_ID.menu;
@@ -323,6 +328,7 @@ export class Input {
     this.st.setUiOpen(v);
     this.lookAccX = this.lookAccY = 0;
     if (v) {
+      this.cancelAim();
       this.cancelPointers();
       this.shiftHold.cancel();
       this.padBHold.cancel();
@@ -498,6 +504,7 @@ export class Input {
 
   /** Release every held action, finger, key and button (focus loss does this automatically). Injected state is kept. */
   releaseAll(): void {
+    this.cancelAim();
     this.releaseKeyboard();
     this.st.clearSources(SRC.MOUSE);
     this.cancelPointers();
@@ -526,6 +533,12 @@ export class Input {
   }
 
   // ───────────────────────── internals ─────────────────────────
+
+  private cancelAim(): void {
+    this.aiming = false;
+    this.st.discardPress(A_AIM);
+    this.st.discardPress(A_SKILL);
+  }
 
   private listen(t: EventTarget, type: string, fn: Listener, opts?: AddEventListenerOptions): void {
     t.addEventListener(type, fn, opts);
@@ -684,6 +697,7 @@ export class Input {
       /* ignore */
     }
     if (role === ROLE_BUTTON && btn) this.buttonUp(btn, cancelled);
+    else if (role === ROLE_LOOK && cancelled) this.cancelAim();
     else if (role === ROLE_JOY) {
       this.joyPointer = -1;
       const j = this.joy;
@@ -701,6 +715,7 @@ export class Input {
 
   private buttonUp(b: ButtonBinding, cancelled: boolean): void {
     if (b.count === 0 || --b.count !== 0) return;
+    if (cancelled && (b.action === A_AIM || b.action === A_SKILL)) this.cancelAim();
     if (this.touchCount[b.action] > 0 && --this.touchCount[b.action] === 0) {
       if (cancelled) this.st.cancel(b.action, SRC.TOUCH);
       else this.st.set(b.action, SRC.TOUCH, false);
@@ -816,8 +831,8 @@ export class Input {
     this.setScheme('kbm');
     if (e.button === 1) e.preventDefault(); // no autoscroll
     if (this.ui) return;
-    if (this.lockUnavailable) this.mouseButton(e.button, true);
-    else this.requestLock();
+    if (this.lockUnavailable || MOUSE_ACTIONS[e.button] === A_AIM) this.mouseButton(e.button, true);
+    if (!this.lockUnavailable) this.requestLock();
   };
 
   private readonly onMouseUp = (ev: Event): void => {
@@ -898,6 +913,7 @@ export class Input {
       this.lockFailures = 0;
     } else if (this.wasLocked) {
       this.st.clearSources(SRC.MOUSE);
+      this.cancelAim();
       if (!this.selfUnlock && !this.ui && !this.disposed) {
         // User broke the lock (Esc / alt-tab): ask the game for its menu.
         this.lastLockLostT = now;
@@ -927,6 +943,7 @@ export class Input {
     if (wide === this.wide) return;
     this.wide = wide;
     if (this.scheme === 'touch') {
+      this.cancelAim();
       this.cancelPointers();
       this.lookAccX = this.lookAccY = 0;
     }
@@ -994,6 +1011,7 @@ export class Input {
   }
 
   private releasePad(): void {
+    if (this.padHad && this.scheme === 'gamepad') this.cancelAim();
     this.st.clearSources(SRC_GAMEPAD);
     this.padPrev.fill(0);
     this.padMove.x = this.padMove.y = 0;

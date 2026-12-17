@@ -140,6 +140,92 @@ describe('Input: inject + update', () => {
   });
 });
 
+describe('Input: fine aim engagement', () => {
+  it('registers a right click while locked and cancels latched aim when the lock is lost', () => {
+    doc.pointerLockElement = canvas;
+    doc.dispatchEvent(ev('pointerlockchange', doc));
+    doc.dispatchEvent(ev('mousedown', canvas, { button: 2 }));
+    win.dispatchEvent(ev('mouseup', canvas, { button: 2 }));
+    input.update(1 / 60);
+    expect(input.pressed('aim')).toBe(true);
+    input.update(1 / 60);
+    expect(input.held('aim')).toBe(false);
+    input.aiming = true;
+    doc.pointerLockElement = null;
+    doc.dispatchEvent(ev('pointerlockchange', doc));
+    expect(input.aiming).toBe(false);
+  });
+
+  it('recognizes the right click that requests pointer lock', () => {
+    let requests = 0;
+    Object.assign(canvas, { requestPointerLock() { requests++; } });
+    doc.dispatchEvent(ev('mousedown', canvas, { button: 2 }));
+    input.update(1 / 60);
+    expect(requests).toBe(1);
+    expect(input.pressed('aim')).toBe(true);
+    win.dispatchEvent(ev('mouseup', canvas, { button: 2 }));
+    input.update(1 / 60);
+    expect(input.held('aim')).toBe(false);
+  });
+
+  it('invalidates a toggle after focus loss or opening a menu, even after the button was released', () => {
+    input.aiming = true;
+    doc.pointerLockElement = canvas;
+    doc.dispatchEvent(ev('pointerlockchange', doc));
+    doc.dispatchEvent(ev('mousedown', canvas, { button: 2 }));
+    win.dispatchEvent(ev('mouseup', canvas, { button: 2 }));
+    win.dispatchEvent(ev('blur', win));
+    expect(input.aiming).toBe(false);
+    input.update(1 / 60);
+    expect(input.pressed('aim')).toBe(false);
+    doc.dispatchEvent(ev('mousedown', canvas, { button: 2 }));
+    win.dispatchEvent(ev('mouseup', canvas, { button: 2 }));
+    input.update(1 / 60);
+    expect(input.pressed('aim')).toBe(true);
+    input.aiming = true;
+    input.uiOpen = true;
+    expect(input.aiming).toBe(false);
+  });
+
+  it('keeps aim after a normal touch release and clears it on a cancelled aiming touch', () => {
+    input.setLookZone(lookZone as unknown as HTMLElement);
+    input.bindButton(fire as unknown as HTMLElement, 'skill');
+    pdown(fire, 31, 320, 400);
+    pup(31, 320, 400);
+    input.update(1 / 60);
+    expect(input.pressed('skill')).toBe(true);
+    input.aiming = true;
+    input.update(1 / 60);
+    expect(input.aiming).toBe(true);
+    pdown(lookZone, 32, 240, 350);
+    pup(32, 240, 350, 'pointercancel');
+    expect(input.aiming).toBe(false);
+    input.aiming = true;
+    pdown(fire, 33, 320, 400);
+    pup(33, 320, 400, 'pointercancel');
+    expect(input.aiming).toBe(false);
+  });
+
+  it('takes a left-trigger press from a standard pad and clears latched aim when it disconnects', () => {
+    const buttons = Array.from({ length: 16 }, () => ({ pressed: false, value: 0 }));
+    const pad = { connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons };
+    win.navigator = { getGamepads: () => [pad] };
+    win.dispatchEvent(new Event('gamepadconnected'));
+    buttons[6].value = 0.9;
+    input.update(1 / 60);
+    expect(input.scheme).toBe('gamepad');
+    expect(input.pressed('aim')).toBe(true);
+    input.aiming = true;
+    buttons[6].value = 0;
+    input.update(1 / 60);
+    expect(input.released('aim')).toBe(true);
+    expect(input.aiming).toBe(true);
+    pad.connected = false;
+    input.update(1 / 60);
+    expect(input.aiming).toBe(false);
+  });
+});
+
 describe('Input: keyboard', () => {
   it('WASD/arrows move with normalised diagonals', () => {
     key('keydown', 'KeyW');

@@ -27,9 +27,20 @@ export class DockTrial {
   get item(){return caseAt[this.family][this.selection[this.family]]}
   get title(){return ITEMS[this.item].name}
   caption(touch:boolean){
-    if(this.family==='bow')return touch?'Hold the bolt to pump. Drag to aim, lift to fire.':'Hold K or left click to pump. Q to aim. Release to fire.';
-    if(this.family==='hawk')return touch?'Tap to send a hawk. Hold the sight to aim.':'K launches a hawk. Hold Q to aim.';
-    return touch?'Drag on the spark to fire a volley.':'Hold K or left click to fire. Hold Q to aim.';
+    const fire = touch ? {
+      bow: 'Hold the bolt to pump. Drag to line up and release to fire.',
+      hawk: 'Tap to send a hawk.',
+      pistol: 'Hold the spark to fire a volley.',
+    } : {
+      bow: 'Hold K or left click to pump, then release to fire.',
+      hawk: 'K launches a hawk.',
+      pistol: 'Hold K or left click to fire.',
+    };
+    const control = touch ? 'the sight' : 'Q or the right mouse button';
+    const fineAim = this.game.input.settings.aimMode === 'hold'
+      ? `Hold ${control} for fine aim.`
+      : `${touch ? 'Tap' : 'Press'} ${control} to toggle fine aim.`;
+    return `${fire[this.family]} ${fineAim}`;
   }
   start(){
     const {rpg,player,physics,sites,rig}=this.game;

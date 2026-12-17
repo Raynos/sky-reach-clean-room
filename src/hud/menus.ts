@@ -30,7 +30,7 @@ import { QUESTS } from '../game/data/quests';
 import { NPCS } from '../game/data/npcs';
 import { wieldedPower } from '../game/rpg/progression';
 import { PLACE_NAMES } from '../world/names';
-import type { InputSettings, Scheme } from '../core/input';
+import type { AimMode, InputSettings, Scheme } from '../core/input';
 import type { AudioSettings, SfxName } from '../core/audio';
 import { ICON, itemIcon } from './icons';
 
@@ -1649,6 +1649,7 @@ class MenuSystem implements Menus {
         if (typeof v === 'number' && isFinite(v)) s[k] = clamp(v, 0.1, 4);
       }
       if (typeof o.invertY === 'boolean') s.invertY = o.invertY;
+      if (o.aimMode === 'toggle' || o.aimMode === 'hold') s.aimMode = o.aimMode;
     } catch {
       /* private mode */
     }
@@ -1657,7 +1658,10 @@ class MenuSystem implements Menus {
   private saveInputSettings(): void {
     try {
       const s = this.d.input.settings;
-      localStorage.setItem(INPUT_KEY, JSON.stringify({ touchSens: s.touchSens, touchAimSens: s.touchAimSens, mouseSens: s.mouseSens, mouseAimSens: s.mouseAimSens, padSens: s.padSens, touchAccel: s.touchAccel, invertY: s.invertY }));
+      localStorage.setItem(INPUT_KEY, JSON.stringify({
+        touchSens: s.touchSens, touchAimSens: s.touchAimSens, mouseSens: s.mouseSens, mouseAimSens: s.mouseAimSens,
+        padSens: s.padSens, touchAccel: s.touchAccel, invertY: s.invertY, aimMode: s.aimMode,
+      }));
     } catch {
       /* private mode */
     }
@@ -1751,6 +1755,15 @@ class MenuSystem implements Menus {
     const s = d.input.settings;
     const sens = (v: number) => `${Math.round(v * 100)}%`;
     const save = () => this.saveInputSettings();
+    const aimRow = h('div', 'set-row seg-row', '<span>Fine aim</span>');
+    const aimMode = this.segmented<AimMode>([['toggle', 'Toggle'], ['hold', 'Hold']], s.aimMode, (mode) => {
+      s.aimMode = mode;
+      save();
+    });
+    aimMode.setAttribute('role', 'group');
+    aimMode.setAttribute('aria-label', 'Fine aim');
+    aimRow.append(aimMode);
+    ctl.append(aimRow);
     if (d.input.scheme === 'touch') {
       ctl.append(this.slider('Look sensitivity', s.touchSens, 0.3, 2.5, 0.05, sens, (v) => { s.touchSens = v; save(); }));
       ctl.append(this.slider('Aim sensitivity', s.touchAimSens, 0.3, 2.5, 0.05, sens, (v) => { s.touchAimSens = v; save(); }));
@@ -1863,6 +1876,7 @@ const CONTROLS: Record<Scheme, [string, string][]> = {
     ['Attack', 'Big button'],
     ['Pump the crossbow', 'Hold attack'],
     ['Gust / Whirl / Slam', 'Wind button'],
+    ['Fine aim with a ranged weapon', 'Sight button'],
     ['Dodge · board boost', 'Double arrow'],
     ['Jump · air jump', 'Up arrow'],
     ['Hoverboard', 'Board button'],
@@ -1875,7 +1889,7 @@ const CONTROLS: Record<Scheme, [string, string][]> = {
     ['Move', 'W A S D'],
     ['Look', 'Mouse'],
     ['Attack · pump', 'Left click'],
-    ['Aim', 'Right click'],
+    ['Fine aim', 'Right click / Q'],
     ['Skill', 'Q'],
     ['Dodge', 'Shift tap'],
     ['Sprint', 'Shift hold'],
@@ -1897,7 +1911,7 @@ const CONTROLS: Record<Scheme, [string, string][]> = {
     ['Move', 'Left stick'],
     ['Look', 'Right stick'],
     ['Attack · pump', 'X / RT'],
-    ['Aim', 'LT'],
+    ['Fine aim', 'LT'],
     ['Skill', 'Y'],
     ['Dodge', 'B tap'],
     ['Sprint', 'B hold / L3'],

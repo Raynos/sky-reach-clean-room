@@ -102,6 +102,11 @@ export class ActionState {
     for (let a = 0; a < ACTION_COUNT; a++) this.cancel(a, bits);
   }
 
+  /** Discard a pending edge while allowing a later press in the same frame. */
+  discardPress(a: number): void {
+    this.pressed[a] = this.downs[a] = 0;
+  }
+
   setUiOpen(v: boolean): void {
     if (v === this.ui) return;
     this.ui = v;
