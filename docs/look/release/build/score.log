@@ -1,0 +1,8 @@
+flight-normal {"peakDb":-14.1,"rmsDb":-28.7,"finite":true,"zither":0,"sourcesAndOscillators":511}
+flight-eclipse {"peakDb":-16.4,"rmsDb":-30.1,"finite":true,"zither":15,"sourcesAndOscillators":382}
+flight-voyage {"peakDb":-15.3,"rmsDb":-29.7,"finite":true,"zither":23,"sourcesAndOscillators":396}
+village-eclipse {"peakDb":-17.3,"rmsDb":-30.4,"finite":true,"zither":19,"sourcesAndOscillators":178}
+village-voyage {"peakDb":-15.6,"rmsDb":-30.2,"finite":true,"zither":30,"sourcesAndOscillators":199}
+muted {"peakDb":null,"rmsDb":null,"finite":true,"zither":11,"sourcesAndOscillators":166}
+transition {"peakDb":-10.9,"rmsDb":-27,"finite":true,"zither":11,"sourcesAndOscillators":1242}
+boss-under-tide {"peakDb":-9.3,"rmsDb":-24.1,"finite":true,"zither":0,"sourcesAndOscillators":688}

@@ -1,0 +1,324 @@
+{
+  "build": "http://127.0.0.1:5373/play/",
+  "category": "assisted read-only sensing and ordinary touch inputs",
+  "session": "sky-campaign-908cb43e-1c8c-464e-ae1b-ca9fae44da88",
+  "existing": false,
+  "continueFromTitle": false,
+  "layout": "portrait",
+  "viewport": [
+    402,
+    874,
+    2
+  ],
+  "minutes": 1,
+  "plainTam": false,
+  "stopAt": "",
+  "outcome": "time-limit",
+  "durationSeconds": 67.07,
+  "firstLoad": {
+    "titleMs": 3543,
+    "controlsMs": 4502
+  },
+  "changes": [
+    {
+      "step": "mq01/0",
+      "time": 0.6832,
+      "position": [
+        -241.4999544159432,
+        250.53570972162575,
+        -0.00009649047910897934
+      ],
+      "objective": "A Step Into Sky\n\nHelp Oda with her kite or set out for the Orchard"
+    },
+    {
+      "step": "mq01/1",
+      "time": 3.349799999999995,
+      "position": [
+        -229.88280613048408,
+        250.52997595102093,
+        -1.4197387951159417
+      ],
+      "objective": ""
+    }
+  ],
+  "last": {
+    "time": 4.883100000000003,
+    "layout": "portrait",
+    "scheme": "touch",
+    "overlay": false,
+    "title": false,
+    "position": [
+      -229.8828054822212,
+      250.52997882615924,
+      -1.4197388257944146
+    ],
+    "velocity": [
+      0,
+      -3,
+      0
+    ],
+    "yaw": 1.634097981973106,
+    "facing": 1.6496832471205147,
+    "pitch": -0.12478579616847893,
+    "airborne": false,
+    "mode": "foot",
+    "launched": false,
+    "support": null,
+    "place": "westgate",
+    "river": "",
+    "onGlow": false,
+    "hp": 120,
+    "maxHp": 120,
+    "stamina": 100,
+    "skillReady": false,
+    "floor": 250.50000751268266,
+    "level": 1,
+    "marks": 25,
+    "board": "board_plank",
+    "melee": "fan_reed",
+    "gear": [],
+    "beat": "goats",
+    "diversion": null,
+    "aimTargets": [],
+    "arenaVane": null,
+    "keelCenter": null,
+    "collar": null,
+    "launch": null,
+    "gale": null,
+    "galeVane": null,
+    "mossbackLanding": null,
+    "echoRail": null,
+    "echoAway": null,
+    "echoAligned": false,
+    "echoReturn": null,
+    "heskRoad": null,
+    "gullExit": null,
+    "crownEntry": null,
+    "homeRoad": null,
+    "oda": null,
+    "beforeEmberTow": false,
+    "shrineCenter": null,
+    "shrineClear": false,
+    "incoming": null,
+    "firstPerson": false,
+    "eye": [
+      -232.5778045305477,
+      252.58034659146475,
+      -1.472375157466613
+    ],
+    "aimBlend": 0,
+    "step": "mq01/1",
+    "objective": "A Step Into Sky\n\nTurn a road ram with your fan or defeat it",
+    "hint": "",
+    "dialog": null,
+    "prompt": {
+      "id": "oda",
+      "kind": "npc",
+      "name": "Oda Kessrin",
+      "pos": [
+        -228.98543593276023,
+        250.55500660896294,
+        -1.3450888794948033
+      ]
+    },
+    "marker": {
+      "id": "",
+      "kind": null,
+      "pos": [
+        -214.72063792820296,
+        249.9497241982775,
+        -12.536281879100601
+      ],
+      "goal": [
+        -214.72063792820296,
+        249.9497241982775,
+        -12.536281879100601
+      ],
+      "entry": [
+        -214.72063792820296,
+        249.9497241982775,
+        -12.536281879100601
+      ],
+      "exit": [
+        -214.72063792820296,
+        249.9497241982775,
+        -12.536281879100601
+      ],
+      "onWay": false,
+      "name": "Turn a road ram with your fan or defeat it",
+      "final": "Turn a road ram with your fan or defeat it",
+      "ribbonAim": null,
+      "ribbon": null
+    },
+    "walking": null,
+    "drawing": null,
+    "goatfellReturn": [
+      -139.5,
+      266.2543119647835,
+      -52.8
+    ],
+    "lookoutLift": [
+      37,
+      271.2934593551498,
+      -77
+    ],
+    "windfallShore": null,
+    "actors": [
+      {
+        "id": 1,
+        "group": "westgate_road",
+        "kind": "goat",
+        "def": "goat",
+        "x": -214.72063792820296,
+        "y": 249.9497241982775,
+        "z": -12.536281879100601,
+        "hp": 66,
+        "engaged": false,
+        "attack": "",
+        "rank": "normal",
+        "state": "idle",
+        "tell": 1.3020189847744188,
+        "velocity": [
+          0,
+          0,
+          0
+        ],
+        "aim": [
+          -214.72063792820296,
+          250.6647241982775,
+          -12.536281879100601
+        ],
+        "visible": false
+      }
+    ],
+    "actions": [],
+    "firstRoad": false,
+    "firstPassenger": false,
+    "slivers": 0,
+    "patch": null,
+    "pins": [
+      [
+        -228.98543593276023,
+        250.55500660896294,
+        -1.3450888794948033
+      ],
+      [
+        -107.4,
+        258,
+        23.4
+      ],
+      [
+        -125,
+        258,
+        13.751999999999999
+      ],
+      [
+        -145,
+        265.8127759447019,
+        -57
+      ],
+      [
+        -159,
+        265.2854590405483,
+        -61
+      ],
+      [
+        -68.6225448915601,
+        251.2758599702498,
+        -9.490636775822075
+      ],
+      [
+        -124.9,
+        258.08,
+        16.1
+      ]
+    ],
+    "done": false,
+    "ending": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "storage": [
+      "skyreach.audio",
+      "skyreach.save.v2",
+      "skyreach.director.v2"
+    ],
+    "seen": ""
+  },
+  "errors": [],
+  "console": [
+    {
+      "seconds": 3.98,
+      "type": "log",
+      "text": "boot 3151ms"
+    },
+    {
+      "seconds": 15.42,
+      "type": "log",
+      "text": "boot 2708ms"
+    },
+    {
+      "seconds": 20.71,
+      "type": "log",
+      "text": "boot 2821ms"
+    },
+    {
+      "seconds": 24.69,
+      "type": "log",
+      "text": "boot 2806ms"
+    },
+    {
+      "seconds": 28.65,
+      "type": "log",
+      "text": "boot 2781ms"
+    },
+    {
+      "seconds": 32.76,
+      "type": "log",
+      "text": "boot 2914ms"
+    },
+    {
+      "seconds": 36.76,
+      "type": "log",
+      "text": "boot 2832ms"
+    },
+    {
+      "seconds": 40.86,
+      "type": "log",
+      "text": "boot 2879ms"
+    },
+    {
+      "seconds": 44.9,
+      "type": "log",
+      "text": "boot 2813ms"
+    },
+    {
+      "seconds": 48.85,
+      "type": "log",
+      "text": "boot 2776ms"
+    },
+    {
+      "seconds": 52.86,
+      "type": "log",
+      "text": "boot 2828ms"
+    },
+    {
+      "seconds": 56.89,
+      "type": "log",
+      "text": "boot 2825ms"
+    },
+    {
+      "seconds": 60.93,
+      "type": "log",
+      "text": "boot 2849ms"
+    },
+    {
+      "seconds": 65.06,
+      "type": "log",
+      "text": "boot 2941ms"
+    }
+  ]
+}

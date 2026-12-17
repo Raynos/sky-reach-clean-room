@@ -1,0 +1,61 @@
+{
+  "view": "p",
+  "phase": "overlap",
+  "events": [
+    {
+      "ms": 3188,
+      "type": "pointerdown",
+      "id": 2,
+      "paper": true,
+      "silk": true,
+      "target": "paper"
+    },
+    {
+      "ms": 3444,
+      "type": "passkite",
+      "id": 2,
+      "paper": true,
+      "silk": true,
+      "target": "paper"
+    },
+    {
+      "ms": 3505,
+      "type": "gotpointercapture",
+      "id": 2,
+      "paper": false,
+      "silk": true,
+      "target": "silk"
+    },
+    {
+      "ms": 3505,
+      "type": "pointermove",
+      "id": 2,
+      "paper": false,
+      "silk": true,
+      "target": "silk"
+    },
+    {
+      "ms": 4925,
+      "type": "pointerup",
+      "id": 2,
+      "paper": false,
+      "silk": true,
+      "target": "silk"
+    },
+    {
+      "ms": 4948,
+      "type": "lostpointercapture",
+      "id": 2,
+      "paper": false,
+      "silk": true,
+      "target": "silk"
+    }
+  ],
+  "messages": [
+    [
+      "log",
+      "boot 3095ms"
+    ]
+  ],
+  "errors": []
+}

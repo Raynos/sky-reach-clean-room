@@ -1,0 +1,2 @@
+> sky-reach@0.1.0 typecheck <export>
+> tsc --noEmit
