@@ -167,3 +167,27 @@ In a new game on desktop and portrait, both conversations completed with the sta
 
 After saving the first shipment, a staged arrival on the wharf let a level-five Warden step aboard, ring the bell, wait for both red sails to descend, lash the indicated cloth skids and receive 28 marks. The deck travelled 15.15 m on desktop at 60 Hz and 15.65 m on emulated touch at 30 Hz. A fast touch run caught the HUD waiting 200 ms to expose its button. The button now follows the live interaction every frame. The second tie appeared immediately on both runs. The next end and the number of ties secured also follow the job in the corner of the screen.
 
+
+## How a village takes flight
+
+§§2.1, 2.10, 6.4, 9.4–5 and 11. The [launch](https://wildshard-sky-reach-v2.raynos.chatgpt.site/#handoff) begins with a real tool in Tam’s grip. His wrist aims at the anvil on the three knocks at 0.375, 0.563 and 1.125 seconds. His plane slides away as the town takes weight. He tries to catch it, and the roof crew look up. The hand stayed within a millimetre in the [close inspection](../tools/v2/release.mjs). The staged street camera is separate from the 22.9 s keyboard film, which follows the actual handoff and includes sound. The later [cloth pass](look/KITEWICK.md#following-a-fold-from-the-market-into-the-sky) brings the prints into the light on the deck.
+
+The [keepsake study](../tools/v2/keepsakes.mjs) stages a disposable character at the wharf. Every rare and elite proof has its own badge. At Wick’s you can hang one at a time. Above Ora’s stall five oscillating chimes play a pentatonic scale as the Warden runs under them. Twenty-five additional finds place coloured beads on those pendants. Brisa’s clock compares a real delivery time with 61 s. At the last stall the finished village kite wears the player’s patch. The stall, chimes, badges and clock use the same moving parent as the town. The journal’s sample clock and collections use seeded values. See [Optional play](look/OPTIONAL.md) for the earned ones.
+
+## Ring the bell, cross the hold
+
+§§5, 6, 8–9 and 11. Two sounding bells point down into the [Sunken Belfry](https://wildshard-sky-reach-v2.raynos.chatgpt.site/#belfry). The main bell strikes before four sections of the bronze and enamel shell travel apart. After the initial 1.20 s cue the wind strikes the player. Looking or steering releases the guide. In the playable study, ring once, let the board climb until the grove levels out, move forward over the flags, then step off. Desktop and both emulated touch orientations ended on the moving back at (51.0, 361.4, 149.9) with the same timed inputs. The continuous 17.90 s film uses a prepared starting state and keyboard input. The full journey separately earned the ascent. The return current from Heights passes under the earlier part of Mossback’s circuit so a delayed departure still lands on the wharf.
+
+On the [Cinder Gull](https://wildshard-sky-reach-v2.raynos.chatgpt.site/#iron) alternating iron links pay out from Grask’s hand. The shield opens when the hook catches the deck ring. Both ends follow the moving ship. The [anchor check](../tests/render/graskAnchor.test.ts) tracks the wrist, ring and return. With a nine-second wait on deck before starting, either a ring catch or a sidestep left 447 HP on all three layouts. The actual attack tests and alternate exits are in [Combat](look/COMBAT.md) and [Campaign](look/CAMPAIGN-STATUS.md).
+
+A cancelled swing no longer leaves a misleading flash. The painted edge and its two trailing threads appear with the resolved simulation sweep at its measured position, heading, angle and reach. The first fan stroke used to show 3.2 m at 1.100 s in the keyboard run. Its actual 150° sweep now draws at 2.7 m at 1.167 s, and a last-moment dodge leaves no stroke.
+
+## What you find on a second visit
+
+§§2.10, 5, 6.4, 7 and 11. The camps and walkways carry the story outside the quest log.
+
+- Eight little prints above Windfall are individual layers of ochre, indigo, jade and red geometry. Each vista pins one to Pim’s board. A five-view save leaves three empty clips. The wind turns each sheet about its clip.
+- On Mossback six folded birds rest on the rack behind Suli. The repaired birds depart at 216 ms intervals and circle above the fire. The launcher, flying shot and camp share the same pleated wings, bill and bridle. Live projectile pools retain their own paper, red silk or gold weave across equipment changes.
+- At Crow’s Perch twelve flame surfaces curl above the signal bowl and 24 sparks lift out on the same wind as the grass. The bronze bird opens its wings in two movements. The lights turn on when Hesk’s home route opens. A [real controller check](../tests/game/brisaRescue.test.ts) walks from the bowl up the 36 treads, summons the board at the gate and rides home.
+- Marigold, Pip and the other three lamps have separate turning cages on brass hinges. After the hand-in two strings of smaller lights trace the actual curve to Sunnock. Pip’s post stands to one side of the entrance so you can ride between it and the sign.
+
