@@ -827,7 +827,8 @@ function openSky(): boolean {
 function takeWay(wp: Waypoint, step: string): void {
   const t0 = gameTime;
   const kind = wp.kind!;
-  const id = wp.wayId!;
+  // A fallback glide can point straight at a place without a named way.
+  const id = wp.wayId ?? '(' + wp.label + ')';
   const way = W.ways.find((w) => w.id === id) ?? null;
   const from = here() ?? '?';
   const exit = wp.exit!.clone();

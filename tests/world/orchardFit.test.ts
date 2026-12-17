@@ -18,7 +18,8 @@ async function orchard() {
   const built = await buildRealWorld();
   const { physics, flows, sites, zone } = built;
   const kit = rpg = createRpg({ storage: memoryStorage(), autoload: false });
-  const pad = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, scheme: 'touch', pressed: () => false, held: () => false };
+  let jumping = false;
+  const pad = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, scheme: 'touch', pressed: (key: string) => jumping && key === 'jump', held: () => false };
   const rig = {
     yaw: 0, pitch: -0.12, ads: 0, adsTarget: 0, fp: 0,
     position: new Vector3(0, -1e4, 0), camera: { fov: 60, aspect: 1 },
@@ -33,6 +34,7 @@ async function orchard() {
     for (let i = 0; i < Math.round(seconds / DT); i++) {
       physics.step(DT);
       player.update(DT);
+      jumping = false;
       sites.update();
       combat.update(DT);
       kit.update(DT);
@@ -40,7 +42,7 @@ async function orchard() {
       if (done?.()) break;
     }
   };
-  return { ...built, player, pad, rig, run };
+  return { ...built, player, pad, rig, run, kit, jump: () => { jumping = true; } };
 }
 
 describe('the Orchard launch, crossing and recovery', () => {
@@ -66,6 +68,29 @@ describe('the Orchard launch, crossing and recovery', () => {
     run(0.8);
     expect(player.platform?.id).toBe('kitewick_deck');
     expect(player.boardHold).toBe(true);
+  });
+
+  it('lands a hop under the Orchard wind on foot, but still catches a fall over the gap', async () => {
+    const { player, rig, run, kit, jump, flows } = await orchard();
+    kit.core.unlock('board');
+    kit.dev.give('board_plank');
+    kit.equip('board_plank');
+    player.teleport(new Vector3(-123, 258.05, 17.6), -2.08);
+    rig.yaw = -2.08;
+    run(.23);
+    expect(player.platform?.id).toBe('kitewick_deck');
+    jump();
+    run(.215);
+    expect(player.grounded).toBe(false);
+    run(.72);
+    expect(player.mode).toBe('foot');
+    expect(player.grounded).toBe(true);
+    expect(player.platform?.id).toBe('kitewick_deck');
+
+    const mid = flows.river('orchard_overpass')!.curve.getPointAt(.39);
+    player.placeUnchecked(mid.clone().add(new Vector3(0, 3.64, 0)));
+    run(.67, () => player.mode === 'board');
+    expect(player.mode).toBe('board');
   });
 
   it('catches a drop on the Orchard net and returns the rider to open ground', async () => {

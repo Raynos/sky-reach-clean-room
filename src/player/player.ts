@@ -657,6 +657,14 @@ export class Player implements PlayerPort {
     this.platform = null;
   }
 
+  /** Still over the floor we jumped from. The lip is the boundary,
+   * even when a wind river ends on a moving deck. */
+  private overLaunchDeck(reach: number): boolean {
+    return !!this.launchDeck &&
+      this.physics.cast(_brink.copy(this.pos).addScaledVector(_up, 0.1), _down, reach, G.PLATFORM) >= 0 &&
+      this.physics.platformOf(this.physics.lastHandle) === this.launchDeck;
+  }
+
   setMode(m: PlayerMode): void {
     if (m === this.mode) return;
     const prev = this.mode;
@@ -818,7 +826,11 @@ export class Player implements PlayerPort {
     this.noCatchT = Math.max(0, this.noCatchT - dt);
     if (live && !this.arc && this.noCatchT <= 0 && this.flow && this.canBoard && !this.grounded && ((this.mode === 'foot' && this.airTime > 0.3) || this.mode === 'dive')) {
       this.wind();
-      if (_flow.strength > 0.3) this.toggleBoard();
+      // A short hop beneath the incoming wind should land on foot.
+      // A deliberate call, a dive or a jump off the deck still flies.
+      if (_flow.strength > 0.3 && !(this.mode === 'foot' && this.airTime < 0.55 && this.overLaunchDeck(2.3))) {
+        this.toggleBoard();
+      }
     }
     this.updateFineAim(live && !this.arc && !inp.uiOpen);
     if (live && inp.pressed('use')) this.rpg.inventory.useTonic();
@@ -1029,9 +1041,7 @@ export class Player implements PlayerPort {
       if (mag >= 0.12) this.centredHop = false;
       // On a short hop with the stick centred, steer relative to the deck below the rider.
       // Across a gap the inherited motion stays in the world frame.
-      if (this.launchDeck && this.centredHop && mag < 0.12 && this.airTime < 0.55
-        && this.physics.cast(_brink.copy(this.pos).addScaledVector(_up, 0.1), _down, 4.6, G.PLATFORM) >= 0
-        && this.physics.platformOf(this.physics.lastHandle) === this.launchDeck) {
+      if (this.launchDeck && this.centredHop && mag < 0.12 && this.airTime < 0.55 && this.overLaunchDeck(4.6)) {
         this.launchDeck.velocityAt(this.pos, _v2);
         // Correct a little for the deck turning underneath a nearly vertical hop.
         this.launchDeck.object.localToWorld(_brink.copy(this.hopOrigin)).sub(this.pos);
