@@ -42,6 +42,7 @@ export function guideLift(game:Game) {
   panel.hidden=true;
   game.onLate.push(()=>{
     const {state}=town;
+    rig.launch.tick(town.unfurlAge);
     if(!town.lifting||state.variant!=='handoff'){
       if(active){ show(''); active=false; }
       return;
@@ -50,9 +51,12 @@ export function guideLift(game:Game) {
     if(!active){
       active=true;
       led=false;
-      if(state.phase==='unfurling'&&p.mode==='foot'&&local.x<0&&p.platform===town.platform){
+      if(rig.idleLook>.14&&state.phase==='unfurling'&&p.mode==='foot'&&local.x<0&&p.platform===town.platform){
         // Start looking along the street. Any subsequent turn belongs to the rider.
         rig.snapBehind(RUN_TO_PIER,-.12);
+        if(Math.hypot(local.x+14.9,local.z+3.9)<2.7){
+          rig.launch.bench(town.node.position);
+        }
       }
     }
     if(game.paused||game.rpg.dialog.current){show('');return;}

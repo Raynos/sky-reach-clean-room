@@ -223,12 +223,14 @@ export function openStudio(game: Game, params: URLSearchParams) {
     setLight(game.engine,light);
     roads.setMode(mode);
     const touch=mobile();
+    rig.launch.leave(true);
     if(stage==='launch'){
       rpg.core.unlock('threaded_line');
       if(launch==='pilot')place(-89.5,258.09,20,east,true);
       else {
         const start=town.node.localToWorld(cursor.copy(TAM_LAUNCH));
         place(start.x,start.y,start.z,launch==='handoff'?RUN_TO_PIER:1.22);
+        if(launch==='handoff')rig.launch.bench(town.node.position,true);
       }
       cue(launch==='pilot'?'Launch and ride straight off the pier into the rising current.':
         launch==='handoff'?(touch?'Tap Launch, then push the stick forward.':'G to launch · Hold W to run from Tam’s to the pier'):

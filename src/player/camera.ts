@@ -3,6 +3,7 @@
  * person whenever a ranged weapon is in hand, and back out again.
  */
 import { MathUtils, Vector3, type PerspectiveCamera } from 'three';
+import { LaunchLens } from './launchLens';
 import type { Physics } from '../core/physics';
 import type { Engine } from '../render/engine';
 import { angleDelta, clamp, damp, dampAngle, lerp, smoothstep } from '../util/noise';
@@ -62,6 +63,7 @@ export class CameraRig {
   readonly position = new Vector3();
   /** Where shots originate and what the crosshair points along. */
   readonly aimOrigin = new Vector3();
+  readonly launch = new LaunchLens();
   private pivot = new Vector3();
   private dist = 5;
   private trauma = 0;
@@ -95,6 +97,7 @@ export class CameraRig {
     this.yaw -= dyaw;
     this.pitch = clamp(this.pitch + dpitch, -1.45, 1.45);
     this.idleLook = 0;
+    this.launch.leave();
   }
 
   shake(amount: number): void {
@@ -169,12 +172,14 @@ export class CameraRig {
     this.hauling = damp(this.hauling, haul, haul > 0 ? 3.7 : 5.8, dt);
     if (t.tow && this.hauling > 0.001) {
       _tmp.subVectors(t.tow, t.pos);
-      const toTown = Math.atan2(_tmp.x, _tmp.z) + (portrait ? .34 : .84);
+      const toTown = Math.atan2(_tmp.x, _tmp.z) + (portrait ? -.153 : .063);
       turn += angleDelta(this.yaw + turn, toTown) * this.hauling;
-      const elevation = Math.atan2(_tmp.y + 5.7, Math.hypot(_tmp.x, _tmp.z));
+      const elevation = Math.atan2(_tmp.y + 9.67, Math.hypot(_tmp.x, _tmp.z));
       nose = lerp(nose, clamp(elevation, -.43, .07), this.hauling);
     }
+    const fromYaw = this.leadYaw;
     this.leadYaw = angleDelta(0, dampAngle(this.leadYaw, turn * guide, guide > 0 ? 5 : 4.5, dt));
+    if (t.tow) this.leadYaw = fromYaw + clamp(angleDelta(fromYaw, this.leadYaw), -dt * 2.28, dt * 2.28);
     this.leadPitch = damp(this.leadPitch, (nose - this.pitch) * guide, guide > 0 ? 7 : 4.5, dt);
     const yaw = this.yaw + this.recoilYaw + this.leadYaw * (1 - fpE);
     const pitch = clamp(this.pitch + this.recoilPitch + this.leadPitch * (1 - fpE), -1.5, 1.5);
@@ -185,8 +190,11 @@ export class CameraRig {
     // ── third-person boom ──
     const baseDist =
       this.mode === 'board' ? (portrait ? 7.4 : 6.6) : this.mode === 'dive' ? (portrait ? 8.5 : 7.5) : this.mode === 'vehicle' ? 11 : this.mode === 'boss' ? (portrait ? 7.4 : 7.0) : portrait ? 4.9 : 5.0;
+    // Pull in gradually before the last outcrop. The game still
+    // sweeps every eye move against the actual scenery below.
+    const sail = this.hauling * (1 - smoothstep(360, 393, t.pos.y));
     const wantDist = (lerp(baseDist + this.extraDist + Math.min(2.2, speed * 0.07), portrait ? 5.3 : 5.0, this.river)
-      + this.hauling * (portrait ? 4 : 2.9)) * (1 - fpE);
+      + this.hauling * (portrait ? 8.1 : 11.2) + sail * (portrait ? 19.8 : 6.8)) * (1 - fpE);
     const pivotUp = this.mode === 'vehicle' ? 2.6 : lerp(portrait ? 1.85 : 1.6, t.eye, fpE);
     _pivot.set(t.pos.x, t.pos.y + pivotUp, t.pos.z);
     if (!this.inited) {
@@ -202,8 +210,8 @@ export class CameraRig {
     this.pivot.y = damp(this.pivot.y, _pivot.y, ky, dt);
     if (this.pivot.distanceToSquared(_pivot) > 400) this.pivot.copy(_pivot);
 
-    // shoulder offset: none in portrait (narrow frame), a little in landscape
-    const shoulder = (portrait ? 0.66 * this.hauling : 0.55 + 1.86 * this.hauling) * (1 - fpE);
+    // Leave a third of the frame to the Warden while hauling the town.
+    const shoulder = (portrait ? 2.21 * this.hauling + 3.84 * sail : 0.55 + 6.42 * this.hauling) * (1 - fpE);
     const rx = Math.cos(yaw);
     const rz = -Math.sin(yaw);
     _eye.copy(this.pivot);
@@ -247,6 +255,10 @@ export class CameraRig {
       this.position.x += rx * Math.sin(this.bobT) * 0.016 * bob;
       this.position.z += rz * Math.sin(this.bobT) * 0.016 * bob;
     }
+    if (this.fpTarget || this.focus || this.mode !== 'follow' || this.cineTarget > 0) this.launch.leave();
+    const opening = this.launch.look(dt, t.pos, this.position, _dir, portrait, this.motionScale);
+    if (opening > 0) this.forward.copy(_dir);
+
     // Check the final eye point after shoulder shift, landing dip and head bob.
     _sweep.subVectors(this.position, _pivot);
     const distance = _sweep.length();
@@ -287,7 +299,7 @@ export class CameraRig {
     }
 
     // field of view: wider in first person at the hip, tight when aiming, kicked by speed
-    const tpFov = 56 + 9 * this.hauling;
+    const tpFov = 56 + 13 * this.hauling + (portrait ? 9 : 0) * sail + opening;
     const fpFov = lerp(74, 46, this.ads);
     const fov = lerp(tpFov, fpFov, fpE) + this.fovKick * (1 - this.ads);
     if (Math.abs(this.engine.baseFov - fov) > 0.01) {

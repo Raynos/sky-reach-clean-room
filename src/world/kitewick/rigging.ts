@@ -143,7 +143,7 @@ export function rigging(b: MeshBuilder, index: (panel: number, u: number, v: num
         const t = i / n;
         const wave = 3.85 * time - t * 9 + phase;
         const flutter = sin(wave * 1.87 - 2.4 * t);
-        const dx = center ? 6.2 * t : 1.45 * sin(PI * t) - t * 3.4;
+        const dx = center ? 6.2 * t : 2.75 * sin(PI * t) + t * 4.72;
         const fx = tip.x + side * (spread * dx + 0.71 * sin(wave) * wind * t * scale);
         const fy = tip.y - (1 - spread) * t * 1.18 + (center ? 1.28 : -4.2) * t * spread
           + (1.38 * sin(wave + 2.14) + 0.28 * flutter) * t * wind * scale;

@@ -338,7 +338,14 @@ export class AirwayView {
     if(this.bird?.update(dt,p.pos))this.warp.write(this.bird.thread);
     else this.warp.mesh.visible=false;
     const pilot=town?.lifting;
-    this.pilot.forEach((stroke,i)=>stroke.opacity(pilot&&(p.mode==='board'||town!.state.variant==='handoff')?(town!.state.route===(i===0?'high':'low')?.96:.36):0));
+    // Once the line carries the town, let the thin bridle lead the eye
+    // back to the sail. Keep both choices visible at the actual fork.
+    const caught=town?.state.leading && town.state.progress>.14;
+    this.pilot.forEach((stroke,i)=>{
+      const selected=town?.state.route===(i===0?'high':'low');
+      const show=pilot&&(p.mode==='board'||town?.state.variant==='handoff');
+      stroke.opacity(show ? (selected ? (caught ? .22 : .96) : (caught ? 0 : .36)) : 0);
+    });
     this.line.mesh.visible=false;
     if(town && pilot && p.mode==='board' && town.state.leading){
       town.lineAnchor(this.start);
