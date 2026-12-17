@@ -15,7 +15,7 @@ const withAudio=process.env.SKY_AUDIO==='1';
 const framesFor=act=>{
  if(act.startsWith('@'))return Number(act.slice(1));
  if(act.startsWith('+')||act.startsWith('-')||act==='rec'||act==='cut')return 0;
- if(act.startsWith('^')||['hit','evade','use'].includes(act))return 1;
+ if(act.startsWith('^')||act.startsWith('~')||['hit','evade','use'].includes(act))return 1;
  return act==='outside'?33:3;
 };
 const commands=actions.split(',');
@@ -48,7 +48,7 @@ try {
        const pose=g.reachTravel.pose('dell');
        return {...state,parked:g.player.boardHold,receipts:[g.rpg.flag('millstone:outbound:freight:signed'),g.rpg.flag('millstone:return:post:signed')],cheer:g.zone.npcs.get('dell')?.cheer,dell:pose&&[pose.motion,pose.canTalk,...pose.pos.toArray()], ride:carrier&&[carrier.serial,carrier.kind,carrier.progress,...carrier.pos.toArray()]};
      })(),
-     town:g.zone.kitewick.node.position.toArray().map(v=>+v.toFixed(1)),enemy:g.combat.enemies.filter(e=>e.spawnId==='studio_goatfell'&&e.state!=='dead').map(e=>({state:e.state,atk:e.attackId,k:e.stateTime,dur:e.stateDur,xyz:e.pos.toArray(),alive:e.alive,hp:e.hp})),health:g.rpg.hp,held:g.holdCombat,takeTime:g.time,actions:document.querySelector('.st-help').textContent,broken:g.rpg.flag('butterhorn_fence_broken'), url:location.search, scheme:g.input.scheme, layout:g.hud.layout, deck:g.player.platform?.id, j:g.zone.kitewick.state, road:g.zone.windRoads.active?.progress, done:!!g.zone.windRoads.get('millstone'), flow:g.player.inFlow, hud:document.querySelector('.st-head')?.innerText, saves:Object.keys(localStorage), overflow:document.documentElement.scrollWidth-innerWidth });
+     town:g.zone.kitewick.node.position.toArray().map(v=>+v.toFixed(1)),ram:g.rpg.flag('starter_ram'),danger:[...document.querySelectorAll('.danger-wing:not([hidden])')].map(x=>[x.className,x.style.transform]),enemy:g.combat.enemies.filter(e=>(e.spawnId==='studio_goatfell'||(location.search.includes('variant=apple')&&e.spawnId==='westgate_duel'))&&e.state!=='dead').map(e=>({state:e.state,atk:e.attackId,k:e.stateTime,dur:e.stateDur,xyz:e.pos.toArray(),alive:e.alive,hp:e.hp})),health:g.rpg.hp,held:g.holdCombat,takeTime:g.time,actions:document.querySelector('.st-help').textContent,broken:g.rpg.flag('butterhorn_fence_broken'), url:location.search, scheme:g.input.scheme, layout:g.hud.layout, deck:g.player.platform?.id, j:g.zone.kitewick.state, road:g.zone.windRoads.active?.progress, done:!!g.zone.windRoads.get('millstone'), flow:g.player.inFlow, hud:document.querySelector('.st-head')?.innerText, saves:Object.keys(localStorage), overflow:document.documentElement.scrollWidth-innerWidth });
   })()`);
   let i=0,capture=false,frame=0;
   const feed=join(out,view+'-film');
@@ -87,9 +87,10 @@ try {
     if(capture)await record(1);else await p.eval('stepGame(1)');
     continue;
    }
-   if(act.startsWith('^')){
+   if(act.startsWith('^')||act.startsWith('~')){
     if(view==='d')throw Error('A swipe requires a touch layout');
-    const swipe=(type,j)=>p.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:Math.round(w*.72),y:Math.round(h*.37+Number(code)*j/5),id:2}]});
+    const yaw=act[0]==='~';
+    const swipe=(type,j)=>p.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:Math.round(w*(yaw?(Number(code)<0?.92:.52):.72)+(yaw?Number(code)*j/5:0)),y:Math.round(h*.37+(yaw?0:Number(code)*j/5)),id:2}]});
     await swipe('touchStart',0);
     for(let k=1;k<=5;k++) await swipe('touchMove',k);
     await swipe('touchEnd',5);

@@ -14,7 +14,7 @@ import { Meadow, meadowTakes, type MeadowTake } from './meadow';
 import './studio.css';
 
 const scenes = {
-  launch: 'Fly Kitewick', meadow:'Goatfell', whale: 'Mossback', orchard: 'Orchard Run', boards: 'Boards', millstone: 'Millstone', crown: 'Storm Crown', light: 'Light', world: 'Westgate',
+  launch: 'Fly Kitewick', meadow:'Fan trials', whale: 'Mossback', orchard: 'Orchard Run', boards: 'Boards', millstone: 'Millstone', crown: 'Storm Crown', light: 'Light', world: 'Westgate',
 };
 type Scene = keyof typeof scenes;
 const launches = { passenger: 'Passenger', pilot: 'Pilot', handoff: 'Handoff' };
@@ -40,7 +40,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
   document.body.append(bar);
   const requested = params.get('studio') ?? '';
   let wh: keyof typeof whaleTakes = params.get('variant')==='camp'?'camp':params.get('variant')==='wake'?'wake':'alongside';
-  let trial:MeadowTake=params.get('variant')==='puff'?'puff':params.get('variant')==='fence'?'fence':'ram';
+  let trial:MeadowTake=params.get('variant')==='apple'?'apple':params.get('variant')==='puff'?'puff':params.get('variant')==='fence'?'fence':'ram';
   let crownTake: CrownTake = params.get('variant') === 'harrow' ? 'harrow' : params.get('variant') === 'gale' ? 'gale' : 'locks';
   let swimTime = 0;
   let stage: Scene = isScene(requested) ? requested : 'launch';

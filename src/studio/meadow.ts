@@ -5,9 +5,10 @@ import { bus } from '../core/events';
 import type { Enemy } from '../game/contracts';
 import type { Game } from '../game/game';
 
-export const meadowTakes={ram:'Turn the ram',puff:'Return the puff',fence:'Old Butterhorn'};
+export const meadowTakes={ram:'Turn the ram',puff:'Return the puff',fence:'Old Butterhorn',apple:'Oda’s kite'};
 export type MeadowTake=keyof typeof meadowTakes;
 const GROUP='studio_goatfell';
+const ORCHARD='westgate_duel';
 const normalHerd=['goatfell_goats','goatfell_wisps','goatfell_butterhorn'];
 
 export class Meadow {
@@ -19,8 +20,9 @@ export class Meadow {
   private released=false;
   constructor(private game:Game,private cue:(message:string,duration?:number)=>void,private refresh:()=>void) {
     bus.on('enemyHit',({enemy,tag})=>{
-      if(this.opponent===enemy&&tag==='fan_reversal'&&this.take==='ram'){
-        this.achieved('Charge turned. Close in while the ram skids.');
+      if(this.opponent===enemy&&tag==='fan_reversal'){
+        if(this.take==='ram')this.achieved('Charge turned. Close in while the ram skids.');
+        if(this.take==='apple')this.achieved('The kite is free.');
       }
     });
     bus.on('puffReversed',({source})=>{
@@ -34,7 +36,7 @@ export class Meadow {
     bus.on('enemyKilled',({enemy})=>{
       if(enemy!==this.opponent)return;
       this.done=true;
-      this.cue(this.take==='fence'&&this.success?'Through the fence, then open the cache.':
+      this.cue(this.take==='apple'?'Carry on up the stairs to Kitewick.':this.take==='fence'&&this.success?'Through the fence, then open the cache.':
         this.success?'Clean finish. Try the next encounter.':'Defeated. Reset to try the trick as well.',9);
       this.refresh();
     });
@@ -50,7 +52,8 @@ export class Meadow {
   }
   get ready(){return this.active&&!this.released}
   get finished(){return this.done&&this.active}
-  get next():MeadowTake{return this.take==='ram'?'puff':this.take==='puff'?'fence':'ram'}
+  get next():MeadowTake{return this.take==='ram'?'puff':this.take==='puff'?'fence':this.take==='fence'?'apple':'ram'}
+  private get group(){return this.take==='apple'?ORCHARD:GROUP}
 
   leave(){
     if(!this.active)return;
@@ -71,9 +74,9 @@ export class Meadow {
     this.take=take;
     this.active=true;
     this.done=this.success=this.released=false;
-    const old=take==='fence',puff=take==='puff';
+    const old=take==='fence',puff=take==='puff',apple=take==='apple';
     const defId=old?'elite_butterhorn':puff?'wisp':'goat';
-    const level=old?4:2;
+    const level=old?4:apple?1:2;
     for(const rec of g.director.spawner.ambient)if(normalHerd.includes(rec.g.id))g.director.spawner.remove(rec);
     rpg.dev.setLevel(level);
     const fan=old?'fan_hornrib':'fan_paper';
@@ -85,17 +88,19 @@ export class Meadow {
       p.y=physics.groundY(p.x,p.z,p.y+1.3,4)??p.y;
       return p;
     };
-    const here=old?point(-23,-11.44):point(-4.67,1.32);
-    const center=old?point(-23,-18.21):point(-1.31,puff?-5.724:-4.196);
+    const center=apple?g.sites.pos(ORCHARD)!.clone():old?point(-23,-18.21):point(-1.31,puff?-5.724:-4.196);
+    const here=apple?zone.pt('kitewick',-47.65,-6.96,.065):old?point(-23,-11.44):point(-4.67,1.32);
     const yaw=Math.atan2(center.x-here.x,center.z-here.z);
     player.resetRide(here,yaw);
     rig.snapBehind(yaw,puff?-.101:-.187);
     // Enemies removed by the spawner are collected at the end of a sim
     // step. Finish the old take now so its body can't persist on Ready.
     combat.update(1/60);
-    combat.addSpawnGroup({id:GROUP,defId,level,center,count:1,radius:0,leash:22,respawn:0,rareChance:0,dormant:true,hold:22});
-    combat.activateGroup(GROUP);
-    const e=this.opponent=combat.enemies.find(n=>n.spawnId===GROUP&&n.alive)!;
+    // The Orchard has a real story group. Take the existing sheep, including
+    // its quest identity, so the kite comes off the horn on the real event.
+    if(!apple)combat.addSpawnGroup({id:GROUP,defId,level,center,count:1,radius:0,leash:22,respawn:0,rareChance:0,dormant:true,hold:22});
+    combat.activateGroup(this.group);
+    const e=this.opponent=combat.enemies.find(n=>n.spawnId===this.group&&n.alive)!;
     e.yaw=yaw-Math.PI;
     e.engaged=false;
     e.state='idle';
@@ -103,7 +108,8 @@ export class Meadow {
     e.stateDur=1;
     g.holdCombat=true;
     const pad=g.hud.layout!=='desk';
-    this.cue(take==='ram'?pad?'Move to start. Tap the fan as the horns come at you.':'G to start. Tap K as the horns reach you.':
+    this.cue(apple?pad?'Tap Start. Fan the ram as it charges.':'G to start. Tap K when the ram charges.':
+      take==='ram'?pad?'Move to start. Tap the fan as the horns come at you.':'G to start. Tap K as the horns reach you.':
       puff?pad?'Tap the fan as the puff reaches you.':'G to start. Tap K as the puff reaches you.':
       pad?'Stand between him and the fence. Dodge sideways as he charges.':'The red fence is behind you. Step aside with A or D as he charges.',3600);
   }
@@ -111,7 +117,7 @@ export class Meadow {
   release(){
     if(!this.ready)return;
     this.released=true;
-    this.game.combat.activateGroup(GROUP);
+    this.game.combat.activateGroup(this.group);
     this.game.holdCombat=false;
     this.cue('');
     this.refresh();
