@@ -28,6 +28,7 @@ import { shared, SUN_DIR } from './shared';
 import { Governor, tierQuality } from './governor';
 import { grassLod } from './grass';
 import { CONTACT } from './contact';
+import { ShadowCasters } from './shadowCasters';
 import type { Sky } from './sky';
 
 export const LAYER_SHADOW = 1;
@@ -276,6 +277,7 @@ export class Engine {
   private shadowCam = new OrthographicCamera(-1, 1, 1, -1, 0.1, 1000);
   private shadowRT!: WebGLRenderTarget;
   private depthMat: ShaderMaterial;
+  private readonly shadowCasters = new ShadowCasters(LAYER_SHADOW);
 
   private sceneRT!: WebGLRenderTarget;
   private bloomRTs: WebGLRenderTarget[] = [];
@@ -547,8 +549,21 @@ export class Engine {
     this.scene.overrideMaterial = this.depthMat;
     r.setRenderTarget(this.shadowRT);
     r.clear(true, true, false);
-    r.render(this.scene, this.shadowCam);
-    this.scene.overrideMaterial = null;
+    const updateWorld = this.scene.matrixWorldAutoUpdate;
+    try {
+      if (updateWorld) this.scene.updateMatrixWorld();
+      this.camera.updateMatrixWorld();
+      // A blade can be visible while its shadow-sampling root is outside
+      // the view. Also allow normal bias and the shadow filter's footprint.
+      const texel = 2 * this.quality.shadowRange / this.eff.shadowSize;
+      this.shadowCasters.filter(this.scene, this.camera, SUN_DIR, 4.5 + 4 * texel);
+      this.scene.matrixWorldAutoUpdate = false;
+      r.render(this.scene, this.shadowCam);
+    } finally {
+      this.scene.matrixWorldAutoUpdate = updateWorld;
+      this.scene.overrideMaterial = null;
+      this.shadowCasters.restore();
+    }
     const { shadow, scene, post } = this.passes;
     shadow.draws = r.info.render.calls;
     shadow.triangles = r.info.render.triangles;

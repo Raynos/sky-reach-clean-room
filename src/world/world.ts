@@ -2,7 +2,7 @@
  * Builds the zone: islands, the rocks drifting between them, and everything
  * that grows on them.
  */
-import { Group, Mesh, Vector3, type BufferGeometry, type InstancedBufferGeometry, type Scene, type ShaderMaterial } from 'three';
+import { Box3, Group, Mesh, Vector3, type BufferGeometry, type InstancedBufferGeometry, type Scene, type ShaderMaterial } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Island, type Biome } from './island';
 import { ledgePlant, stoneDef } from './remnant';
@@ -224,6 +224,9 @@ export class World {
       const merged = mergeGeometries(bk.geos, false);
       if (!merged) continue;
       merged.computeBoundingSphere();
+      // Reuse the source islands' boxes for the merged shadow batch.
+      merged.boundingBox = new Box3();
+      for (const geo of bk.geos) merged.boundingBox.union(geo.boundingBox!);
       const mesh = new Mesh(merged, this.terrainMat(bk.biome, bk.isl));
       mesh.layers.enable(LAYER_SHADOW);
       mesh.matrixAutoUpdate = false;
