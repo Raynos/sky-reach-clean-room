@@ -509,3 +509,19 @@ I compared both versions in the same browser frame, under one clock and camera. 
 | Launch, 14.9 s | 1,694,169 / 2,465,232 | 1,507,350 / 2,205,283 | 1,537,817 / 2,039,201 | 1,370,598 / 1,818,092 |
 
 On the wharf approach, taking the largest absolute RGB channel difference at each pixel gave an average of 0.052 on desktop and 0.079 on portrait, both out of 255. The paired images still showed individual differences on thin wires and tiny fittings. Reducing the distant leaf cards in an earlier trial shifted the title foliage more visibly, so I kept the fuller canopy. In the headless world without grass, the additional prop indices occupied 2,055,348 bytes. This remains above the original mobile triangle budget.
+
+### Coming in low beneath Kitewick
+
+After fresh Begin, walking forward past Oda without touching anything else takes the low recovery current and mounts the board. On that line the west stair is on the right. Holding forward passes beneath the four cradles. At eye (−123.85, 256.47, 13.38), and again at (−102.10, 256.69, 12.74), the red leeboards fill much of the frame. The gripper and long diagonal under the hull hide part of the rider as the camera follows through. I returned to §§2.10 and 5.9 to stage an actual stowed position, retain the opening air sequence and check the approach from the ground. The ride needs a reason to turn and see the boarding ramp on the right. The unlit bare planks and four simple stone supports currently do little to explain where to go.
+
+| Before | Desktop calls | Desktop triangles | Portrait calls | Portrait triangles |
+|---|---|---|---|---|
+| West stair | 161 / 448 / 13 | 1,393,247 / 2,040,222 / 26 | 109 / 311 / 13 | 1,197,185 / 1,571,710 / 26 |
+| Cradle | 131 / 175 / 12 | 1,343,962 / 1,358,240 / 24 | 110 / 114 / 12 | 1,217,557 / 990,055 / 24 |
+| Hinges | 130 / 349 / 13 | 1,375,265 / 2,003,074 / 26 | 96 / 246 / 12 | 1,113,184 / 1,401,207 / 24 |
+| Riding under western fin | 164 / 436 / 13 | 1,391,768 / 2,072,304 / 26 | 151 / 331 / 13 | 1,242,288 / 1,647,230 / 26 |
+| Riding under eastern fin | 153 / 398 / 13 | 1,439,641 / 2,083,201 / 26 | 144 / 300 / 13 | 1,354,257 / 1,757,212 / 26 |
+
+The home berth now packs four red fins into three alternating folds apiece. Each batten, hem and normal travels with its own panel. Motion starts on real vertical separation from the grippers. The folded reach stays under 6.11 m either side, opens beyond 6.8 m and folds back on approach. Under the home deck, the third-person eye follows the clearance for the length of the boom. Input, aim, first person, the deck view and the launch handoff keep their original coordinates.
+
+The private west-arrival-a and west-arrival-b captures show the original live low ride before and after, on desktop and portrait. The underDeck test casts to the rider’s chest through 644 positions, eastbound and westbound, against the actual deck lattice, rig and fins. All rays clear. The keel test covers 33 positions through lift and landing. Those checks and the lens and ranged combat cases passed together, 16 tests. The original Orchard approach is being revised independently.

@@ -24,6 +24,10 @@ it('stows the chime and leeboards on the way back without clipping the grippers'
     rig.animate(i * .18, 1);
     expect(pos.array.every(Number.isFinite)).toBe(true);
     const { min, max } = bounds();
+    let reach = 0;
+    for (let j = 0; j < pos.updateRanges[0].count / 3; j++) reach = Math.max(reach, Math.abs(pos.getZ(j)));
+    if (i === 0 || i === 32) expect(reach).toBeLessThan(6.11);
+    if (i === 16) expect(reach).toBeGreaterThan(6.8);
     expect(min.y).toBeGreaterThan(-6.1);
     expect(min.y + 12 * f).toBeGreaterThan(-2.86);
     expect(Math.max(max.z, -min.z)).toBeLessThan(18);

@@ -14,7 +14,7 @@ const pivotZ = 5.62;
 
 /** The red lengths are laced beneath a spar, with four lighter gores
  * and a gold hem. The fabric between battens bows out on the lee side. */
-function fin(b: MeshBuilder, s: number, d: number): void {
+function fin(b: MeshBuilder, s: number, d: number, pleat: number[], slope: number[]): void {
   const at = (u: number, v: number) => {
     const rise = Math.sin(PI * u);
     const lobe = Math.sin(PI * 4 * u) ** 2;
@@ -27,32 +27,52 @@ function fin(b: MeshBuilder, s: number, d: number): void {
   };
   const cut = (u: number) => {
     const ray = Math.cos(4 * PI * u) ** 6;
-    return [0, .15, .19, .28 + .16 * ray, .34 + .16 * ray, .74, .79, .943, 1];
+    return [0, .15, .19, .25, .28 + .14 * ray, .34 + .14 * ray, .5, .75, .79, .943, 1];
   };
-  const dyes = [P.plum, P.sail, P.brick, P.red, 0xe85a2c, P.ivory, P.brick, P.amber];
+  const dyes = [P.plum, P.sail, P.brick, P.brick, P.red, 0xe85a2c, 0xe85a2c, P.ivory, P.brick, P.amber];
+  // Three creases, four leaves. Opposing hinges on either side of a seam
+  // share the same height at all times, even on the scalloped trailing edge.
+  const lift = (u: number, v: number) => Math.abs(at(u, 1).z) * Math.abs(v - .5 * Math.round(v * 2));
+  const tilt = (v: number) => (Math.floor(4 * v) % 2 === 0 ? d : -d);
   const build = (n: number, rows: number[]) => {
     for (let j = 0; j < n; j++) {
       const x = j / n, y = (j + 1) / n;
       const a = cut(x), c = cut(y);
       for (let i = 1; i < rows.length; i++) {
         const lo = rows[i - 1], hi = rows[i];
-        const color = lo === 4 && (j === n / 2 || j === n / 2 - 1) ? P.sail : dyes[lo];
+        const color = lo === 5 && (j === n / 2 || j === n / 2 - 1) ? P.sail : dyes[lo];
+        const first = b.vertexCount;
+        const face = tilt((a[lo] + a[hi]) * .5);
+        pleat[first] = lift(x, a[lo]);
+        pleat[first + 1] = lift(y, c[lo]);
+        pleat[first + 2] = lift(y, c[hi]);
+        pleat[first + 3] = lift(x, a[hi]);
+        for (let vertex = first; vertex < first + 4; vertex++) slope[vertex] = face;
         panel(b, at(x, a[lo]), at(y, c[lo]), at(y, c[hi]), at(x, a[hi]), color, 0, 0, .76);
       }
     }
   };
   const close = detail(b, 'near');
-  build(24, [0,1,2,3,4,5,6,7,8]);
+  build(20, [0,1,2,3,4,5,6,7,8,9,10]);
   for (let q = 0; q <= 4; q++) {
     const u = q / 4;
-    b.beam(at(u, 0), at(u, .5), .092, redwood);
-    b.beam(at(u, .5), at(u, 1), .078, brass);
+    for (let j = 0; j < 4; j++) {
+      const start = b.vertexCount;
+      b.beam(at(u, j / 4), at(u, (j + 1) / 4), .091 - j * .006, j < 2 ? redwood : brass);
+      // A box has two rings of vertices at its ends. Interpolate their
+      // lift along the batten once, after baking the rest coordinates.
+      const face = tilt((j + .5) / 4), intercept = lift(u, j / 4) - face * at(u, j / 4).z;
+      for (let i = start; i < b.vertexCount; i++) {
+        pleat[i] = intercept;
+        slope[i] = face * 2;
+      }
+    }
     const p = at(u, 1);
     b.blob(.11, .11, .14, 0, brass, p.x, p.y, p.z);
   }
   close();
   const simple = detail(b, 'beyondNear');
-  build(12, [0,2,4,6,8]);
+  build(12, [0,3,6,7,10]);
   simple();
 }
 
@@ -123,6 +143,7 @@ function keelExtension(at: Vector3): number {
 type Motion = (frame: Object3D, time: number, open: number, wind: number) => void;
 export function keel(deck: Group, levels: TierSwitch[]) {
   const b = new MeshBuilder();
+  const pleat: number[] = [], slope: number[] = [];
   const groups: {from: number; to: number; motion: Motion}[] = [];
   const span = (make: () => void, motion: Motion) => {
     const from = b.vertexCount;
@@ -130,7 +151,7 @@ export function keel(deck: Group, levels: TierSwitch[]) {
     groups.push({from, to: b.vertexCount, motion});
   };
   for (const d of SIDES) for (const s of SIDES) {
-    span(() => fin(b, s, d), (p, time, open, wind) => {
+    span(() => fin(b, s, d, pleat, slope), (p, time, open, wind) => {
       // The blade on the lower side pays out less line in a bank.
       const side = s * deck.rotation.z - d * deck.rotation.x;
       const ripple = .079 * wind * Math.sin(time * 1.85 + .96 * d + .51 * s);
@@ -139,6 +160,7 @@ export function keel(deck: Group, levels: TierSwitch[]) {
       p.rotation.x = d * (1.15 + .57 * side + ripple) * draw;
     });
   }
+  const clothEnd = b.vertexCount;
   const height = (open: number) => -1.837 - 2.83 * open;
   span(() => {
     b.cyl(.196, .25, 2.74, 8, patina);
@@ -174,12 +196,20 @@ export function keel(deck: Group, levels: TierSwitch[]) {
   norm.setUsage(DynamicDrawUsage);
   const out = pos.array as Float32Array, n = norm.array as Int8Array;
   const rest = out.slice(0, animated * 3), normal = n.slice(0, animated * 4);
+  const lifts = new Float32Array(clothEnd), faces = new Int8Array(clothEnd);
+  for (let i = 0; i < clothEnd; i++) {
+    const face = slope[i] ?? 0;
+    faces[i] = Math.sign(face);
+    lifts[i] = (pleat[i] ?? 0) + (Math.abs(face) === 2 ? faces[i] * rest[3 * i + 2] : 0);
+  }
   const frame = new Object3D();
   let resting = false;
   function turn(time: number, wind: number) {
     const open = keelExtension(deck.position);
     if (resting && open === 0) return;
     resting = open === 0;
+    const fold = 1.455 * (1 - ease(.012, .641, open));
+    const sin = Math.sin(fold), cos = Math.cos(fold);
     for (const {from, to, motion} of groups) {
       frame.position.set(0,0,0);
       frame.rotation.set(0,0,0);
@@ -188,8 +218,16 @@ export function keel(deck: Group, levels: TierSwitch[]) {
       const m = frame.matrix.elements;
       for (let i = from; i < to; i++) {
         const j = 3 * i, k = 4 * i;
-        const x = rest[j], y = rest[j + 1], z = rest[j + 2];
-        const a = normal[k], c = normal[k + 1], d = normal[k + 2];
+        const x = rest[j], a = normal[k];
+        let y = rest[j + 1], z = rest[j + 2], c = normal[k + 1], d = normal[k + 2];
+        if (i < clothEnd && fold > 0) {
+          y += sin * lifts[i];
+          z *= cos;
+          if (faces[i]) {
+            c = normal[k + 1] * cos + faces[i] * normal[k + 2] * sin;
+            d = normal[k + 2] * cos - faces[i] * normal[k + 1] * sin;
+          }
+        }
         for (let h = 0; h < 3; h++) {
           out[j + h] = m[h] * x + m[h + 4] * y + m[h + 8] * z + m[h + 12];
           n[k + h] = Math.round(m[h] * a + m[h + 4] * c + m[h + 8] * d);

@@ -441,7 +441,8 @@ export class Game {
     const kick = p.mode === 'board' ? clamp((hs - 8) * 1.0, 0, 20) + (p.boostT > 0 ? 6 : 0) : p.mode === 'dive' ? clamp(-p.vel.y * 0.5, 0, 22) : clamp((hs - 6.5) * 2.2, 0, 6);
     this.rig.fovKick = damp(this.rig.fovKick, kick, 4, real);
     const tow = this.zone.kitewick?.state.leading ? this.zone.kitewick.node.position : undefined;
-    this.rig.update(real, { pos: p.pos, vel: p.vel, yaw: p.yaw, eye: EYE, riverBend: p.riverBend, tow }, Math.hypot(this.input.move.x, this.input.move.y));
+    const mooring = this.zone.kitewick?.state.phase === 'moored' ? this.zone.kitewick.node.position : undefined;
+    this.rig.update(real, { pos: p.pos, vel: p.vel, yaw: p.yaw, eye: EYE, riverBend: p.riverBend, tow, mooring }, Math.hypot(this.input.move.x, this.input.move.y));
     this.zone.npcs.update(dt, this.player.pos, this.engine.camera.position, this.talkingTo);
     this.enemyViews.update(dt, this.engine.camera.position, real);
     this.orbView.update(dt);

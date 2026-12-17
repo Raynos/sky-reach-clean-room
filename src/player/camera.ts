@@ -19,6 +19,8 @@ export interface CameraTarget {
   riverBend?: Vector3;
   /** The load behind a board in the lift. Leave steering in travel space. */
   tow?: Vector3;
+  /** Deck centre while Kitewick sits on its four shoes. */
+  mooring?: Vector3;
 }
 
 export type CamMode = 'follow' | 'board' | 'dive' | 'vehicle' | 'boss';
@@ -33,6 +35,20 @@ const _sweep = new Vector3();
 function direction(out: Vector3, yaw: number, pitch: number): Vector3 {
   const cp = Math.cos(pitch);
   return out.set(Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp);
+}
+
+/** Room for the boom between the shipyard ground and the folded fins.
+ * Follow the whole sightline under the hull. In either direction the
+ * trailing eye leaves the truss later than the rider. */
+function underDeck(deck: Vector3, feet: Vector3, direction: Vector3, distance: number) {
+  const depth = deck.y - feet.y;
+  if (depth <= 2.2 || depth >= 11) return 0;
+  const x = direction.x * distance * .5, z = direction.z * distance * .5;
+  const u = Math.abs(feet.x - deck.x - x) - Math.abs(x);
+  const v = Math.abs(feet.z - deck.z - z) - Math.abs(z);
+  const hall = (1 - smoothstep(19, 28, u)) * (1 - smoothstep(11, 18, v));
+  const aisle = (1 - smoothstep(24, 30, u)) * (1 - smoothstep(2, 5, v));
+  return Math.max(hall, aisle) * smoothstep(2.2, 3.66, depth) * (1 - smoothstep(7.4, 11, depth));
 }
 
 export class CameraRig {
@@ -204,7 +220,16 @@ export class CameraRig {
     const sail = this.hauling * (1 - smoothstep(360, 393, t.pos.y));
     const wantDist = (lerp(baseDist + this.extraDist + Math.min(2.2, speed * 0.07), portrait ? 5.3 : 5.0, this.river)
       + this.hauling * (portrait ? 8.1 : 11.2) + sail * (portrait ? 19.8 : 6.8)) * (1 - fpE);
-    const pivotUp = this.mode === 'vehicle' ? 2.6 : lerp(portrait ? 1.85 : 1.6, t.eye, fpE);
+    let pivotUp = this.mode === 'vehicle' ? 2.6 : lerp(portrait ? 1.85 : 1.6, t.eye, fpE);
+    if (t.mooring && !this.focus && this.cineTarget === 0 && (this.mode === 'board' || this.mode === 'follow')) {
+      const under = underDeck(t.mooring, t.pos, _dir, wantDist) * (1 - fpE);
+      if (under > 0) {
+        pivotUp = lerp(pivotUp, 1.105, under);
+        const tilt = .167 * (1 - smoothstep(.19, .69, Math.abs(pitch)));
+        direction(_dir, yaw, pitch + tilt * under);
+        this.forward.copy(_dir);
+      }
+    }
     _pivot.set(t.pos.x, t.pos.y + pivotUp, t.pos.z);
     if (!this.inited) {
       this.pivot.copy(_pivot);
