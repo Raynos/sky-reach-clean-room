@@ -506,7 +506,7 @@ void main(){
       } else if(finish==18.) {
         vec2 flow=vec2(p.y+.21*p.z,p.x+p.z*.42+.006*sin(p.y*43.+p.x*23.));
         vec4 fibre=texture2D(uDetailPlate,flow*vec2(.57,6.54));
-        float tuft=(fibre.a-.49)*1.43+(detail.g-.50)*.24;
+        float tuft=(fibre.a-.49)*.97+(detail.g-.50)*.16;
         albedo*=1.+tuft*nearFade;
         N=bumped(N,vWpos,tuft,.00068*nearFade);
         rough=.39;
@@ -611,6 +611,20 @@ void main(){
         vec3 flesh=albedo*(fill*.90+.63*key*scatter*shadow)*ao;
         flesh+=vec3(1.,.56,.36)*.044*max(0.,1.-ndl*ndl)*shadow*ao;
         flesh+=roll*(.025+smoothstep(-.3,.35,ndl)*.20)*uSunColor*(.12+.88*shadow);
+        // Light returned by the pale road, and the wide open sky to
+        // the side of the lens. Give cheeks, the nose and the lower lip
+        // distinct planes under a porch or against the setting sun.
+        float closeup=(1.-smoothstep(2.5,7.5,distance(cameraPosition,vWpos)))*smoothstep(1.38,1.53,vRest.y);
+        if(closeup>.001){
+          vec3 vn=mat3(viewMatrix)*N;
+          float wrap=max(0.,dot(vn,vec3(-.71,.54,.454))+.12);
+          float shine=pow(max(0.,dot(vn,vec3(-.38,.34,.86))),26.);
+          float backEdge=pow(1.-nv,2.2)*max(0.,dot(vn,vec3(.78,.49,-.39)));
+          vec3 bounced=albedo*vec3(.34,.27,.23)*wrap*wrap;
+          bounced+=vec3(.051,.037,.03)*shine+vec3(.24,.163,.105)*backEdge;
+          bounced+=vec3(.051,.019,.017)*max(0.,-vn.y-.42);
+          flesh+=closeup*ao*bounced;
+        }
         if(uLampCount>0)flesh+=albedo*ao*localLight(N,vWpos,V,.52,.46);
         col=mix(col,flesh,.94*nearFade);
         col+=finishSurface(N,V,albedo,shadow,ao,0.,rough,gloss)*nearFade;
@@ -626,7 +640,9 @@ void main(){
         col=albedo*ao*mix(daylight,vec3(.78,.78,.89),.62);
         if(finish==22.) {
           float catchlight=pow(max(0.,dot(R,normalize(vec3(.64,.63,.33)+V*.25))),80.);
-          col+=vec3(.64,.85,1.)*(.045*max(R.y,0.)+.36*catchlight);
+          vec3 reflected=mat3(viewMatrix)*R;
+          float window=pow(max(0.,dot(reflected,vec3(-.33,.67,.665))),18.);
+          col+=vec3(.64,.85,1.)*(.027*max(R.y,0.)+.25*catchlight+.093*window);
           col+=uSunColor*.080*pow(nh,152.)*shadow;
         }
       }else if(finish==23.) {

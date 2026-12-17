@@ -54,7 +54,7 @@ export function portrait(b:MeshBuilder,bone:BoneSetter,L:HumanLook,k:Features,cl
   const blush= L.id==='ora'?.64:L.id==='warden'?.49:.34;
   const rng=new Rng(hashStr(k.name+'.face'));
   const face=skin(L.skin);
-  const w=close?72:32,h=close?62:25;
+  const w=close?86:32,h=close?70:25;
   // Use more samples over the brow, bridge, nose and lips. The surface
   // continues around the back of the head, underneath the ear and nape.
   const rows=Array.from({length:h+1},(_,j)=>{
@@ -76,7 +76,12 @@ export function portrait(b:MeshBuilder,bone:BoneSetter,L:HumanLook,k:Features,cl
     const lip=gauss(ax/.028)*gauss((y-1.54)/.011);
     const crease=gauss((ax-(.025+(1.555-y)*.54))/.004)*gauss((y-1.55)/.021);
     let color=mix(L.skin,0xd0615b,front*(blush*cheek+.24*nose+.18*lip));
-    color=mix(color,umber,front*(.52*shadow+(.15+.45*k.age)*under+.74*base+.48*k.age*crease));
+    const fold=gauss((ax-.043)/.016)*gauss((y-1.576+.1*ax)/.014);
+    const ridge=gauss(ax/.008)*gauss((y-1.592)/.026);
+    const philtrum=gauss(ax/.004)*gauss((y-1.552)/.006);
+    color=mix(color,umber,front*(.47*shadow+(.09+.31*k.age)*under+.74*base+.58*k.age*crease+
+      .29*philtrum+.22*k.age*fold));
+    color=mix(color,0xffbe90,front*(.08*ridge+.047*gauss((ax-.061)/.02)*gauss((y-1.60)/.009)));
     if(L.beard===undefined && !k.lashes && k.age>.22)color=mix(color,0x55504c,.24*Math.min(1,k.age*2)*(1-smoothstep(1.516,1.552,y)));
     const ao=(.88+.12*smoothstep(1.483,1.538,y))*(1-front*(.31*shadow+.24*base))*(.71+.29*smoothstep(1.742,1.645,y));
     return {p:v(x,y,z),color,ao};
@@ -98,6 +103,25 @@ export function portrait(b:MeshBuilder,bone:BoneSetter,L:HumanLook,k:Features,cl
     }
     const nost=side*.0102*k.nose,ny=1.5608;
     ellipse(b,nost,ny,zAt(nost,ny)+.001,.0038*k.nose,.00155,.0022,{color:0x63332d},8,5);
+
+    if(close && k.age>.4){
+      // A soft crease lives in the skin, tapering out before the hairline.
+      // Different ages affect both the fold colour and where the cheek falls.
+      const age=smoothstep(.38,1,k.age);
+      const fold=(xy:(t:number)=>[number,number],thickness:number,dark:number)=>{
+        patch(b,13,2,skin(L.skin),(_i,j,u,t)=>{
+          const [along,up]=xy(u),x=along*side*k.broad;
+          const lift=Math.sin(Math.PI*u)**.70;
+          const y=up+(t-.47)*thickness*lift;
+          const color=j===0?mix(L.skin,0xffd1a6,.11*age):j===1?mix(L.skin,0x592636,dark*age*lift):L.skin;
+          return {p:v(x,y,zAt(x,y)+.00098),color,ao:j===1?1-.075*age:1};
+        },false,side<0);
+      };
+      fold(t=>[.030+.032*t,1.599-.0045*Math.sin(t*2.73)-.006*t-.002*age],.0026,.27);
+      fold(t=>[.059+.023*t,1.607-.008*t+.0018*Math.sin(t*3.2)],.0025,.36);
+      fold(t=>[.063+.016*t,1.609+.003*t+.0006*Math.sin(t*3.2)],.0019,.23);
+      fold(t=>[.021+.013*t+.004*Math.sin(t*2.1),1.563-.034*t-.0008*side],.0039,.28);
+    }
 
     if(close && k.freckles>0){
       for(let i=0;i<Math.round(k.freckles*27);i++){
@@ -133,24 +157,30 @@ export function portrait(b:MeshBuilder,bone:BoneSetter,L:HumanLook,k:Features,cl
     const iris=bone(side>0?'irisL':'irisR');
     const rz=.0106*k.eye;
     const center=midX-.0012;
-    patch(b,close?32:14,close?8:4,{color:k.iris,finish:CORNEA},(_i,j,u,t)=>{
+    patch(b,close?54:14,close?11:4,{color:k.iris,finish:CORNEA},(_i,j,u,t)=>{
       const theta=u*TAU,r=rz*(1.0-t*.994);
       const x=center+r*Math.cos(theta),q=(x-midX)/radius;
       const hi=baseAt(q)+.0104*height(q)*k.eye,lo=baseAt(q)-.0066*height(q)*k.eye;
       const y=clampY(midY+.0019+r*Math.sin(theta),lo,hi);
       const z=eyeZ(x*side,y)+.00082+.0019*(1-r/rz);
-      let color=mix(k.iris,0xbca55a,.49*smoothstep(midY+.003,midY-.007,y));
-      color=mix(color,0x170f19,1-smoothstep(.12,.23,t));
-      color=mix(color,0x0c1019,smoothstep(.34,.51,t));
-      const ao=.96-.59*smoothstep(midY+.001,midY+.014,y);
+      // A darker limbal ring, short radial fibres, a warm collarette
+      // and the reflected band of sky underneath the pupil.
+      const lower=smoothstep(midY+.004,midY-.006,y);
+      const strand=Math.sin(19*theta+.7*t)*.15+Math.cos(12*theta-1.7*t)*.09;
+      let color=tint(k.iris,1.12+.46*lower+strand);
+      color=mix(color,0xc78346,gauss((t-.39-strand*.21)/.082)*(.16+.35*lower));
+      color=mix(color,0xa5eedf,.19*lower*gauss((t-.214)/.141));
+      color=mix(color,0x170f24,1-smoothstep(.014,.195,t));
+      color=mix(color,0x0a0b16,smoothstep(.421,.558,t));
+      const ao=1-.57*smoothstep(midY+.001,midY+.014,y);
       return {p:v(x*side,y,z),color,ao};
     },true,side<0);
 
     if(close){
       const xG=side*center-.0034, yG=midY+.0058;
-      stud(b,xG,yG,eyeZ(xG,yG)+.003,.00195,{color:0xe2fcff,emissive:1.27},.57);
+      stud(b,xG,yG,eyeZ(xG,yG)+.003,.00162,{color:0xe2fcff,emissive:1.05},.57);
       const xB=side*center+.0032,yB=midY-.0019;
-      stud(b,xB,yB,eyeZ(xB,yB)+.0029,.00091,{color:0xa6f3fa,emissive:.44},.52);
+      stud(b,xB,yB,eyeZ(xB,yB)+.0029,.00074,{color:0xa6f3fa,emissive:.34},.52);
     }
     b.bone=lid;
     const edge={color:mix(L.hair,0x20131c,.69)};
@@ -160,6 +190,13 @@ export function portrait(b:MeshBuilder,bone:BoneSetter,L:HumanLook,k:Features,cl
       });
       sweep(b,line,t=>({w:(upper?.00215:.00086)*(.25+.89*Math.sin(Math.PI*t*.92))*(k.lashes?1.15:1),d:upper?.00175:.001}),
         upper?edge:{color:mix(umber,0x42292e,.48)},5,v(0,1,0));
+      if(close&&!upper){
+        // Broken wet rim catches the skylight at the edge of the lid.
+        const rim=line.slice(3,cols-4).map(p=>p.clone().add(v(0,.00086,.00058)));
+        sweep(b,rim,t=>({w:.00028+.00016*Math.sin(Math.PI*t),d:.00034}),{color:0xe3a497,finish:CORNEA},4,v(0,1,0));
+        const inner=line[0];
+        ellipse(b,inner.x+side*.001,inner.y-.0004,inner.z+.0001,.0021,.00107,.00083,skin(mix(warm,0xbe4a52,.57)),7,4);
+      }
       if(close&&upper&&k.lashes){
         for(const u of [.41,.57,.71,.84,.93]){
           const root=lidAt(u,true);
@@ -187,9 +224,13 @@ export function portrait(b:MeshBuilder,bone:BoneSetter,L:HumanLook,k:Features,cl
     sweep(b,brows,t=>({w:.0034*k.brow*(.047+Math.pow(1-t,.64))*(.25+.95*smoothstep(0,.32,t)),d:.0017}),
       {color:mix(L.hair,0x351f20,.51),finish:HAIR},6,v(0,1,0));
     if(close){
-      for(let j=0;j<7;j++){
-        const a=brows[j];
-        b.pole(v(a.x,a.y-.002,a.z+.0005),v(a.x+.007*side,a.y+.0045,a.z+.0011),.0007,4,{color:mix(L.hair,0x322127,.62)},.0002);
+      for(let j=0;j<16;j++){
+        const a=brows[Math.floor(j*.53)];
+        const rise=(1-j/15)*.0059;
+        const offset=.00135*(j%2);
+        const shade=mix(L.hair,0x34202b,.56+.15*Math.sin(j*4.3));
+        b.pole(v(a.x+offset*side,a.y-.0017,a.z+.0012),
+          v(a.x+side*(.004+.00024*j),a.y+rise,a.z+.00168),.00046,4,{color:shade},.00012);
       }
     }
     if(L.eyepatch&&side<0){
