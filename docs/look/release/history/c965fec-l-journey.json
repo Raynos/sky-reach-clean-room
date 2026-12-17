@@ -1,0 +1,1095 @@
+[
+  {
+    "build": "http://127.0.0.1:5764/",
+    "category": "assisted read-only sensing and ordinary touch inputs",
+    "session": "sr-quill-l",
+    "existing": false,
+    "continueFromTitle": false,
+    "layout": "landscape",
+    "viewport": [
+      874,
+      402,
+      2
+    ],
+    "minutes": 95,
+    "plainTam": false,
+    "stopAt": "",
+    "outcome": "progress-stalled",
+    "durationSeconds": 1431.13,
+    "firstLoad": {
+      "titleMs": 3529,
+      "controlsMs": 4476
+    },
+    "changes": [
+      {
+        "step": "mq01/0",
+        "time": 0.6832,
+        "position": [
+          -241.4999556995558,
+          250.53567201416823,
+          -9.391942126057984e-05
+        ],
+        "objective": "A Step Into Sky\n\nHelp Oda with her kite or set out for the Orchard"
+      },
+      {
+        "step": "mq01/1",
+        "time": 3.316499999999994,
+        "position": [
+          -229.95091068407555,
+          250.5299960785234,
+          -1.4159473519917078
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq01/2",
+        "time": 10.601403999999986,
+        "position": [
+          -215.40841963766758,
+          250.1794518335411,
+          -9.82737948085346
+        ],
+        "objective": "Fly to Kitewick or take the rope bridges\n\nRope bridge to Orchard Steps"
+      },
+      {
+        "step": "mq01/3",
+        "time": 36.68570399999976,
+        "position": [
+          -161.9664653889641,
+          251.07901144815992,
+          8.190079667935457
+        ],
+        "objective": "Speak with Reeve Maren in Kitewick\n\nClimb the west stairs to the market"
+      },
+      {
+        "step": "mq02/0",
+        "time": 54.65160400000089,
+        "position": [
+          -109.71677981194948,
+          258.0298312732066,
+          23.088494431027627
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq02/1",
+        "time": 59.31810400000119,
+        "position": [
+          -124.4220629332891,
+          258.0296935244402,
+          16.047079130600395
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq02/2",
+        "time": 59.90140400000123,
+        "position": [
+          -124.4220629332891,
+          258.0296935244402,
+          16.047079130600395
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq02/3",
+        "time": 91.12620000000756,
+        "position": [
+          -145.52585736220755,
+          265.70096090774365,
+          -57.454291736383965
+        ],
+        "objective": "Ask Tam to seat the heart\n\nGust vent to Kitewick"
+      },
+      {
+        "step": "mq02/4",
+        "time": 113.35870000001248,
+        "position": [
+          -125.30889503979525,
+          258.02970487768494,
+          15.838124325018736
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq03/0",
+        "time": 143.44090000001916,
+        "position": [
+          8.051689655692911,
+          269.86451462633187,
+          -64.32493047822304
+        ],
+        "objective": "Follow Brisa up to Pim’s lookout\n\nUpdraft to the Windfall"
+      },
+      {
+        "step": "mq03/1",
+        "time": 149.8906000000206,
+        "position": [
+          43.2260767499084,
+          280.1746849364009,
+          -89.96250486040758
+        ],
+        "objective": "The Wind Is a Road\n\nTalk to Pim"
+      },
+      {
+        "step": "mq04/0",
+        "time": 153.39040000002143,
+        "position": [
+          45.721761066792965,
+          279.8596737658755,
+          -85.04308058236175
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq04/1",
+        "time": 156.75700000002217,
+        "position": [
+          54.38138337143931,
+          278.8893203892968,
+          -85.02514218064788
+        ],
+        "objective": "Teeth of the Gale-Thief\n\nDefeat the kite raiders or turn their sail 0/6"
+      },
+      {
+        "step": "mq04/2",
+        "time": 343.3106040000635,
+        "position": [
+          -99.51001204650053,
+          258.02898925116165,
+          11.94596624004676
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq04/3",
+        "time": 352.9436040000657,
+        "position": [
+          -65.19289704436379,
+          252.83012930197657,
+          21.14211094418185
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq04/4",
+        "time": 364.9097040000684,
+        "position": [
+          -65.1929291276827,
+          252.83010469793663,
+          21.14201961176248
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq05/0",
+        "time": 365.37640400006853,
+        "position": [
+          -65.19292909299944,
+          252.82999819425896,
+          21.142020990842983
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq05/1",
+        "time": 375.05940400007074,
+        "position": [
+          -24.753843689606683,
+          250.2491945805894,
+          65.37448080156996
+        ],
+        "objective": "The Keel Chime\n\nFind the signed arch on the Rootvault’s south rim"
+      },
+      {
+        "step": "mq05/2",
+        "time": 389.292104000074,
+        "position": [
+          26.834831408887013,
+          250.81425586743063,
+          72.66045811752069
+        ],
+        "objective": "Open the vane and clear the Root Gallery\n\nGo around the shaft to the signed arch"
+      },
+      {
+        "step": "mq05/3",
+        "time": 494.4071280001004,
+        "position": [
+          25.41526825271516,
+          168.817128083402,
+          48.74684471864914
+        ],
+        "objective": "Defeat the Keelwarden. Turn the vane to expose its side.\n\nStep into the gust vent"
+      },
+      {
+        "step": "mq05/4",
+        "time": 661.2636879996704,
+        "position": [
+          22.898717578937443,
+          135.68943180151967,
+          43.90183377584497
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq06/0",
+        "time": 662.9439636263336,
+        "position": [
+          28.589427146733847,
+          135.68951322494235,
+          46.96972290559862
+        ],
+        "objective": "Find Nan Brindle at Fisher Cove\n\nWind river to Fisher's Cove"
+      },
+      {
+        "step": "mq06/1",
+        "time": 673.9768636263016,
+        "position": [
+          -113.02114329643392,
+          124.25832068028552,
+          68.17558358455197
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq06/2",
+        "time": 697.4756716262319,
+        "position": [
+          90.95964594822944,
+          95.37069185505692,
+          100.31713466442291
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq07/0",
+        "time": 703.2294716262153,
+        "position": [
+          108.96270402192259,
+          99.50529946963519,
+          107.53717358085875
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq07/1",
+        "time": 745.7277716260891,
+        "position": [
+          113.80110346586589,
+          364.7333182103695,
+          100.80461367149853
+        ],
+        "objective": "Riding Old Mossback\n\nSpeak with Kite-mother Suli"
+      },
+      {
+        "step": "mq07/2",
+        "time": 748.8442716260798,
+        "position": [
+          75.19729933870461,
+          362.84708092214845,
+          142.47687260470832
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq07/3",
+        "time": 752.1607716260698,
+        "position": [
+          46.10803174187424,
+          359.6821756453192,
+          157.30882179300528
+        ],
+        "objective": "Riding Old Mossback\n\nRepel the boarders or cut their approach line 0/10"
+      },
+      {
+        "step": "mq08/0",
+        "time": 753.9941716260646,
+        "position": [
+          51.98291035477036,
+          358.9944725775966,
+          153.87931572255735
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq08/1",
+        "time": 832.0742716258331,
+        "position": [
+          168.7938204385186,
+          359.580152673621,
+          93.0334580697417
+        ],
+        "objective": "The Gale Heights\n\nBring the Chime of Tides to Maren"
+      },
+      {
+        "step": "mq08/2",
+        "time": 867.2561716257276,
+        "position": [
+          -105.68364643075158,
+          258.0298513931639,
+          23.142735283540617
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq08/3",
+        "time": 895.9216716256432,
+        "position": [
+          -108.19099044011465,
+          429.55075800063463,
+          79.95752330725342
+        ],
+        "objective": "The Gale Heights\n\nLead Kitewick from its cradle to the Heights berth"
+      },
+      {
+        "step": "mq08/4",
+        "time": 944.9681796254978,
+        "position": [
+          184.179253539212,
+          356.6300038835015,
+          107.4241325587613
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq08/5",
+        "time": 1140.855471625208,
+        "position": [
+          -67.06402905705713,
+          420.96439216306675,
+          99.33592290950087
+        ],
+        "objective": "Return to the bridle and lead Kitewick alongside the Gull\n\nReturn current to Kitewick"
+      },
+      {
+        "step": "mq09/0",
+        "time": 1169.6542716252002,
+        "position": [
+          -87.04284575418446,
+          451.03326419312054,
+          -20.867402229335724
+        ],
+        "objective": "Board the Gull’s rigging, swing the yard and clear the deck\n\nGull’s wake to the Cinder Gull"
+      },
+      {
+        "step": "mq09/1",
+        "time": 1182.0816716251938,
+        "position": [
+          -58.97368331316643,
+          461.6211615293788,
+          -38.997496065853376
+        ],
+        "objective": "The Cinder Gull\n\nFight across the main deck"
+      },
+      {
+        "step": "mq09/2",
+        "time": 1201.1334756251817,
+        "position": [
+          -52.48795411786903,
+          447.9600874340969,
+          -13.929315143801734
+        ],
+        "objective": ""
+      }
+    ],
+    "last": {
+      "time": 1402.2053756251069,
+      "layout": "landscape",
+      "scheme": "touch",
+      "overlay": false,
+      "title": false,
+      "position": [
+        -53.184558482669004,
+        437.5314309171606,
+        22.674058478562408
+      ],
+      "velocity": [
+        -4.5047483264352595,
+        -3,
+        -0.3204455682722854
+      ],
+      "yaw": 0.17396322025197186,
+      "facing": -83.33439408921114,
+      "pitch": -0.13999987486984355,
+      "airborne": false,
+      "mode": "foot",
+      "launched": false,
+      "support": "cinder_gull",
+      "place": "cinder_gull",
+      "river": "",
+      "onGlow": false,
+      "hp": 447,
+      "maxHp": 447,
+      "stamina": 114.99999999999999,
+      "skillReady": true,
+      "floor": 437.5013823560644,
+      "level": 10,
+      "marks": 2449,
+      "board": "board_plank",
+      "melee": "glaive_keel",
+      "gear": [],
+      "beat": "gundeck",
+      "diversion": null,
+      "aimTargets": [],
+      "arenaVane": null,
+      "keelCenter": null,
+      "collar": null,
+      "launch": null,
+      "gale": null,
+      "galeVane": null,
+      "mossbackLanding": null,
+      "echoRail": null,
+      "echoAway": null,
+      "echoAligned": false,
+      "echoReturn": null,
+      "heskRoad": null,
+      "gullExit": {
+        "stairs": [
+          -61.03863571265628,
+          437.5026568456051,
+          29.98428312404308
+        ]
+      },
+      "crownEntry": null,
+      "homeRoad": null,
+      "oda": null,
+      "beforeEmberTow": false,
+      "shrineCenter": null,
+      "shrineClear": false,
+      "incoming": null,
+      "firstPerson": false,
+      "eye": [
+        -53.69080585618634,
+        439.2112050503889,
+        22.183973592660102
+      ],
+      "aimBlend": 0,
+      "step": "mq09/2",
+      "objective": "",
+      "hint": "",
+      "dialog": null,
+      "prompt": null,
+      "marker": {
+        "id": "",
+        "kind": null,
+        "pos": [
+          -61.00683910393143,
+          437.4812818091111,
+          30.075349682143816
+        ],
+        "goal": [
+          -51.414886224314365,
+          442.98293222786106,
+          15.462865743956936
+        ],
+        "entry": [
+          -61.00683910393143,
+          437.4812818091111,
+          30.075349682143816
+        ],
+        "exit": [
+          -51.414886224314365,
+          442.98293222786106,
+          15.462865743956936
+        ],
+        "onWay": false,
+        "name": "Take the stairs to the gun deck",
+        "final": "Silence the gun deck",
+        "ribbonAim": null,
+        "ribbon": null
+      },
+      "walking": null,
+      "drawing": null,
+      "goatfellReturn": [
+        -139.5,
+        266.2543119647835,
+        -52.8
+      ],
+      "lookoutLift": [
+        37,
+        271.2934593551498,
+        -77
+      ],
+      "windfallShore": null,
+      "actors": [
+        {
+          "id": 458,
+          "group": "gull_gundeck_1",
+          "kind": "bombardier",
+          "def": "bombardier",
+          "x": -51.44462533996687,
+          "y": 443.00303306159367,
+          "z": 15.377977532512181,
+          "hp": 179,
+          "engaged": true,
+          "attack": "",
+          "rank": "normal",
+          "state": "strafe",
+          "tell": -126.31160000000514,
+          "velocity": [
+            0,
+            0,
+            0
+          ],
+          "aim": [
+            -51.44462533996687,
+            443.77303306159365,
+            15.377977532512181
+          ],
+          "visible": false
+        }
+      ],
+      "actions": [],
+      "firstRoad": true,
+      "firstPassenger": true,
+      "slivers": 0,
+      "patch": "orchard",
+      "pins": [
+        [
+          -229.5,
+          250.5,
+          -1.45
+        ],
+        [
+          -96.81610001180981,
+          450.8991110419394,
+          -17.91232698499165
+        ],
+        [
+          -119.8159197915668,
+          450.97326712287617,
+          -20.960784787612056
+        ],
+        [
+          -145,
+          265.8127759447019,
+          -57
+        ],
+        [
+          -159,
+          265.2854590405483,
+          -61
+        ],
+        [
+          -68.6225448915601,
+          251.2758599702498,
+          -9.490636775822075
+        ],
+        [
+          -87.51641029878874,
+          450.79179390536507,
+          -19.81176138766966
+        ]
+      ],
+      "done": false,
+      "ending": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "storage": [
+        "skyreach.audio",
+        "skyreach.save.v2",
+        "skyreach.director.v2"
+      ],
+      "seen": ""
+    },
+    "errors": [],
+    "console": [
+      {
+        "seconds": 3.81,
+        "type": "log",
+        "text": "boot 3144ms"
+      }
+    ]
+  },
+  {
+    "build": "http://127.0.0.1:5764/",
+    "category": "assisted read-only sensing and ordinary touch inputs",
+    "session": "sr-quill-l",
+    "existing": true,
+    "continueFromTitle": false,
+    "layout": "landscape",
+    "viewport": [
+      874,
+      402,
+      2
+    ],
+    "minutes": 95,
+    "plainTam": false,
+    "stopAt": "",
+    "outcome": "progress-stalled",
+    "durationSeconds": 128.56,
+    "firstLoad": null,
+    "changes": [
+      {
+        "step": "mq09/2",
+        "time": 1409.838475625105,
+        "position": [
+          -53.02635547269453,
+          436.3777999942299,
+          19.677800882959925
+        ],
+        "objective": ""
+      }
+    ],
+    "last": {
+      "time": 1538.299975625067,
+      "layout": "landscape",
+      "scheme": "touch",
+      "overlay": false,
+      "title": false,
+      "position": [
+        -59.458651269900415,
+        441.134132051034,
+        19.305402700138046
+      ],
+      "velocity": [
+        4.497001970258266,
+        -3,
+        0.09405700021068919
+      ],
+      "yaw": 2.162421442380941,
+      "facing": -86.40874829593321,
+      "pitch": -0.1399999999999943,
+      "airborne": false,
+      "mode": "foot",
+      "launched": false,
+      "support": "cinder_gull",
+      "place": "cinder_gull",
+      "river": "",
+      "onGlow": false,
+      "hp": 408,
+      "maxHp": 447,
+      "stamina": 114.99999999999999,
+      "skillReady": true,
+      "floor": 441.015678715272,
+      "level": 10,
+      "marks": 2449,
+      "board": "board_plank",
+      "melee": "glaive_keel",
+      "gear": [],
+      "beat": "gundeck",
+      "diversion": null,
+      "aimTargets": [],
+      "arenaVane": null,
+      "keelCenter": null,
+      "collar": null,
+      "launch": null,
+      "gale": null,
+      "galeVane": null,
+      "mossbackLanding": null,
+      "echoRail": null,
+      "echoAway": null,
+      "echoAligned": false,
+      "echoReturn": null,
+      "heskRoad": null,
+      "gullExit": null,
+      "crownEntry": null,
+      "homeRoad": null,
+      "oda": null,
+      "beforeEmberTow": false,
+      "shrineCenter": null,
+      "shrineClear": false,
+      "incoming": null,
+      "firstPerson": false,
+      "eye": [
+        -63.583405423181354,
+        443.5388441821357,
+        22.60171760114537
+      ],
+      "aimBlend": 0,
+      "step": "mq09/2",
+      "objective": "",
+      "hint": "",
+      "dialog": null,
+      "prompt": null,
+      "marker": {
+        "id": "",
+        "kind": null,
+        "pos": [
+          -57.79390243975622,
+          442.0834642437042,
+          9.533959463896158
+        ],
+        "goal": [
+          -57.79390243975622,
+          442.0834642437042,
+          9.533959463896158
+        ],
+        "entry": [
+          -57.79390243975622,
+          442.0834642437042,
+          9.533959463896158
+        ],
+        "exit": [
+          -57.79390243975622,
+          442.0834642437042,
+          9.533959463896158
+        ],
+        "onWay": false,
+        "name": "Silence the gun deck",
+        "final": "Silence the gun deck",
+        "ribbonAim": null,
+        "ribbon": null
+      },
+      "walking": null,
+      "drawing": null,
+      "goatfellReturn": [
+        -139.5,
+        266.2543119647835,
+        -52.8
+      ],
+      "lookoutLift": [
+        37,
+        271.2934593551498,
+        -77
+      ],
+      "windfallShore": null,
+      "actors": [
+        {
+          "id": 458,
+          "group": "gull_gundeck_1",
+          "kind": "bombardier",
+          "def": "bombardier",
+          "x": -57.79606573160622,
+          "y": 442.1163652062463,
+          "z": 9.525591418356086,
+          "hp": 179,
+          "engaged": true,
+          "attack": "bomb",
+          "rank": "normal",
+          "state": "attack",
+          "tell": 0.03330000000004657,
+          "velocity": [
+            0,
+            0,
+            0
+          ],
+          "aim": [
+            -57.79606573160622,
+            442.8863652062463,
+            9.525591418356086
+          ],
+          "visible": true
+        }
+      ],
+      "actions": [],
+      "firstRoad": true,
+      "firstPassenger": true,
+      "slivers": 0,
+      "patch": "orchard",
+      "pins": [
+        [
+          -229.5,
+          250.5,
+          -1.45
+        ],
+        [
+          -95.60240120346907,
+          450.68581882870035,
+          -21.29677988038702
+        ],
+        [
+          -118.60213442201405,
+          450.77604210212525,
+          -24.345457566973426
+        ],
+        [
+          -145,
+          265.8127759447019,
+          -57
+        ],
+        [
+          -159,
+          265.2854590405483,
+          -61
+        ],
+        [
+          -68.6225448915601,
+          251.2758599702498,
+          -9.490636775822075
+        ],
+        [
+          -86.30279793394112,
+          450.56824400415627,
+          -23.19603024997164
+        ]
+      ],
+      "done": false,
+      "ending": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "storage": [
+        "skyreach.audio",
+        "skyreach.save.v2",
+        "skyreach.director.v2"
+      ],
+      "seen": ""
+    },
+    "errors": [],
+    "console": []
+  },
+  {
+    "build": "http://127.0.0.1:5764/",
+    "category": "assisted read-only sensing and ordinary touch inputs",
+    "session": "sr-quill-l",
+    "existing": true,
+    "continueFromTitle": false,
+    "layout": "landscape",
+    "viewport": [
+      874,
+      402,
+      2
+    ],
+    "minutes": 95,
+    "plainTam": false,
+    "stopAt": "",
+    "outcome": "victory",
+    "durationSeconds": 395.27,
+    "firstLoad": null,
+    "changes": [
+      {
+        "step": "mq09/2",
+        "time": 1555.0826756250606,
+        "position": [
+          -60.25896258239233,
+          441.24987956826715,
+          24.22713346503461
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq09/3",
+        "time": 1566.1575436250564,
+        "position": [
+          -53.08108170509028,
+          442.15135518824474,
+          8.858793805090507
+        ],
+        "objective": "The Cinder Gull\n\nDefeat Bosun Grask Ironlung"
+      },
+      {
+        "step": "mq09/4",
+        "time": 1649.9893508250073,
+        "position": [
+          -58.522856636383615,
+          437.3299042787495,
+          32.68403830633042
+        ],
+        "objective": "The Cinder Gull\n\nOpen the louvers and take the Chime of Gales"
+      },
+      {
+        "step": "mq10/0",
+        "time": 1656.136359251673,
+        "position": [
+          -60.3019764490812,
+          437.07853017877085,
+          43.56305593970046
+        ],
+        "objective": "The Storm Crown\n\nRide the Gale Road through the Stormwall to the Storm Crown"
+      },
+      {
+        "step": "mq10/1",
+        "time": 1717.167159251652,
+        "position": [
+          -12.165108320178604,
+          492.55732248422413,
+          37.839699219546276
+        ],
+        "objective": "The Storm Crown\n\nRide the Gale Road through the Stormwall to the Storm Crown"
+      },
+      {
+        "step": "mq10/2",
+        "time": 1728.266859251649,
+        "position": [
+          0.20033893442991527,
+          465.98227567317565,
+          -34.74502836951204
+        ],
+        "objective": "The Storm Crown\n\nDefeat Captain Vane Harrow"
+      },
+      {
+        "step": "mq10/3",
+        "time": 1846.7043872515726,
+        "position": [
+          -0.10417576630990072,
+          462.5880086886791,
+          -21.84340142910542
+        ],
+        "objective": "The Storm Crown\n\nLead Kitewick back to its cradle or ask Maren to take the bridle"
+      },
+      {
+        "step": "mq10/4",
+        "time": 1897.3956251182285,
+        "position": [
+          -90.04983471675398,
+          258.02912542044834,
+          20.130897326735408
+        ],
+        "objective": "Follow Brisa back to Marshal Oda at Westgate\n\nDescend the west stairs to the wharf"
+      },
+      {
+        "step": "mq10/5",
+        "time": 1921.4946251182216,
+        "position": [
+          -228.53054980891395,
+          250.530096151581,
+          -1.6086284419922565
+        ],
+        "objective": ""
+      }
+    ],
+    "last": {
+      "time": 1935.9941251182165,
+      "layout": "landscape",
+      "scheme": "touch",
+      "overlay": false,
+      "title": false,
+      "position": [
+        -117.89188880898737,
+        258.0432231856836,
+        17.319688704458706
+      ],
+      "velocity": [
+        4.272229453651433,
+        0,
+        -0.26361193053949283
+      ],
+      "yaw": 1.5287261139001824,
+      "facing": -10.965630333888734,
+      "pitch": -0.20515461550426436,
+      "airborne": true,
+      "mode": "board",
+      "launched": false,
+      "support": "kitewick_deck",
+      "place": "kitewick_deck",
+      "river": "orchard_overpass",
+      "onGlow": false,
+      "hp": 520,
+      "maxHp": 520,
+      "stamina": 114.99999999999999,
+      "skillReady": true,
+      "floor": 257.9999773217691,
+      "level": 12,
+      "marks": 4108,
+      "board": "board_plank",
+      "melee": "glaive_tempest",
+      "gear": [],
+      "beat": "",
+      "diversion": null,
+      "aimTargets": [],
+      "arenaVane": null,
+      "keelCenter": null,
+      "collar": null,
+      "launch": null,
+      "gale": null,
+      "galeVane": null,
+      "mossbackLanding": null,
+      "echoRail": null,
+      "echoAway": null,
+      "echoAligned": false,
+      "echoReturn": null,
+      "heskRoad": null,
+      "gullExit": null,
+      "crownEntry": null,
+      "homeRoad": null,
+      "oda": null,
+      "beforeEmberTow": false,
+      "shrineCenter": null,
+      "shrineClear": false,
+      "incoming": null,
+      "firstPerson": false,
+      "eye": [
+        -124.46971537823104,
+        261.02671100306134,
+        17.73438884319176
+      ],
+      "aimBlend": 0,
+      "step": "",
+      "objective": "The Storm CrownTake Oda flying past the Orchard bridges",
+      "hint": "",
+      "dialog": null,
+      "prompt": null,
+      "marker": null,
+      "walking": null,
+      "drawing": null,
+      "goatfellReturn": [
+        -139.5,
+        266.2543119647835,
+        -52.8
+      ],
+      "lookoutLift": [
+        37,
+        271.2934593551498,
+        -77
+      ],
+      "windfallShore": null,
+      "actors": [],
+      "actions": [],
+      "firstRoad": true,
+      "firstPassenger": true,
+      "slivers": 0,
+      "patch": "orchard",
+      "pins": [
+        [
+          -119.9,
+          258.05498789787293,
+          16.7
+        ],
+        [
+          -107.4,
+          257.99999999999994,
+          23.399999999999995
+        ],
+        [
+          -125,
+          257.99999999999994,
+          13.751999999999995
+        ],
+        [
+          -145,
+          265.8127759447019,
+          -57
+        ],
+        [
+          -159,
+          265.2854590405483,
+          -61
+        ],
+        [
+          -68.6225448915601,
+          251.2758599702498,
+          -9.490636775822075
+        ],
+        [
+          -124.9,
+          258.0799999999999,
+          16.099999999999998
+        ]
+      ],
+      "done": true,
+      "ending": [
+        1,
+        3,
+        1,
+        1,
+        1
+      ],
+      "storage": [
+        "skyreach.audio",
+        "skyreach.save.v2",
+        "skyreach.director.v2"
+      ],
+      "seen": ""
+    },
+    "errors": [],
+    "console": []
+  }
+]

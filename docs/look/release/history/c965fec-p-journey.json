@@ -1,0 +1,627 @@
+[
+  {
+    "build": "http://127.0.0.1:5763/",
+    "category": "assisted read-only sensing and ordinary touch inputs",
+    "session": "sr-quill-p",
+    "existing": false,
+    "continueFromTitle": false,
+    "layout": "portrait",
+    "viewport": [
+      402,
+      874,
+      2
+    ],
+    "minutes": 95,
+    "plainTam": false,
+    "stopAt": "",
+    "outcome": "victory",
+    "durationSeconds": 1580.06,
+    "firstLoad": {
+      "titleMs": 3544,
+      "controlsMs": 4491
+    },
+    "changes": [
+      {
+        "step": "mq01/0",
+        "time": 0.6666000000000002,
+        "position": [
+          -241.49995569966097,
+          250.53567201416823,
+          -9.391947173753579e-05
+        ],
+        "objective": "A Step Into Sky\n\nHelp Oda with her kite or set out for the Orchard"
+      },
+      {
+        "step": "mq01/1",
+        "time": 3.2998999999999965,
+        "position": [
+          -229.98978127289826,
+          250.53010350305354,
+          -1.3973891639328864
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq01/2",
+        "time": 10.084900000000003,
+        "position": [
+          -217.06329030357728,
+          250.23371311596716,
+          -10.006396733691947
+        ],
+        "objective": "Fly to Kitewick or take the rope bridges\n\nRope bridge to Orchard Steps"
+      },
+      {
+        "step": "mq01/3",
+        "time": 22.50309999999971,
+        "position": [
+          -162.0946982608918,
+          251.06717980397994,
+          8.144986095385246
+        ],
+        "objective": "Speak with Reeve Maren in Kitewick\n\nClimb the west stairs to the market"
+      },
+      {
+        "step": "mq02/0",
+        "time": 38.569099999999956,
+        "position": [
+          -108.77654748725091,
+          258.0297879454714,
+          23.18999770410233
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq02/1",
+        "time": 43.30220000000032,
+        "position": [
+          -124.13007427865628,
+          258.0296976432423,
+          16.173852418722486
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq02/2",
+        "time": 43.86890000000036,
+        "position": [
+          -124.13007427865628,
+          258.0296976432423,
+          16.173852418722486
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq02/3",
+        "time": 75.1143960000043,
+        "position": [
+          -157.50285302940753,
+          265.29898280074536,
+          -60.63253128462409
+        ],
+        "objective": "Ask Tam to seat the heart\n\nGust vent to Kitewick"
+      },
+      {
+        "step": "mq02/4",
+        "time": 101.14669600001007,
+        "position": [
+          -122.37525443885107,
+          258.02974849553436,
+          17.639133917952357
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq03/0",
+        "time": 131.42869600001683,
+        "position": [
+          8.109897897133578,
+          269.84522578993614,
+          -64.25333468969356
+        ],
+        "objective": "Follow Brisa up to Pim’s lookout\n\nUpdraft to the Windfall"
+      },
+      {
+        "step": "mq03/1",
+        "time": 137.9117960000183,
+        "position": [
+          41.938491712577616,
+          280.7672403006849,
+          -89.5993626228711
+        ],
+        "objective": "The Wind Is a Road\n\nTalk to Pim"
+      },
+      {
+        "step": "mq04/0",
+        "time": 138.92849600001853,
+        "position": [
+          48.73604915223268,
+          279.8600933574138,
+          -82.69250013299197
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq04/1",
+        "time": 141.4449960000191,
+        "position": [
+          52.584033533769784,
+          279.8185427282782,
+          -84.49430021335871
+        ],
+        "objective": "Teeth of the Gale-Thief\n\nDefeat the kite raiders or turn their sail 0/6"
+      },
+      {
+        "step": "mq04/2",
+        "time": 204.37268800003326,
+        "position": [
+          -99.17608380273329,
+          258.0289093917395,
+          12.041279317448677
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq04/3",
+        "time": 215.18898800003575,
+        "position": [
+          -67.13897828213705,
+          252.82997334993945,
+          21.00002852419719
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq04/4",
+        "time": 225.80518800003816,
+        "position": [
+          -67.13897491161462,
+          252.83009796750287,
+          21.000010510529574
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq05/0",
+        "time": 226.27188800003827,
+        "position": [
+          -67.13898003711716,
+          252.83010746064122,
+          21.00001049021685
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq05/1",
+        "time": 235.90478800004047,
+        "position": [
+          -24.62061315932334,
+          250.3170960964186,
+          65.43854272382185
+        ],
+        "objective": "The Keel Chime\n\nFind the signed arch on the Rootvault’s south rim"
+      },
+      {
+        "step": "mq05/2",
+        "time": 251.27078800004398,
+        "position": [
+          27.42314642086052,
+          250.7714957879308,
+          71.86959846479095
+        ],
+        "objective": "Open the vane and clear the Root Gallery\n\nGo around the shaft to the signed arch"
+      },
+      {
+        "step": "mq05/3",
+        "time": 319.078492000061,
+        "position": [
+          27.967852631298506,
+          168.81657846254876,
+          45.906296289095025
+        ],
+        "objective": "Defeat the Keelwarden. Turn the vane to expose its side.\n\nStep into the gust vent"
+      },
+      {
+        "step": "mq05/4",
+        "time": 474.27787520009974,
+        "position": [
+          20.93577080171738,
+          135.6894401053159,
+          44.96547895180505
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq06/0",
+        "time": 476.058355573433,
+        "position": [
+          28.70073126329023,
+          135.68775717000057,
+          47.270614058011375
+        ],
+        "objective": "Find Nan Brindle at Fisher Cove\n\nWind river to Fisher's Cove"
+      },
+      {
+        "step": "mq06/1",
+        "time": 487.0079555734355,
+        "position": [
+          -114.26460065416407,
+          124.48814291925913,
+          68.52762485078466
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq06/2",
+        "time": 510.38336357344156,
+        "position": [
+          91.81820247885841,
+          95.48066300233808,
+          100.54125085369259
+        ],
+        "objective": "Under the Islands\n\nRing the belfry bell"
+      },
+      {
+        "step": "mq07/0",
+        "time": 515.649863573431,
+        "position": [
+          109.06379839256975,
+          99.10140903293762,
+          107.67525030543705
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq07/1",
+        "time": 558.7981635733015,
+        "position": [
+          111.43844224977313,
+          363.70175465948324,
+          93.80857216476012
+        ],
+        "objective": "Riding Old Mossback\n\nSpeak with Kite-mother Suli"
+      },
+      {
+        "step": "mq07/2",
+        "time": 565.6811635732814,
+        "position": [
+          53.96139719577749,
+          358.44628870660085,
+          152.09688277672657
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq07/3",
+        "time": 568.9810635732716,
+        "position": [
+          46.72344839186856,
+          358.7229625745473,
+          156.44214039729474
+        ],
+        "objective": "Riding Old Mossback\n\nReturn to Suli"
+      },
+      {
+        "step": "mq08/0",
+        "time": 570.7309635732665,
+        "position": [
+          52.44395974351686,
+          359.69425492500216,
+          153.4811646605918
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq08/1",
+        "time": 644.5947635730445,
+        "position": [
+          168.03197429302293,
+          360.10966967487434,
+          93.14615250704584
+        ],
+        "objective": "The Gale Heights\n\nBring the Chime of Tides to Maren"
+      },
+      {
+        "step": "mq08/2",
+        "time": 678.8766635729422,
+        "position": [
+          -100.89015160465317,
+          258.0298312053735,
+          23.188348440458853
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq08/3",
+        "time": 710.7421635728479,
+        "position": [
+          -107.18898153203045,
+          429.36499729645215,
+          82.89973902735515
+        ],
+        "objective": "Speak with Brother Hesk\n\nGlide down to Shrine of Echoes (needs your board)"
+      },
+      {
+        "step": "mq08/4",
+        "time": 760.1568595727002,
+        "position": [
+          185.23313242332569,
+          356.6300971301317,
+          107.22376632785473
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq08/5",
+        "time": 1102.4853395718862,
+        "position": [
+          -70.40466690329906,
+          421.0800855154493,
+          97.52348552827713
+        ],
+        "objective": "Return to the bridle and lead Kitewick alongside the Gull\n\nReturn current to Kitewick"
+      },
+      {
+        "step": "mq09/0",
+        "time": 1129.05093957188,
+        "position": [
+          -87.08200295592663,
+          451.0301719639058,
+          -20.79416557367048
+        ],
+        "objective": "The Gale Heights\n\nReturn to the bridle and lead Kitewick alongside the Gull"
+      },
+      {
+        "step": "mq09/1",
+        "time": 1141.2326315718747,
+        "position": [
+          -57.68837101273574,
+          460.6762932192583,
+          -38.49203428304742
+        ],
+        "objective": "The Cinder Gull\n\nFight across the main deck"
+      },
+      {
+        "step": "mq09/2",
+        "time": 1155.6954275718658,
+        "position": [
+          -62.66266059247198,
+          447.9814661239628,
+          -20.192542968547073
+        ],
+        "objective": ""
+      },
+      {
+        "step": "mq09/3",
+        "time": 1181.6216275718502,
+        "position": [
+          -68.35610352534925,
+          442.99921749367445,
+          6.066745998332497
+        ],
+        "objective": "The Cinder Gull\n\nDefeat Bosun Grask Ironlung"
+      },
+      {
+        "step": "mq09/4",
+        "time": 1245.5673115718134,
+        "position": [
+          -62.39309654583408,
+          437.5287184596006,
+          26.962654174557777
+        ],
+        "objective": "The Cinder Gull\n\nOpen the louvers and take the Chime of Gales"
+      },
+      {
+        "step": "mq10/0",
+        "time": 1257.03107829181,
+        "position": [
+          -61.158338451992094,
+          437.10748482712205,
+          44.30794750387236
+        ],
+        "objective": "The Storm Crown\n\nRide the Gale Road through the Stormwall to the Storm Crown"
+      },
+      {
+        "step": "mq10/1",
+        "time": 1304.4957782917984,
+        "position": [
+          -8.68047484055964,
+          487.0031963443963,
+          33.64194615721472
+        ],
+        "objective": "The Storm Crown\n\nSet the three Chimes in the Windheart"
+      },
+      {
+        "step": "mq10/2",
+        "time": 1315.8119782917945,
+        "position": [
+          0.20983561883068658,
+          465.9801020638843,
+          -34.895578460719484
+        ],
+        "objective": "Defeat Captain Vane Harrow"
+      },
+      {
+        "step": "mq10/3",
+        "time": 1446.0941662917216,
+        "position": [
+          -2.624486350933876,
+          462.5898075818907,
+          -28.420249259307344
+        ],
+        "objective": "The Storm Crown\n\nLead Kitewick back to its cradle or ask Maren to take the bridle"
+      },
+      {
+        "step": "mq10/4",
+        "time": 1496.9561241583758,
+        "position": [
+          -89.50685016049619,
+          258.0296302946505,
+          19.669589416923813
+        ],
+        "objective": "The Storm Crown\n\nLead Kitewick back to its cradle or ask Maren to take the bridle"
+      },
+      {
+        "step": "mq10/5",
+        "time": 1520.8718241583722,
+        "position": [
+          -228.4138627465273,
+          250.53009670777385,
+          -1.6088855282026473
+        ],
+        "objective": ""
+      }
+    ],
+    "last": {
+      "time": 1534.9713241583681,
+      "layout": "portrait",
+      "scheme": "touch",
+      "overlay": false,
+      "title": false,
+      "position": [
+        -119.5126384041817,
+        258.04325421551323,
+        17.40890999047672
+      ],
+      "velocity": [
+        4.625196025088724,
+        0,
+        -0.17057157087168368
+      ],
+      "yaw": 1.4923921233492479,
+      "facing": -4.70587484201988,
+      "pitch": -0.241139158019765,
+      "airborne": true,
+      "mode": "board",
+      "launched": false,
+      "support": "kitewick_deck",
+      "place": "kitewick_deck",
+      "river": "orchard_overpass",
+      "onGlow": false,
+      "hp": 520,
+      "maxHp": 520,
+      "stamina": 114.99999999999999,
+      "skillReady": true,
+      "floor": 257.9999778340206,
+      "level": 12,
+      "marks": 4446,
+      "board": "board_plank",
+      "melee": "glaive_tempest",
+      "gear": [],
+      "beat": "",
+      "diversion": null,
+      "aimTargets": [],
+      "arenaVane": null,
+      "keelCenter": null,
+      "collar": null,
+      "launch": null,
+      "gale": null,
+      "galeVane": null,
+      "mossbackLanding": null,
+      "echoRail": null,
+      "echoAway": null,
+      "echoAligned": false,
+      "echoReturn": null,
+      "heskRoad": null,
+      "gullExit": null,
+      "crownEntry": null,
+      "homeRoad": null,
+      "oda": null,
+      "beforeEmberTow": false,
+      "shrineCenter": null,
+      "shrineClear": false,
+      "incoming": null,
+      "firstPerson": false,
+      "eye": [
+        -125.64852448233987,
+        261.6423943955439,
+        17.56208225026823
+      ],
+      "aimBlend": 0,
+      "step": "",
+      "objective": "The Storm CrownTake Oda flying past the Orchard bridges",
+      "hint": "",
+      "dialog": null,
+      "prompt": null,
+      "marker": null,
+      "walking": null,
+      "drawing": null,
+      "goatfellReturn": [
+        -139.5,
+        266.2543119647835,
+        -52.8
+      ],
+      "lookoutLift": [
+        37,
+        271.2934593551498,
+        -77
+      ],
+      "windfallShore": null,
+      "actors": [],
+      "actions": [],
+      "firstRoad": true,
+      "firstPassenger": true,
+      "slivers": 0,
+      "patch": "orchard",
+      "pins": [
+        [
+          -119.9,
+          258.05498789787293,
+          16.7
+        ],
+        [
+          -107.4,
+          257.99999999999994,
+          23.399999999999995
+        ],
+        [
+          -125,
+          257.99999999999994,
+          13.751999999999995
+        ],
+        [
+          -145,
+          265.8127759447019,
+          -57
+        ],
+        [
+          -159,
+          265.2854590405483,
+          -61
+        ],
+        [
+          -68.6225448915601,
+          251.2758599702498,
+          -9.490636775822075
+        ],
+        [
+          -124.9,
+          258.0799999999999,
+          16.099999999999998
+        ]
+      ],
+      "done": true,
+      "ending": [
+        1,
+        3,
+        1,
+        1,
+        1
+      ],
+      "storage": [
+        "skyreach.audio",
+        "skyreach.save.v2",
+        "skyreach.director.v2"
+      ],
+      "seen": ""
+    },
+    "errors": [],
+    "console": [
+      {
+        "seconds": 3.82,
+        "type": "log",
+        "text": "boot 3178ms"
+      }
+    ]
+  }
+]

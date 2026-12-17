@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#19131f">
+<title>On the wing · Sky Reach</title>
+<style>
+:root{color-scheme:dark;--ink:#171521;--paper:#fff6eb;--muted:#d2c8d1;--line:#f9cda637;--brass:#ffdaa8;--face:Georgia,'Times New Roman',serif}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 28% 3%,#44253f75,transparent 50%),radial-gradient(ellipse at 90% 99%,#36293e77,transparent 44%),var(--ink);color:var(--paper);font:1rem/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
+a,button,select,input{font:inherit;color:inherit;touch-action:manipulation}
+a{text-decoration:none}
+:focus-visible{outline:3px solid #94f1ff;outline-offset:3px}
+button,select{cursor:pointer;border:1px solid var(--line);background-color:#251d2c;padding:10px 16px;border-radius:4px;min-height:44px}
+button:hover,select:hover{border-color:var(--brass)}
+button:disabled{cursor:default;opacity:.48}
+[hidden]{display:none!important}
+.wrap{width:min(calc(100% - 5rem),max(840px,calc((100svh - 220px)*1.56)),1152px);margin-inline:auto}
+header{border-bottom:1px solid var(--line)}
+nav,.brand,.rail,.strip,figcaption,.gate,.details{display:flex;align-items:center;justify-content:space-between;gap:16px}
+nav{max-width:1440px;width:90%;margin:auto;min-height:65px}
+.brand{font:1.31rem var(--face);gap:11px}
+.brand svg{width:30px;height:35px}
+.small,.play,.part{color:var(--brass);font-size:.72rem;font-weight:650;letter-spacing:.14em;text-transform:uppercase}
+.back{margin-left:auto;font-size:.88rem;color:var(--muted)}
+.back:hover,.play:hover{text-decoration:underline;text-underline-offset:5px}
+.play{border-left:1px solid var(--line);padding-left:20px}
+main{padding-block:clamp(20px,3.6vh,53px) 52px}
+.leaf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3.03fr);grid-template-areas:"portrait title" "portrait landscape";gap:1.2rem clamp(20px,3vw,50px);align-items:start}
+figure{margin:0;min-width:0}
+figure.p{grid-area:portrait;align-self:end}
+figure.l{grid-area:landscape;align-self:end}
+figure a{display:block;cursor:zoom-in;border-radius:4px}
+figure a:hover img{outline:1px solid var(--brass)}
+figure img{width:100%;height:auto;display:block;background:#241a27;border-radius:4px;box-shadow:0 13px 26px #0b08134a;outline:1px solid var(--line)}
+.p img{aspect-ratio:402/874}.l img{aspect-ratio:874/402}
+figcaption{font-size:.8rem;color:var(--muted);margin-top:9px;line-height:1.4;font-variant-numeric:tabular-nums}
+figcaption span{color:var(--brass)}
+.heading{grid-area:title;align-self:center}
+.part{margin:0}
+h1{font:400 clamp(2.1rem,4.3vw,4.45rem)/1.06 var(--face);letter-spacing:-.033em;margin:12px 0 10px;text-wrap:balance}
+.intro{margin:0;color:var(--muted);font-size:.94rem}
+.rail{margin-top:clamp(18px,3.3vh,44px);padding-top:18px;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr auto auto}
+.group{display:flex;gap:10px;align-items:center}
+label{display:block;min-width:0}
+select{width:100%;max-width:100%;min-width:0;font-size:.94rem;text-overflow:ellipsis;padding-inline:11px 25px}
+.count{font-size:.88rem;color:var(--brass);white-space:nowrap;font-variant-numeric:tabular-nums}
+#next,#unlock{background:var(--brass);color:#2a1724;border-color:var(--brass);font-weight:650}
+#unlock{text-align:center}
+#next:hover,#unlock:hover{background:#ffe9cd}
+.strip{gap:3px;margin-top:4px;align-items:stretch}
+.strip button{min-width:0;min-height:32px;flex:1;position:relative;border:0;background:transparent;padding:0}
+.strip button:before{content:'';height:4px;width:100%;border-radius:1px;background:#e4c9d04a;position:absolute;top:15px;left:0}
+.strip button.begin{margin-left:6px}
+.strip button.done:before{background:#da9e89}
+.strip button[aria-current]:before,.strip button:hover:before{background:var(--brass);height:8px;top:13px}
+.gate{box-shadow:inset 3px 0 #cc936a;margin-top:13px;background:#ffe1ce09;padding:14px 17px;color:var(--muted);font-size:.89rem;line-height:1.55}
+.gate p{margin:0}
+.gate button{flex:none}
+.gate strong{display:block;font-weight:550;color:var(--paper)}
+.gate.full{box-shadow:none;background:none;padding:0;justify-content:end;margin-top:8px}
+.gate.full button{border:0;color:var(--brass);font-weight:500;background:transparent;padding:0}
+.details{align-items:start;gap:4vw;margin-top:26px;border-top:1px solid var(--line);padding-top:23px;color:var(--muted);font-size:.88rem;line-height:1.62}
+.details p{margin:5px 0 0;max-width:64ch}
+.details>div:last-child{max-width:38%}
+.details .small{margin:0;display:block;letter-spacing:.12em}
+#notice{min-height:0;margin:0;color:var(--brass)}
+@media(min-width:751px) and (max-height:760px){h1{font-size:clamp(2rem,3.9vw,3.3rem)}nav{min-height:55px}.leaf{gap:1rem 30px}main{padding-top:22px}.rail{margin-top:18px;padding-top:14px}}
+@media(max-width:900px){.wrap{width:92%}.intro{font-size:.85rem}.part{font-size:.66rem}.group{gap:7px}}
+@media(max-width:750px){
+ nav{min-height:57px;gap:13px;width:92%}.brand{font-size:1.1rem;gap:7px}.brand svg{width:22px;height:29px}.play{padding-left:12px;font-size:.68rem}.back{font-size:.81rem}
+ .wrap{max-width:620px}
+ main{padding-block:22px 40px;display:flex;flex-direction:column}
+ .leaf{display:contents}.heading{align-self:stretch}.heading h1{font-size:clamp(2rem,7vw,3rem);margin:8px 0;line-height:1.07}
+ .l{order:1;width:100%;margin-top:16px}
+ .p{order:5;width:min(100%,360px,36.3svh);margin:20px auto 0}
+ .p img{max-height:79svh;object-fit:contain}
+ .rail{order:2;grid-template-columns:1fr auto;gap:8px 12px;margin-top:13px;padding-top:11px}
+ .rail label{grid-column:1/-1}.count{padding-left:3px}
+ .strip{order:3;gap:2px}.strip button.begin{margin-left:2px}
+ .gate{order:4;align-items:start;gap:8px;flex-direction:column;padding:12px 14px;margin-top:8px}
+ .gate.full{align-items:end;margin-top:0}
+ .details{order:6;flex-direction:column;gap:15px;margin-top:20px}
+ .details>div:last-child{max-width:none}
+ .intro,.gate{font-size:.84rem}
+ button,select{font-size:.91rem}
+}
+@media(max-width:380px){.brand{font-size:1rem}.back{font-size:.75rem}.play{font-size:.65rem}nav{gap:8px}.group button{padding:9px 12px}.part{letter-spacing:.1em}h1{font-size:1.95rem}}
+@media(orientation:landscape) and (max-height:520px) and (min-width:640px){
+ nav{min-height:41px;width:94%}.brand{font-size:1.08rem}.brand svg{width:21px;height:26px}.back{font-size:.78rem}
+ .wrap{width:94%;max-width:calc(115svh + 48svh + 180px)}
+ main{display:grid;grid-template-columns:minmax(0,.91fr) minmax(0,3.24fr) minmax(133px,20.5%);grid-template-areas:"portrait title rail" "portrait landscape rail" "strip strip strip" "try try try" "gate gate gate" "notice notice notice" "details details details";column-gap:16px;row-gap:0;padding-top:14px}
+ .leaf{display:contents}.p,.l{margin:0;width:100%}.heading{align-self:center;padding-bottom:9px}
+ .part{font-size:10px;letter-spacing:.13em}
+ .heading h1{font-size:clamp(1.35rem,3.28vw,1.92rem);margin:2px 0 0;line-height:1.04}
+ .intro{display:none}figcaption{margin-top:6px;font-size:.76rem}
+ .rail{grid-area:rail;display:flex;flex-direction:column;margin:0;padding:0;align-self:center;border:0;gap:14px}
+ .rail label{width:100%}.rail select{padding-inline:6px;font-size:.83rem}
+ .group{flex-direction:column;width:100%}.group button{width:100%}.count{font-size:.81rem}
+ .strip{grid-area:strip;margin-top:4px}.gate{grid-area:gate;flex-direction:row;align-items:center;gap:14px;margin-top:6px;padding:9px 13px}
+ .gate p{font-size:.82rem}#notice{grid-area:notice}.details{grid-area:details;flex-direction:row;gap:5%;margin-top:19px}
+ .details>div:last-child{max-width:40%}
+}
+.try{display:flex;align-items:center;justify-content:space-between;gap:18px 26px;padding:15px 0 9px;border-top:1px solid var(--line);margin-top:7px}
+.try .small{display:block;font-size:.66rem;letter-spacing:.15em;margin-bottom:5px}
+.try p{margin:0;line-height:1.47;color:var(--paper);font-size:.95rem;max-width:52ch}
+.try .keep{font-size:.8rem;color:var(--muted);margin-top:5px}
+#rides{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}
+#rides a{display:flex;align-items:center;justify-content:center;min-height:44px;font-size:.86rem;color:var(--paper);font-weight:560;line-height:1.24;padding:10px 14px;border:1px solid #f7d8ae8a;border-radius:24px;background:#261d2a}
+#rides a:first-child{color:#211527;background:#ffdcad;border-color:#ffdcad}
+#rides a:hover,#rides a:focus-visible{color:#201322;background:#fff1d8}
+#rides a span{font-size:.97em;margin-left:.45rem}
+@media(max-width:1010px){.try{align-items:flex-start;gap:12px;flex-direction:column}.try p{max-width:none}#rides{justify-content:flex-start}}
+@media(max-width:750px){.try{order:4;padding:12px 0 10px;margin:0}.try p{font-size:.9rem}.try .small{font-size:.62rem}#rides a{font-size:.82rem;padding:9px 12px}}
+@media(orientation:landscape) and (max-height:520px) and (min-width:640px){.try{grid-area:try;flex-direction:row;align-items:center}.try p{font-size:.86rem}.try .keep{font-size:.77rem}#rides{justify-content:flex-end}#rides a{white-space:nowrap;font-size:.77rem}}
+</style>
+</head>
+<body>
+<header><nav>
+ <a class="brand" id="brand" href="../"><svg viewBox="0 0 48 58" aria-hidden="true"><g fill="none" stroke="#ffd399" stroke-width="2" stroke-linejoin="round"><path d="M24 2 45 19 24 47 3 19Z M3 19Q24 11 45 19M24 2v45c0 4-9 4-6 10"/><path fill="#ffd399" d="m24 10 8 7-8 18-8-18Z"/><path d="m9 33 6 8M39 33l-6 8"/></g></svg>Sky Reach</a>
+ <a class="back" id="back" href="../#expedition">Remake journal</a>
+ <a class="play" id="play" href="../play/">Play ↗</a>
+</nav></header>
+<main class="wrap">
+ <noscript>Turn on JavaScript to browse the two journeys.</noscript>
+ <div class="leaf">
+  <div class="heading">
+   <div aria-live="polite" aria-atomic="true"><p class="part" id="chapter"></p><h1 id="title">On the wing</h1></div>
+   <p class="intro">Two journeys through the same quest. Open either photo for a closer look.</p>
+  </div>
+  <figure class="p"><a id="pLink" target="_blank" rel="noopener"><img id="pShot" width="402" height="874" alt=""></a><figcaption>Portrait <span id="pTime"></span></figcaption></figure>
+  <figure class="l"><a id="lLink" target="_blank" rel="noopener"><img id="lShot" width="874" height="402" alt=""></a><figcaption>Landscape <span id="lTime"></span></figcaption></figure>
+ </div>
+ <div class="rail">
+  <label><select id="pick" aria-label="Choose a quest or objective"></select></label>
+  <span class="count" id="count"></span>
+  <div class="group"><button id="prev" aria-label="Previous stop">← Back</button><button id="next" aria-label="Next stop">Next →</button></div>
+ </div>
+ <div id="strip" class="strip" role="group" aria-label="Journey stops"></div>
+ <section id="try" class="try" hidden aria-label="Related workshop starts">
+  <div>
+   <span class="small">Try it on a spare character</span>
+   <p id="prompt"></p>
+   <p class="keep">Opens a workshop in a new tab. Your story stays saved.</p>
+  </div>
+  <div id="rides"></div>
+ </section>
+ <div class="gate" id="gate">
+  <p id="explain"><strong>Just the opening chapters</strong>Continue through all ten chapters to see the last fight and the flight home.</p>
+  <button id="unlock">Show spoilers</button>
+  <button id="hide" hidden>Hide spoilers ↑</button>
+ </div>
+ <p id="notice" role="status"></p>
+ <section class="details">
+  <div><span class="small">How we flew</span><p>Two fresh characters started at Westgate. A script read the game state and steered by tapping and dragging the touch controls in Chromium on a Mac. The photos mark changes in the quest tracker. A conversation or reward may still be on screen.</p></div>
+  <div><span class="small" id="build">Story build</span><p id="stats"></p></div>
+ </section>
+</main>
+<script src="./journey.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const {stops, runs, build} = window.skyRoute;
+const last = stops.length - 1;
+const cut = stops.findIndex(s => s.id === 'mq03/0') - 1;
+const requested = new URLSearchParams(location.search).get('stop');
+let pending = stops.findIndex(s => s.id === requested);
+let at = pending >= 0 && pending <= cut ? pending : 1;
+let unlocked = false;
+const bound = () => unlocked ? last : cut;
+const pad = n => String(n).padStart(2,'0');
+const clock = sec => pad(Math.floor(Math.round(sec) / 60)) + ':' + pad(Math.round(sec) % 60);
+const chapter = row => row.id.startsWith('mq') ? 'Chapter ' + row.id.slice(2,4) + ' · ' + row.chapter : row.chapter;
+if (location.protocol === 'file:') {
+  const journal = 'https://wildshard-sky-reach-v2.raynos.chatgpt.site/';
+  $('brand').href = journal;
+  $('back').href = journal + '#expedition';
+  $('play').href = journal + 'play/';
+}
+$('build').textContent = 'Story build · ' + build.slice(0,7);
+$('stats').textContent = 'The clock shows game time. Portrait took ' + clock(runs.p.gameTime) + ', landscape ' + clock(runs.l.gameTime) + '. Both characters reached level ' + runs.p.level + '.';
+if (runs.p.sessions.length === 1 && runs.l.sessions.length === 1) $('stats').textContent += ' Both finished in one sitting, including ' + (runs.p.retries + runs.l.retries) + ' returns from defeat between them.';
+// Only offer relevant scenes. Some story objectives have no workshop equivalent.
+const rides = new Map();
+function offer(keys, hint, ...links) {
+  for(const key of keys.split(' '))rides.set(key,{hint,links});
+}
+offer('title', 'Look at the same rooftops in morning light, under a low gold sun and after the lanterns come on.',
+ ['Gold against plum','light','plum'],['Sun through paper','light','paper'],['Lantern light','light','tide']);
+offer('mq01/0 mq01/1', 'Wait for the ram to lower its horns. Turn the charge with one sweep of the fan.',
+ ['Oda’s kite','meadow','apple'],['Practice the turn','meadow','ram'],['Old Butterhorn','meadow','fence']);
+offer('mq01/2', 'Dive under the bridge, then pull back. Deep Carve brakes into the bend. Classic turns the board around.',
+ ['Deep Carve','orchard','deep-carve'],['Classic','orchard','classic'],['Easy Catch','orchard','easy-catch']);
+offer('mq01/3', 'Once you’re on the market deck, try returning all three throws at the inn.',
+ ['Plum Rally','market']);
+offer('mq02/0 mq02/1', 'Try the same patch and fitting on two boards. Switch from the deck view to the rider, then take a lap.',
+ ['Tam’s Plank','boards','plank'],['Swiftwing','boards','swift'],['Kitewing','boards','kite']);
+offer('mq02/2 mq02/3', 'Fit Quick Turn at the bench, then try Long Glide on the same run.',
+ ['Tam’s Plank','boards','plank'],['Galeheart','boards','gale']);
+offer('mq02/4', 'Take the low path through the wheel. Follow the next courier to see how much of your turn they kept.',
+ ['Keep My Turn','millstone','trace'],['Choose a Branch','millstone','branch']);
+offer('mq03/0 mq03/1', 'Stand with Pim and Brisa. Watch the shapes coming down from the ship.',
+ ['Windfall Lookout','encounters','pim']);
+offer('mq04/1', 'Keep the ram in front of you and watch the wisp winding up behind it. Both attacks can be sent back.',
+ ['Three on the Hill','meadow','trio'],['Return the puff','meadow','puff']);
+offer('mq04/2 mq04/3', 'Try drawing a bead on the same moving kites with three different weapons.',
+ ['Crossbow','range','bow'],['Paper Hawk','range','hawk'],['Pepperbox','range','pistol']);
+offer('mq05/0', 'Take a detour with Corwin’s red sail. The hire includes the racing fans.',
+ ['Helm the Kestrel','kestrel']);
+offer('mq06/1 mq06/2', 'Strike the bell. Let the first updraft take you all the way to the grove.',
+ ['Ring the Great Bell','encounters','bell']);
+offer('mq07/0', 'Look at Mossback from beside the eye, then find your footing on his back.',
+ ['Alongside','whale','alongside'],['On his back','whale','camp'],['In the wake','whale','wake']);
+offer('mq07/1 mq07/2 mq07/3', 'Find Suli on the moving island. As soon as the harpoon lands, run for the hook.',
+ ['Meet the boarders','encounters','suli'],['Walk the camp','whale','camp']);
+offer('mq08/0', 'Sound the horn from the pier. Follow the silver fish to the whale.',
+ ['Tide horn','heights','song'],['Kite Camp','heights','bridge']);
+offer('mq08/2 mq08/5', 'Ride along, lead the town or start on deck and jump when the wing fills.',
+ ['Handoff','launch','handoff'],['Passenger','launch','passenger'],['Pilot','launch','pilot']);
+offer('mq08/3', 'Cross all nine strings at speed. Turn back and try the tune in reverse.',
+ ['Sunward','heights','sweep'],['Crownward','heights','west'],['Pluck','heights','pluck']);
+offer('mq08/4', 'Follow the pennants to the shrine or start already in range of Galecaller.',
+ ['Signal Flight','encounters','terns'],['Galecaller','meadow','storm']);
+offer('mq09/0', 'Before boarding the Gull, try the raiders’ basket at the Aerie. Look for the hatchling at the top.',
+ ['Ride to the nest','heights','nest']);
+offer('mq09/3 mq09/4', 'Catch Grask’s hook with the brass ring, then try the same throw out on the open floor.',
+ ['Hauling ring','encounters','ring'],['Sidestep','encounters','step']);
+offer('mq10/1 mq10/2', 'Start at the captain’s first swing, the bright collars or the last gale.',
+ ['Harrow','crown','harrow'],['Zephra’s locks','crown','locks'],['Final gale','crown','gale']);
+offer('mq10/4 mq10/5', 'Take Oda over the crowns of the trees. Come back and try the low line under the wheel.',
+ ['Fly with Oda','home']);
+offer('home', 'Back in town, pick a quarry, inspect a keepsake or follow the lanterns through the dark.',
+ ['Wick’s Twelve','hunts'],['Keepsakes','keepsakes'],['Lantern Tide','tide']);
+function offerRide(id) {
+  const stop=rides.get(id);
+  $('try').hidden=!stop;
+  $('rides').replaceChildren();
+  $('prompt').textContent=stop?.hint??'';
+  if(!stop)return;
+  for(const [label,scene,variant] of stop.links) {
+    const url=new URL($('play').href);
+    url.searchParams.set('studio',scene);
+    if(variant)url.searchParams.set(scene==='light'?'look':'variant',variant);
+    const a=document.createElement('a');
+    a.href=url.href;
+    a.target='_blank';
+    a.rel='noopener';
+    a.textContent=label;
+    const arrow=document.createElement('span');
+    arrow.setAttribute('aria-hidden','true');
+    arrow.textContent='↗';
+    a.append(arrow);
+    $('rides').append(a);
+  }
+}
+function controls(){
+  $('pick').replaceChildren();
+  $('strip').replaceChildren();
+  let group;
+  for (let i = 0; i <= bound(); i++) {
+    const e = stops[i], part = chapter(e);
+    const first = !group || group.label !== part;
+    if (first) {
+      group = document.createElement('optgroup');
+      group.label = part;
+      $('pick').append(group);
+    }
+    group.append(new Option(e.title,i));
+    const dot = document.createElement('button');
+    dot.type = 'button';
+    dot.title = part + ' · ' + e.title;
+    dot.setAttribute('aria-label', dot.title);
+    dot.tabIndex = -1;
+    if (first && i) dot.className = 'begin';
+    dot.onclick = () => show(i);
+    $('strip').append(dot);
+  }
+  $('gate').classList.toggle('full',unlocked);
+  $('unlock').hidden = $('explain').hidden = unlocked;
+  $('hide').hidden = !unlocked;
+  $('unlock').textContent = pending > cut ? 'Reveal linked chapter' : 'Show spoilers';
+}
+function show(index, initial=false){
+  if (index < 0 || index > bound()) return;
+  at=index;
+  const e=stops[index];
+  offerRide(e.id);
+  $('chapter').textContent = chapter(e);
+  $('title').textContent = e.title;
+  document.title = e.title + ' · Sky Reach';
+  $('notice').textContent = '';
+  for (const key of ['p','l']) {
+    const src = './' + key + pad(index) + '.webp';
+    const img = $(key + 'Shot');
+    img.alt = (key === 'p' ? 'Portrait' : 'Landscape') + ' playthrough · ' + e.title;
+    img.onerror = () => { $('notice').textContent = 'A photo could not load. Reopen this stop to try again.'; };
+    img.src = src;
+    $(key + 'Link').href = src;
+    $(key + 'Time').textContent = clock(e[key]);
+  }
+  $('pick').value = String(index);
+  $('count').textContent = 'View ' + (index + 1) + ' / ' + (bound() + 1);
+  $('prev').disabled = index === 0;
+  $('next').disabled = index === bound();
+  Array.from($('strip').children).forEach((button,i) => {
+    button.classList.toggle('done',i < index);
+    if (i === index) button.setAttribute('aria-current','step');
+    else button.removeAttribute('aria-current');
+  });
+  if (!initial) {
+    pending = -1;
+    $('unlock').textContent = 'Show spoilers';
+    const target = new URL(location.href);
+    target.searchParams.set('stop',e.id);
+    try {history.replaceState(null,'',target);} catch {}
+  }
+}
+$('unlock').onclick = () => {
+  unlocked = true;
+  controls();
+  show(pending > cut ? pending : cut+1);
+  $('pick').focus({preventScroll:true});
+};
+$('hide').onclick = () => {
+  unlocked = false;
+  controls();
+  show(Math.min(at,cut));
+  $('pick').focus({preventScroll:true});
+};
+$('pick').onchange = event => show(Number(event.target.value));
+$('prev').onclick = () => show(at-1);
+$('next').onclick = () => show(at+1);
+document.addEventListener('keydown',event => {
+  if (event.target.tagName === 'SELECT' || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault();
+    show(at+(event.key === 'ArrowLeft'?-1:1));
+  }
+});
+controls();
+show(at,true);
+</script>
+</body>
+</html>
