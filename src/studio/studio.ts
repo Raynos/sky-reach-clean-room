@@ -142,7 +142,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
     hud.root.classList.toggle('st-inspect',stage==='boards'&&boards.inspecting);
     const action=(id:string,name:string)=>'<button data-do="'+id+'">'+name+'</button>';
     const next=phase==='moored'?'Launch':phase==='berth'?'Meet the Gull':phase==='broadside'?'Sail home':'';
-    const take=stage==='range'?action('swap-kit',dock.title+' &ensp;›')+'<span class="st-tally">'+dock.hits+(dock.hits<3?' / 3':' ✓')+'</span>':
+    const take=stage==='range'?action('swap-kit',dock.title+' &ensp;›')+action('inspect','Inspect')+'<span class="st-tally">'+dock.hits+(dock.hits<3?' / 3':' ✓')+'</span>':
       stage==='encounters'?(fightTrial.ready?action('begin','Start'):''):stage==='boards'?boards.actions(action):stage==='meadow'?(meadow.ready?action('begin','Start'):meadow.finished?action('round','Next encounter'):''):stage==='launch' ? (next ? action('sail',next) : '')+
       action('outside',outside?'With rider':'See outside') : stage==='light' ? action('next',stops[stop]+' &nbsp;›') :
       stage==='millstone' ? millstoneActions(action) : stage==='crown' ? (crown.ready ? action('begin','Start') : crown.finished ? action('again','Fight again') : '') : '';
@@ -336,6 +336,9 @@ export function openStudio(game: Game, params: URLSearchParams) {
       cue('');paintActions();remember();return;
     }
     switch(name){
+      case 'inspect':
+        if(stage==='range'){dock.equip();game.menus.inspect('ranged');}
+        return;
       case 'swap-kit':
         if(stage==='range'){dock.next();cue('');paintActions();remember();}
         return;
@@ -384,8 +387,9 @@ export function openStudio(game: Game, params: URLSearchParams) {
     b.blur();
   });
   addEventListener('keydown',(e)=>{
-    if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;
+    if(game.menus.isOpen||e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;
     const keys: Record<string,string>={KeyZ:'again',KeyH:'hide',KeyG:stage==='encounters'?'begin':stage==='meadow'?meadow.finished?'round':'begin':stage==='crown'?crown.finished?'again':'begin':'sail',KeyV:stage==='range'?'swap-kit':stage==='light'?'next':'outside',KeyT:'nav'};
+    if(stage==='range')keys.KeyI='inspect';
     if(open&&e.code==='Escape')keys.Escape='nav';
     if(e.code==='BracketLeft'||e.code==='BracketRight'){
       const opts=options();
@@ -396,6 +400,10 @@ export function openStudio(game: Game, params: URLSearchParams) {
     else return;
     e.stopImmediatePropagation();e.preventDefault();
   },true);
+  rpg.core.bus.on('equipmentChanged',({slot,itemId})=>{
+    if(stage!=='range'||slot!=='ranged'||!itemId||!game.menus.isOpen)return;
+    dock.fromPack(itemId);paintBar();remember();
+  });
   bus.on('questFlag',({flag})=>{
     if(stage!=='range'||flag!=='kite_target_shot')return;
     dock.hits++;
@@ -454,7 +462,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
     if(elapsed>0 && (elapsed-=dt)<=0)element('help').style.opacity='0';
     if(locked!==!!document.pointerLockElement){
       locked=!!document.pointerLockElement;
-      if(locked&&stage==='range')cue('[ ] weapon family · V next weapon · Z restart · H hide',4);
+      if(locked&&stage==='range')cue('[ ] family · V next weapon · I inspect · H hide',4);
       else if(locked&&stage!=='boards'&&stage!=='world'&&stage!=='meadow'&&stage!=='crown'&&stage!=='encounters')cue('T scenes · [ ] take · Z restart · H hide · G launch · V view',4);
     }
     if(stage==='launch'&&lastPhase!==town.state.phase){lastPhase=town.state.phase;paintActions()}

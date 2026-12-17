@@ -9,7 +9,7 @@ import { makePropMaterial } from '../../render/materials';
 import { MeshBuilder, KIND, type Paint } from '../../util/meshBuilder';
 import { cloth, ellipse, leather, metal, patch, sweep, v } from '../people/shape';
 
-export type Kit=Outfit|undefined;
+export type Kit=Outfit|'display'|undefined;
 export interface RangedPose {
   dt:number; time:number; stroke:number; pressure:number; kick:number;
   cooldown:number; ammo:number; reload:number;
@@ -33,7 +33,7 @@ export const timber=(color:number):Paint=>({color,grain:'z'});
 
 /** Each part belongs to the item and dies with it on a swap. */
 export function part(parent:Group,b:MeshBuilder,name:string,kit:Kit){
-  const m=new Mesh(b.build(),makePropMaterial({side:DoubleSide,heldTool:kit!==undefined}));
+  const m=new Mesh(b.build(),makePropMaterial({side:DoubleSide,heldTool:kit!==undefined&&kit!=='display'}));
   m.name=name;
   m.frustumCulled=false;
   parent.add(m);

@@ -42,6 +42,15 @@ export class DockTrial {
     this.equip();
     rig.snapBehind(PRACTICE_HEADING,PRACTICE_RISE);
   }
+  fromPack(id:string){
+    for(const f of Object.keys(caseAt) as Family[]){
+      const i=caseAt[f].indexOf(id);
+      if(i<0)continue;
+      this.family=f;
+      this.selection[f]=i;
+      break;
+    }
+  }
   next(){
     const f=this.family;
     this.selection[f]=(this.selection[f]+1)%caseAt[f].length;

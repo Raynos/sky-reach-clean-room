@@ -197,6 +197,7 @@ export class Game {
     this.onUpdate.push(listen(this));
     lureBells(this.zone);
     this.menus = createMenus({
+      renderer: this.engine.renderer,
       root: this.hud.root, rpg: this.rpg, director: this.director, world: this.world, sites: this.sites, player: this.player, input: this.input, audio,
       quality: () => this.engine.quality.name,
       setQuality: (n) => this.engine.setQuality(QUALITY[n]),

@@ -41,7 +41,7 @@ function horizonDial(b:MeshBuilder,p:Vector3,guard:boolean){
 }
 
 export function gauntlet(root:Group,side:1|-1,kit:Kit){
-  if(!kit)return;
+  if(!kit||kit==='display')return;
   const b=new MeshBuilder(),s=side;
   const guard=kit==='warden',mail=kit==='courier';
   const dye=guard?0x24445f:mail?0xa7422d:0x2f8a96;

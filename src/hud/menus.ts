@@ -10,7 +10,8 @@
  *   hud.onMenu = (n) => menus.toggle(n); hud.onShop = (id) => menus.open('shop', id); hud.onBounty = () => menus.open('bounty');
  */
 import './menus.css';
-import { Vector3 } from 'three';
+import { Inspection } from './inspection';
+import { Vector3, type WebGLRenderer } from 'three';
 import type { Rpg, InvSlotView, QuestLogEntry, BountyView, ShopItemView } from '../game/rpg';
 import { ITEMS, type EquipSlot, type ItemDef, type ItemStats } from '../game/data/items';
 import { QUESTS } from '../game/data/quests';
@@ -80,6 +81,7 @@ export interface MenuAudio {
 }
 
 export interface MenuDeps {
+  renderer?: WebGLRenderer;
   /** The `#hud` element (create menus after the Hud: Hud clears its root). */
   root: HTMLElement;
   rpg: Rpg;
@@ -104,6 +106,7 @@ export interface MenuDeps {
 }
 
 export interface Menus {
+  inspect(slot: EquipSlot): void;
   open(name: MenuRequest, arg?: string): void;
   /** Open, or close if that screen is already showing (menu keys / HUD buttons). */
   toggle(name: MenuRequest, arg?: string): void;
@@ -343,6 +346,7 @@ const _tv = new Vector3();
 class MenuSystem implements Menus {
   onChange: (open: boolean) => void = () => {};
 
+  private inspection: Inspection | null = null;
   private readonly d: MenuDeps;
   private readonly el: HTMLElement;
   private readonly win: HTMLElement;
@@ -456,6 +460,13 @@ class MenuSystem implements Menus {
     } else this.sfx('ui_click');
   }
 
+  inspect(slot: EquipSlot): void {
+    this.bagSel = { kind: 'eq', slot };
+    this.open('bag');
+    this.showDetail();
+    if (this.d.rpg.equipped[slot]) this.inspection?.open();
+  }
+
   toggle(name: MenuRequest, arg?: string): void {
     const screen: MenuName = name === 'menu' ? 'settings' : name;
     if (this.cur === screen && (screen !== 'shop' || arg === undefined || arg === this.shopId)) this.close();
@@ -466,6 +477,8 @@ class MenuSystem implements Menus {
     if (!this.cur) return;
     this.closeConfirm(false);
     this.cur = null;
+    this.inspection?.dispose();
+    this.inspection = null;
     this.map?.detach();
     this.el.classList.add('out');
     this.d.root.classList.remove('mn-covered');
@@ -487,6 +500,7 @@ class MenuSystem implements Menus {
     for (const off of this.offs) off();
     this.offs.length = 0;
     removeEventListener('keydown', this.onKey);
+    this.inspection?.dispose();
     this.map?.dispose();
     this.el.remove();
   }
@@ -497,6 +511,11 @@ class MenuSystem implements Menus {
     if (this.d.root.classList.contains('tt-covered')) return;
     // Esc that closed a conversation must not open the menu on the next frame
     const talking = this.d.rpg.dialog.current !== null;
+    this.inspection?.update(dt);
+    if (this.inspection?.expanded) {
+      if (inp.pressed('menu') || inp.pressed('bag')) this.inspection.dismiss();
+      return;
+    }
     const quiet = talking || this.dialogSeen > 0;
     this.dialogSeen = talking ? 0.3 : Math.max(0, this.dialogSeen - dt);
     if (inp.pressed('menu')) {
@@ -516,7 +535,7 @@ class MenuSystem implements Menus {
   }
 
   private readonly onKey = (e: KeyboardEvent): void => {
-    if (!this.cur) return;
+    if (!this.cur || this.inspection?.expanded) return;
     const t = e.target as HTMLElement | null;
     if (this.confirmEl) {
       if (e.code === 'Enter') {
@@ -630,6 +649,7 @@ class MenuSystem implements Menus {
   }
 
   private renderBody(): void {
+    this.inspection?.detach();
     this.body.innerHTML = '';
     this.split = null;
     this.selEls.clear();
@@ -749,6 +769,10 @@ class MenuSystem implements Menus {
     if (rpg.inventory.quickSlot() === d.id) badges.push('<em class="b-q">Quick-slot</em>');
     head.append(h('div', 'dt-name', `<h3>${esc(d.name)}</h3><p>${RARITY_LABEL[d.rarity]} ${esc(kindLabel(d))}${d.kind !== 'quest' && d.kind !== 'material' ? ` · Level ${d.level}` : ''}</p>${badges.length ? `<div class="dt-badges">${badges.join('')}</div>` : ''}`));
     target.append(head);
+    if (this.d.renderer && (d.kind === 'weapon' || d.kind === 'board')) {
+      this.inspection ??= new Inspection(this.d.renderer, this.el, this.win);
+      this.inspection.show(target,d,rpg);
+    }
 
     if (o.locked) target.append(h('div', 'dt-warn', `${ICON.lock}<span>${esc(o.locked)}</span>`));
     else if ((d.slot || d.kind === 'consumable') && d.level > rpg.level) target.append(h('div', 'dt-warn', `${ICON.lock}<span>Requires level ${d.level} (you are ${rpg.level})</span>`));

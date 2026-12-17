@@ -146,3 +146,5 @@
 #studio.st-range [data-do=swap-kit]{background:#5d2936f5}
 #studio.st-range .st-actions strong{display:none}
 @media(max-height:485px){#studio.st-range .st-help{max-width:68vw;margin-top:3px}}
+
+body:has(#hud.mn-covered) #studio{display:none}
