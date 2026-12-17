@@ -1,6 +1,7 @@
 import { type Vector3 } from 'three';
 import { aqueduct, millRace, scoop } from './millRace';
 import { detail } from '../artDistance';
+import { verge } from './verge';
 import { orchardEdge } from './orchardEdge';
 import type { Kit } from '../kit';
 import type { Zone } from '../zone';
@@ -201,6 +202,7 @@ export function orchardWorks(z: Zone): void {
   }
   orchardWheel(z);
   orchardEdge(z);
+  verge(z);
   const entry = z.pt('kitewick', -46, -10.5);
   const arch = z.kit('kitewick');
   arcade(arch, entry.x, entry.y, entry.z, 6.93, 13.46, true);

@@ -11,7 +11,7 @@ const faces = [0xb89b90, 0xd2b39e, 0xe2c2a4, 0xcca093, 0xb89290];
 
 /** The first three points are the stalk, dry fold and leading tip. Split
  * the blade down the midrib and lower the darker edge. */
-function leaf(b: MeshBuilder, base: Vector3, tip: Vector3, radius: Vector3, color: number, bud = false): void {
+export function leaf(b: MeshBuilder, base: Vector3, tip: Vector3, radius: Vector3, color: number, bud = false): void {
   const ivy = !bud && tip.y < base.y;
   const mid = base.clone().lerp(tip, ivy ? 0.36 : 0.5);
   const ridge = mid.clone().add(V(-radius.length() * 0.46, radius.length() * 0.51, 0));
@@ -48,7 +48,7 @@ function leaf(b: MeshBuilder, base: Vector3, tip: Vector3, radius: Vector3, colo
   for (let i = 0; i < 4; i++) b.rawTri(start + i, start + ((i + 1) % 4), start + 4);
 }
 
-function star(b: MeshBuilder, p: Vector3, size: number, c: number): void {
+export function star(b: MeshBuilder, p: Vector3, size: number, c: number): void {
   const u = V(0.55, 0.84, 0), v = V(0, 0, 1);
   for (let i = 0; i < 5; i++) {
     const a = i * TAU / 5 + p.z;
