@@ -258,3 +258,21 @@ Journal build `98ae12f`. Three films with game sound, nine views, the [Heights](
 
 [Interface survey](../tools/v2/interface.mjs) on a disposable studio origin. `begin,play,map,click-rose,click-road,click-high,click-low,clear,known,at-millstone-1,open-mill,click-next,at-sunken_belfry,open-bells,at-shrine_echo,open-echo` exercises a fresh pin, tier controls, a three-way transfer, a five-way climb and a 161 m descent. The second half grants discoveries and stages positions and early quest progress. Desktop, portrait, landscape and compact landscape were inspected. The first pass let a long call run across the buttons. The revised caption wraps. Tests cover compass orientation, profiles, the waiting Crown and the Gull stairs as well as island-local loops.
 
+
+## What the Warden carries
+
+§§2, 5.9, 7, 9 and 11. At `776f1be` the [inspection](../src/hud/inspection.ts) uses the Warden’s own cut and dyes and the same tools as a live ride. The portrait, stance on foot and riding crouch share the turn control. The pack and shop frame the objects in the grid before you open a large view. At `5381db8` the [Reach](../src/hud/reach.ts) connects a call to the actual meeting point. It keeps the quest and the meeting separately. Open the speech bubble or press Y. On keyboard U hides the everyday controls until danger or a conversation.
+
+[Interface views](../tools/v2/interface.mjs) in desktop, portrait, landscape, narrow portrait and compact landscape. The 55 call frames use staged invitations and exercise `begin,posts,click-post,click-reply,click-chart,click-next,click-pass,click-mute,click-travel,clear,quiet`. The equipment series uses `begin,items,char,bust,riding,bag,shop` with an expanded pack. The [private journal](https://wildshard-sky-reach-v2.raynos.chatgpt.site/#range) includes 40 full-size gear views. The plate and compass changes at `1ea3207` use silhouette as well as colour for rank and access. Close and distant Brisa, the Old Butterhorn windup, and a board crossing at speed were checked separately. The two boost marks stay beside the board speed.
+
+## One continuous opening
+
+§§2, 5.9, 6–9 and 11. Walking from Oda reached the sign west of the original rehearsal mark. Calling the board there used to put timber between the lens and the Warden. At `728b451` the first wind reaches the grass and follows the open side of the wheel. Pointing down still reaches the cutting. Let go for the landing or climb or boost to keep going. [Travel coverage](../tests/world/v2Flight.test.ts) starts on the real road from Westgate at both 30 and 60 Hz. It checks clearance, separate currents, the first landing and the later full ride.
+
+The [lesson](../src/hud/firstFlight.ts) reads the sign, actual current, parked board and charge. Once the board stops, the ram appears clear of the rider on the narrow screen. Moving or looking ends the help. The horn signal follows the combat tell. An incoming charge can meet the trailing edge of a missed swing for up to 180 ms while the fan is open. The same sweep stays in place, can’t hit other enemies twice and ends when the attack is cancelled. At `3e76fec` the ram waits for the apples to bounce clear of the lamp and eats an actual fruit in reach. Twelve landings on the physical shoulder cover 24, 30, 60 and 90 Hz with the ram starting in different positions.
+
+Capture from the new story title with [take](../tools/v2/take.mjs) and `SKY_AUDIO=1`. The game advances at 30 Hz. Keyboard and mouse events on desktop become contacts on emulated touch. No quest, position, gear or combat edits. The second fan input turns the ram at full health and the late frames show the snack. This is a repeatable short take. The guided campaign results are [reported separately](look/PLAYTEST.md).
+
+```text
+title,rec,@60,enter,@25,+W,@53,-W,@18,use,@121,read,@108,read,@133,farewell,@14,+W,@182,+R,@6,-R,@10,@6,@8,@8,-W,@9,@24,@26,hit,@7,@7,@7,hit,@8,@8,@12,@39,@48,@26,@42,@39,@28,cut
+```
