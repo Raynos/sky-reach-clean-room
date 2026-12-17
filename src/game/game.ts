@@ -19,7 +19,7 @@ import { EYE, Player } from '../player/player';
 import { createRpg, type Rpg } from './rpg';
 import { createCombat, type Combat } from './combat';
 import '../world/worldEvents';
-import { clamp, damp, dampAngle } from '../util/noise';
+import { clamp, damp, dampAngle, smoothstep } from '../util/noise';
 import { MillerJourney } from '../world/mill/miller';
 import { AirwayView } from '../fx/airwayView';
 import { OdaView } from '../fx/odaView';
@@ -334,24 +334,28 @@ export class Game {
       this.settleT -= real;
       if (this.rig.idleLook > 0.15) this.rig.pitch = damp(this.rig.pitch, clamp(this.rig.pitch, -0.45, -0.08), 7, real);
     }
-    // boss fights: the view swings to the boss as the fight opens, pulls back, and keeps
-    // it in frame whenever the thumb is off the camera
+    // Keep the encounter clock while mounting or drawing. Manual look always has priority.
     const boss = this.director.boss;
-    if (boss && boss.alive && this.rig.mode === 'follow') {
+    const idleFraming = this.input.uiOpen ? 0 : smoothstep(0.55, 1.2, this.rig.idleLook);
+    if (boss && boss.alive) {
       this.bossT += real;
-      // a giant needs room in the frame: the boom lets out with the boss's size
-      this.rig.extraDist = damp(this.rig.extraDist, clamp(boss.height * 0.9 - 1.8, 0, 6), 2, real);
-      if (!p.firstPerson) this.rig.mode = 'boss';
-      this.rig.focus = boss.pos;
-      this.rig.focusWeight = p.firstPerson ? 0 : this.bossT < 1.4 ? 1.6 : this.rig.idleLook > 1.1 ? 0.5 : 0;
-      if (!p.firstPerson && this.bossT < 1.4) this.rig.pitch = damp(this.rig.pitch, -0.12, 4, real);
-      else if (this.rig.focusWeight > 0) this.rig.pitch = damp(this.rig.pitch, -0.12, 1.2, real);
-    } else if (this.bossT > 0 && this.slowT > 0) {
-      // hold the framing through the boss's last slow-motion moment
-      if (!p.firstPerson && this.rig.mode === 'follow') this.rig.mode = 'boss';
-    } else if (this.bossT > 0) {
+      const followFight = !p.firstPerson && this.rig.mode === 'follow';
+      const opening = this.bossT < 1.4;
+      const assist = followFight ? idleFraming : 0;
+      this.rig.extraDist = damp(this.rig.extraDist, followFight ? clamp(boss.height * 0.9 - 1.8, 0, 6) : 0, 2, real);
+      if (followFight) this.rig.mode = 'boss';
+      this.rig.focus = assist > 0 ? boss.pos : null;
+      this.rig.focusWeight = assist * (opening ? 1.6 : 0.5);
+      this.rig.pitch = damp(this.rig.pitch, -0.12, assist * (opening ? 4 : 1.2), real);
+    } else if (this.bossT > 0 && this.slowT > 0 && !p.firstPerson && this.rig.mode === 'follow') {
+      this.rig.mode = 'boss';
+      if (idleFraming === 0) {
+        this.rig.focus = null;
+        this.rig.focusWeight = 0;
+      }
+    } else if (this.bossT > 0 || this.rig.extraDist > 0.01) {
       this.bossT = 0;
-      this.rig.extraDist = 0;
+      this.rig.extraDist = damp(this.rig.extraDist, 0, 4, real);
       this.rig.focus = null;
       this.rig.focusWeight = 0;
     }
