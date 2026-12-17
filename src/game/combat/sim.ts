@@ -320,11 +320,14 @@ export class Sim {
     m.committed = false;
   }
 
-  restShoulderRam(m: Mob): void {
+  restOpeningRam(m: Mob): void {
     if (m.shoulderRested) return;
     m.shoulderRested = true;
     this.disengage(m);
-    m.shoulderRestUntil = this.time + Math.max(0, m.stateDur - m.stateTime) + 10;
+    // The road ram gives the player time to read the rope approach. It can
+    // fight again once they leave the shoulder or deliberately strike it.
+    const pause = m.spawnId === 'westgate_road' ? Infinity : 10;
+    m.shoulderRestUntil = this.time + Math.max(0, m.stateDur - m.stateTime) + pause;
     m.shoulderApple = null;
     m.fx.shoulderRest = 1;
   }

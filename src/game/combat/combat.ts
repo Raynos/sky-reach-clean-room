@@ -542,8 +542,10 @@ export function createCombat(deps: CombatDeps): Combat {
       hs.pz = m.pos.z - nz * m.radius;
       const killed = sim.damageEnemy(m, hs);
       if (reversingGale && !killed) sim.arenaOpening(m, 'harrow_reversal', 3.8);
-      if (reversingRam && !killed && m.spawnId === 'westgate_duel') sim.restShoulderRam(m);
-      if (reversingRam && m.spawnId.startsWith('westgate_')) bus.emit('questFlag', { flag: 'starter_ram_reversal' });
+      if (reversingRam && (m.spawnId === 'westgate_road' || m.spawnId === 'westgate_duel')) {
+        if (!killed) sim.restOpeningRam(m);
+        bus.emit('questFlag', { flag: 'starter_ram_reversal' });
+      }
       count++;
     }
     return count;

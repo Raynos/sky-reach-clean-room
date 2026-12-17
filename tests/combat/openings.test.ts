@@ -176,6 +176,30 @@ it('lets the first shoulder ram finish its skid, nuzzle a nearby apple and take 
   expect(h.of('enemyAttack').filter(({ enemy, phase }) => enemy === goat && phase === 'windup')).toHaveLength(2);
 });
 
+it('keeps the first rope approach quiet after a road ram reversal, even if the player waits', () => {
+  h = harness({ R: 45, level: 1 });
+  const { combat, player } = h;
+  const goat = combat.spawnOne('goat', v(4.4, ISLAND_Y, 0), 1, { spawnId: 'westgate_road', engaged: true });
+  let reversed = false;
+  h.run(1.5, () => {
+    if (reversed || goat.state !== 'windup' || goat.stateTime < goat.stateDur * 0.55) return;
+    const origin = player.pos.clone().add(v(0, 1.05, 0));
+    reversed = combat.playerMelee(reedFan(origin, goat.pos)) > 0;
+  });
+  expect(reversed).toBe(true);
+  h.run(25);
+  expect(goat.alive).toBe(true);
+  expect(goat.engaged).toBe(false);
+  expect(player.hits).toHaveLength(0);
+
+  player.pos.copy(goat.pos).add(v(-21, 0, 0));
+  h.run(1);
+  expect(goat.fx.shoulderRest).toBe(0);
+  player.pos.copy(goat.pos).add(v(-4, 0, 0));
+  h.run(2);
+  expect(goat.engaged).toBe(true);
+});
+
 describe('keg fuse', () => {
   it('warns at the keg’s actual resting point for a full fuse and cannot damage before then', () => {
     h = harness({ R: 30, level: 8 });
