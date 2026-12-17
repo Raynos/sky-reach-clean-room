@@ -3,6 +3,7 @@
  * Windfall, Anchorhold's ruins, the three far gates, and the first sky
  * roads between them (glow bridges, the Kite Run, gust vents).
  */
+import { galePosts } from './crown/signal';
 import { Vector3 } from 'three';
 import { parapet, vaultSign } from './rootvault/gate';
 import { C, ROOFS } from './kit';
@@ -71,7 +72,7 @@ export function buildRoadTier(z: Zone): void {
     z.site('hint_windriver_ridden', V(a.x - 2, a.y, a.z + 2), 0);
     const k = z.kit('kitewick').at(a.x - 4, a.y, a.z + 4, Math.atan2(p1.x - a.x, p1.z - a.z));
     z.h.world.addClearing('kitewick', a.x - 4, a.z + 4, 3);
-    windArch(k);
+    galePosts(k, 'road', z.isl('kitewick'));
   }
   // and the way back: a river from the Windfall's west shore down to the Kitewick square hill
   {
@@ -271,19 +272,6 @@ function glowGate(z: Zone, isl: string, at: Vector3, toward: Vector3): void {
     k.b.cone(0.3, 0.7, 5, { color: [0x9af4ff, 0xffffff], kind: 4, emissive: 3 }, s * 2.2, 3.3, 0);
     k.light(s * 2.2, 3.5, 0, 2, C.glowCyan);
     k.solid(s * 2.2, 1.5, 0, 0.35, 1.8, 0.35, 'stone');
-  }
-}
-
-/** A leaning arch of ribbons marking where a wind river can be caught. */
-function windArch(k: import('./kit').Kit): void {
-  for (const s of [-1, 1]) {
-    k.b.push().translate(s * 3, -0.3, 0).rotateZ(-s * 0.12);
-    k.b.cyl(0.1, 0.16, 6.2, 6, { color: [C.timberDark, C.timber] });
-    k.b.pop();
-    k.banner(s * 2.4, 5.6, 0, 0.5, 2.4, C.glowCyan, 0xfff0d8, 0);
-    k.banner(s * 2.9, 4.4, 0.1, 0.4, 1.8, 0xfff0d8, C.sky, 0);
-    k.lantern(s * 3.4, 5.4, 0, 1.3, C.glowCyan);
-    k.solid(s * 3, 2.5, 0, 0.2, 3, 0.2);
   }
 }
 

@@ -3,6 +3,7 @@
  * rigging down to the hold), the Ember Wake that lets you drop onto her,
  * the Stormwall, the Gale Road and the Storm Crown itself.
  */
+import { galePosts } from './crown/signal';
 import { AdditiveBlending, CylinderGeometry, DoubleSide, Mesh, ShaderMaterial, Vector3 } from 'three';
 import { GLSL_NOISE, GLSL_UNIFORMS, withShared } from '../render/shared';
 import { C } from './kit';
@@ -89,12 +90,7 @@ function cinderGull(z: Zone): void {
   const ji = wake.indexOf(join);
   const next = wake[(ji + 2) % 24];
   z.river('wake_rise', [V(e0.x - (e0.x - echo.x) * 0.1, e0.y + 1.6, e0.z - (e0.z - echo.z) * 0.1), V(e0.x, e0.y + 4, e0.z), e0.clone().lerp(join, 0.5).add(V(0, 8, 0)), join.clone().add(V(0, -2, 0)), next.clone()], 6.5, 26, false, { from: 'shrine_echo', to: 'cinder_gull', gate: 'cinder_gull' });
-  for (const s of [-1, 1]) {
-    const gk = z.kit('shrine_echo').at(e0.x, e0.y, e0.z, Math.atan2(join.x - e0.x, join.z - e0.z));
-    gk.b.cyl(0.1, 0.16, 6.2, 6, { color: [C.timberDark, C.timber] }, s * 3, -0.3, 0);
-    gk.banner(s * 2.4, 5.6, 0, 0.5, 2.4, C.red, C.mustard, 0);
-    gk.lantern(s * 3.4, 5.4, 0, 1.3, C.glowWarm);
-  }
+  galePosts(z.kit('shrine_echo').at(e0.x, e0.y, e0.z, Math.atan2(join.x - e0.x, join.z - e0.z)), 'wake', z.isl('shrine_echo'));
   z.h.world.addClearing('shrine_echo', e0.x, e0.z, 3.4);
 
   let shown = false;
@@ -267,12 +263,7 @@ function stormCrown(z: Zone): void {
   // the gate stands square across the current, one pylon either side of it
   const gk = z.kit('shrine_gale').at(g0.x - tx * 2, g0.y, g0.z - tz * 2, Math.atan2(tx, tz));
   z.h.world.addClearing('shrine_gale', g0.x - tx * 3, g0.z - tz * 3, 6);
-  for (const s of [-1, 1]) {
-    gk.b.cyl(0.3, 0.5, 8, 6, { color: [0x8a7c98, 0xd0c0cc], kind: 2 }, s * 5.2, -0.6, 0);
-    gk.b.box(0.14, 3, 0.5, { color: 0x6ae8ff, kind: 4, emissive: 1.8 }, s * 4.8, 3.6, 0);
-    gk.banner(s * 4.4, 7.2, 0, 0.6, 3, C.glowCyan, 0xfff0d8, 0);
-    gk.solid(s * 5.2, 3, 0, 0.4, 3.4, 0.4, 'stone');
-  }
+  galePosts(gk, 'gale', z.isl('shrine_gale'));
   const open = () => z.setWind('gale_road', true);
   z.onBind.push((ctx) => {
     if (ctx.rpg.quests.isComplete('mq09') || ctx.rpg.quests.isActive('mq10')) open();

@@ -3,9 +3,10 @@
  * shrines and the Gale Ring that carries you between them, the kite
  * pirates' camp and Crow's Perch.
  */
+import { galePosts } from './crown/signal';
 import { Vector3 } from 'three';
 import { bus } from '../core/events';
-import { C, ROOFS, type Kit } from './kit';
+import { C, ROOFS } from './kit';
 import { HEIGHT_LEGS, leviathanPath } from './layout';
 import { softLights } from './skyways';
 import { STOP_DOCK } from './zoneMovers';
@@ -194,18 +195,6 @@ function beacon(z: Zone, id: string, name: string, color: number, style: number)
 
 // ───────────────────────── the Gale Ring ─────────────────────────
 
-/** A ribboned arch where a wind river can be caught. */
-function windGate(k: Kit): void {
-  for (const s of [-1, 1]) {
-    k.b.push().translate(s * 3, -0.3, 0).rotateZ(-s * 0.12);
-    k.b.cyl(0.1, 0.16, 6.2, 6, { color: [C.timberDark, C.timber] });
-    k.b.pop();
-    k.banner(s * 2.4, 5.6, 0, 0.5, 2.4, C.glowCyan, 0xfff0d8, 0);
-    k.lantern(s * 3.4, 5.4, 0, 1.3, C.glowCyan);
-    k.solid(s * 3, 2.5, 0, 0.2, 3, 0.2);
-  }
-}
-
 /** A wind river from island `a`'s rim to island `b`'s rim, arcing through `mid` offset. */
 function leg(z: Zone, id: string, a: string, b: string, bow: Vector3, active = true): void {
   const A = z.isl(a).def;
@@ -218,7 +207,7 @@ function leg(z: Zone, id: string, a: string, b: string, bow: Vector3, active = t
   z.river(id, [start, V(p0.x + dir.x * 5, p0.y + 3, p0.z + dir.z * 5), p0.clone().lerp(m, 0.6).setY(p0.y + (m.y - p0.y) * 0.7 + 3), m, p3.clone().lerp(m, 0.45).setY(Math.max(p3.y + 9, m.y - 4)), V(p3.x - dir.x * 6, p3.y + 7, p3.z - dir.z * 6), V(p3.x + dir.x * 4, p3.y + 3.2, p3.z + dir.z * 4)], 6.5, 28, active, { from: a, to: b });
   const yaw = Math.atan2(dir.x, dir.z);
   z.h.world.addClearing(a, p0.x - dir.x * 3.5, p0.z - dir.z * 3.5, 3.4);
-  windGate(z.kit(a).at(p0.x - dir.x * 3.5, p0.y, p0.z - dir.z * 3.5, yaw));
+  galePosts(z.kit(a).at(p0.x - dir.x * 3.5, p0.y, p0.z - dir.z * 3.5, yaw), 'road', z.isl(a));
 }
 
 function galeRing(z: Zone): void {
