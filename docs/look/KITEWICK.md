@@ -371,3 +371,14 @@ Before measurements use angles relative to each island centre's ground height. T
 | Highmeadow, (3.383, 3.33, 12.773) to (.846, 2.481, 3.311), 64° | 198 / 202 / 12 | 1,823,332 / 1,562,988 / 24 | 179 / 151 / 12 | 1,670,458 / 1,260,726 / 24 |
 | Skyfold, (−16.183, 4.034, −6.981) to (−7.132, 2.504, .664), 58° | 53 / 642 / 13 | 430,798 / 2,149,060 / 26 | 48 / 475 / 12 | 402,268 / 1,792,936 / 24 |
 | Crow's Perch, (14.384, 3.711, 16.339) to (2.763, 4.113, 1.102), 61° | 55 / 89 / 12 | 242,285 / 339,935 / 24 | 49 / 54 / 12 | 232,017 / 257,443 / 24 |
+
+### The Aerie
+
+From Heights Dock the lowest clutch now sits in the roots of a broken chalk arch. The same ascent passes a tufted stormcrow testing its wings, its guarding pair above and the empty shelf to the west. The five meadow nests and three cliff nests carry a board. The thieves left a rope basket at local (5.73, −2.31) on the east side of the tallest nest. Walk on, use Ride up, and step across the short ramp to the eggs. Ride down works after exploring the rim. The basket waits there and returns when you leave. A rider under the floor interrupts an empty descent.
+
+| Aerie after | Desktop calls | Desktop triangles | Portrait calls | Portrait triangles |
+|---|---|---|---|---|
+| Same low cliff view | 84 / 51 / 12 | 562,638 / 356,532 / 24 | 76 / 47 / 12 | 519,320 / 329,833 / 24 |
+| Same court view | 76 / 46 / 13 | 472,932 / 352,049 / 26 | 60 / 43 / 12 | 437,110 / 320,303 / 24 |
+
+The eight stone and wattle structures cost 76,878 / 54,174 / 19,648 triangles across the three viewing distances. These two portrait scenes still exceed the phone triangle target when shadows are included. The pulley, cables and chick turn off at distance. A separate 30 and 60 Hz controller sweep walked twelve round trips with two stick speeds and three approach offsets. The committed 30 Hz check covers both edges and pauses at the top. A real board ride at level 9 and again at level 10 with no counterattacks drew three crows to the nest at once. Tracing the actual hits led to the patrol split. The two outer guards now defend the chick. A level 11 crow still attacks at the nest. The level 9 rider had 180 of 411 HP after 10 seconds on the raised basket. The level 10 rider had 300 of 447 HP after 9 seconds. These combat traces used a desktop browser at 30 Hz with the starting level set for each run. The camera checks used desktop and portrait emulation.
