@@ -44,7 +44,9 @@ describe('main quest "The Stolen Wind", driven purely by bus events', () => {
     expectStep('mq02/tam');
     talk('tam');
     expectStep('mq02/patch');
-    expect(rpg.dialog.current?.lines).toEqual(['Brisa gave it away again? Go on, keep it. Which patch do you want?']);
+    expect(rpg.dialog.current?.lines).toEqual([
+      'Brisa gave it away again? Keep it. Pick any patch. If you’ve road pay to spend, I can fit the plank for tighter turns or a longer glide.',
+    ]);
     expect(rpg.dialog.current?.choices[0]?.id).toBe('patch:orchard');
     rpg.dialog.close();
     talk('tam');

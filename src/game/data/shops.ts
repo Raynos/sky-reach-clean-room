@@ -56,9 +56,9 @@ export const SHOPS: Readonly<Record<string, ShopDef>> = {
   tam: {
     id: 'tam', npc: 'tam', title: 'Barrow\'s Boards',
     entries: [
-      { service: 'fit_quick_turn', label: 'Quick-turn Fitting', description: 'Turns and pivots more sharply on any of Tam’s boards.', price: 24, unlock: 'threaded_line' },
-      { service: 'fit_long_glide', label: 'Long-glide Fitting', description: 'Keeps more height while gliding on any board.', price: 32, unlock: 'threaded_line' },
-      { service: 'fit_stock', label: 'Stock Fitting', description: 'Remove the extra fittings for a stock race.', price: 0, unlock: 'threaded_line' },
+      { service: 'fit_quick_turn', label: 'Quick-turn Fitting', description: 'Pivots more tightly at low speed and turns more sharply in flight.', price: 24, quest: 'mq01' },
+      { service: 'fit_long_glide', label: 'Long-glide Fitting', description: 'Loses height more slowly in a free glide. Gives you more room to reach the next landing.', price: 32, quest: 'mq01' },
+      { service: 'fit_stock', label: 'Stock Fitting', description: 'Put the board back to its original handling for free. Tam keeps your other fittings ready.', price: 0, quest: 'mq01' },
       { item: 'board_swift', minLevel: 4, quest: 'mq02' },
       { item: 'board_kite', minLevel: 7, quest: 'mq06' },
       { item: 'board_gale', minLevel: 9, quest: 'mq07' },
@@ -81,6 +81,7 @@ export const SHOPS: Readonly<Record<string, ShopDef>> = {
       { item: 'gustberry' },
       { item: 'charm_acorn' },
       { item: 'tonic', minLevel: 4 },
+      { item: 'charm_bell', minLevel: 7, quest: 'sq_chimes', price: 96, once: true },
       { item: 'tonic_major', minLevel: 8 },
     ],
   },
@@ -101,6 +102,10 @@ export const SHOPS: Readonly<Record<string, ShopDef>> = {
     id: 'balloon', npc: 'bartleby', title: 'Gusset\'s Flying Emporium', happening: 'merchant_balloon',
     priceMult: 1.3,
     entries: [
+      { item: 'gustberry', price: 8 },
+      { item: 'tonic_minor', price: 12 },
+      { item: 'tonic', price: 24 },
+      { item: 'charm_basket_clasp', minLevel: 2, price: 28, once: true },
       { item: 'gale_weave', price: 20, flag: 'ferry_weave_stock', once: true },
       { item: 'tonic_major' },
       { item: 'board_kite', minLevel: 6 },

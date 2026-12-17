@@ -282,6 +282,10 @@ const LIST: ItemDef[] = [
   // ── charms ──
   charm('charm_acorn', 'Lucky Acorn', 'common', 1, { crit: 0.03 },
     'From the one oak in the Reach. Rub it before a hard swing.'),
+  charm('charm_pocket_bell', 'Ora’s Pocket Bell', 'uncommon', 2, { maxHp: 16, stamina: 0.12 },
+    'Ora’s own little bell. The clear note steadies your breath on a long climb.', { noDrop: true }),
+  charm('charm_basket_clasp', 'Gusset’s Brass Clasp', 'uncommon', 2, { defense: 4, knock: 0.1 },
+    'A spare buckle off Bartleby’s ballast strap. Good for bracing into a hard swing.', { noDrop: true, buy: 28 }),
   charm('charm_hornknot', 'Goathorn Knot', 'uncommon', 3, { knock: 0.15 },
     'A Cragram horn tied in a sailor\'s knot. Things you hit stay hit.'),
   charm('charm_spyglass', "Pim's Spare Lens", 'uncommon', 4, { crit: 0.05 },

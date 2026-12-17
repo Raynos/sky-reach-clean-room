@@ -11,6 +11,7 @@ export const WINDGLASS_LINES = ['windglass_line_1', 'windglass_line_2'] as const
 export const KITE_RUN_ARRIVAL = 'kite_run_arrival';
 export const STARTER_RAM_FLAG = 'starter_ram';
 export const STARTER_RAM_XP = 40;
+export const STARTER_RAM_MARKS = 6;
 
 export const HEIGHTS_SHRINES = ['ember', 'gale', 'echo'] as const;
 export type HeightsShrine = typeof HEIGHTS_SHRINES[number];

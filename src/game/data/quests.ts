@@ -145,7 +145,7 @@ const MAIN: QuestDef[] = [
         id: 'tam', title: 'Visit the board-wright', hint: 'kitewick_boardwright',
         objectives: [{
           type: 'talk', npc: 'tam', text: 'Show Tam the spare board',
-          lines: ['Brisa gave it away again? Go on, keep it. Which patch do you want?'],
+          lines: ['Brisa gave it away again? Keep it. Pick any patch. If you’ve road pay to spend, I can fit the plank for tighter turns or a longer glide.'],
         }],
       },
       {
@@ -549,11 +549,11 @@ const SIDE: QuestDef[] = [
   {
     id: 'sq_chimes', title: 'The Chime-Collector', kind: 'side', level: 2, giver: 'ora', zone: 'kitewick_square',
     requires: { quests: ['mq01'] },
-    summary: 'Ora collects the finding of wind chimes. Find five of the Reach\'s hidden chimes.',
+    summary: 'Find five hidden wind chimes and tell Ora where they hang. She has a pocket bell ready for your next ride.',
     offer: [
-      'Oh, a new face! Come here, let me look at you. Too thin. Have a berry.',
+      'Oh, a new face! I buy Cragram horns, love. Fourteen marks buys a Lucky Acorn for the next scrap.',
       'Did you know the Reach is full of wind chimes? Hidden ones. Kite-folk hung them a hundred years back, so the wind would always have something to say.',
-      'I collect them. Well, I collect the finding of them. Find five and come tell me about each one, and I\'ll make it worth your while.',
+      'Look for the blue tubes on crooked posts, out on the little islands. Tell me where you hear five, and you can have the bell I wear on the road.',
     ],
     progress: ['Any chimes? Listen for them when the wind picks up. They sound like someone laughing in another room.'],
     steps: [
@@ -564,12 +564,12 @@ const SIDE: QuestDef[] = [
           type: 'talk', npc: 'ora', text: 'Tell Ora about the chimes',
           lines: [
             'Five! Tell me, was the one by the orchard still blue? It was blue when I was a girl.',
-            'Here. A bell of my own. Tiny thing. It rings when trouble\'s coming, which in my experience is always.',
+            'Here’s my pocket bell. Put it on before you ride out. That clear note gives you a little more breath when the wind works you hard.',
           ],
         }],
       },
     ],
-    rewards: { xp: 220, marks: 40, items: [{ item: 'charm_bell' }] },
+    rewards: { xp: 220, marks: 40, items: [{ item: 'charm_pocket_bell' }] },
   },
   {
     id: 'sq_goats', title: 'Bells of Goatfell', kind: 'side', level: 2, giver: 'dell', zone: 'millstone',

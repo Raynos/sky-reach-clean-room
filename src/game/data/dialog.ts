@@ -60,8 +60,8 @@ export const DIALOG: Readonly<Record<string, NpcDialog>> = {
       { when: { done: ['mq06'] }, lines: ['Ray fins! If you\'ve got Driftray fins I\'ll make something that\'ll make your teeth go numb.'] },
       { when: { done: ['mq10'] }, lines: ['The wind\'s back and my boards are SINGING. I\'m not crying. It\'s sawdust.'] },
     ],
-    shopLabel: 'Browse boards',
-    shopLine: 'Have a look! Everything\'s hand-made, mostly by these hands.',
+    shopLabel: 'Browse boards & fittings',
+    shopLine: 'Tighter turns or a longer glide. Try either on the plank. I can put it back to stock for free.',
     bye: 'Lean into the turns!',
   },
   ilse: {
@@ -104,8 +104,8 @@ export const DIALOG: Readonly<Record<string, NpcDialog>> = {
       { lines: ['That sergeant on the wanted posters is NOT my relation. Pell is a very common name.'] },
       { when: { done: ['mq06'] }, lines: ['Nan Brindle! Is she still alive? Of course she is. Too stubborn to fall.'] },
     ],
-    shopLabel: 'Buy tonics & berries',
-    shopLine: 'Tonics for the hurt, berries for the tired, and a smile for free.',
+    shopLabel: 'Trade for supplies & charms',
+    shopLine: 'I buy Cragram horns. Fourteen marks gets you a Lucky Acorn, if you fancy a little luck in the next scrap.',
     bye: 'Eat something!',
   },
   pim: {
@@ -186,8 +186,8 @@ export const DIALOG: Readonly<Record<string, NpcDialog>> = {
   bartleby: {
     greeting: ['Welcome aboard! Mind the sandbags!', 'A customer! On the wind! Marvellous!'],
     chatter: [{ lines: ['I go where the wind goes. Lately the wind has been going nowhere, so I\'ve been everywhere.'] }],
-    shopLabel: 'Browse rare goods',
-    shopLine: 'Wares from six skies and a seventh I\'m not allowed to name!',
+    shopLabel: 'Browse the basket',
+    shopLine: 'Berries and tonics for the road. I’ve one spare brass clasp too. It’ll steady your swing when the deck won’t.',
     bye: 'Until the wind brings me back!',
   },
 };

@@ -69,6 +69,7 @@ export class Shops {
   private locked(def: ShopDef, e: ShopEntry): string | null {
     if (e.minLevel && e.minLevel > this.core.state.level) return `Stocked at level ${e.minLevel}`;
     if (e.once && this.core.flag(this.stockFlag(def, e))) return e.service ? 'Commission finished' : 'Sold out';
+    if (e.once && e.item && this.core.inventory.owned(e.item)) return 'Already owned';
     if (e.material && !this.core.inventory.owned(e.material)) return `Bring ${itemDef(e.material).name}`;
     return null;
   }

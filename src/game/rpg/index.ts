@@ -14,7 +14,7 @@ import type { Emitter, GameEvents } from '../../core/events';
 import type { Enemy, WeaponClass } from '../contracts';
 import { ITEMS, type EquipSlot } from '../data/items';
 import {
-  BOARD_FITTINGS, BOARD_PATCHES, HEIGHTS_SHRINES, OUTFITS, SIDE_ENDINGS, STARTER_RAM_FLAG, STARTER_RAM_XP,
+  BOARD_FITTINGS, BOARD_PATCHES, HEIGHTS_SHRINES, OUTFITS, SIDE_ENDINGS, STARTER_RAM_FLAG, STARTER_RAM_MARKS, STARTER_RAM_XP,
   WINDGLASS_LINES, WINDGLASS_NEED, type BoardFitting, type BoardPatch, type HeightsShrine, type Outfit,
 } from '../data/journey';
 import { ALL_CROWN_LOCKS, crownCheckpoint, type CrownCheckpoint } from '../data/crown';
@@ -279,7 +279,9 @@ export class Rpg {
 
   private starterRam(): void {
     this.milestone('westgate_departed');
-    if (this.milestone(STARTER_RAM_FLAG)) this.core.addXp(STARTER_RAM_XP, 'kill');
+    if (!this.milestone(STARTER_RAM_FLAG)) return;
+    this.core.addXp(STARTER_RAM_XP, 'kill');
+    this.core.addMarks(STARTER_RAM_MARKS);
   }
 
   onEnemyKilled(p: EnemyKilledPayload): void {
