@@ -1248,6 +1248,8 @@
 
 /* ───────── map ───────── */
 #hud .map-host {
+  /* Keep floating map controls below the scrim and the shrine sheet. */
+  isolation: isolate;
   position: relative;
   min-width: 0;
   min-height: 0;

@@ -48,9 +48,15 @@ const prep=()=>{
   };
   window.measure=()=>{
     const issues=[];
-    for(const el of document.querySelectorAll('#hud button, #hud .tt-btn, .tt-name, .tt-foot, .tt-kick, .tt-tag, .tt h2,.tt summary, .mn button, .mn [role=button]')){
+    for(const el of document.querySelectorAll('#hud button, #hud .mapsplit.show .mn-acts .mbx, #hud .tt-btn, .tt-name, .tt-foot, .tt-kick, .tt-tag, .tt h2,.tt summary, .mn button, .mn [role=button]')){
       if(!el.offsetWidth||el.closest('#hud.portrait .mn-split:not(.show) .mn-detail'))continue;
       const r=el.getBoundingClientRect();
+      if(el.matches('.mapsplit.show .mn-acts .mbx')) {
+        for(const fraction of [.13,.5,.87]) {
+          const top=document.elementFromPoint(r.left+r.width*fraction,r.top+r.height/2);
+          if(!el.contains(top)) issues.push(['map action covered',el.innerText,top?.className,fraction]);
+        }
+      }
       const pane=el.closest('.mn-pane')?.getBoundingClientRect();
       const scrollable=pane && pane.top>=-.5 && pane.bottom<=innerHeight+.5;
       if(r.left<-.5||r.right>innerWidth+.5||(!scrollable&&(r.top<-.5||r.bottom>innerHeight+.5)))issues.push([el.className,el.textContent.slice(0,26)]);
@@ -119,6 +125,17 @@ try{
         n=16;
       }
       else if(action.startsWith('open-')){await p.eval('__dbg.game.menus.open("map")');delay=390}
+      else if(action==='shrine'){
+        await p.eval(`(()=>{
+          const g=__dbg.game;
+          g.rpg.unlockShrine("kitewick");
+          g.menus.close();g.menus.open("map");
+          const row=[...document.querySelectorAll('.shrow')].find(r=>r.textContent.includes('Kitewick'));
+          if(!row)throw Error("No Kitewick shrine row");
+          row.click();
+        })()`);
+        n=10;delay=473;
+      }
       else if(action.startsWith('click-')){
         const [,key,suffix]=action.split('-');
         const button={rose:'.chart-rose',low:'.chip[data-id=low]',road:'.chip[data-id=road]',high:'.chip[data-id=high]',
