@@ -16,7 +16,7 @@ import { previewWake } from '../world/zoneMovers';
 import './studio.css';
 
 const scenes = {
-  launch: 'Fly Kitewick', meadow:'Fan trials', whale: 'Mossback', orchard: 'Orchard Run', boards: 'Boards', millstone: 'Millstone', encounters: 'Belfry & Gull', crown: 'Storm Crown', light: 'Light', world: 'Westgate',
+  launch: 'Fly Kitewick', meadow:'Fan trials', whale: 'Mossback', orchard: 'Orchard Run', boards: 'Boards', millstone: 'Millstone', encounters: 'Encounters', crown: 'Storm Crown', light: 'Light', world: 'Westgate',
 };
 type Scene = keyof typeof scenes;
 const launches = { passenger: 'Passenger', pilot: 'Pilot', handoff: 'Handoff' };
@@ -43,7 +43,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
   const requested = params.get('studio') ?? '';
   let wh: keyof typeof whaleTakes = params.get('variant')==='camp'?'camp':params.get('variant')==='wake'?'wake':'alongside';
   let trial:MeadowTake=params.get('variant')==='apple'?'apple':params.get('variant')==='puff'?'puff':params.get('variant')==='fence'?'fence':'ram';
-  let encounter:Encounter=params.get('variant')==='ring'?'ring':params.get('variant')==='step'?'step':'bell';
+  let encounter:Encounter=params.get('variant')==='pim'?'pim':params.get('variant')==='ring'?'ring':params.get('variant')==='step'?'step':'bell';
   let crownTake: CrownTake = params.get('variant') === 'harrow' ? 'harrow' : params.get('variant') === 'gale' ? 'gale' : 'locks';
   let swimTime = 0;
   let stage: Scene = isScene(requested) ? requested : 'launch';
@@ -230,7 +230,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
     roads.setMode(mode);
     const touch=mobile();
     rig.launch.leave(true);
-    previewWake(zone, stage==='encounters'&&encounter==='bell'?'belfry':stage==='launch');
+    previewWake(zone, stage==='encounters'&&encounter==='pim'?'windfall':stage==='encounters'&&encounter==='bell'?'belfry':stage==='launch');
     if(stage==='launch'){
       rpg.core.unlock('threaded_line');
       if(launch==='pilot')place(-89.5,258.09,20,east,true);

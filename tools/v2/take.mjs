@@ -130,7 +130,9 @@ try {
       await p.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
      }
     };
-    if(await p.eval('!!document.querySelector(\'[data-scene="'+act+'"]\')')){
+    if(act==='read')await mouse('.dialog:not(.hidden) p');
+    else if(act==='farewell')await mouse('.dialog:not(.hidden) .choice.k-bye');
+    else if(await p.eval('!!document.querySelector(\'[data-scene="'+act+'"]\')')){
       await mouse('[data-do=nav]');await mouse('[data-scene='+act+']');
     }else await mouse('[data-do="'+act+'"],[data-take="'+act+'"]');
    }

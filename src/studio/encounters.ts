@@ -1,7 +1,7 @@
 import type { Game } from '../game/game';
 import { MAIN_QUEST_IDS } from '../game/data/quests';
 
-export const encounters={bell:'Great Bell',ring:'Hauling ring',step:'Sidestep'};
+export const encounters={bell:'Great Bell',ring:'Hauling ring',step:'Sidestep',pim:'Lookout'};
 export type Encounter=keyof typeof encounters;
 
 /** Start at the actual campaign checkpoint. Keep the last deck unfinished
@@ -27,6 +27,30 @@ export class EncounterTrial {
     this.active=true;
     this.started=this.resolved=false;
     this.shot=shot;
+    if(shot==='pim'){
+      this.waiting=g.holdCombat=false;
+      const q=rpg.core.state.quests;
+      q.completed=MAIN_QUEST_IDS.slice(0,2);q.active=[];q.tracked=null;
+      rpg.dev.setLevel(3);
+      rpg.quests.checkAutoStart();
+      rpg.core.inventory.add('board_plank',1,{required:true,silent:true,equip:true});
+      rpg.core.unlock('board');
+      rpg.core.unlock('gust');
+      rpg.core.setFlag('first_road_passenger',1);
+      rpg.dev.completeStep('mq03');
+      rpg.quests.track('mq03');
+      g.reachTravel.resumeLookout();
+      const post=sites.interactable('pim')!.pos,p=post.clone();
+      p.x-=.65;p.z+=1.7;
+      p.y=(physics.groundY(p.x,p.z,p.y+2,5)??p.y)+.05;
+      player.resetRide(p,Math.atan2(post.x-p.x,post.z-p.z));
+      rig.snapBehind(player.yaw,-.08);
+      if(player.firstPerson)player.swapWeapon();
+      g.director.update(1/60);
+      g.combat.update(1/60);
+      this.cue(g.hud.layout==='desk'?'Press F to talk to Pim.':'Tap Talk to hear from Pim.',6);
+      return;
+    }
     const bell=shot==='bell';
     this.waiting=!bell;
     g.holdCombat=true;
@@ -98,6 +122,13 @@ export class EncounterTrial {
   update(){
     if(!this.active)return;
     const {rpg,input,director}=this.g;
+    if(this.shot==='pim'){
+      if(!this.started&&rpg.dialog.current?.npcId==='pim'){
+        this.started=true;
+        this.cue('');
+      }
+      return;
+    }
     if(this.shot==='bell'){
       if(!this.started&&rpg.flag('belfry_bell_rung')){
         this.started=true;
