@@ -4,7 +4,8 @@
  */
 import { Group, Mesh, Vector3, type BufferGeometry, type InstancedBufferGeometry, type Scene, type ShaderMaterial } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { Island, type Biome, type IslandDef } from './island';
+import { Island, type Biome } from './island';
+import { stoneDef } from './remnant';
 import { buildLayout, ZONE, type ZoneLayout } from './layout';
 import { makeTerrainMaterial, propMaterial } from '../render/materials';
 import { growLeaves } from '../render/canopy';
@@ -186,26 +187,12 @@ export class World {
   /** The loose rocks: tiny islands merged into a few meshes per tier. */
   private buildRocks(): TerrainCollider[] {
     const colliders: TerrainCollider[] = [];
-    const biomeOf = { low: 'underglow', road: 'meadow', high: 'crag', crown: 'storm' } as const;
     const buckets = new Map<string, { geos: BufferGeometry[]; biome: Biome; isl: Island }>();
     const propB = new Map<string, MeshBuilder>();
     const grassT = new Map<string, { tufts: GrassTuft[]; isl: Island }>();
     for (const r of this.layout.rocks) {
-      const biome: Biome = biomeOf[r.tier];
-      const def: IslandDef = {
-        id: `rock_${r.seed}`,
-        x: r.x,
-        y: r.y,
-        z: r.z,
-        r: r.r,
-        seed: r.seed * 13 + 5,
-        biome,
-        tier: r.tier,
-        hill: 0.25 + r.r * 0.08,
-        cliff: 0.8 + r.r * 0.35,
-        depth: r.r * (1.2 + ((r.seed * 7) % 10) / 9),
-        rough: 0.8,
-      };
+      const def = stoneDef(r);
+      const biome = def.biome;
       const isl = new Island(def);
       isl.build();
       colliders.push({ vertices: isl.colliderVerts, indices: isl.colliderIndices });

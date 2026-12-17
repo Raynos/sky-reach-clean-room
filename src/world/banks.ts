@@ -41,7 +41,9 @@ export function turf(island: Island, wall: CliffWork) {
     for (let j = 0; j < 2; j++) {
       wall.idx.push(a + j, c + j + 1, a + j + 1, a + j, c + j, c + j + 1);
     }
-    if (i % sub === 0) {
+    // The little stones merge into one mesh per region. A second
+    // rim there would be drawn directly over the first.
+    if (d.r >= 6 && i % sub === 0) {
       const next = start + ((i + sub) % size) * 3;
       wall.distant.push(a, next + 1, a + 1, a, next, next + 1);
     }

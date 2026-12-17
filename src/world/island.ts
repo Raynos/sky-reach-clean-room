@@ -7,6 +7,7 @@ import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
 import { fbm2, noise2, ridge2, smoothstep, clamp } from '../util/noise';
 import { Rng } from '../util/rng';
 import { Geology } from './geology';
+import { remnant } from './remnant';
 import { roads } from './trails/routes';
 import { turf } from './banks';
 import { cutCliffs } from './scarps';
@@ -328,13 +329,12 @@ export class Island {
   build(): void {
     const d = this.def;
     const s = d.seed;
-    const small = d.r < 6;
+    const small = d.r < 6 && !d.hole;
     const segs = d.id==='windfall'?160:clamp(Math.round((TAU * d.r) / 2.1), small ? 10 : 18, 132);
     const topRings = d.id==='windfall'?43:clamp(Math.round(d.r / 2.0), small ? 2 : 4, 34);
-    const geology = new Geology(d);
     const cliffRings = small ? 2 : d.hole ? 4 : clamp(Math.round(this.cliffH/.94), 5, 16);
     const underRings = d.hole ? clamp(Math.round(d.r / 3.2) + 3, 5, 16)
-      : small ? 5 : clamp(Math.ceil(this.depth/2.05), 10, 30);
+      : clamp(Math.ceil(this.depth/2.05), 10, 30);
     const hole01 = d.hole ? d.hole / d.r : 0;
 
     const P: number[] = [];
@@ -407,78 +407,84 @@ export class Island {
     }
     const rimRow = rows[rows.length - 1].start;
 
-    // ── cliff band (rim row duplicated for a crisp edge) ──
-    const cliffRadial = (cosine: number, sine: number, y: number) => 1 + fbm2(cosine * 2.4 + y * 0.09, sine * 2.4 - y * 0.07, s + 77, 3) * 0.085 * this.rough;
-    let lastCliffR: number[] = [];
-    let lastCliffY: number[] = [];
-    for (let k = 0; k <= cliffRings; k++) {
-      const t = k / cliffRings;
-      rows.push({ start: P.length / 3, stitch: true });
-      lastCliffR = [];
-      lastCliffY = [];
-      const bulge = 1 + Math.sin(t * Math.PI) * 0.02 - t * t * 0.06;
-      for (let j = 0; j < segs; j++) {
-        const { th, cosine, sine, rim, cliffHeight } = columns[j];
-        const y = rimY[j] - cliffHeight * t;
-        const old = rim * (k === 0 ? 1 : bulge * cliffRadial(cosine, sine, y));
-        const [ox, oz] = local(cosine, sine, old);
-        const ledge = d.hole || small ? 0 : geology.ledge(ox, y, oz, th, t);
-        const R = old + ledge;
-        const [lx, lz] = local(cosine, sine, R);
-        lastCliffR.push(R);
-        lastCliffY.push(y);
-        const tint = 0.62 - t * 0.18 + noise2(th * 5, y * 0.3, s) * 0.08;
-        pushV(lx, y, lz, tint + ledge * .087, .96 - t * .19 + clamp(ledge * .29, -.3, .15), 1, 0, t * 0.5, 0);
-      }
-    }
-
-    // ── keel ──
-    const kl = this.keel;
-    const tipNoise = (lx: number, lz: number) => ridge2(lx * kl.freq + s, lz * kl.freq, s + 9, 3);
-    for (let k = 1; k <= underRings; k++) {
-      const t = k / underRings;
-      const isLast = k === underRings;
-      if (isLast && !hole01) break;
-      rows.push({ start: P.length / 3, stitch: !isLast });
-      for (let j = 0; j < segs; j++) {
-        const { th, cosine, sine, rim } = columns[j];
-        if (!hole01) {
-          const field = geology.keel(th, t);
-          const base = lastCliffR[j] * field.radius;
-          const [bx, bz] = local(cosine, sine, base);
-          const turn = t * (.42 + .58 * t);
-          const lx = bx + kl.ox * turn;
-          const lz = bz + kl.oz * turn;
-          const lift = tipNoise(lx, lz) * (.14 + kl.spikes * .1);
-          const y = lastCliffY[j] - this.depth * (field.drop + (lift - .094) * t);
-          const ledge = small ? 0 : geology.ledge(lx, y, lz, th, t * 3) * (1 - t);
-          const ratio = Math.max(.22, 1 + ledge / Math.max(base, 1.7));
-          const tint = .41 + field.face * .13 - .14 * t + .1 * ledge;
-          const ao = .72 - .22 * t + .14 * field.face + .14 * ledge;
-          pushV(bx * ratio + kl.ox * turn, y, bz * ratio + kl.oz * turn, tint, ao, 1, 0, .56 + .44 * Math.min(1, t * 2.7), 0);
-          bottom = Math.min(bottom, y);
-          continue;
-        }
-        const tt = clamp(t + kl.ledge * Math.sin(t * Math.PI * 3 + kl.ledgePh) * (1 - t), 0, 1);
-        const shrink = hole01 ? hole01 * 1.25 + (0.94 - hole01 * 1.25) * Math.pow(1 - tt, 0.85) : 0.94 * Math.pow(1 - tt, 0.85);
-        const R = rim * shrink * (1 + fbm2(cosine * 1.6 + k * 0.35, sine * 1.6, s + 21, 3) * 0.3 * (1 - t * 0.4));
-        let [lx, lz] = local(cosine, sine, Math.max(R, 0.01));
-        const sh = Math.pow(t, 1.4);
-        lx += kl.ox * sh;
-        lz += kl.oz * sh;
-        const prof = Math.pow(1 - Math.pow(shrink / 0.94, kl.p1), kl.p2);
-        const spikes = tipNoise(lx, lz) * this.depth * kl.spikes * t;
-        const y = lastCliffY[j] - this.depth * prof * (0.82 + 0.3 * noise2(lx * 0.06, lz * 0.06, s + 5)) - spikes;
-        bottom = Math.min(bottom, y);
-        const tint = 0.42 - t * 0.1 + noise2(lx * 0.12, lz * 0.12, s + 8) * 0.08;
-        pushV(lx, y, lz, tint, 0.78 - t * 0.2, 1, 0, 1, 0);
-      }
-    }
     let tip = -1;
-    if (!hole01) {
-      const y = d.y - this.cliffH - this.depth * (geology.keel(.5, 1).drop + .09);
-      bottom = Math.min(bottom, y);
-      tip = pushV(kl.ox, y, kl.oz, 0.32, 0.55, 1, 0, 1, 0);
+    if (small) {
+      tip = remnant(this, P, rimRow, segs, rows, pushV);
+      for (let i = (rimRow + segs) * 3 + 1; i < P.length; i += 3) bottom = Math.min(bottom, P[i]);
+    } else {
+      const geology = new Geology(d);
+      // ── cliff band (rim row duplicated for a crisp edge) ──
+      const cliffRadial = (cosine: number, sine: number, y: number) => 1 + fbm2(cosine * 2.4 + y * 0.09, sine * 2.4 - y * 0.07, s + 77, 3) * 0.085 * this.rough;
+      let lastCliffR: number[] = [];
+      let lastCliffY: number[] = [];
+      for (let k = 0; k <= cliffRings; k++) {
+        const t = k / cliffRings;
+        rows.push({ start: P.length / 3, stitch: true });
+        lastCliffR = [];
+        lastCliffY = [];
+        const bulge = 1 + Math.sin(t * Math.PI) * 0.02 - t * t * 0.06;
+        for (let j = 0; j < segs; j++) {
+          const { th, cosine, sine, rim, cliffHeight } = columns[j];
+          const y = rimY[j] - cliffHeight * t;
+          const old = rim * (k === 0 ? 1 : bulge * cliffRadial(cosine, sine, y));
+          const [ox, oz] = local(cosine, sine, old);
+          const ledge = d.hole ? 0 : geology.ledge(ox, y, oz, th, t);
+          const R = old + ledge;
+          const [lx, lz] = local(cosine, sine, R);
+          lastCliffR.push(R);
+          lastCliffY.push(y);
+          const tint = 0.62 - t * 0.18 + noise2(th * 5, y * 0.3, s) * 0.08;
+          pushV(lx, y, lz, tint + ledge * .087, .96 - t * .19 + clamp(ledge * .29, -.3, .15), 1, 0, t * 0.5, 0);
+        }
+      }
+
+      // ── keel ──
+      const kl = this.keel;
+      const tipNoise = (lx: number, lz: number) => ridge2(lx * kl.freq + s, lz * kl.freq, s + 9, 3);
+      for (let k = 1; k <= underRings; k++) {
+        const t = k / underRings;
+        const isLast = k === underRings;
+        if (isLast && !hole01) break;
+        rows.push({ start: P.length / 3, stitch: !isLast });
+        for (let j = 0; j < segs; j++) {
+          const { th, cosine, sine, rim } = columns[j];
+          if (!hole01) {
+            const field = geology.keel(th, t);
+            const base = lastCliffR[j] * field.radius;
+            const [bx, bz] = local(cosine, sine, base);
+            const turn = t * (.42 + .58 * t);
+            const lx = bx + kl.ox * turn;
+            const lz = bz + kl.oz * turn;
+            const lift = tipNoise(lx, lz) * (.14 + kl.spikes * .1);
+            const y = lastCliffY[j] - this.depth * (field.drop + (lift - .094) * t);
+            const ledge = geology.ledge(lx, y, lz, th, t * 3) * (1 - t);
+            const ratio = Math.max(.22, 1 + ledge / Math.max(base, 1.7));
+            const tint = .41 + field.face * .13 - .14 * t + .1 * ledge;
+            const ao = .72 - .22 * t + .14 * field.face + .14 * ledge;
+            pushV(bx * ratio + kl.ox * turn, y, bz * ratio + kl.oz * turn, tint, ao, 1, 0, .56 + .44 * Math.min(1, t * 2.7), 0);
+            bottom = Math.min(bottom, y);
+            continue;
+          }
+          const tt = clamp(t + kl.ledge * Math.sin(t * Math.PI * 3 + kl.ledgePh) * (1 - t), 0, 1);
+          const shrink = hole01 ? hole01 * 1.25 + (0.94 - hole01 * 1.25) * Math.pow(1 - tt, 0.85) : 0.94 * Math.pow(1 - tt, 0.85);
+          const R = rim * shrink * (1 + fbm2(cosine * 1.6 + k * 0.35, sine * 1.6, s + 21, 3) * 0.3 * (1 - t * 0.4));
+          let [lx, lz] = local(cosine, sine, Math.max(R, 0.01));
+          const sh = Math.pow(t, 1.4);
+          lx += kl.ox * sh;
+          lz += kl.oz * sh;
+          const prof = Math.pow(1 - Math.pow(shrink / 0.94, kl.p1), kl.p2);
+          const spikes = tipNoise(lx, lz) * this.depth * kl.spikes * t;
+          const y = lastCliffY[j] - this.depth * prof * (0.82 + 0.3 * noise2(lx * 0.06, lz * 0.06, s + 5)) - spikes;
+          bottom = Math.min(bottom, y);
+          const tint = 0.42 - t * 0.1 + noise2(lx * 0.12, lz * 0.12, s + 8) * 0.08;
+          pushV(lx, y, lz, tint, 0.78 - t * 0.2, 1, 0, 1, 0);
+        }
+      }
+      if (!hole01) {
+        const y = d.y - this.cliffH - this.depth * (geology.keel(.5, 1).drop + .09);
+        bottom = Math.min(bottom, y);
+        tip = pushV(kl.ox, y, kl.oz, 0.32, 0.55, 1, 0, 1, 0);
+      }
     }
 
     // ── shaft wall (ring islands): from the keel's inner edge back up to the lip ──
