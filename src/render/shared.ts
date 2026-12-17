@@ -49,6 +49,9 @@ export interface SharedUniforms {
   uCloudY: IUniform<number>;
   uResolution: IUniform<Vector2>;
   uPaint: IUniform<number>;
+  uTownLocal: IUniform<Matrix4>;
+  uTownSun: IUniform<Vector4>;
+  uTownDye: IUniform<Vector4>;
   uLampPos: IUniform<Vector4[]>;
   uLampColor: IUniform<Vector3[]>;
   uLampCount: IUniform<number>;
@@ -78,6 +81,10 @@ export const shared: SharedUniforms = {
   uResolution: { value: new Vector2(1, 1) },
   // 0 = archived light, 1 = linen, 2 = plum. Change the light without moving the camera.
   uPaint: { value: 0 },
+  // The wharf and its shadow continue outside the local shadow map.
+  uTownLocal: { value: new Matrix4() },
+  uTownSun: { value: new Vector4(0, 0, 0, 0) },
+  uTownDye: { value: new Vector4(0, 0, 0, 0) },
   uLampPos: { value: Array.from({length:4},()=>new Vector4(0,0,0,0)) },
   uLampColor: { value: Array.from({length:4},()=>new Vector3()) },
   uLampCount: { value: 0 },

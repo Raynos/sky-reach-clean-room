@@ -4,6 +4,7 @@
  */
 import { Color, DoubleSide, FrontSide, ShaderMaterial, Vector3, Vector4, type Side } from 'three';
 import { GLSL_COMMON, GLSL_VCOMMON, withShared } from './shared';
+import { KEEL_SHADOW, CLOTH_LIGHT } from './kitewickLight';
 import { detailPlate, SURFACE } from './detail';
 import type { Tread } from '../world/trails/ruts';
 import type { BiomePalette } from '../world/island';
@@ -32,6 +33,7 @@ void main(){
 
 const TERRAIN_FRAG = /* glsl */ `
 ${GLSL_COMMON}
+${KEEL_SHADOW}
 ${SURFACE}
 ${BED_GLSL}
 uniform vec3 uGrass;
@@ -208,6 +210,7 @@ void main(){
   float cliff = rockM * smoothstep(.018,.136,under);
   vec3 towards = normalize(mix(N,fN,.91*cliff));
   float shadow = getShadow(vWpos, towards);
+  if (uTownSun.w > 0.) ao *= keelShade((uTownLocal * vec4(vWpos, 1.)).xyz, shadow);
   shadow *= 1.-cliff*(1.-smoothstep(-.089,.127,dot(fN,uSunDir)));
   float sss = (1.0 - rockM) * (1.0 - pathM) * 0.22;
   vec3 col = shadeToon(albedo, N, vWpos, ao, sss, 0.0, shadow);
@@ -301,6 +304,8 @@ void main(){
 
 const PROP_FRAG = /* glsl */ `
 ${GLSL_COMMON}
+${KEEL_SHADOW}
+${CLOTH_LIGHT}
 ${SURFACE}
 varying vec3 vWpos;
 varying vec3 vNormal;
@@ -523,6 +528,12 @@ void main(){
     emissive += smoothstep(uDissolve + 0.12, uDissolve, dn) * 6.0;
   }
   float shadow = getShadow(vWpos, N);
+  vec3 stained = vec3(0.);
+  if (uTownSun.w > 0.) {
+    vec3 street = (uTownLocal * vec4(vWpos, 1.)).xyz;
+    ao *= keelShade(street, shadow);
+    stained = clothLight(street, N);
+  }
   vec3 col = shadeToon(albedo, N, vWpos, ao, sss, emissive, shadow);
   if (uPaint > 0.5 && (nearFade > 0. || metal>.5)){
     vec3 V = normalize(cameraPosition-vWpos);
@@ -610,6 +621,7 @@ void main(){
     vec3 H = normalize(V + uSunDir);
     col += uSunColor * pow(max(dot(N, H), 0.0), 48.0) * 0.6 * shadow;
   }
+  col += (albedo + .16) * ao * stained;
   if (uFlash>.0) {
     float edge=pow(clamp(1.-dot(normalize(cameraPosition-vWpos),N),0.,1.),2.6);
     col+=uFlashColor*vec3(2.4,1.65,1.0)*uFlash*(.015+.9*edge);

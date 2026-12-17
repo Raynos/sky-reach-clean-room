@@ -15,6 +15,7 @@ import {
   Vector2,
   Vector3,
 } from 'three';
+import { KEEL_SHADOW } from './kitewickLight';
 import { GLSL_COMMON, GLSL_VCOMMON, withShared } from './shared';
 import type { BiomePalette } from '../world/island';
 
@@ -25,6 +26,7 @@ const lin = (hex: number) => {
 
 const GRASS_VERT = /* glsl */ `
 ${GLSL_VCOMMON}
+${KEEL_SHADOW}
 attribute vec4 aPos;   // xyz root, w scale
 attribute vec4 aInfo;  // x rotation, y tint, z nx, w nz
 uniform vec2 uFade;
@@ -74,6 +76,10 @@ void main(){
   if (edge < 1.0 && sc4.z < 1.0 && sc4.z > 0.0) {
     sh = shadowBilinear(sc4.xy, sc4.z - 0.0012);
     sh = mix(sh, 1.0, smoothstep(0.82, 1.0, edge));
+  }
+  if (uTownSun.w > 0.) {
+    float sky = keelShade((uTownLocal * vec4(root, 1.)).xyz, sh);
+    vTint *= sky;
   }
   vShadow = sh;
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);

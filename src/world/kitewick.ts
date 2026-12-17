@@ -1,4 +1,5 @@
 import { Group } from 'three';
+import { shared } from '../render/shared';
 import { Kit } from './kit';
 import { detail, tierAt, type TierSwitch, type ViewTier } from './artDistance';
 import { KITEWICK_HOME } from './kitewickRoutes';
@@ -58,9 +59,27 @@ export function buildKitewick(z: Zone): KitewickRig {
     {pos:V(-5.72,2.06,5.97),size:1.66,color:0xffcc77},
     {pos:V(0,1.24,0),size:2.4,color:0x64bfff},
   ],node);
+  const light = V(1, 0, 0);
   let tier: ViewTier = 0;
   z.h.world.onView.push((camera) => {
-    const next = tierAt(tier, node.position.distanceTo(camera), 76, 163);
+    const distance = node.position.distanceTo(camera);
+    const frame = shared.uTownLocal.value;
+    node.updateMatrix();
+    frame.copy(node.matrix).invert();
+    light.copy(shared.uSunDir.value).transformDirection(frame);
+    const slope = 1 / Math.max(.08, light.y);
+    const f = z.kitewick?.state.unfurl ?? 0;
+    shared.uTownSun.value.set(light.x * slope, light.z * slope, f,
+      Math.min(1, Math.max(0, (320 - distance) / 80)));
+    const patch = z.ctx?.rpg.boardPatch;
+    const seam = awningState(z.ctx?.rpg);
+    const dye = shared.uTownDye.value;
+    if (patch === 'orchard') dye.set(.29, .84, .068, 0);
+    else if (patch === 'courier') dye.set(.9, .053, .014, 0);
+    else if (patch === 'gull') dye.set(1, .96, .72, 0);
+    else dye.set(.96, .58, .16, 0);
+    dye.w = seam === 'whole' ? 0 : seam === 'torn' ? -1 : seam === 'woven' ? 2 : 1;
+    const next = tierAt(tier, distance, 76, 163);
     if (next === tier) return;
     tier = next;
     for (const view of levels) view(next);
