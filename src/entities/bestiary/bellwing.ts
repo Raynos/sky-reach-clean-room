@@ -132,10 +132,16 @@ function flightFeathers(b:MeshBuilder,s:number,major:boolean){
 
 function face(b:MeshBuilder,s:number,major:boolean){
   // Eyebrow, socket and a ring of burnt amber round the pupil.
-  pebble(b,1.017*s,.091,1.934,.413,.362,.593,{color:[plum,blue],finish:nacre},major?17:10);
-  eye(b,s,1.222*s,.129,2.186,s*.816,.241,0xffa716,.83,major,.47);
-  curl(b,V(.717*s,.487,2.392),V(1.257*s,.641,2.281),V(1.526*s,.208,1.711),
-    .138,.029,{color:night,tip:coral,finish:nacre,sides:8},9);
+  pebble(b,1.065*s,.162,2.187,.487,.371,.476,{color:[plum,blue],finish:nacre},major?17:10);
+  eye(b,s,1.296*s,.218,2.524,s*.792,.229,0xffb728,.927,major,.47);
+  curl(b,V(.591*s,.282,2.221),V(1.325*s,.891,2.847),V(1.685*s,.222,2.091),
+    .112,.024,{color:night,tip:coral,finish:nacre,sides:8},9);
+  curl(b,V(.951*s,.394,2.481),V(1.315*s,.592,2.624),V(1.606*s,.229,2.184),
+    .029,.007,{color:coral,tip:gold,emissive:.41,finish:nacre},7);
+  for(let j=0;j<(major?5:3);j++){
+    const r=.057-j*.007;
+    pebble(b,s*(.553-.074*j),.391+j*.073,2.289-.103*j,r,r,r*1.33,glow(light,1.542),7);
+  }
   // The cephalic fins roll inward to funnel air into the mouth.
   loft(b,[[.74*s,-.11,1.811,.404],[.832*s,-.141,2.16,.348,.61],[.895*s,-.182,2.594,.277,.59],
     [1.016*s,-.176,2.94,.192,.57],[1.227*s,-.046,3.204,.167,.47],[1.372*s,.195,3.337,.137,.43],
@@ -232,9 +238,10 @@ export function bellwing(major:boolean) {
   const jaw:Joint[]=[];
   for(let i=-8;i<=8;i++){
     const t=i/8;
-    jaw.push([.813*t,-.12+.112*t*t,2.539-.176*t*t,.067-.034*t*t,.69]);
+    jaw.push([.813*t,-.13+.117*t*t,2.539-.196*t*t,.051-.027*t*t,.69]);
   }
   loft(b,jaw,{color:ink,axis:V(0,1,0),sides:7});
+  loft(b,jaw.map<Joint>(([x,y,z,r])=>[x,y-.057,z-.009,r*.816,.7]),{color:milk,tip:pearl,axis:V(0,1,0),sides:7,finish:nacre});
   for(const s of sides){
     membrane(b,s,1,major);
     membrane(b,s,-1,major);
