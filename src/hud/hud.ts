@@ -6,6 +6,7 @@
 import { Vector3 } from 'three';
 import './hud.css';
 import './story.css';
+import { DangerWings } from './danger';
 import { bus } from '../core/events';
 import type { Input } from '../core/input';
 import type { Action } from '../core/input/actions';
@@ -98,6 +99,7 @@ export class Hud {
   menuOpen = false;
 
   private d: HudDeps;
+  private danger: DangerWings;
   private slots: Slot[] = [];
   private joy: HTMLElement;
   private joyKnob: HTMLElement;
@@ -171,6 +173,7 @@ export class Hud {
     const d = (this.d = deps);
     const root = (this.root = deps.root);
     root.innerHTML = '';
+    this.danger = new DangerWings(d);
 
     // ── touch zones ──
     const look = el('div', 'zone look-zone');
@@ -630,6 +633,7 @@ export class Hud {
     const dir = this.director;
 
     // vitals
+    this.danger.update(this.w, this.h, !this.view && !this.menuOpen && !d.input.uiOpen && p.alive);
     const hp = rpg.hp / rpg.maxHp;
     // the fraction alone is not enough: a level-up at full health raises the numbers and leaves the bar where it was
     if (Math.abs(hp - this.hpShown) > 0.001 || rpg.maxHp !== this.maxHpShown) {

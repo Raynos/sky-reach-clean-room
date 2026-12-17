@@ -1,0 +1,11 @@
+#hud .danger-wing{
+  position:absolute;left:50%;top:52%;width:clamp(71px,11vmin,104px);
+  color:#ffab32;pointer-events:none;z-index:8;
+  filter:drop-shadow(0 1px 2px #1e0f20b8);
+}
+#hud .danger-wing svg{display:block;width:100%;overflow:visible}
+#hud .danger-wing .d-echo{display:none}
+#hud .danger-wing.heavy .d-echo{display:block}
+#hud .danger-wing.near{color:#fc4435;filter:drop-shadow(0 0 6px #ed301d) drop-shadow(0 0 1px #210b26)}
+#hud .danger-wing :is(.d-left,.d-right){transform:translateX(var(--spread,0))}
+#hud.st-outside .danger-wing,#hud.talking .danger-wing{display:none}
