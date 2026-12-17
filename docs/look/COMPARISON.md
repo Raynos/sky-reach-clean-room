@@ -4,7 +4,7 @@
 
 Pull the brass handle across Old Mossback. Follow the current from his flank across the meadow. Then look at the Cinder Gull, where the deck and the cabins have to work under your feet as the ship moves.
 
-The left image in each pair is V1 `ad83760426dbecd8e15abc7e2ac0d91102e0fb86`. The right is V2 `c965fec95f8331a7e88a02dcb69a1e72e3d27fb4`. Both use [the original camera instructions](../../tools/media/shots.js) with the HUD hidden. The local viewer opens the JPEGs below and works offline. The private journal uses WebP copies. Switch layout to compare all 54 pairs, or use the arrow keys with the handle focused.
+The left image in each pair is V1 `ad83760426dbecd8e15abc7e2ac0d91102e0fb86`. The right is V2 `d35fa3c06fca5a33b285f907d39569bdf55f9d80`. Both use [the original camera instructions](../../tools/media/shots.js) with the HUD hidden. The local viewer opens the JPEGs below and works offline. The private journal uses WebP copies. Switch layout to compare all 54 pairs, or use the arrow keys with the handle focused.
 
 These are repeatable views of the world. Moving ships, creatures and light can differ in timing. A fixed position can lie inside a new building. See the beam in the old square and [the actual shopping street](market/square.webp), or [walk it](https://wildshard-sky-reach-v2.raynos.chatgpt.site/play/?studio=market). For the game in motion, see [the first street](WESTGATE.md) and [the homeward flight](HOMECOMING.md).
 
