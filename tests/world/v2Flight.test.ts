@@ -215,8 +215,16 @@ describe('Kitewick in flight', () => {
     player.resetRide(shop.pos.clone().setY(shop.pos.y + 0.06), Math.PI / 2);
     run(0.1);
     expect(player.platform?.id).toBe(town.platform.id);
+    const bolts = zone.h.scene.getObjectByName('Wharf • four spring bolts')!;
+    const blinds = ['west', 'east'].map(side => zone.h.scene.getObjectByName(`Wharf • ${side} departure blind`)!);
+    const locked = bolts.position.y;
     expect(town.launch('passenger')).toBe(true);
-    run(12);
+    run(2);
+    expect(town.state.phase).toBe('unfurling');
+    expect(bolts.position.y).toBeLessThan(locked - 0.38);
+    for (const blind of blinds) expect(blind.rotation.x).toBe(0);
+    run(10);
+    for (const blind of blinds) expect(blind.rotation.x).toBeCloseTo(Math.PI);
     expect(town.state.phase).toBe('sailing');
     expect(player.pos.y).toBeGreaterThan(295);
     expect(player.pos.distanceTo(shop.pos)).toBeLessThan(0.2);
@@ -239,7 +247,10 @@ describe('Kitewick in flight', () => {
     expect(town.state.phase).toBe('berth');
     const snapshot = town.export();
     town.reset();
+    run(0.8);
     expect(town.state.phase).toBe('moored');
+    expect(bolts.position.y).toBeCloseTo(locked);
+    for (const blind of blinds) expect(blind.rotation.x).toBeCloseTo(0);
     town.restore(snapshot);
     expect(town.state.phase).toBe('berth');
     expect(shop.pos.y).toBeGreaterThan(425);
