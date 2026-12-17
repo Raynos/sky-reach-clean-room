@@ -125,7 +125,8 @@ export const AMBIENT_SPAWNS: readonly AmbientSpawn[] = [
   A('lanternwood_glade', 'lanternwood', 'wisp', 3, 4, 8, [-0.44, -0.42]),
   A('lanternwood_meg', 'lanternwood', 'elite_meg', 1, 5, 10, [-0.5, 0.35]),
   A('windfall_kites', 'windfall', 'kite_raider', 3, 4, 8, [0.35, 0.62]),
-  A('windfall_jory', 'windfall', 'elite_jory', 1, 6, 10, [-0.5, 0.45], { leash: 11 }),
+  // Keep the route over the west bank clear and give Jory the south shore.
+  A('windfall_jory', 'windfall', 'elite_jory', 1, 6, 9, [-0.45, 0.68], { leash: 11 }),
   A('harrowmere_kites', 'harrowmere', 'kite_raider', 3, 4, 14, [0.1, -0.1]),
   A('eastmarch_kites', 'eastmarch', 'kite_raider', 3, 3, 12, [0.3, 0.2]),
   A('eastmarch_goats', 'eastmarch', 'goat', 3, 3, 12, [-0.35, -0.2]),
@@ -138,9 +139,9 @@ export const AMBIENT_SPAWNS: readonly AmbientSpawn[] = [
   A('thornlea_wisps', 'thornlea', 'wisp', 3, 4, 12, [0, 0]),
   A('gullsrest_kites', 'gullsrest', 'kite_raider', 2, 4, 10, [0, 0]),
   // driftrays out in the gaps
-  A('gap_rays_kitewick', 'kitewick', 'skyray', 2, 4, 16, [1.35, -0.7], { lift: 4 }),
+  A('gap_rays_kitewick', 'kitewick', 'skyray', 2, 4, 16, [1.35, -0.36], { lift: 4, leash: 17 }),
   A('gap_rays_anchorhold', 'anchorhold', 'skyray', 2, 4, 16, [1.3, 0.4], { lift: 4 }),
-  A('gap_rays_windfall', 'windfall', 'skyray', 2, 4, 16, [-1.3, 0.5], { lift: 4 }),
+  A('gap_rays_windfall', 'windfall', 'skyray', 2, 4, 16, [-1.35, -0.45], { lift: 4, leash: 19 }),
   A('anchorhold_crew', 'anchorhold', 'deckhand', 4, 5, 12, [0.55, -0.2]),
 
   // ── the Underglow, L4–8 ──

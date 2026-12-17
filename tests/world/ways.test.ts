@@ -543,7 +543,7 @@ describe('the ways across (real world, headless)', () => {
           player.teleport(approach);
           player.mode = 'foot';
           run(0.3);
-          expect(director.waypoint!.label).toBe('Walk onto the light or take a ride');
+          expect(director.waypoint!.label).toBe('Walk onto the light to mount your board');
           expect(director.waypoint!.pos.distanceTo(approach)).toBeLessThan(3);
           expect(director.waypoint!.exit!.distanceTo(bridge.to.pos)).toBeLessThan(.1);
           player.mode = 'board';

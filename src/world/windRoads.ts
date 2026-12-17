@@ -142,6 +142,7 @@ export class WindRoads {
   private inFlight: Ride[] = [];
   private draft: Draft | null = null;
   private serial = 0;
+  private practiceLanding = 0;
   private retell = new Map<string, number>();
   private mode: RoadMode = 'trace';
 
@@ -198,8 +199,7 @@ export class WindRoads {
     this.zone.h.sites.addInteractable({
       id: pennant, kind: 'object', pos: start, name, verb: millstone ? id === MILLSTONE_RETURN ? 'Turn the return vane' : 'Fan the sail' : 'Take the line', radius: 4.5,
       canUse: () => millstone ? this.millstone.canTurn(id) && (!this.draft || (this.draft.definition.id === id && !this.draft.started))
-        : this.draft === null && !!this.zone.ctx?.rpg.unlocked('threaded_line') &&
-          this.zone.ctx.rpg.unlocked('board') && !this.zone.ctx.player.launched,
+        : this.canTakeLine(id),
       onUse: () => {
         if (millstone) this.begin(id);
         else this.takeLine(definition);
@@ -211,15 +211,24 @@ export class WindRoads {
 
   get(id: string): WindRoad | undefined { return this.complete.get(id); }
 
+  private canTakeLine(id: string): boolean {
+    const ctx = this.zone.ctx;
+    if (!ctx || !ctx.rpg.unlocked('threaded_line') || !ctx.rpg.unlocked('board')) return false;
+    return ctx.player.mode === 'foot' && !ctx.player.launched && (!this.draft ||
+      (this.draft.definition.id === id && this.draft.progress < 0.08));
+  }
+
   private takeLine(definition: RoadDefinition): void {
-    const player = this.zone.ctx?.player;
-    if (!player || player.launched) return;
+    const ctx = this.zone.ctx;
+    if (!ctx || !this.canTakeLine(definition.id)) return;
+    const { player, rpg } = ctx;
     const heading = definition.lanes[0].curve.getTangent(0);
     if (!player.mountBoard(Math.atan2(heading.x, heading.z))) return;
     this.begin(definition.id);
     // The pennant already checked the rider's starting position. Its range
     // extends beyond the start sphere used for a rider who mounts separately.
     if (this.draft) this.startDraft(this.draft, player.pos);
+    if (!rpg.flag('first_road_drawn')) rpg.core.toast('Let the wind steer. Pull back to slow down.', 'info');
   }
 
   begin(id: string, mode = this.mode): boolean {
@@ -245,6 +254,10 @@ export class WindRoads {
     const id = this.draft.definition.id;
     this.clearDraft();
     if (isMillstoneRoad(id)) this.millstone.lost(reason);
+    const rpg = this.zone.ctx?.rpg;
+    if (id === 'practice' && reason !== 'cancelled' && rpg && !rpg.flag('first_road_drawn')) {
+      rpg.core.toast('Line lost. Take the pennant again to retry.', 'info');
+    }
     bus.emit('windRoad', { id, status: 'lost', reason });
   }
 
@@ -292,15 +305,23 @@ export class WindRoads {
         arrivalDistance = here.distance;
       }
     }
+    const practice = definition.id === 'practice';
+    const rpg = this.zone.ctx?.rpg;
+    if (practice && !riding && draft.slack === 0 && rpg && !rpg.flag('first_road_drawn')) {
+      rpg.core.toast('Use Board again to catch the line.', 'info');
+    }
     draft.slack = within ? Math.max(0, draft.slack - dt * 2) : draft.slack + dt;
-    if (draft.slack > (riding ? 0.8 : 0.48)) { this.cancel(riding ? 'slack' : 'landing'); return; }
+    if (draft.slack > (riding ? 0.8 : practice ? 0.95 : 0.48)) { this.cancel(riding ? 'slack' : 'landing'); return; }
     if (within && pos.distanceToSquared(draft.points[draft.points.length - 1]) >= POINT_GAP * POINT_GAP) draft.points.push(pos.clone());
     if (!arrival || pos.distanceToSquared(definition.end) > END_RADIUS * END_RADIUS) return;
 
     const points = draft.mode === 'branch' ? [...arrival.points] : this.fit(draft, arrival);
     if (!points || !this.commit(definition, draft.mode, arrival, points, true)) { this.cancel('clearance'); return; }
     this.clearDraft();
-    if (definition.id === 'practice') bus.emit('questFlag', { flag: 'first_road_drawn' });
+    if (practice) {
+      if (rpg && !rpg.flag('first_road_drawn')) this.practiceLanding = 12;
+      bus.emit('questFlag', { flag: 'first_road_drawn' });
+    }
     if (isMillstoneRoad(definition.id)) this.millstone.traceWoven(definition.id, arrival.cargo);
     bus.emit('windRoad', { id: definition.id, status: 'woven' });
     this.send(definition.id);
@@ -415,6 +436,7 @@ export class WindRoads {
   }
 
   update(dt: number): void {
+    this.settlePracticeLanding(dt);
     this.millstone.update(dt);
     for (const ride of this.inFlight) {
       ride.elapsed += dt;
@@ -442,6 +464,25 @@ export class WindRoads {
     }
   }
 
+  private settlePracticeLanding(dt: number): void {
+    if (this.practiceLanding <= 0) return;
+    this.practiceLanding -= dt;
+    const ctx = this.zone.ctx;
+    if (!ctx || !ctx.player.alive || ctx.player.mode !== 'board') {
+      this.practiceLanding = 0;
+      return;
+    }
+    const { player, rpg } = ctx;
+    const end = this.definitions.get('practice')!.end;
+    const { x, y, z } = player.pos;
+    if (player.currentRiver || y > end.y - 2.8 || player.pos.distanceToSquared(end) > 29 ** 2) return;
+    const { physics } = this.zone.h;
+    const floor = physics.groundY(x, z, y, 1);
+    if (floor === null || y - floor > 0.65 || !physics.isOpenGround(player.pos) || !player.holdBoardOnGround(0.28)) return;
+    this.practiceLanding = 0;
+    rpg.core.toast('Use Board to step off, or move to keep riding.', 'info');
+  }
+
   export(): SavedWindRoad[] {
     return [...this.complete.values()].map((road) => ({
       id: road.id, lane: road.lane, mode: road.mode, points: road.points.map((p) => [p.x, p.y, p.z]),
@@ -450,6 +491,7 @@ export class WindRoads {
 
   restore(raw: unknown): void {
     this.clearDraft();
+    this.practiceLanding = 0;
     this.millstone.reset();
     const prior = new Set([...this.complete.values(), ...this.freightways.values(), ...this.inFlight.map((ride) => ride.road)]);
     for (const road of prior) {

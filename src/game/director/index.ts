@@ -1415,7 +1415,7 @@ export class Director {
     if (onFoot && aligned && along <= .55 && Math.abs(player.y - entry.y) <= 1.75) {
       wp.pos.lerp(entry, .36);
       wp.near = 3;
-      wp.label = 'Walk onto the light or take a ride';
+      wp.label = 'Walk onto the light to mount your board';
     } else if (onFoot && along > 0 && player.y < entry.y - 2 && across < 4.6) {
       wp.label = 'Catch wind back to the bridge';
     } else wp.label = 'Line up at the glow bridge';

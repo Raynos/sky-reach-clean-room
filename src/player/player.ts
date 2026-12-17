@@ -1389,6 +1389,7 @@ export class Player implements PlayerPort {
       audio.play('board_dismount');
       return;
     }
+    if (this.catchPracticeLine()) return;
     if (this.mode === 'dive') {
       // the catch: the board takes the fall and turns it into flight
       const tune = this.boardHandling === 'classic' ? null : BOARD_TUNES[this.boardHandling];
@@ -1409,6 +1410,19 @@ export class Player implements PlayerPort {
       return;
     }
     this.mountBoard();
+  }
+
+  private catchPracticeLine(): boolean {
+    if ((this.mode !== 'foot' && this.mode !== 'dive') || this.grounded || this.vel.y >= 0 ||
+        this.noCatchT <= 0 || this.inFlow !== 'line:practice:skyward' || !this.flow) return false;
+    this.wind();
+    if (_flow.id !== this.inFlow || _flow.strength <= 0.02) return false;
+    const fall = -this.vel.y;
+    this.setMode('board');
+    this.vel.y = Math.max(5, _flow.vel.y + clamp((_flow.center.y - this.pos.y) * 2, 0, 8));
+    audio.play('catch', { power: clamp(fall / 45, 0.3, 1) });
+    bus.emit('playerCatch', { speed: fall });
+    return true;
   }
 
   /** Mount on foot, optionally pointing into an authored departure. */
@@ -1870,6 +1884,7 @@ export class Player implements PlayerPort {
     let lift = false;
     let draft = false;
     let weaving = false;
+    let practiceBrake = false;
     let threadHollow = false;
     let orchard = false;
     this.releaseT = Math.max(0, this.releaseT - dt);
@@ -1877,6 +1892,8 @@ export class Player implements PlayerPort {
       this.wind();
       lift = _flow.id.startsWith('kitewick_pilot_');
       weaving = _flow.id.startsWith('line:');
+      const practice = _flow.id === 'line:practice:skyward' || _flow.id === 'road:practice';
+      practiceBrake = practice && live && inp.move.y < -0.3;
       // On a floating stick a long forward push moves the origin. A
       // diagonal can then read as 85% lateral input. It still means
       // "take the mail fork". A real sideways cut or the brake lets go.
@@ -1896,7 +1913,7 @@ export class Player implements PlayerPort {
           : weaving ? !threadHollow && side > 0.78 && _flow.strength < 0.38 : draft || orchard ? side > 0.78 : true;
         const peeling = deliberate && mag > 0.65 && (away > 0.44 || (across > 0.75 && away > -0.15));
         this.carveT = peeling ? this.carveT + dt : 0;
-        if (this.carveT >= (lift ? 0.48 : tune.riverRelease) || (this.boardBraking && !lift)) {
+        if (this.carveT >= (lift ? 0.48 : tune.riverRelease) || (this.boardBraking && !lift && !practice)) {
           this.releasedRiver = _flow.id;
           this.releaseT = 0.65;
         }
@@ -1941,11 +1958,13 @@ export class Player implements PlayerPort {
       const k = Math.min(1, Math.max(_flow.strength * grip, edge * .81) * (1 - escape * 0.65));
       const taxi = cuttingUnder ? Math.max(0.84, k) : lift ? Math.max(0.64, k) : guided ? k * 0.93 : k * 0.85;
       const carry = lift || cuttingUnder || shoulderLanding ? 0 : guided ? 0.16 : 0.35;
-      vx = lerp(vx, _flow.vel.x + fx * this.boardSpeed * carry, taxi);
-      vz = lerp(vz, _flow.vel.z + fz * this.boardSpeed * carry, taxi);
+      // Back-stick slows the teaching current while the rider stays in it.
+      const pace = practiceBrake ? 0.5 : 1;
+      vx = lerp(vx, _flow.vel.x * pace + fx * this.boardSpeed * carry, taxi);
+      vz = lerp(vz, _flow.vel.z * pace + fz * this.boardSpeed * carry, taxi);
       const pitch = this.rig.pitch;
       const carveUp = weaving && live ? (smoothstep(0.28, 0.85, pitch) * 5 - smoothstep(0.32, 0.87, -pitch) * 6) * Math.max(0, inp.move.y) : 0;
-      const wantVy = _flow.vel.y + clamp(toC.y * 2.2, -9, 9) + carveUp;
+      const wantVy = _flow.vel.y * pace + clamp(toC.y * 2.2, -9, 9) + carveUp;
       this.vel.y = damp(this.vel.y, wantVy, (lift || cuttingUnder || shoulderLanding ? 12 : guided ? 8 : 5) * k, dt);
       const hold = Math.min(1, k * 2.5);
       const centerPull = lift || shoulderLanding ? 3.7 : draft ? 1.75 + edge * 1.32 : 1.8;
@@ -1957,7 +1976,7 @@ export class Player implements PlayerPort {
         vz += Math.sin(this.rig.yaw) * side * bank;
       }
       this.boardYaw = dampAngle(this.boardYaw, Math.atan2(_flow.vel.x, _flow.vel.z), 3.2 * hold * (1 - escape), dt);
-      const carrySpeed = Math.min(BOARD_BOOST, Math.hypot(_flow.vel.x, _flow.vel.z) * 0.8);
+      const carrySpeed = Math.min(BOARD_BOOST, Math.hypot(_flow.vel.x, _flow.vel.z) * 0.8 * pace);
       this.boardSpeed = tune ? Math.max(this.boardSpeed, damp(this.boardSpeed, carrySpeed, k * 7, dt)) : Math.max(this.boardSpeed, carrySpeed);
     } else if (flowed && _flow.kind === 'updraft') {
       this.boardAir = 0.3;

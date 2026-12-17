@@ -165,7 +165,8 @@ const MAIN: QuestDef[] = [
             type: 'talk', npc: 'tam', text: 'Ask Tam to seat the heart',
             lines: [
               'Five. Hold your ears. See the light run right through the grain?',
-              'Catch the line at the Kite Run pennant, then ride to the other end. It’ll remember your turn. There’s a rider waiting to try it.',
+              'Choose Take the line at the Kite Run pennant. Let the wind steer, and pull back to slow down.',
+              'Step off over the lake. If you come off early, use Board again right away to catch the wind. There’s a rider waiting to try your line.',
             ],
           },
         ],
