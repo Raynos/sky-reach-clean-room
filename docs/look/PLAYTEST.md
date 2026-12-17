@@ -52,6 +52,8 @@ The same HUD-only review on `82c2514` found Talk after a straight walk to Oda at
 
 The Westgate marker now follows the ram while the rider is on Westgate’s ground. The early Orchard route points to the rope when walking and the wind when mounted. Tam opens the three patches from his first short line and offers them again if the player steps away. Starfall waits until a passenger has used the first road. A separate native input retest on `03f8499` started fresh and selected Orchard green at 49.1 game seconds. It used read-only route sensing to verify the new actions. See `/tmp/skyreach-v2/story-native-open-guides`.
 
+The opening route now keeps its ranged Orchard wisps back until the player chooses a patch. A single grazer remains beyond the second rope. The later Orchard hunt and the five Windglass hand-in still accept the same sliver sources.
+
 For assisted diagnosis, run `URL=http://127.0.0.1:5394/ tools/playtest/play.sh opening "" 1000`. Every invocation starts a private browser and writes to its own printed run directory. `PLAYTEST_FIXTURE` accepts an explicit file for assisted Continue. The runner transfers just Sky Reach’s save and journal keys and leaves all other origin storage alone.
 
 ### Continuous journey by touch
@@ -79,6 +81,8 @@ The scratch origin then began serving pinned build `5166838` and the real Contin
 The later stretches of the same live profile cleared the rigging and gun deck, defeated Grask at game time 421.3 seconds, used his louvers after victory and took the Chime at 426.4 seconds. The rider climbed both stairs and took the port departure. The Gale Road took the board on a later aligned approach after an earlier near-mouth crossing fell into Meadow Rise. Harrow’s Crown fight and the three Zephra collars used the earned Heightsteel Glaive and Bellows Crossbow. Harrow fell at 793.4 seconds and the return current brought the rider back to the moving town. Maren and the bridle brought the town home at 845.9 seconds.
 
 After a missed departure and a recovery along the Lanternwood bridge and Fisher’s lift, the rider followed Brisa’s homeward current, spoke to Oda, took the kite and completed the last ride at 1,150.7 seconds. The last check showed `kitewick_home`, `brisa_home_road_taken`, `oda_last_ride` and `boss_defeated:vane` all set. No browser exceptions were recorded. Live pauses to adjust the touch driver produced the numbered continuation files without reloading the page. The final trace is `/tmp/skyreach-v2/campaign-touch-r8-upgrade-5166838-c6`. The twenty source stills and the 28.5-second epilogue sequence are in `/tmp/skyreach-v2/story-campaign-evidence`. The sequence uses captured screens with no free camera or re-staged progress.
+
+The later headless controller replay walked up to Maren after returning from the Crown, chose “Take us home, Maren” and rode the town all the way back. The Warden’s borrowed advice played at the Orchard pass, followed by Oda’s reply on arrival. The same replay continued the early save and completed the postgame mail voyage. The voyage and dialogue used normal interactions. Fight shortcuts remain part of this headless fixture. [Campaign travel test](../../tests/game/questTravel.test.ts)
 
 ## Belfry and Gale Road
 

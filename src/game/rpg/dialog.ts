@@ -80,12 +80,17 @@ export class DialogEngine {
     return !!board && this.quests.currentStep(board)?.id !== 'tam';
   }
 
+  private canAskMarenHome(npcId: string): boolean {
+    return npcId === 'maren' && this.core.flag('boss_defeated:vane') > 0 &&
+      !this.core.flag('kitewick_home') && !this.core.flag('kitewick_maren_home');
+  }
+
   private menuChoices(npcId: string, exclude?: string): DialogChoice[] {
     const out: DialogChoice[] = [];
     if (this.patchPending(npcId)) {
       for (const patch of BOARD_PATCHES) out.push({ id: `patch:${patch.id}`, label: patch.label, kind: 'more' });
     }
-    if (npcId === 'maren' && this.core.flag('boss_defeated:vane') && !this.core.flag('kitewick_home') && !this.core.flag('kitewick_maren_home')) {
+    if (this.canAskMarenHome(npcId)) {
       out.push({ id: 'maren_home', label: 'Take us home, Maren', kind: 'more' });
     }
     if (npcId === 'ilse' && this.ferry.status === 'lost' && this.ferry.salvageCount === FERRY_SALVAGE.length) {
@@ -183,6 +188,9 @@ export class DialogEngine {
     }
     if (this.patchPending(npcId)) {
       return this.set(this.make(npcId, ['Which patch do you want?'], this.menuChoices(npcId)))!;
+    }
+    if (this.canAskMarenHome(npcId)) {
+      return this.set(this.make(npcId, ['Everyone is aboard. I can take the bridle if you’d like to see the Reach from the deck.'], this.menuChoices(npcId)))!;
     }
     if (npcId === 'wick' && this.bounties.hasTurnIn) {
       return this.set(this.bountyView(npcId, 'Ah. Proof. I like proof.'))!;

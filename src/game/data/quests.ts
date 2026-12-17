@@ -384,10 +384,10 @@ const MAIN: QuestDef[] = [
         objectives: [{
           type: 'talk', npc: 'suli', text: 'Return to Suli',
           lines: [
-            'The wind remembers who stood for it.',
-            'The Chime of Tides. Take it. It has been waiting for hands like yours.',
-            'And these: my hawks. Paper and patience. Loose them and they ride the air until they find a foe, then fall on it like rain.',
-            'When Mossback climbs, step onto Heights Dock. Then take the Chime to Maren. Your grandmother’s grandmother would know what to do with that old square of yours.',
+            'The wind remembers who stood for it. Take the Chime of Tides.',
+            'And these are my hawks. Loose one and it’ll ride the wind until it finds a foe.',
+            'Kitewick used to sail in Mossback’s wake. We tied the village down when the roads were safe.',
+            'Step off at Heights Dock and ride the wake to the old wharf. Maren knows where the Chime goes.',
           ],
         }],
         onComplete: [
@@ -413,8 +413,9 @@ const MAIN: QuestDef[] = [
         objectives: [{
           type: 'talk', npc: 'maren', orFlag: 'kitewick_launched', text: 'Bring the Chime of Tides to Maren',
           lines: [
-            'Put it by the fountain. Hear Tam? Three blows. Wait for the answer from the wharf.',
-            'Take the bridle. Same knot Oda tied. Ride into the whale’s wake and lead us out over the Belfry or up into the Heights.',
+            'Put it by the fountain. Take the bridle beside Tam’s bench. Listen for his three blows.',
+            'It’s the same knot Oda tied. Jump into Mossback’s wake to take our weight. Fly low over the Belfry or high toward the Heights.',
+            'You can stay aboard and watch the first turn. The crew will finish the climb.',
           ],
         }],
         onComplete: [{ do: 'setFlag', flag: 'kitewick_launch_ready' }],
@@ -430,7 +431,7 @@ const MAIN: QuestDef[] = [
           lines: [
             'Breathe. Slowly. The air is thin up here, and so is patience.',
             'Secure the tow at Ember. Carry a signal around the crosswind at Gale. At Echo, answer the pipe you can hear downwind.',
-            'Go in any order. The last crew aboard will show Maren which side of the Gull she can bring you to.',
+            'Go in any order. Save Gale for last to cross from our west rail. Leave Ember or Echo last to cross from the east.',
           ],
         }],
       },

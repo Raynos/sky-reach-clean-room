@@ -1207,8 +1207,16 @@ function doObjective(questId: string, at: number, o: Objective, i: number, wp: W
         return;
       }
       if (['kitewick_launched', 'kitewick_broadside', 'kitewick_home'].includes(o.flag)) {
-        useIt('kitewick_helm', step);
+        if (o.flag === 'kitewick_home') {
+          useIt('maren', step, true);
+          expect(rpg.dialog.current?.lines).toHaveLength(1);
+          expect(rpg.dialog.current?.choices[0]?.id).toBe('maren_home');
+          rpg.dialog.choose('maren_home');
+          expect(rpg.flag('kitewick_maren_home')).toBe(1);
+          expect(rpg.flag('kitewick_home')).toBe(0);
+        } else useIt('kitewick_helm', step);
         for (let t = 0; !done() && t < 105; t++) idle(1);
+        if (o.flag === 'kitewick_home') expect(here()).toBe('kitewick_deck');
         return;
       }
       if (o.flag === 'oda_last_ride') {
@@ -1381,6 +1389,7 @@ function walkStep(id: string, at: number, key: string): void {
 describe('the main quest, travelled by the real player (headless)', () => {
   let walkMs = 0;
   let earlyContinue = false;
+  const finalRideLines: string[] = [];
   beforeAll(async () => {
     B = await buildRealWorld();
     W = B.zone.ways;
@@ -1404,6 +1413,9 @@ describe('the main quest, travelled by the real player (headless)', () => {
     offs.push(bus.on('questFlag', (e) => void flagsSeen.add(e.flag)));
     offs.push(bus.on('encounterStarted', (e) => void started.add(e.id)));
     offs.push(bus.on('encounterCleared', (e) => void cleared.add(e.id)));
+    offs.push(bus.on('toast', ({ text }) => {
+      if (text.startsWith('Warden:') || text.startsWith('Oda:')) finalRideLines.push(text);
+    }));
     idle(0.5);
     const t = performance.now();
     for (let guard = 0; guard < 200; guard++) {
@@ -1442,6 +1454,10 @@ describe('the main quest, travelled by the real player (headless)', () => {
   it('finishes the main quest after continuing an early save', () => {
     expect(earlyContinue).toBe(true);
     for (const id of MAIN_QUEST_IDS) expect(rpg.quests.isComplete(id), id).toBe(true);
+    expect(finalRideLines).toEqual([
+      'Warden: “Keep your feet under you, Warden.”',
+      'Oda: I said it was good advice. Never said it was easy.',
+    ]);
     expect(blockers).toEqual([]);
   });
 

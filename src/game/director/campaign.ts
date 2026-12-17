@@ -441,7 +441,10 @@ export class Campaign {
     }
     const onBoard = player.mode === 'board';
     if (this.odaRide) {
-      if (onBoard && this.at('oda_ride_watch')) this.odaPassedOrchard = true;
+      if (!this.odaPassedOrchard && onBoard && this.at('oda_ride_watch')) {
+        this.odaPassedOrchard = true;
+        if (this.odaRide === 'story') rpg.core.toast('Warden: “Keep your feet under you, Warden.”', 'quest');
+      }
       const arriving = onBoard || (player.mode === 'foot' && player.grounded);
       if (arriving && this.odaPassedOrchard && this.at('oda_ride_finish')) {
         const repeat = this.odaRide === 'repeat';
