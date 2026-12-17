@@ -296,3 +296,9 @@ The fixed-sun experiment found Highmeadow’s new lower shelves blocking all 24 
 ## Showing where to mount
 
 Returning to §4.7 carved signs, §4.9 workshop boards, §2.10 cloth and §6.4 wind, check the two approaches to Orchard Steps from the first rope at eye level. The rider should recognise a board from its outline before she can read a word, see its nose bend toward the current, then see the upper and lower winds divide. Keep the whole running line and dive lip open. Compare on desktop and in portrait before keeping the sign.
+
+The first trial read clearly from the rope but covered her head when she called the board beneath the lantern. Raising the bow and hinging it out over the walking span cleared the second flight. Two portrait title starts used the ordinary buttons and stick. One walked to Kitewick, the other called the board at the fork and rode the upper air. On the first rope at (−13, 2.65, −1.92) relative to the jump, aimed at (3, .9, .32), desktop 56° gave 466 / 187 / 13 and 2,091,092 / 1,625,681 / 26. Portrait 70° gave 319 / 170 / 13 and 1,595,493 / 1,492,150 / 26.
+
+## Following a fold from the market into the sky
+
+Returned to §§2.10, 4.9, 5.9, 6.4 and 11. The small scallops and ropes change shape, but the broad linen looks flat in the air. Detail needs to stay on the bolt as the knots move out of the square. Compare folded seams, the awning rising, the shoulder carrying the green patch and the shape against the clouds. Beneath the folded market from (−5.8, 1.96, 1.8) toward (−5.6, 4.25, 5.5) desktop 58° gives 115 / 195 / 12 calls and 1,073,011 / 1,848,361 / 24 triangles. In portrait 72°, 94 / 171 / 12 and 898,369 / 1,651,397 / 24.
