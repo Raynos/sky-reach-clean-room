@@ -765,6 +765,16 @@ export const SFX: Record<SfxName, Recipe> = {
       for(const [i,m] of [62,69,76,81].entries())v.bell(mf(m),[1,1,.73,2.018,.23,.41,2.98,.16,.22],.245,.056*i);
     },
   },
+  // Taut silk strings sing very briefly on the diving turn.
+  kite_line: {
+    vol:.49,vary:.035,rev:.28,
+    fn:v=>{
+      v.noise({kind:'pink',ft:'bandpass',f:540,f2:2351,q:1.41,glide:.228,sweep:[.58,213],a:.103,d:.662,g:.31});
+      for(const [i,f] of [564,1122,1713].entries()){
+        v.tone({type:'triangle',f,sweep:[.242,f*1.247,.438,f*.851],env:[.12,1,.13,.74,.46,0],g:.15/(1+i),vib:[13,16]});
+      }
+    }
+  },
   kite_flap: {
     vol: 0.32, vary: 0.1,
     fn: (v) => {

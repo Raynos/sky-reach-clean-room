@@ -75,6 +75,10 @@ export interface EnemyView {
   dispose(): void;
 }
 
+export function inboundRaider(){
+  return new Humanoid({...LOOKS.kiteRaider,id:'kiteRaider'});
+}
+
 class HumanView implements EnemyView {
   readonly root = new Group();
   readonly rigs: Rig[];

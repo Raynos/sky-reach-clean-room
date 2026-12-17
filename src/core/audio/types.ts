@@ -46,7 +46,7 @@ export const SFX_NAMES = [
   // player
   'hurt', 'death', 'tonic', 'respawn',
   // enemies
-  'goat_bleat', 'goat_charge', 'apple_bite', 'rail_split', 'wind_return', 'wisp_chime', 'wisp_puff', 'pirate_shout', 'kite_flap', 'gun_fire',
+  'goat_bleat', 'goat_charge', 'apple_bite', 'rail_split', 'wind_return', 'wisp_chime', 'wisp_puff', 'pirate_shout', 'kite_flap', 'kite_line', 'gun_fire',
   'powder_lift', 'bomb_fuse', 'explosion', 'rifle_ready', 'bat_squeak', 'root_burst', 'golem_step', 'golem_slam', 'crow_caw',
   'thunder', 'ray_whoosh', 'enemy_die', 'elite_roar', 'boss_roar', 'boss_slam', 'chain_break',
   'rigging_pull', 'rigging_latch', 'kite_touchdown', 'gale_draw', 'gale_burst', 'collar_impact',

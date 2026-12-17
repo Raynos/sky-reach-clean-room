@@ -146,6 +146,7 @@ export function createCombat(deps: CombatDeps): Combat {
       // stagger arrivals a little
       glideFrom.x += (rng() - 0.5) * 6;
       glideFrom.z += (rng() - 0.5) * 6;
+      if(g.inbound?.[i])glideFrom.copy(g.inbound[i]);
     }
     const m = sim.spawnMob(defId, tmpP, g.level, { group: rt, slot: i, engaged: rt.forced, glideFrom });
     s.mob = m;

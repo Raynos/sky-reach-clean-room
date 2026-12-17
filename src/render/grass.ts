@@ -47,7 +47,7 @@ void main(){
   float fade = 1.0 - smoothstep(uFade.x, uFade.y, d);
   // Below the crest of a hill a root can be right beside the lens.
   // Shorten the whole tuft continuously as the eye passes through it.
-  float sc = aPos.w * fade * smoothstep(.61, 1.67, d);
+  float sc = aPos.w * fade * smoothstep(.83, 2.19, d);
   float c = cos(aInfo.x), s = sin(aInfo.x);
   vec3 p = position;
   p.xz = mat2(c, -s, s, c) * p.xz;

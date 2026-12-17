@@ -8,6 +8,7 @@ import { objectiveNeed } from '../rpg/quests';
 import type { Interactable } from '../../world/sites';
 import type { Spawner } from './spawner';
 import type { DirectorHost } from './types';
+import { LookoutPass } from './lookout';
 import { FerryWatch } from './ferryWatch';
 
 const GALLERY_CONTROLS: Readonly<Record<string, string>> = {
@@ -28,6 +29,7 @@ const WINDFALL_WIND_RETURN = 4;
 
 /** Campaign interactions whose effects touch both a quest and the simulation. */
 export class Campaign {
+  readonly lookout=new LookoutPass();
   readonly ferryWatch: FerryWatch;
   private odaRide: 'story' | 'repeat' | null = null;
   private odaRideSerial = 0;
@@ -59,6 +61,7 @@ export class Campaign {
     this.listening = null;
     this.lanternProgress = 0;
     this.lookoutAge = null;
+    this.lookout.reset();
   }
 
   private step(quest: string, step: string): boolean {
@@ -68,7 +71,11 @@ export class Campaign {
   }
 
   beforeTalk(npcId: string): void {
-    if (npcId === 'pim' && this.step('mq03', 'pim')) this.lookoutAge = 0;
+    if (npcId === 'pim' && this.step('mq03', 'pim')) {
+      this.lookoutAge = 0;
+      const rock=this.host.sites.pos('windfall_lookout');
+      if(rock)this.lookout.begin(rock);
+    }
   }
 
   get lookoutHoldingRaid(): boolean {
@@ -449,6 +456,12 @@ export class Campaign {
 
   update(dt: number, canStartHappening: boolean): void {
     const { rpg, combat, player, sites } = this.host;
+    if(this.lookout.time>=0){
+      const rock=sites.pos('windfall_lookout');
+      const raid=this.spawner.encounters.get('windfall_raid');
+      if(rock)this.lookout.update(dt,rock,raid?.state==='armed'?raid.waves[0][0].g:undefined);
+      else this.lookout.reset();
+    }
     if (this.lookoutAge !== null) {
       const talking = this.lookoutAge <= WINDFALL_RAID_CUE && rpg.dialog.current?.npcId === 'pim';
       const age = this.lookoutAge + dt;

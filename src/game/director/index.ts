@@ -182,6 +182,7 @@ export class Director {
     return this.loot.orbs;
   }
   get odaFlight() { return this.campaign.odaFlight; }
+  get lookout() { return this.campaign.lookout; }
   get windfallStillness(): number { return this.campaign.windfallStillness; }
   get ferryWatch() { return this.campaign.ferryWatch.view; }
   /** The moving ferry attracting the warning kites. */

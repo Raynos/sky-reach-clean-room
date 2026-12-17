@@ -321,3 +321,27 @@ it('plays Pim’s quiet beat after a short talk and restores the pending raid on
   rig.run(0.5);
   expect(rig.of('encounterStarted').map(({ id }) => id)).toEqual(['windfall_raid']);
 });
+
+it.each([0, 3.05, 8.15, 33.3])('takes the exact three airborne riders into combat after %s s of reading', seconds => {
+  const rig = r = makeRig();
+  layout(rig);
+  advanceTo(rig, 'mq03', 'pim');
+  rig.use('pim');
+  const flight=rig.director.lookout;
+  const raiders=()=>rig.combat.enemies.filter(e=>e.alive&&e.spawnId.startsWith('windfall_raid'));
+  rig.run(seconds);
+  expect(raiders()).toHaveLength(0);
+  if(seconds>2.5)expect(flight.riders.every(k=>k.visible)).toBe(true);
+  rig.rpg.dialog.close();
+  for(let j=0;j<180&&!raiders().length;j++)rig.run(1/60);
+  expect(raiders()).toHaveLength(3);
+  for(const kite of flight.riders){
+    const near=raiders().filter(e=>e.fx.kite&&e.pos.distanceTo(kite.pos)<.01);
+    expect(near).toHaveLength(1);
+  }
+  rig.run(.1);
+  expect(flight.riders.every(k=>!k.visible)).toBe(true);
+  expect(rig.director.spawner.encounters.get('windfall_raid')!.waves[0][0].g.inbound).toBeUndefined();
+  rig.run(5.2);
+  expect(raiders().every(e=>!e.fx.kite)).toBe(true);
+});

@@ -4,12 +4,30 @@
  * shares the hull and sail buffers. All the interactive anchors, lifts
  * and interiors stay on the hidden platform until the Ember Wake opens.
  */
-import { Group, Mesh, type Vector3 } from 'three';
+import { Group, Mesh, Vector3 } from 'three';
+import { audio } from '../../core/audio';
+import { RaiderSail } from '../../entities/raiderSail';
+import { inboundRaider } from '../../entities/enemyViews';
 import type { Game } from '../../game/game';
 import { streamers } from './streamers';
 import { shared } from '../../render/shared';
 
+const at=new Vector3();
+function glide(){
+  const actor=inboundRaider();
+  const sail=new RaiderSail();
+  const node=new Group();
+  node.add(actor.root,sail);
+  node.name='Lookout • outbound kite';
+  actor.anim.mode='glide';
+  actor.anim.grounded=false;
+  actor.anim.speed=16;
+  actor.anim.wind=1.23;
+  return {node,actor,sail};
+}
+
 export class WindfallVigil {
+  private flight:ReturnType<typeof glide>[]=[];
   private silk:ReturnType<typeof streamers>;
   private pass?:Group;
   private age=-1;
@@ -21,6 +39,7 @@ export class WindfallVigil {
       this.age=-1;
       this.held=false;
       if(this.pass)this.pass.visible=false;
+      for(const v of this.flight)v.node.visible=false;
     });
   }
 
@@ -39,26 +58,55 @@ export class WindfallVigil {
   }
 
   update(dt:number){
-    const {director,rpg}=this.g;
+    const {director,rpg,zone,player}=this.g;
+    const {lookout}=director;
+    const prev=this.age,t=lookout.time;
     const calm=director.windfallStillness;
     shared.uWind.value.z=1-.997*calm;
-    if(!this.held&&calm>0)this.age=0;
+    this.age=t;
     this.held=calm>0;
-    this.g.zone.npcs.horizon=this.held?Math.max(0,this.age):rpg.quests.isActive('mq03')?0:-1;
+    zone.npcs.horizon=this.held?Math.max(0,t):rpg.quests.isActive('mq03')?0:-1;
     // The long hems take another beat to settle under their own weight.
-    this.silk(Math.min(calm,Math.max(0,(this.age-.316)/1.667)));
-    if(this.age<0)return;
-    this.age+=dt;
-    const t=this.age;
-    if(t>27||rpg.unlocked('cinder_gull')){
+    this.silk(Math.min(calm,Math.max(0,(t-.316)/1.667)));
+    if(t<0||rpg.unlocked('cinder_gull')){
       if(this.pass)this.pass.visible=false;
-      if(!this.held)this.age=-1;
+      for(const v of this.flight)v.node.visible=false;
       return;
     }
     const boat=this.pass??this.silhouette();
-    boat.visible=true;
-    boat.position.set(-95+8*Math.sin(t*.211),304+1.56*Math.sin(t*.98)+.28*t*t,10-27*t);
-    boat.rotation.set(-.018-.015*t,Math.PI-.113*Math.cos(t*.211),-.072*Math.sin(.912*t),'YXZ');
+    boat.visible=t<27;
+    boat.position.copy(lookout.hull);
+    boat.rotation.copy(lookout.bank);
+    if(prev<.27&&t>=.27){
+      at.copy(lookout.hull).sub(player.pos).normalize().multiplyScalar(16).add(player.pos);
+      audio.play('bridge_creak',{pos:at,volume:.742,pitch:.752});
+    }
+    if(prev<1.642&&t>=1.642){
+      audio.play('rigging_pull',{pos:zone.npcs.get('pim')!.node.position,volume:.373,pitch:1.42});
+    }
+    const hold=director.spawner.encounters.get('windfall_raid')?.state==='armed';
+    for(let i=0;i<lookout.riders.length;i++){
+      const rider=lookout.riders[i];
+      if(!hold||!rider.visible){
+        if(this.flight[i])this.flight[i].node.visible=false;
+        continue;
+      }
+      if(!this.flight[i]){
+        this.flight[i]=glide();
+        this.g.engine.scene.add(this.flight[i].node);
+      }
+      const {node,actor,sail}=this.flight[i];
+      node.visible=true;
+      node.position.copy(rider.pos);
+      node.rotation.y=rider.yaw;
+      actor.update(dt);
+      const age=t-rider.depart;
+      sail.fly(actor,dt,rider.yaw,age,6.81,true);
+      if(age<dt||age>=4&&age-dt<4){
+        at.copy(rider.pos).sub(player.pos).normalize().multiplyScalar(age<1?18:8).add(player.pos);
+        audio.play(age<1?'kite_flap':'kite_line',{pos:at,volume:age<1?.727:1,pitch:.889+.094*i});
+      }
+    }
   }
 
   /** A shared sightline with the lookout, over the crest of the hill. */
