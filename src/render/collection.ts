@@ -9,17 +9,26 @@ import type { BoardFitting, BoardPatch } from '../game/data/journey';
 import { makeBoard, makeCrossbow, makeFan, makeFlintlock, makeGlaive, makeHawkLauncher,
   makeMaul, BOARD_STYLES, FAN_STYLES } from '../entities/weapons';
 import { disposeHeldTool } from '../entities/armament/dispose';
+import { Humanoid, type HumanLook } from '../entities/humanoid';
+import { openFan } from '../entities/foldingFan';
+import { DECK_TOP } from '../entities/board/stance';
 
 const vertexShader=/* glsl */ `
+#include <skinning_pars_vertex>
 attribute vec4 aMat;
 varying vec4 vTint,vMat;
 varying vec3 vP,vN;
 void main(){
   vTint=color;
   vMat=aMat;
-  vN=normalMatrix*normal;
+  vec3 objectNormal=normal;
+  vec3 transformed=position;
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  #include <skinning_vertex>
+  vN=normalMatrix*objectNormal;
   vP=position;
-  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(transformed,1.);
 }`;
 const fragmentShader=/* glsl */ `
 varying vec4 vTint,vMat;
@@ -82,6 +91,13 @@ interface Selection {
   family:string;
   cached:boolean;
 }
+export interface ModelKit {
+  melee?: ItemDef;
+  board?: ItemDef;
+  patch: BoardPatch | null;
+  fitting: BoardFitting | null;
+}
+export type StudyPose='bust'|'standing'|'riding';
 export function itemStudy(d:ItemDef,patch:BoardPatch|null=null,fit:BoardFitting|null=null):Selection|null{
   if(d.slot==='board'&&BOARD_STYLES[d.id])return {model:makeBoard(BOARD_STYLES[d.id],patch,fit),family:'board',cached:true};
   const id=d.id,family=d.weaponClass;
@@ -112,6 +128,8 @@ export class Collection {
   private frame:ImageData|null=null;
   private selected:Selection|null=null;
   private id='';
+  private actor?:Humanoid;
+  private worn?:Object3D;
   constructor(private renderer:WebGLRenderer){
     this.scene.add(this.stand);
     this.scene.overrideMaterial=this.light;
@@ -126,9 +144,51 @@ export class Collection {
     this.id=tag;
     return true;
   }
+  /** Stand-ins share the immutable tailored geometry with the world.
+   * Never reparent a quest actor, touch a live skeleton or advance RNG
+   * just to draw the letter she sent. */
+  portrait(look:HumanLook,pose:StudyPose,kit?:ModelKit) {
+    this.clear();
+    const man=this.actor=new Humanoid(look,.47);
+    man.setDetail(true);
+    const group=new Group();
+    group.add(man.root);
+    this.stand.add(group);
+    this.selected={model:group,family:pose,cached:true};
+    this.id='';
+    man.anim.wind=pose==='riding'?.71:.31;
+    man.anim.lookYaw=pose==='bust'?-.095:0;
+    if(pose==='riding'&&kit?.board){
+      const board=itemStudy(kit.board,kit.patch,kit.fitting);
+      if(board){
+        man.anim.mode='board';
+        man.anim.lean=.29;
+        board.model.position.y=-DECK_TOP;
+        group.add(board.model);
+      }
+    }
+    if(kit?.melee&&pose!=='bust'){
+      const tool=itemStudy(kit.melee);
+      if(tool){
+        const fan=tool.family==='fan';
+        this.worn=tool.model;
+        man.back.add(tool.model);
+        tool.model.rotation.z=fan?2.05:.39;
+        tool.model.position.set(fan?-.103:.022,fan?-.034:-.156,-.033);
+        tool.model.scale.setScalar(fan?.72:tool.family==='glaive'?.60:.91);
+        if(fan)openFan(tool.model,.096);
+      }
+    }
+    for(let i=0;i<14;i++)man.update(1/30);
+  }
+  animate(dt:number) {
+    this.actor?.update(dt);
+  }
   private clear(){
     if(!this.selected)return;
     const {model,cached}=this.selected;
+    if(this.worn){disposeHeldTool(this.worn);this.worn=undefined}
+    if(this.actor){this.actor.rig.dispose();this.actor=undefined}
     // Board pieces share their buffers with the hero and the couriers.
     if(cached)model.removeFromParent();
     else disposeHeldTool(model);
@@ -136,6 +196,19 @@ export class Collection {
   }
   private pose(aspect:number,yaw:number,pitch:number,zoom:number){
     const {family,model}=this.selected!;
+    if(this.actor){
+      const s=this.actor.scale;
+      const bust=family==='bust',ride=family==='riding';
+      const h=(bust?.263:ride?Math.max(1.024,1.31/aspect):Math.max(1.02,.49/aspect))*s/zoom;
+      const centre=(bust?1.576:ride?.689:.905)*s;
+      const lens=this.camera;
+      this.stand.rotation.set(pitch,yaw,0,'XYZ');
+      this.centre.set(0,centre,0).applyQuaternion(this.stand.quaternion);
+      lens.left=-h*aspect;lens.right=h*aspect;lens.top=h;lens.bottom=-h;
+      lens.position.copy(this.centre);lens.position.z+=10;
+      lens.updateProjectionMatrix();
+      return;
+    }
     const upright=aspect<.9;
     const angles:Record<string,[number,number,number]>={
       fan:[-.219,.167,-.104],flintlock:[.383,1.156, .11],

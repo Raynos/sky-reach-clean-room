@@ -373,7 +373,7 @@ export class Humanoid {
   private base: Pose;
   private act: Pose;
   private phase = 0;
-  private time = Math.random() * 10;
+  private time: number;
   private actW = 0;
   private lastAction = '';
   private airBlend = 0;
@@ -395,7 +395,8 @@ export class Humanoid {
     this.rig.reskin(this.cutKey(), (b, joint) => tailoredBody(b, joint, this.look, close), skinSeams);
   }
 
-  constructor(look: HumanLook) {
+  constructor(look: HumanLook, phase = Math.random() * 10) {
+    this.time = phase;
     this.look = { ...look };
     this.close = look.id === 'warden';
     this.rig = new Rig(SPECS, (b, joint) => tailoredBody(b, joint, this.look, this.close), { cacheKey: this.cutKey(), finish: skinSeams });

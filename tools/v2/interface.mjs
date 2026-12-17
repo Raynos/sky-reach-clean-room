@@ -80,6 +80,10 @@ try{
         n=44;
       }
       else if(action==='items'){await p.eval('progress()');continue}
+      else if(['standing','bust','riding'].includes(action)){
+        await p.eval('document.querySelector(".ft-tabs [data-pose='+action+']").click()');
+        n=3;delay=244;
+      }
       else if(action==='known'){await p.eval('discover()');continue}
       else if(action.startsWith('at-')){
         const [,id,chapter]=action.split('-');
@@ -108,7 +112,7 @@ try{
       else if(action.startsWith('@'))n=Number(action.slice(1));
       else{
         await p.eval('(()=>{const m=__dbg.game.menus;m.close();m.open('+JSON.stringify(action)+',"ilse")})()');
-        delay=365;
+        n=9;delay=365;
       }
       await p.eval('snapTick('+n+')');
       await wait(delay);

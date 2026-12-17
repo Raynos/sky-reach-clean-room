@@ -19,6 +19,7 @@ import type { IslandDef } from '../world/island';
 import type { ChartRoute } from '../game/director/chart';
 import { KITEWICK_HOME } from '../world/kitewickRoutes';
 import { Inspection } from './inspection';
+import { Impressions, Sitting } from './sittings';
 import { Vector3, type WebGLRenderer } from 'three';
 import type { Rpg, InvSlotView, QuestLogEntry, BountyView, ShopItemView } from '../game/rpg';
 import { ITEMS, type EquipSlot, type ItemDef, type ItemStats } from '../game/data/items';
@@ -301,6 +302,8 @@ function tile(d: ItemDef | null, opts: { count?: number; glyph?: string; big?: b
   if (d) {
     t.style.setProperty('--r', RCOL(d.rarity));
     t.innerHTML = itemIcon(d.icon);
+    if (d.weaponClass || d.slot === 'board') t.dataset.tool = d.id;
+    t.title = d.name;
     if (opts.count && opts.count > 1) t.append(h('b', 'n', String(opts.count)));
   } else if (opts.glyph) {
     t.innerHTML = ICON[opts.glyph] ?? '';
@@ -354,6 +357,8 @@ const INPUT_KEY = 'skyreach.input.v1';
 const _tv = new Vector3();
 
 class MenuSystem implements Menus {
+  private impressions?: Impressions;
+  private sitting?: Sitting;
   onChange: (open: boolean) => void = () => {};
 
   private inspection: Inspection | null = null;
@@ -402,6 +407,7 @@ class MenuSystem implements Menus {
     x.setAttribute('aria-label', 'Close');
     head.append(this.titleEl, this.tabsEl, this.marksEl, x);
     this.body = h('div', 'mn-body');
+    if (deps.renderer) this.impressions = new Impressions(deps.renderer, this.body, deps.rpg);
     this.toastEl = h('div', 'mn-toast');
     this.win.append(head, this.body, this.toastEl);
     this.el.append(this.win);
@@ -487,6 +493,8 @@ class MenuSystem implements Menus {
     if (!this.cur) return;
     this.closeConfirm(false);
     this.cur = null;
+    this.sitting?.dispose();
+    this.sitting = undefined;
     this.inspection?.dispose();
     this.inspection = null;
     this.map?.detach();
@@ -508,6 +516,8 @@ class MenuSystem implements Menus {
 
   dispose(): void {
     for (const off of this.offs) off();
+    this.sitting?.dispose();
+    this.impressions?.dispose();
     this.offs.length = 0;
     removeEventListener('keydown', this.onKey);
     this.inspection?.dispose();
@@ -521,6 +531,8 @@ class MenuSystem implements Menus {
     if (this.d.root.classList.contains('tt-covered')) return;
     // Esc that closed a conversation must not open the menu on the next frame
     const talking = this.d.rpg.dialog.current !== null;
+    if (this.cur) this.impressions?.update();
+    this.sitting?.update(dt);
     this.inspection?.update(dt);
     if (this.inspection?.expanded) {
       if (inp.pressed('menu') || inp.pressed('bag')) this.inspection.dismiss();
@@ -660,6 +672,8 @@ class MenuSystem implements Menus {
 
   private renderBody(): void {
     this.inspection?.detach();
+    this.sitting?.dispose();
+    this.sitting = undefined;
     this.body.innerHTML = '';
     this.split = null;
     this.selEls.clear();
@@ -1007,7 +1021,12 @@ class MenuSystem implements Menus {
       gear.append(cell);
     }
     const left = h('div', 'char-col');
-    left.append(hero, this.secHead('Equipped'), gear);
+    left.append(hero);
+    if(this.d.renderer){
+      this.sitting=new Sitting(this.d.renderer,rpg);
+      left.append(this.sitting.node);
+    }
+    left.append(this.secHead('Equipped'), gear);
 
     const right = h('div', 'char-col');
     const group = (title: string, rows: [string, string, string?][]) => {

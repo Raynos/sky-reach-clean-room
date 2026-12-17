@@ -1,0 +1,76 @@
+/* Small impressions carry the same pigment and engraving as Inspection. */
+#hud .printed > canvas {
+  position:absolute; width:100%; height:100%; top:0; left:0;
+  pointer-events:none; transform:scaleY(-1); filter:drop-shadow(0 -2px 2px #1d0c1f89);
+}
+#hud .printed > svg { visibility:hidden; }
+#hud .it.printed { background:radial-gradient(ellipse at 50% 39%,color-mix(in srgb,var(--r) 39%,#442340),#241129); }
+#hud .printed > :is(.bd,.n,.qs) { z-index:1; }
+#hud .ft-sitting {
+  position:relative; isolation:isolate; overflow:hidden; flex:none; border-radius:13px;
+  margin-top:12px; height:clamp(285px,37vh,350px);
+  border:1px solid #fdce8666;
+  background:
+    radial-gradient(ellipse at 48% 31%,#df927f55, transparent 45%),
+    linear-gradient(#341b39,#824364 59%,#51304d 82%,#2d1a37);
+}
+#hud .ft-sitting::before {
+  content:''; position:absolute; inset:0;
+  background:repeating-conic-gradient(at 49% 45%,transparent 0deg 8deg,#ffd69913 8deg 8.3deg,transparent 8.6deg 14deg);
+  mask-image:radial-gradient(circle at 52% 47%,black 0%,transparent 75%); pointer-events:none;
+}
+#hud .ft-aureole {
+  position:absolute; height:65%; aspect-ratio:1; top:11%; left:50%; transform:translateX(-50%) rotate(45deg);
+  outline:1px solid #f5c88248; outline-offset:7px; border:1px solid #ffeaa38f; border-radius:50%;
+  background:radial-gradient(circle at 50% 50%,#ffe7854d,#ffb17a30 71%,transparent 71%);
+}
+#hud .ft-aureole::before{
+  content:''; position:absolute; inset:7%; border:1px solid #ffeead74; border-radius:5px;
+}
+#hud .ft-flare {
+  position:absolute; bottom:44px; left:22%; width:56%; height:9%;
+  background:radial-gradient(ellipse at center,#290c30 2%,#47244199 40%,transparent 71%);
+  border-radius:50%; outline-offset:6px; outline:1px solid #ffc48065;
+  border:1px solid #fabc8c9e;
+}
+#hud .ft-sitting canvas {
+  display:block; position:absolute; top:0; left:0; width:100%; height:calc(100% - 37px);
+  transform:scaleY(-1); cursor:grab; touch-action:none; filter:drop-shadow(0 -4px 5px #38183199);
+}
+#hud .ft-sitting canvas:active {cursor:grabbing}
+#hud .ft-sitting[data-pose=bust] .ft-flare {display:none}
+#hud .ft-seal {position:absolute; left:14px; top:15px; pointer-events:none; text-shadow:0 1px 3px #271028,0 1px 9px #190c24}
+#hud .ft-seal :is(small,strong,i) {display:block}
+#hud .ft-seal small {color:#ffdc90; font:750 10px/1.4 system-ui,sans-serif; text-transform:uppercase; letter-spacing:.14em}
+#hud .ft-seal strong {color:#fff4d5; font:660 16px/1.3 var(--serif)}
+#hud .ft-seal i {margin-top:3px; color:#fff0d7; font-size:11px}
+#hud .ft-sitting[data-pose=bust] .ft-seal {display:none}
+#hud .ft-tabs {
+  position:absolute; inset:auto 0 0; display:flex; justify-content:center; gap:0;
+  background:linear-gradient(#3818354a,#311830); border-top:1px solid #ffcb7352;
+}
+#hud .ft-tabs button {
+  flex:1; min-height:42px; border:none; color:#ffecca; background:#27193270; cursor:pointer;
+  font:700 14px/1.2 var(--serif); letter-spacing:.02em;
+}
+#hud .ft-tabs button:hover { background:#582f51; }
+#hud .ft-tabs button[aria-pressed=true] { background:linear-gradient(#ffdf923d,#d984352b); box-shadow:inset 0 2px #ffdf89; color:#ffdf90; }
+#hud.touch .ft-tabs button { min-height:46px; }
+#hud.portrait .ft-sitting {height:clamp(318px,42vh,542px)}
+#hud.landscape .ft-sitting {height:clamp(248px,65vh,443px)}
+#hud.touch .ft-seal {left:10px;top:10px;max-width:30%}
+#hud.touch .ft-seal strong {font-size:14px;}
+#hud.landscape .ft-seal :is(small,i) {font-size:10px;}
+
+/* Size the ordinary desk window by its contents and keep the user's
+ * resize across tabs. A rotated phone always returns to the full sheet. */
+#hud.desk .mn .mn-win {
+  resize:both;
+  min-width:min(780px,93vw);min-height:min(505px,88vh);
+  max-width:97vw;max-height:96vh;
+}
+#hud.desk .mn[data-screen=char] .mn-win { height:min(792px,91vh); }
+#hud.touch .mn .mn-win {width:100%!important;height:100%!important}
+#hud.desk .mn-win::-webkit-resizer {
+  background:repeating-linear-gradient(135deg,transparent 0 4px,#ffd581aa 4px 5px);
+}
