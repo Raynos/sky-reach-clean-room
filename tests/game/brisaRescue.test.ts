@@ -258,6 +258,57 @@ describe('Brisa and Corwin', () => {
     }
   }, WORLD_TEST_TIMEOUT);
 
+  it.each([
+    { lane: 'orchard_overpass', repeat: false },
+    { lane: 'orchard_underpass', repeat: true },
+  ])('keeps Oda ahead when the Warden mounts at the kite and rides $lane', async ({ lane, repeat }) => {
+    const { sites, player, rpg, director, input, rig, run, oda, travel } = await rescueWorld(true);
+    try {
+      for (const id of MAIN_QUEST_IDS.slice(0, repeat ? 10 : 9)) rpg.dev.completeQuest(id);
+      if (!repeat) for (let i = 0; i < 5; i++) rpg.dev.completeStep('mq10');
+      rpg.flagEvent('oda_ride_ready');
+      const start = sites.pos('oda_ride_start')!;
+      player.resetRide(start.clone().add(new Vector3(-1.47, 0.136, -0.43)), 1.589);
+      run(1.3);
+      expect(director.prompt?.id).toBe('oda_ride_start');
+      input.interact = true;
+      run(DT);
+      input.interact = false;
+      run(2);
+      expect(travel!.pose('oda')!.pos.distanceTo(player.pos)).toBeLessThan(6);
+      player.toggleBoard();
+      run(2 * DT);
+      input.move.y = 1;
+
+      let samples = 0, together = 0, maxStep = 0;
+      let seconds = 0, odaLanded = Infinity, playerLanded = Infinity;
+      const previous = travel!.pose('oda')!.pos.clone();
+      run(16, () => {
+        seconds += DT;
+        if (lane === 'orchard_underpass' && player.pos.x > -196 && player.pos.x < -174) rig.pitch = -0.65;
+        const pose = travel!.pose('oda')!;
+        maxStep = Math.max(maxStep, pose.pos.distanceTo(previous));
+        previous.copy(pose.pos);
+        if (player.currentRiver === lane && player.pos.x > -187 && player.pos.x < -125) {
+          samples++;
+          const lead = pose.pos.x - player.pos.x;
+          if (pose.motion === 'board' && lead > 0.55 && lead < 7.5 && pose.pos.distanceTo(player.pos) < 9) together++;
+        }
+        if (oda!.state.phase === 'landed') odaLanded = Math.min(odaLanded, seconds);
+        if (player.platform?.id === 'kitewick_deck') playerLanded = Math.min(playerLanded, seconds);
+        return Number.isFinite(odaLanded + playerLanded);
+      });
+      expect(samples, player.pos.toArray().join(', ')).toBeGreaterThan(90);
+      expect(together / samples).toBeGreaterThan(0.7);
+      expect(maxStep).toBeLessThan(29 * DT);
+      expect(Math.abs(odaLanded - playerLanded)).toBeLessThan(0.7);
+      expect(rpg.flag(repeat ? 'oda_repeat_ride' : 'oda_last_ride')).toBe(1);
+    } finally {
+      director.dispose();
+      rpg.dispose();
+    }
+  }, WORLD_TEST_TIMEOUT);
+
   it.each(['orchard_overpass', 'orchard_underpass'] as const)('repeats Oda’s physical %s ride after the story', async (laneId) => {
     const { flows, sites, player, rpg, director, input, rig, run, oda, travel, zone } = await rescueWorld(true);
     const rides: { repeat: boolean; sideEndings: string[] }[] = [];

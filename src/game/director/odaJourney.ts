@@ -1,6 +1,6 @@
 import { CatmullRomCurve3, Euler, Quaternion, Vector3 } from 'three';
 import type { Player } from '../../player/player';
-import { clamp, smoothstep } from '../../util/noise';
+import { clamp, dampAngle, smoothstep } from '../../util/noise';
 import type { River } from '../../world/flow';
 import type { Zone } from '../../world/zone';
 import type { Rpg } from '../rpg';
@@ -27,6 +27,8 @@ interface OdaRide {
 const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
 const KICK_AT = 1.48;
 const KICK_LENGTH = 0.68;
+const RIDE_LEAD = 3.6;
+const GLIDE_SPEED = 24;
 
 function resident(pos: Vector3, yaw: number): MovingResident {
   return { pos: pos.clone(), velocity: new Vector3(), yaw, motion: 'idle', canTalk: true };
@@ -87,8 +89,8 @@ export class OdaJourney {
       crest.clone().add(v(-1.2, 0.62, 0.28)), zone.orchardRun.low[1].clone().add(v(-0.5, 0.55, 0.42)),
     ]);
     const bridge = zone.ways.ways.find(way => way.from.place === 'westgate' && way.to.place === 'orchard1');
-    const offBridge = bridge?.to.pos.clone().add(v(2.4, 0, 0)) ?? crest;
-    this.path = [this.watch, ...(bridge?.path ?? [lip]), this.floor(offBridge), crest];
+    const mouth = zone.h.flows.river('orchard_overpass')?.pts[0] ?? crest;
+    this.path = [...(bridge?.path ?? [lip]), mouth];
     travel.setMotionSource('oda', () => this.state.phase !== 'idle' ? this.oda : null);
     travel.setMotionSource('brisa', () => zone.brisaRescue?.pose('brisa') ?? (this.state.brisa !== 'idle' ? this.brisa : null));
   }
@@ -220,8 +222,9 @@ export class OdaJourney {
   private updateRide(ride: OdaRide, finished: boolean, dt: number): void {
     const { player, state } = this;
     const current = player.currentRiver;
+    const atFork = this.oda.pos.x < this.zone.orchardRun.start.x + 8;
     if ((current === 'orchard_underpass' || current === 'orchard_overpass') &&
-        (!ride.river || (ride.river.id !== current && ride.distance < 12))) {
+        (!ride.river || (ride.river.id !== current && atFork))) {
       ride.chosen = this.zone.h.flows.river(current) ?? null;
       if (ride.river && ride.chosen) {
         ride.river = ride.chosen;
@@ -230,30 +233,48 @@ export class OdaJourney {
     }
     if (!ride.river) {
       state.phase = 'runup';
+      const board = player.mode === 'board' || !!ride.chosen;
+      const last = this.path.length - 1;
+      while (this.runupIndex < last && this.oda.pos.distanceToSquared(this.path[this.runupIndex]) < 0.7 ** 2) this.runupIndex++;
       const at = this.path[this.runupIndex];
-      if (finished || ride.chosen || this.oda.pos.distanceToSquared(player.pos) < 17 ** 2) this.walk(this.oda, at, dt, false, ride.chosen ? 8.1 : 5.4);
-      if (this.oda.pos.distanceToSquared(at) >= 1.2) return;
-      if (this.runupIndex < this.path.length - 1) { this.runupIndex++; return; }
-      ride.river = ride.chosen ?? (finished ? this.zone.h.flows.river('orchard_overpass') ?? null : null);
+      const lead = this.oda.pos.x - player.pos.x;
+      const speed = clamp(Math.max(0, player.vel.x) + (RIDE_LEAD - lead) * 3.2, 0, board ? GLIDE_SPEED : 6.8);
+      if (finished || ride.chosen || this.oda.pos.distanceToSquared(player.pos) < 24 ** 2) {
+        this.walk(this.oda, at, dt, speed < 0.12 && !board, finished ? 16 : speed, board);
+      }
+      if (this.runupIndex !== last || this.oda.pos.distanceToSquared(at) >= 1.15 ** 2) return;
+      ride.river = ride.chosen ?? (board || finished ? this.zone.h.flows.river('orchard_overpass') ?? null : null);
+      return;
     }
     const river = ride.river;
     if (!river) return;
     if (ride.distance < river.length) {
       state.phase = 'flight';
       const playerDistance = this.routeDistance(river, player.pos);
-      const pace = current === river.id && !finished ? clamp(17 + (playerDistance + 2.7 - ride.distance) * 2.65, 8.5, 24) : 16;
+      const lead = RIDE_LEAD - 2.15 * smoothstep(0.77, 1, playerDistance / river.length);
+      river.curve.getTangentAt(playerDistance / river.length, this.heading);
+      const pace = finished ? 16 : clamp(Math.max(0, player.vel.dot(this.heading)) + (playerDistance + lead - ride.distance) * 4, 0, GLIDE_SPEED);
       ride.distance = Math.min(river.length, ride.distance + dt * pace);
       const fraction = ride.distance / river.length;
       const wobble = Math.sin(ride.distance * 1.05) * smoothstep(0.015, 0.085, fraction) * (1 - smoothstep(0.13, 0.25, fraction));
       state.wobble = wobble;
-      this.onCurve(this.oda, river.curve, fraction, (0.83 + wobble * 0.39) * (1 - smoothstep(0.91, 1, fraction)), dt);
+      const lane = river.id === 'orchard_underpass' ? 0.67 : 1.45;
+      this.onCurve(this.oda, river.curve, fraction, (lane + wobble * 0.39) * (1 - smoothstep(0.91, 1, fraction)), dt, GLIDE_SPEED + 4);
+      return;
+    }
+    state.wobble = 0;
+    const landing = this.floor(this.point.copy(river.curve.points[river.curve.points.length - 1]));
+    if (this.oda.pos.distanceToSquared(landing) > 0.035) {
+      this.heading.subVectors(landing, this.oda.pos);
+      this.point.copy(this.oda.pos).addScaledVector(this.heading, Math.min(1, dt * 12 / this.heading.length()));
+      this.move(this.oda, this.point, this.heading, 'board', dt);
       return;
     }
     state.phase = 'landed';
-    state.wobble = 0;
     ride.finishAge += dt;
-    const landing = this.floor(this.point.copy(river.curve.points[river.curve.points.length - 1]));
+    const yaw = this.oda.yaw;
     this.move(this.oda, landing, this.heading.subVectors(player.pos, landing), 'idle', dt);
+    this.oda.yaw = dampAngle(yaw, this.oda.yaw, 12, dt);
     if (ride.finishAge > 26 || (ride.finishAge > 4 && player.pos.distanceToSquared(landing) > 39 ** 2)) {
       this.ride = null;
       state.phase = 'idle';
@@ -300,7 +321,7 @@ export class OdaJourney {
     kite.yaw = yaw;
   }
 
-  private walk(actor: MovingResident, target: Vector3, dt: number, paused = false, speed = 4.5): void {
+  private walk(actor: MovingResident, target: Vector3, dt: number, paused = false, speed = 4.5, board = false): void {
     const direction = this.heading.subVectors(target, actor.pos).setY(0);
     const remaining = direction.length();
     if (paused || remaining < 0.21) {
@@ -310,15 +331,19 @@ export class OdaJourney {
     }
     this.point.copy(actor.pos).addScaledVector(direction, Math.min(remaining, dt * speed) / remaining);
     this.floor(this.point);
-    this.move(actor, this.point, direction, 'walk', dt);
+    if (board) this.point.y = actor.pos.y + clamp(this.point.y + 0.4 - actor.pos.y, -5 * dt, 5 * dt);
+    this.move(actor, this.point, direction, board ? 'board' : 'walk', dt);
   }
 
-  private onCurve(actor: MovingResident, curve: CatmullRomCurve3, fraction: number, offset: number, dt: number): void {
+  private onCurve(actor: MovingResident, curve: CatmullRomCurve3, fraction: number, offset: number, dt: number, speed = Infinity): void {
     curve.getPointAt(fraction, this.point);
     curve.getTangentAt(fraction, this.heading);
     this.point.x -= this.heading.z * offset;
     this.point.z += this.heading.x * offset;
+    const yaw = actor.yaw;
+    if (speed < Infinity) this.point.sub(actor.pos).clampLength(0, speed * dt).add(actor.pos);
     this.move(actor, this.point, this.heading, 'board', dt);
+    if (speed < Infinity) actor.yaw = dampAngle(yaw, actor.yaw, 14, dt);
   }
 
   private move(actor: MovingResident, point: Vector3, direction: Vector3, motion: ReachMotion['motion'], dt: number): void {
