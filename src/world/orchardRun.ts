@@ -1,6 +1,11 @@
 import { Vector3 } from 'three';
+import { STARTER_RAM_FLAG } from '../game/data/journey';
+import type { Rpg } from '../game/rpg';
 import type { Player } from '../player/player';
-import type { Zone } from './zone';
+import type { River } from './flow';
+import type { Zone, ZoneCtx } from './zone';
+
+const FIRST_ARRIVAL = 'opening_orchard_ride';
 
 /** Mapped through the rock cutting before the climb over the wharf. */
 export function orchardDive() {
@@ -20,6 +25,11 @@ export class OrchardRun {
   readonly easy: readonly Vector3[];
   readonly landing = new Vector3(-119.9, 258.12, 16.7);
   readonly recovery = new Vector3(-175, 241.9, 7.2);
+  private openingEnabled = true;
+  private firstRide: 'approach' | 'shoulder' | 'pass' = 'approach';
+  private openingWind: River | null = null;
+  private openingState: Rpg['core']['state'] | null = null;
+  private readonly shoulder = new Vector3();
 
   constructor(zone: Zone) {
     this.start = zone.pt('orchard1', 4, 3, 0.06);
@@ -53,6 +63,72 @@ export class OrchardRun {
     zone.site('orchard_recovery', this.recovery, 0, this.yaw);
     zone.h.world.addClearing('orchard1', this.start.x, this.start.z, 4);
     zone.h.world.addClearing('kitewick', -155, 10, 11);
+    zone.onBind.push(() => this.buildShoulder(zone));
+    zone.ticks.push((_dt, ctx) => this.updateOpening(ctx));
+  }
+
+  setOpeningArrival(active: boolean): void {
+    this.openingEnabled = active;
+    this.firstRide = 'approach';
+    if (this.openingWind) this.openingWind.active = false;
+  }
+
+  private buildShoulder(zone: Zone): void {
+    const ram = zone.h.sites.pos('westgate_duel');
+    if (!ram || this.openingWind) return;
+    this.shoulder.copy(ram).add(new Vector3(-5, -0.38, 4.27));
+    const ground = zone.h.physics.groundY(this.shoulder.x, this.shoulder.z, this.shoulder.y + 2, 5);
+    if (ground === null) return;
+    this.shoulder.y = ground + 0.06;
+    zone.h.sites.set('orchard_shoulder_landing', this.shoulder);
+    const to = this.shoulder.clone().add(new Vector3(0, 0.59, 0));
+    const path = [
+      to.clone().add(new Vector3(-7.7, 4.15, 0.65)),
+      to.clone().add(new Vector3(-5.65, 3.47, 1.55)),
+      to.clone().add(new Vector3(-3.5, 1.62, 0.98)),
+      to.clone().add(new Vector3(-1.25, 0.44, 0.64)),
+      to,
+    ];
+    const wind = zone.h.flows.addRiver('orchard_shoulder', path, 3.8, 14, false, { draft: true, exitSpeed: 5.8, exitFade: 1.5 });
+    this.openingWind = wind;
+    zone.ways.add({
+      id: wind.id, kind: 'river', noun: 'Wind to the west shoulder', needs: 'board', oneWay: true,
+      from: { place: 'orchard1', pos: this.start }, to: { place: 'kitewick', pos: this.shoulder },
+      path: [...this.easy.slice(0, 2), ...wind.pts], width: wind.radius, speed: wind.speed, open: () => wind.active,
+    });
+  }
+
+  private updateOpening({ player, rpg }: ZoneCtx): void {
+    const wind = this.openingWind;
+    if (!wind) return;
+    if (this.openingState !== rpg.core.state) {
+      this.openingState = rpg.core.state;
+      this.firstRide = 'approach';
+    }
+    const quest = rpg.quests.progress('mq01');
+    const pending = quest && rpg.quests.currentStep(quest)?.id === 'goats' && !rpg.flag(STARTER_RAM_FLAG) && !rpg.flag(FIRST_ARRIVAL);
+    if (!this.openingEnabled || !pending || !player.alive) {
+      wind.active = false;
+      return;
+    }
+    const { x, y, z } = player.pos;
+    const current = player.currentRiver;
+    const onOrchard = current === 'orchard_overpass' || current === 'orchard_underpass';
+    const ahead = onOrchard && x > this.start.x + 2 && x < this.shoulder.x - 4;
+    if (current === wind.id) this.firstRide = 'shoulder';
+    if (x > this.start.x + 8 && x < this.shoulder.x - 3 && (ahead || current === wind.id) &&
+        (player.climbingOnBoard || player.boostT > 0)) this.firstRide = 'pass';
+
+    if (this.firstRide === 'shoulder' && Math.hypot(x - this.shoulder.x, z - this.shoulder.z) < 0.98 &&
+        y >= this.shoulder.y - 0.25 && y < this.shoulder.y + 0.9) {
+      player.holdBoardOnGround();
+      rpg.flagEvent(FIRST_ARRIVAL);
+    } else if (this.firstRide !== 'approach' && x > this.shoulder.x + 4 && y > this.shoulder.y - 3) {
+      rpg.flagEvent(FIRST_ARRIVAL);
+    } else if (x < this.start.x || y < this.shoulder.y - 7.5) {
+      this.firstRide = 'approach';
+    }
+    wind.active = !rpg.flag(FIRST_ARRIVAL) && this.firstRide !== 'pass' && (ahead || this.firstRide === 'shoulder');
   }
 
   reset(player: Player): void {

@@ -546,10 +546,23 @@ export class Player implements PlayerPort {
     return this.arc?.skiff === true;
   }
 
+  get climbingOnBoard(): boolean {
+    return this.mode === 'board' && this.rig.pitch > 0.22 && this.input.move.y > 0.35;
+  }
+
   /** Park relative to the deck when the rider has released the stick. */
   holdBoardOnDeck(): boolean {
+    return !!this.platform && this.parkBoard();
+  }
+
+  /** Park on supported ground at the end of a landing current. */
+  holdBoardOnGround(): boolean {
+    return !this.platform && this.boardSupported && this.parkBoard();
+  }
+
+  private parkBoard(): boolean {
     const { x, y } = this.input.move;
-    if (this.mode !== 'board' || !this.platform || this.boardHold || Math.hypot(x, y) > 0.11) return false;
+    if (this.mode !== 'board' || this.boardHold || Math.hypot(x, y) > 0.11) return false;
     this.boardHold = true;
     this.boardSpeed = 0;
     this.vel.x = this.vel.z = 0;
@@ -1755,23 +1768,24 @@ export class Player implements PlayerPort {
       if (_flow.lookAhead) this.riverBend.copy(_flow.lookAhead);
       const toC = _v2.copy(_flow.center).sub(this.pos);
       const side = live ? inp.move.x : 0;
+      const shoulderLanding = _flow.id === 'orchard_shoulder';
       // A steep lift uses the path's horizontal component and the stick's lateral input.
       // Forward or neutral rides up, while a deliberate bank can steer between the signals.
       const guided = draft || orchard;
       const cuttingUnder = _flow.id === 'orchard_underpass';
-      const grip = lift || cuttingUnder ? 1.3 : guided ? lerp(1.12, tune?.riverPull ?? 1, Math.abs(side)) : tune?.riverPull ?? 1;
+      const grip = lift || cuttingUnder || shoulderLanding ? 1.3 : guided ? lerp(1.12, tune?.riverPull ?? 1, Math.abs(side)) : tune?.riverPull ?? 1;
       const edge = threadHollow ? smoothstep(2.3, 4.55, Math.hypot(toC.x, toC.z)) : 0;
       const k = Math.min(1, Math.max(_flow.strength * grip, edge * .81) * (1 - escape * 0.65));
       const taxi = cuttingUnder ? Math.max(0.84, k) : lift ? Math.max(0.64, k) : guided ? k * 0.93 : k * 0.85;
-      const carry = lift || cuttingUnder ? 0 : guided ? 0.16 : 0.35;
+      const carry = lift || cuttingUnder || shoulderLanding ? 0 : guided ? 0.16 : 0.35;
       vx = lerp(vx, _flow.vel.x + fx * this.boardSpeed * carry, taxi);
       vz = lerp(vz, _flow.vel.z + fz * this.boardSpeed * carry, taxi);
       const pitch = this.rig.pitch;
       const carveUp = weaving && live ? (smoothstep(0.28, 0.85, pitch) * 5 - smoothstep(0.32, 0.87, -pitch) * 6) * Math.max(0, inp.move.y) : 0;
       const wantVy = _flow.vel.y + clamp(toC.y * 2.2, -9, 9) + carveUp;
-      this.vel.y = damp(this.vel.y, wantVy, (lift || cuttingUnder ? 12 : guided ? 8 : 5) * k, dt);
+      this.vel.y = damp(this.vel.y, wantVy, (lift || cuttingUnder || shoulderLanding ? 12 : guided ? 8 : 5) * k, dt);
       const hold = Math.min(1, k * 2.5);
-      const centerPull = lift ? 3.7 : draft ? 1.75 + edge * 1.32 : 1.8;
+      const centerPull = lift || shoulderLanding ? 3.7 : draft ? 1.75 + edge * 1.32 : 1.8;
       vx += clamp(toC.x * centerPull, -15, 15) * hold;
       vz += clamp(toC.z * centerPull, -15, 15) * hold;
       if (lift || weaving) {
