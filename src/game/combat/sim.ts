@@ -50,7 +50,7 @@ export class Sim {
   private hazardPool: Hazard[] = [];
   stats: PlayerCombatStats;
   crownCheckpoint = crownCheckpoint({});
-  private readonly threats = new Set<Mob>();
+  readonly threats = new Set<Mob>();
   private readonly ready = new Set<Mob>();
   ramFence: Vector3 | null = null;
   graskRing: Vector3 | null = null;

@@ -18,6 +18,7 @@ import type {
 import { getEnemyDef } from '../data/enemies';
 import { think } from './ai';
 import { beginWindup } from './attacks';
+import { DangerReader } from './dangers';
 import { clamp } from './math';
 import { integrate } from './physics';
 import { ProjectileSystem } from './projectiles';
@@ -58,6 +59,7 @@ export function createCombat(deps: CombatDeps): Combat {
   const rng = deps.rng ?? Math.random;
   const sim = new Sim(deps.world, deps.player, deps.stats, rng);
   const proj = new ProjectileSystem(sim);
+  const dangers = new DangerReader(sim);
   sim.proj = proj;
   const groups = new Map<string, GroupRt>();
   const groupList: GroupRt[] = [];
@@ -610,6 +612,9 @@ export function createCombat(deps: CombatDeps): Combat {
     },
     get hazards() {
       return sim.hazards;
+    },
+    offscreenDangers(isVisible) {
+      return dangers.sample(isVisible);
     },
     addSpawnGroup,
     removeSpawnGroup,

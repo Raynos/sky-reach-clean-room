@@ -20,6 +20,17 @@ import type { CrownCheckpoint } from '../data/crown';
 export type HazardKind = 'ring' | 'line' | 'strike' | 'gust';
 export type ArenaAction = 'rootvault_turn_wind' | 'gull_louvers' | 'crown_gale_vane';
 
+/** A committed attack capable of reaching the rider from beyond the visible frame. */
+export interface DangerCue {
+  readonly sourceId: number;
+  readonly attackId: string;
+  readonly kind: 'tell' | 'contact' | 'projectile' | 'hazard';
+  readonly pos: Vector3;
+  /** Approximate seconds to contact on the combat clock if the rider holds position. */
+  readonly eta: number;
+  readonly heavy: boolean;
+}
+
 /** A shockwave / delayed strike the view draws (read-only for the view). */
 export interface HazardView {
   readonly id: number;
@@ -46,6 +57,8 @@ export interface Combat {
   readonly projectiles: readonly Projectile[];
   /** Live shockwaves / delayed strikes (extension for the view). */
   readonly hazards: readonly HazardView[];
+  /** Up to two dangers outside the view, nearest contact first. Reused on the next call. */
+  offscreenDangers(isVisible: (pos: Vector3) => boolean): readonly DangerCue[];
   addSpawnGroup(g: SpawnGroup): void;
   removeSpawnGroup(id: string): void;
   activateGroup(id: string): void;

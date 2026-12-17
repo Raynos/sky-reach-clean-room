@@ -2,7 +2,7 @@
 import './events';
 
 export { createCombat, ACTIVATE_DIST, DESPAWN_DIST, RESPAWN_CLEAR, type CombatDeps } from './combat';
-export type { Combat, HazardView, HazardKind } from './types';
+export type { Combat, DangerCue, HazardView, HazardKind } from './types';
 export type { AoeTelegraph, TelegraphShape } from './events';
 export {
   zephraBodyPos,

@@ -54,7 +54,7 @@ export class Proj implements Projectile {
 }
 
 const BOMB_G = -20;
-const KEG_FUSE = 0.85;
+export const KEG_FUSE = 0.85;
 const HAWK_CIRCLE_T = 2.5;
 const MAX_ACTIVE = 256;
 

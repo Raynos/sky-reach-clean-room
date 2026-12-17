@@ -159,3 +159,97 @@ describe('shared attack budget', () => {
     expect(t.peak).toBe(2);
   });
 });
+
+describe('offscreen danger cues', () => {
+  const hidden = () => false;
+
+  it('warns from the first ram tell, yields to a visible source, and clears when the charge can miss', () => {
+    h = harness({ level: 1 });
+    const { combat, player } = h;
+    const goat = combat.spawnOne('goat', v(6, ISLAND_Y, 0), 1, { engaged: true });
+    h.run(0.6);
+    const cues = combat.offscreenDangers(hidden);
+    expect(cues).toHaveLength(1);
+    expect(cues[0]).toMatchObject({ sourceId: goat.id, attackId: 'ram', kind: 'tell' });
+    expect(cues[0].eta).toBeGreaterThan(0.5);
+    expect(combat.offscreenDangers(() => true)).toHaveLength(0);
+    expect(combat.offscreenDangers(hidden)).toHaveLength(1);
+    player.pos.z = 7;
+    expect(combat.offscreenDangers(hidden)).toHaveLength(0);
+    player.pos.z = 0;
+    strike(h, goat.pos.x, goat.pos.z, 1);
+    expect(combat.offscreenDangers(hidden)).toHaveLength(0);
+  });
+
+  it('orders the two live sources by contact time and leaves visible enemies unmarked', () => {
+    h = harness({ level: 4 });
+    const { combat } = h;
+    const west = combat.spawnOne('wisp', v(-8, ISLAND_Y, 0), 4, { engaged: true });
+    const east = combat.spawnOne('goat', v(6, ISLAND_Y, 0), 4, { engaged: true });
+    h.run(0.65);
+    const cues = combat.offscreenDangers(hidden);
+    expect(cues.map(cue => cue.sourceId)).toEqual([east.id, west.id]);
+    expect(cues[0].eta).toBeLessThan(cues[1].eta);
+    expect(combat.offscreenDangers(pos => pos.x > 0).map(cue => cue.sourceId)).toEqual([west.id]);
+  });
+
+  it('points at a lingering puff instead of its dead caster and clears on the real fan reversal', () => {
+    h = harness({ R: 30, level: 2 });
+    const { combat, player } = h;
+    const wisp = combat.spawnOne('wisp', v(6, ISLAND_Y, 0), 2, { engaged: true });
+    const origin = player.pos.clone().add(v(0, 1.05, 0));
+    let reflected = false;
+    h.run(2.5, () => {
+      if (reflected) return;
+      const puff = combat.projectiles.find(projectile => projectile.kind === 'enemyPuff' && projectile.pos.distanceTo(origin) < 2.6);
+      if (!puff) return;
+      h!.stats.meleePower = 10000;
+      strike(h!, wisp.pos.x, wisp.pos.z, 1);
+      expect(wisp.alive).toBe(false);
+      const cues = combat.offscreenDangers(hidden);
+      expect(cues).toHaveLength(1);
+      expect(cues[0]).toMatchObject({ sourceId: wisp.id, kind: 'projectile', attackId: 'puff' });
+      expect(cues[0].pos.distanceTo(puff.pos)).toBeLessThan(0.01);
+      const dir = puff.pos.clone().sub(origin).setY(0).normalize();
+      combat.playerMelee({ origin, dir, range: 2.7, arcDeg: 150, height: 2.4,
+        power: 1, knock: 4.5, lift: 1, stagger: 0.25, tag: 'fan' });
+      reflected = h!.of('puffReversed').length > 0;
+      expect(combat.offscreenDangers(hidden)).toHaveLength(0);
+    });
+    expect(reflected).toBe(true);
+  });
+
+  it('warns about a live floor wave and clears once the rider jumps clear', () => {
+    h = harness({ R: 40, level: 6, px: 0, pz: 13 });
+    const { combat, player } = h;
+    const boss = combat.spawnOne('boss_keelwarden', v(0, ISLAND_Y, 0), 6);
+    h.run(2.72);
+    expect(combat.offscreenDangers(hidden)).toEqual([expect.objectContaining({ sourceId: boss.id, kind: 'hazard' })]);
+    player.pos.y += 0.8;
+    expect(combat.offscreenDangers(hidden)).toHaveLength(0);
+  });
+
+  it('follows a lobbed keg onto the floor and stops when its fuse ends', () => {
+    h = harness({ R: 30, level: 8 });
+    const { combat } = h;
+    const bomber = combat.spawnOne('bombardier', v(11, ISLAND_Y, 0), 8, { engaged: true });
+    let airborne = false;
+    let fuse = false;
+    let finished = false;
+    h.run(4.0, () => {
+      if (finished) return;
+      const keg = combat.projectiles.find(projectile => projectile.kind === 'enemyBomb');
+      const cue = combat.offscreenDangers(hidden).find(cue => cue.sourceId === bomber.id && cue.kind === 'projectile');
+      if (cue && keg?.fx.armed) {
+        if (!fuse) expect(cue.eta).toBeCloseTo(0.85);
+        expect(cue.pos.distanceTo(keg.pos)).toBeLessThan(0.01);
+        fuse = true;
+      } else if (cue && keg) airborne = true;
+      if (h!.of('projectileHit').some(({ p }) => p.kind === 'enemyBomb')) {
+        expect(cue).toBeUndefined();
+        finished = true;
+      }
+    });
+    expect([airborne, fuse, finished]).toEqual([true, true, true]);
+  });
+});
