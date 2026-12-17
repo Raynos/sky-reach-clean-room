@@ -1006,7 +1006,11 @@ async function move(state) {
   }
   const walkingIntro = state.step === 'mq01/2' || state.step === 'mq01/3';
   const returningToKeel = state.beat === 'keelwarden' && state.place !== 'rootvault_heart';
+  // The last bombardier can stay engaged through the solid deck overhead.
+  // Follow the same stair marker the HUD offers until we share a floor.
+  const onGullStairs = state.support === 'cinder_gull' && state.gullExit?.stairs;
   const fight = state.actors.filter((enemy) => Math.abs(enemy.y - state.position[1]) < 6 &&
+      !(onGullStairs && enemy.y - state.position[1] > 1) &&
       (openingRam ? enemy.group === 'westgate_road' : !walkingIntro && !returningToKeel && enemy.engaged &&
         (enemy.rank !== 'elite' || (state.beat === 'shrines' && enemy.group.endsWith('_warden'))) &&
         (state.step !== 'mq01/1' || enemy.group === 'westgate_duel')))
