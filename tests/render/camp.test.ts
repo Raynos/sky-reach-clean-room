@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Kit } from '../../src/world/kit';
+import { Rng } from '../../src/util/rng';
+import { backTrees } from '../../src/world/leviathan/grove';
 import { packDetails } from '../../src/world/artDistance';
 import type { Tent } from '../../src/world/kitewick/camp';
 
@@ -25,4 +27,27 @@ describe('travelling camps', () => {
     expect(totals[2]).toBeLessThan(192);
     expect(k.lights.length).toBe(1);
   });
+});
+
+it('buries every living trunk in the same slope as its solid base', () => {
+  const k = new Kit();
+  const cap = (x: number, z: number) =>
+    -5 + 5 * Math.sqrt(Math.max(0, 1 - (x / 24) ** 2 - ((z + 2) / 32) ** 2));
+  backTrees(k, new Rng(4477), cap);
+  expect(k.solids.length).toBe(7);
+  const geo = k.b.build();
+  const p = geo.getAttribute('position');
+  for (const trunk of k.solids) {
+    let top = -Infinity, bottom = Infinity;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i);
+      if (Math.hypot(x - trunk.x, z - trunk.z) > .61) continue;
+      const h = p.getY(i) - cap(x, z);
+      top = Math.max(top, h);
+      bottom = Math.min(bottom, h);
+    }
+    expect(top).toBeGreaterThan(.89);
+    expect(bottom).toBeLessThan(-.276);
+  }
+  geo.dispose();
 });

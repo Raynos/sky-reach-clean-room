@@ -51,7 +51,7 @@ const BARK_PALE = { lo: 0x8a7468, hi: 0xd2bca4 };
 
 /** Orchard and road trees keep the scatter seed and old solid trunk
  * dimensions. Paint and secondary branching have their own spatial seed. */
-export function roundTree(b: MeshBuilder, rng: Rng, x: number, y: number, z: number, s: number, leaf: LeafPal, bark = BARK): TrunkCollider {
+export function roundCrown(rng: Rng, x: number, y: number, z: number, s: number) {
   const lean = rng.range(0, Math.PI * 2);
   const bend = rng.range(0.15, 0.55) * s;
   const h = rng.range(3.2, 4.8) * s;
@@ -61,6 +61,11 @@ export function roundTree(b: MeshBuilder, rng: Rng, x: number, y: number, z: num
   const R = rng.range(1.7, 2.4) * s;
   const lobes=rng.int(3,5);
   for(let i=0;i<lobes*4;i++)rng.next();
+  return { h, tip, R };
+}
+
+export function roundTree(b: MeshBuilder, rng: Rng, x: number, y: number, z: number, s: number, leaf: LeafPal, bark = BARK): TrunkCollider {
+  const { h, tip, R } = roundCrown(rng, x, y, z, s);
   b.reset();
   broadTree(b,x,y,z,s,h,tip,R,leaf,bark,'round');
   return {x,y,z,r:.3*s*1.1,h:h*.9};
@@ -89,10 +94,15 @@ export function windTree(b: MeshBuilder, rng: Rng, x: number, y: number, z: numb
 }
 
 /** Willow: a dome of hanging strands. */
-export function willowTree(b: MeshBuilder, rng: Rng, x: number, y: number, z: number, s: number, leaf: LeafPal): TrunkCollider {
+export function willowHeight(rng: Rng, s: number): number {
   const h = rng.range(4, 5.5) * s;
+  for (let i = 0; i < 33; i++) rng.next();
+  return h;
+}
+
+export function willowTree(b: MeshBuilder, rng: Rng, x: number, y: number, z: number, s: number, leaf: LeafPal): TrunkCollider {
+  const h = willowHeight(rng, s);
   b.reset();
-  for(let i=0;i<33;i++)rng.next();
   broadTree(b,x,y,z,s,h,V(x,y+h,z),2.44*s,leaf,BARK,'willow');
   return { x, y, z, r: 0.4 * s, h: h * 0.9 };
 }

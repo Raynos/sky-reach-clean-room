@@ -4,8 +4,7 @@ import { KIND, type MeshBuilder } from '../../util/meshBuilder';
 import { noise2, smoothstep } from '../../util/noise';
 import { Rng } from '../../util/rng';
 import { detail } from '../artDistance';
-import type { Kit } from '../kit';
-import { roundTree, willowTree } from '../flora';
+export { backTrees } from './grove';
 import { clearing, spine } from './meadow';
 import { tuft } from '../crownGrowth';
 import { blade, stem, V, vertex } from '../growth';
@@ -150,18 +149,5 @@ export function backGarden(b:MeshBuilder,surface:Height){
         sign*rng.range(1.02,1.41),-.029,rng.range(-.36,.46));
     }
     b.pop();
-  }
-}
-
-export function backTrees(k: Kit, rng: Rng, backY: Height): void {
-  const b = k.b;
-  // trees that have never known ground
-  const trees: [number, number, number][] = [[-14, -12, 1.2], [15, -16, 1.0], [-17, 6, 0.9], [16, 9, 1.1], [-8, -24, 0.9], [9, -27, 0.8], [-12, 20, 0.8]];
-  for (const [x, zz, s] of trees) {
-    const y = backY(x, zz) - 0.2;
-    if (rng.chance(0.6)) roundTree(b, rng, x, y, zz, s, rng.chance(0.5) ? { lo: 0xd9768e, hi: 0xffd2d8 } : { lo: 0x5d9a38, hi: 0xc6dc58 });
-    else willowTree(b, rng, x, y, zz, s, { lo: 0x5a9644, hi: 0xc2da5c });
-    b.reset();
-    k.solid(x, y + 1.5, zz, 0.35, 1.8, 0.35);
   }
 }
