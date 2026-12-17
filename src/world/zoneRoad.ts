@@ -13,6 +13,7 @@ import { parapet, vaultSign } from './rootvault/gate';
 import { C, ROOFS } from './kit';
 import { buildKitewick, crew } from './kitewick';
 import { fields } from './mill/crops';
+import { layRoads } from './trails';
 import { millhouse } from './mill/house';
 import { installMillstone } from './mill';
 import { orchardWorks } from './kitewick/orchard';
@@ -256,6 +257,7 @@ export function buildRoadTier(z: Zone): void {
   // rope bridges that stitch the middle of the Reach
   z.bridge('lanternwood', 'sunnock');
   z.bridge('anchorhold', 'harrowmere');
+  layRoads(z);
 }
 
 /** Two glowing pylons where a glow bridge leaves the ground. */

@@ -15,6 +15,8 @@ import { stageIslandArt, tierAt, type ViewTier } from './artDistance';
 import { MeshBuilder } from '../util/meshBuilder';
 import { Rng } from '../util/rng';
 import { dressIsland, bush, type Clearing, type TrunkCollider } from './flora';
+import { tread } from './trails/ruts';
+import { roads } from './trails/routes';
 import { buildGrass, grassFade, grassLod, type GrassTuft } from '../render/grass';
 import { fbm2, noise2 } from '../util/noise';
 
@@ -66,10 +68,11 @@ export class World {
   }
 
   private terrainMat(biome: Biome, isl: Island): ShaderMaterial {
-    let mat = this.terrainMats.get(biome);
+    const key = roads[isl.def.id] ? isl.def.id : biome;
+    let mat = this.terrainMats.get(key);
     if (!mat) {
-      mat = makeTerrainMaterial(isl.pal);
-      this.terrainMats.set(biome, mat);
+      mat = makeTerrainMaterial(isl.pal, tread(isl.def));
+      this.terrainMats.set(key, mat);
     }
     return mat;
   }

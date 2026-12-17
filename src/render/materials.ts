@@ -2,9 +2,10 @@
  * World materials. Everything solid in the zone is drawn by one of these so
  * the whole frame shares one light, one fog and one hand.
  */
-import { Color, DoubleSide, FrontSide, ShaderMaterial, Vector3, type Side } from 'three';
+import { Color, DoubleSide, FrontSide, ShaderMaterial, Vector3, Vector4, type Side } from 'three';
 import { GLSL_COMMON, GLSL_VCOMMON, withShared } from './shared';
 import { detailPlate, SURFACE } from './detail';
+import type { Tread } from '../world/trails/ruts';
 import type { BiomePalette } from '../world/island';
 import { BED_GLSL } from '../world/geology';
 
@@ -38,6 +39,8 @@ uniform vec3 uGrass2;
 uniform vec3 uRock;
 uniform vec3 uRock2;
 uniform vec3 uDirt;
+uniform sampler2D uWheelMarks;
+uniform vec4 uWheelUV;
 uniform vec3 uUnder;
 varying vec3 vWpos;
 varying vec3 vNormal;
@@ -150,6 +153,14 @@ void main(){
       vec3 earth=mix(vec3(.56,.45,.41),vec3(1.15,1.09,.98),mud);
       albedo*=mix(vec3(1.),earth,pathM*ground*.67);
       albedo*=mix(1.,pebble+.26*(grain.g-.5)+.19*(grit.g-.5),stones);
+      if(uWheelUV.z>0.) {
+        // Silt gathers where the wheels have pressed out the loose gravel.
+        vec2 coords=(vWpos.xz-uWheelUV.xy+(grit.rg-.5)*.067)*uWheelUV.zw;
+        float rut=texture2D(uWheelMarks,coords).r*pathM*ground;
+        rut*=smoothstep(.12,.67,1.-body)*(.846+.33*grain.g);
+        albedo*=1.-rut*vec3(.42,.52,.55);
+        height-=1.96*rut;
+      }
       N=bumped(N,vWpos,height,.009*stones);
     }
     if(rockM>.05){
@@ -181,7 +192,7 @@ void main(){
 }
 `;
 
-export function makeTerrainMaterial(pal: BiomePalette): ShaderMaterial {
+export function makeTerrainMaterial(pal: BiomePalette, tread?: Tread): ShaderMaterial {
   const m = new ShaderMaterial({
     vertexShader: TERRAIN_VERT,
     fragmentShader: TERRAIN_FRAG,
@@ -192,6 +203,8 @@ export function makeTerrainMaterial(pal: BiomePalette): ShaderMaterial {
       uRock: { value: lin(pal.rock) },
       uRock2: { value: lin(pal.rock2) },
       uDirt: { value: lin(pal.dirt) },
+      uWheelMarks: { value: tread?.plate ?? null },
+      uWheelUV: { value: tread?.uv ?? new Vector4(0, 0, 0, 0) },
       uUnder: { value: lin(pal.under) },
     }),
     vertexColors: true,
