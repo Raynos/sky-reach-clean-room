@@ -18,7 +18,7 @@ import { highTakeFromURL, heightsTakes, startHeights } from './heights';
 import './studio.css';
 
 const scenes = {
-  launch: 'Fly Kitewick', meadow:'Sparring', range:'Kite range', whale: 'Mossback', heights: 'Heights', orchard: 'Orchard Run', boards: 'Boards', millstone: 'Millstone', encounters: 'Encounters', crown: 'Storm Crown', light: 'Light', tide: 'Lantern Tide', market: 'Market day', world: 'Westgate', home:'Oda’s kite',
+  launch: 'Fly Kitewick', meadow:'Sparring', range:'Kite range', whale: 'Mossback', heights: 'Heights', orchard: 'Orchard Run', boards: 'Boards', millstone: 'Millstone', encounters: 'Encounters', crown: 'Storm Crown', light: 'Light', tide: 'Lantern Tide', market: 'Market day', world: 'Westgate', home:'Oda’s kite', kestrel:'Kestrel',
 };
 type Scene = keyof typeof scenes;
 const launches = { passenger: 'Passenger', pilot: 'Pilot', handoff: 'Handoff' };
@@ -282,6 +282,16 @@ export function openStudio(game: Game, params: URLSearchParams) {
     }else if(stage==='millstone'){
       rpg.core.unlock('threaded_line');
       stageMillstone(MILLSTONE_OUTBOUND);
+    }else if(stage==='kestrel'){
+      // Use the same cast-off, pilot and fans as a charter in the story.
+      // Reset movement first, including when restarting from the helm.
+      player.resetRide(zone.start,zone.startYaw);
+      rpg.dev.completeQuest('mq01');
+      rpg.dev.completeQuest('mq02');
+      rpg.dev.addMarks(15);
+      rpg.shop.buy('corwin','service:skiff');
+      cue(touch?'Push forward. Look up to climb. Tap the board to hop off.':
+        'W to fly · Look up to climb · R to hop over the rail',7.2);
     }else if(stage==='home'){
       // This is the repeatable ride on a completed save. Fly with the
       // same marshal and the same wind, with no end card on touchdown.
@@ -318,7 +328,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
   function remember(){
     const q=new URLSearchParams(location.search);
     q.set('studio',stage);q.set('look',light);
-    if(stage==='light'||stage==='world'||stage==='tide'||stage==='market'||stage==='home')q.delete('variant');
+    if(stage==='light'||stage==='world'||stage==='tide'||stage==='market'||stage==='home'||stage==='kestrel')q.delete('variant');
     else q.set('variant',active());
     if(stage==='range')q.set('item',dock.item);else q.delete('item');
     boards.remember(q);
