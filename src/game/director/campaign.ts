@@ -5,7 +5,7 @@ import { smoothstep } from '../../util/noise';
 import { KITE_RUN_ARRIVAL, SIDE_ENDINGS, WINDGLASS_LINES } from '../data/journey';
 import { FERRY_SALVAGE } from '../rpg/ferry';
 import { objectiveNeed } from '../rpg/quests';
-import type { Interactable } from '../../world/sites';
+import type { Interactable, Site } from '../../world/sites';
 import type { Spawner } from './spawner';
 import type { DirectorHost } from './types';
 import { LookoutPass } from './lookout';
@@ -26,6 +26,14 @@ const SHRINE_CONTROL: Readonly<Record<string, string>> = {
 
 const WINDFALL_RAID_CUE = 2.5;
 const WINDFALL_WIND_RETURN = 4;
+const MOSSBACK_LINE = 'mossback_approach_line';
+
+interface MossbackLineView {
+  readonly anchor: Readonly<Site>;
+  readonly landing: Readonly<Site>;
+  readonly phase: 'hidden' | 'taut' | 'cut';
+  readonly age: number | null;
+}
 
 /** Campaign interactions whose effects touch both a quest and the simulation. */
 export class Campaign {
@@ -41,6 +49,8 @@ export class Campaign {
   private listening: { id: 'mossback_listen' | 'crew_song_pipe'; seconds: number; sounded: boolean } | null = null;
   private lanternProgress = 0;
   private lookoutAge: number | null = null;
+  private mossbackLineTautAge = 0;
+  private mossbackLineCutAge: number | null = null;
 
   constructor(
     private readonly host: DirectorHost,
@@ -62,6 +72,8 @@ export class Campaign {
     this.lanternProgress = 0;
     this.lookoutAge = null;
     this.lookout.reset();
+    this.mossbackLineTautAge = 0;
+    this.mossbackLineCutAge = null;
   }
 
   private step(quest: string, step: string): boolean {
@@ -91,6 +103,17 @@ export class Campaign {
   get windfallStillness(): number {
     const age = this.lookoutAge;
     return age === null ? 0 : smoothstep(0, 1.15, age) * (1 - smoothstep(WINDFALL_RAID_CUE, WINDFALL_WIND_RETURN, age));
+  }
+
+  /** Live rope ends on the same moving back. A restored cut has no running animation. */
+  get mossbackLine(): MossbackLineView | null {
+    const { rpg, sites } = this.host;
+    const anchor = sites.get(MOSSBACK_LINE);
+    const landing = sites.get('mossback_line_landing');
+    if (!anchor || !landing) return null;
+    const phase = rpg.flag(MOSSBACK_LINE) ? 'cut' : this.step('mq07', 'boarding') ? 'taut' : 'hidden';
+    const age = phase === 'cut' ? this.mossbackLineCutAge : phase === 'taut' ? this.mossbackLineTautAge : null;
+    return { anchor, landing, phase, age };
   }
 
   practiceGust({ origin, dir, air }: GameEvents['playerGust']): void {
@@ -227,7 +250,7 @@ export class Campaign {
       case 'rootvault_turn_wind': return combat.canUseArenaAction(id, it.pos);
       case 'belfry_lure_bell_1':
       case 'belfry_lure_bell_2': return this.step('mq06', 'gloomwings') && !this.ringing.has(id);
-      case 'mossback_approach_line': return this.step('mq07', 'boarding');
+      case MOSSBACK_LINE: return this.step('mq07', 'boarding');
       case 'shrine_ember_tow': return this.step('mq08', 'shrines') && !rpg.flag('shrine_ember_tow_started') && !rpg.flag('shrine_ember_ready');
       case 'shrine_gale_vane': return this.step('mq08', 'shrines') && !rpg.flag('shrine_gale_aligned') && !rpg.flag('shrine_gale_ready');
       case 'shrine_echo_false':
@@ -263,7 +286,13 @@ export class Campaign {
         rpg.loot.spawn(it.pos, { marks: 32, drops: [{ itemId: 'goat_horn', count: 2, rarity: 'common' },
           { itemId: 'tonic', count: 1, rarity: 'common' }] });
         break;
-      case 'mossback_approach_line': this.divert(it.id, 'mq07', 'mossback_boarding', 31); break;
+      case MOSSBACK_LINE: {
+        if (!this.divert(it.id, 'mq07', 'mossback_boarding', 31)) break;
+        this.mossbackLineCutAge = 0;
+        const landing = this.host.sites.pos('mossback_line_landing');
+        if (landing) this.bus.emit('mossbackApproachCut', { at: it.pos.clone(), landing: landing.clone() });
+        break;
+      }
       case 'rootvault_air_1':
       case 'gull_yard': rpg.flagEvent(it.id); break;
       case 'rootvault_air_2':
@@ -424,17 +453,18 @@ export class Campaign {
     }
   }
 
-  private divert(hook: string, quest: string, encounter: string, xpPerRaider: number): void {
+  private divert(hook: string, quest: string, encounter: string, xpPerRaider: number): boolean {
     const { rpg } = this.host;
     const progress = rpg.quests.progress(quest);
     const objectives = progress ? rpg.quests.currentStep(progress)?.objectives : undefined;
     const index = objectives?.findIndex((o) => o.type === 'encounter' && o.id === encounter) ?? -1;
     const goal = objectives?.[index];
-    if (!goal || !progress) return;
+    if (!goal || !progress) return false;
     const remaining = Math.max(0, objectiveNeed(goal) - (progress.progress[index] ?? 0));
-    if (!this.spawner.divertEncounter(encounter)) return;
+    if (!this.spawner.divertEncounter(encounter)) return false;
     rpg.flagEvent(hook);
     rpg.core.addXp(remaining * xpPerRaider, 'quest');
+    return true;
   }
 
   private at(id: string): boolean {
@@ -462,6 +492,8 @@ export class Campaign {
 
   update(dt: number, canStartHappening: boolean): void {
     const { rpg, combat, player, sites } = this.host;
+    if (this.step('mq07', 'boarding')) this.mossbackLineTautAge += dt;
+    if (this.mossbackLineCutAge !== null) this.mossbackLineCutAge += dt;
     if(this.lookout.time>=0){
       const rock=sites.pos('windfall_lookout');
       const raid=this.spawner.encounters.get('windfall_raid');

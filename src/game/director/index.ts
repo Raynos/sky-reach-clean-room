@@ -184,6 +184,7 @@ export class Director {
   get odaFlight() { return this.campaign.odaFlight; }
   get lookout() { return this.campaign.lookout; }
   get windfallStillness(): number { return this.campaign.windfallStillness; }
+  get mossbackLine() { return this.campaign.mossbackLine; }
   get ferryWatch() { return this.campaign.ferryWatch.view; }
   /** The moving ferry attracting the warning kites. */
   get raidCenter(): Vector3 | null {

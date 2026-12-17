@@ -384,6 +384,40 @@ it('dismisses an ordinary conversation when a live enemy closes in', () => {
   expect(rig.director.prompt?.id).toBe('pim');
 });
 
+it('exposes the two ends and cut age of the boarding line without replaying the cut on Continue', () => {
+  const rig = r = makeRig();
+  layout(rig);
+  rig.site('mossback_approach_line', -115, 127);
+  rig.npc('mossback_approach_line', -115, 127, 'object');
+  rig.site('mossback_line_landing', -108, 125);
+  const { director, sites } = rig;
+  const cuts: { at: Vector3; landing: Vector3 }[] = [];
+  const off = bus.on('mossbackApproachCut', (event) => cuts.push(event));
+  try {
+    expect(director.mossbackLine).toMatchObject({ phase: 'hidden', age: null });
+    advanceTo(rig, 'mq07', 'boarding');
+    rig.run(.4);
+    const taut = director.mossbackLine!;
+    expect(taut.phase).toBe('taut');
+    expect(taut.age).toBeCloseTo(.4);
+    expect(taut.anchor).toBe(sites.get('mossback_approach_line'));
+    expect(taut.landing).toBe(sites.get('mossback_line_landing'));
+
+    rig.use('mossback_approach_line');
+    expect(step(rig)).toBe('mq07/gifts');
+    expect(director.mossbackLine).toMatchObject({ phase: 'cut', age: 0 });
+    expect(cuts).toEqual([{ at: taut.anchor.pos, landing: taut.landing.pos }]);
+    rig.run(.4);
+    expect(director.mossbackLine?.age).toBeCloseTo(.4);
+    expect(director.save()).toBe(true);
+    expect(director.load()).toBe(true);
+    expect(director.mossbackLine).toMatchObject({ phase: 'cut', age: null });
+    expect(cuts).toHaveLength(1);
+  } finally {
+    off();
+  }
+});
+
 it.each([0, 3.05, 8.15, 33.3])('takes the exact three airborne riders into combat after %s s of reading', seconds => {
   const rig = r = makeRig();
   layout(rig);

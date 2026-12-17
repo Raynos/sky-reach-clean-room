@@ -192,6 +192,7 @@ function mossback(z: Zone): void {
   shrineCrown(z, node, V(0, backY(0, 4), 4), 'mossback_shrine');
   const shrine = z.h.sites.set('mossback_shrine', wake, { radius: 15, halfHeight: 12, yaw: 0, anchor: node, platform: plat });
   const back = z.h.sites.set('mossback', V(0, 0, 0), { radius: 36, halfHeight: 24, anchor: node, platform: plat });
+  z.h.sites.set('mossback_line_landing', V(17, backY(17, 9.5) + 0.18, 9.5), { anchor: node, platform: plat });
   // the ways on and off: the Great Updraft lifts you to him (zoneDeep), his blowhole throws you ashore at Heights Dock
   z.ways.addMover('mossback', 'Old Mossback', back);
   z.ways.addShrine('mossback_shrine', shrine.pos, 'mossback');

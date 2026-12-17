@@ -26,6 +26,7 @@ declare module '../../core/events' {
     odaRideFinished: { repeat: boolean; sideEndings: string[] };
     ilseGustLesson: { at: Vector3 };
     ferryTieSecured: { at: Vector3; final: boolean };
+    mossbackApproachCut: { at: Vector3; landing: Vector3 };
     mossbackSongHeard: { at: Vector3; site: 'mossback_listen' | 'crew_song_pipe'; answered: boolean };
     /** A boss fight started: show the boss bar for `enemy`. */
     bossEngaged: { enemy: Enemy };
