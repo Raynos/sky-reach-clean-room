@@ -6,7 +6,7 @@ import { detail } from '../artDistance';
 import type { Kit } from '../kit';
 import { P, PI, SIDES, V, beam, brass, boards, redwood, panel } from './craft';
 import { watchRoom } from './watchRoom';
-import { foundation, limestone, wash } from './masonry';
+import { ashlar, foundation, limestone, wash } from './masonry';
 
 type Pair = [number, number];
 export interface CottageOptions {
@@ -39,7 +39,12 @@ export function buildCottage(k: Kit, p: Plan): number {
   const top = upper ? 5.98 : 3.27;
   const ww = upper ? w + 0.56 : w, dd = upper ? d + 0.56 : d;
   const b = k.b;
-  b.boxOn(w + 0.19, 0.91, d + 0.19, foundation, 0, -0.72, 0);
+  // The field falls away beneath the doors on the valley side.
+  // Run the cellar courses and every porch leg down to buried footing.
+  b.boxOn(w + .163, 2.372, d + .163, foundation, 0, -2.191, 0);
+  b.push().translate(0,-1.491,0);
+  ashlar(b,w+.24,1.681,d+.24,Math.round(w*13+d*71),5);
+  b.pop();
   const dx = p.office ? -0.715 : p.dx;
   frame(b, w, d, 0.187, 3.27, !!p.office);
   if (p.office) {
@@ -273,6 +278,10 @@ function door(k: Kit, p: Plan, dx: number, z: number): void {
     b.box(0.205, 0.309, 0.309, foundation, s * (hw + 0.063), 0.131, 0);
     end();
   }
+  b.box(2 * hw + .843, 1.974, .738, foundation, 0, -1.379, .374);
+  for(let i=0;i<4;i++){
+    b.box(2*hw+.846,.292,.737,i%2?wash:foundation,0,-.591-i*.317,.398);
+  }
   b.box(2 * hw + 0.681, 0.53, 0.412, limestone, 0, -0.266, 0.211);
   b.box(2 * hw + 0.918, 0.51, 0.405, wash, 0, -0.397, 0.586);
   b.pop();
@@ -369,7 +378,9 @@ function porch(k: Kit, color: number, x: number, z: number): void {
   const hw = 1.628;
   b.box(2 * hw + 0.17, 0.109, 0.116, beam, 0, 2.394, 1.553);
   for (const s of SIDES) {
-    b.boxOn(0.102, 2.696, 0.102, redwood, s * hw, -0.177, 1.54);
+    b.boxOn(0.102, 4.736, 0.102, redwood, s * hw, -2.217, 1.54);
+    b.boxOn(.184,.263,.184,foundation,s*hw,-.297,1.54);
+    b.box(.127,.063,.132,brass,s*hw,.094,1.54);
     b.box(0.157, 0.107, 0.162, brass, s * hw, 2.257, 1.54);
     b.beam(V(s * hw, 2.739, -0.051), V(s * hw, 2.38, 1.631), 0.075, beam);
     b.beam(V(s * hw, 1.913, 1.54), V(s * hw, 2.521, 0.882), 0.068, redwood);

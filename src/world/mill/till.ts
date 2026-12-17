@@ -6,6 +6,7 @@ import { damp } from '../../util/noise';
 import { detail, type TierSwitch } from '../artDistance';
 import { Kit } from '../kit';
 import { P, PI, SIDES, TAU, V, bake, beam, bell, brass, hemp, redwood } from '../kitewick/craft';
+import { caption } from '../kitewick/lettering';
 import type { Zone, ZoneCtx } from '../zone';
 import { cream, gilt, honey, jade, millSeal, ochre, peacock, zinc } from './wheel';
 
@@ -13,6 +14,57 @@ type Fx=ZoneCtx['fx'];
 const scarlet:Paint={color:0xd63428,sss:.66,finish:16};
 const linen:Paint={color:0xffecc4,sss:.54,finish:16};
 const {sin,cos}=Math;
+
+/** Both ends of the run use the same book. The ink, edge binding
+ * and the curled corner follow the slope of its wooden lid. */
+function entryBook(b:MeshBuilder,farm:boolean):void{
+  const near=detail(b,'near');
+  const ink:Paint={color:0x653243};
+  const faint:Paint={color:0xb87559};
+  b.box(.686,.031,.609,peacock,-.111,.091,-.068);
+  b.push().translate(-.111,.152,-.068).rotateX(-PI/2);
+  const line=(x:number,y:number,w:number,h:number,paint:Paint)=>{
+    b.quad(V(x-w*.5,y-h*.5,0),V(x+w*.5,y-h*.5,0),V(x+w*.5,y+h*.5,0),V(x-w*.5,y+h*.5,0),paint);
+  };
+  line(0,.141,.567,.008,ink);
+  line(0,.122,.567,.004,faint);
+  line(-.232,-.062,.005,.338,faint);
+  line(.137,-.062,.005,.338,faint);
+  for(let i=0;i<6;i++)line(0,.069-i*.061,.567,.003,faint);
+  b.push().translate(-.037,.201,.003);
+  caption(b,farm?'MILLSTONE':'KITEWICK',.062,.461,ink);
+  b.pop();
+  for(let row=0;row<4;row++){
+    const y=.096-row*.061;
+    b.push().translate(-.127,y,.003);
+    caption(b,['GRAIN','POST','FLOUR','POST'][row],.031,.184,ink);
+    b.pop();
+    for(let i=0;i<[4,2,3,1][row];i++){
+      b.push().translate(.17+i*.023,y,.003).rotateZ(.171);
+      line(0,0,.008,.032,ink);
+      b.pop();
+    }
+  }
+  b.push().translate(.014,-.19,.003);
+  b.beam(V(-.14,-.006,0),V(-.086,.019,0),.004,ink);
+  b.beam(V(-.086,.019,0),V(-.099,-.023,0),.005,ink);
+  b.beam(V(-.099,-.023,0),V(-.024,.041,0),.005,ink);
+  b.beam(V(-.024,.041,0),V(-.051,-.017,0),.005,ink);
+  b.beam(V(-.051,-.017,0),V(.076,.009,0),.005,ink);
+  b.pop();
+  b.push().translate(.243,.204,.002);
+  for(let i=0;i<4;i++){
+    b.push().rotateZ(i*PI/2+.438);
+    b.tri(V(0,.006,0),V(0,.067,0),V(.026,.019,0),scarlet,true);
+    b.pop();
+  }
+  b.pop();
+  b.tri(V(.211,-.279,0),V(.316,-.153,0),V(.239,-.19,.033),{color:P.sail},true);
+  b.box(.035,.576,.018,redwood,-.31,0,.004);
+  for(let j=-1;j<=1;j++)b.box(.049,.054,.029,brass,-.309,j*.213,.002);
+  b.pop();
+  near();
+}
 
 /** Sloping lid, wax, quill and a page that comes off when you sign. */
 export function ledger(zone:Zone,root:Group,b:MeshBuilder,steps:TierSwitch[],at:Vector3,farm:boolean){
@@ -37,6 +89,7 @@ export function ledger(zone:Zone,root:Group,b:MeshBuilder,steps:TierSwitch[],at:
   b.push().translate(0,1.01,0).rotateX(.317);
   b.box(1.17,.151,.823,ochre);
   b.box(.641,.061,.561,linen,-.111,.117,-.068);
+  entryBook(b,farm);
   b.box(1.198,.134,.126,brass,0,.087,.361);
   b.pop();
   const near=detail(b,'throughMid');

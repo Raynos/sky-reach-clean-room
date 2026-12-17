@@ -127,7 +127,7 @@ export function bell(b: MeshBuilder, x: number, y: number, z: number, scale: num
   b.lathe([[0.03, 0.71], [0.27, 0.54], [0.33, 0.26], [0.5, 0], [0.53, 0],
     [0.54, 0.06], [0.43, 0.18], [0.34, 0.53], [0.25, 0.67], [0.09, 0.73], [0.09, 0.8], [0.001, 0.8]],
     scale > 1 ? 16 : 9, brass);
-  b.ring(0.39, 0.027, 4, scale > 1 ? 16 : 9, { color: P.brick }, 0, 0.3, 0);
+  b.cyl(.417,.429,.031,scale > 1 ? 16 : 9,{color:P.brick},0,.283,0,true);
   b.cyl(0.03, 0.04, 0.61, 5, beam, 0, -0.05, 0);
   b.blob(0.09, 0.11, 0.09, 0, { color: P.iron }, 0, -0.06, 0);
   b.pop();
