@@ -113,9 +113,10 @@ const A = (
 export const AMBIENT_SPAWNS: readonly AmbientSpawn[] = [
   // ── road tier, L1–4 ──
   A('westgate_road', 'westgate', 'goat', 1, 1, 2.5, [0.57, -0.55], { respawn: 30, rareChance: 0, leash: 12, untilFlag: 'kitewick_home' }),
-  // The wisps stay on the far sides of the two crossings, clear of the board lane.
-  A('orchard_steps_a', 'orchard1', 'wisp', 3, 2, 2.3, [-0.54, -0.53], { leash: 5.5, untilFlag: 'kitewick_home' }),
-  A('orchard_steps_b', 'orchard2', 'wisp', 2, 2, 3, [-0.35, 0.4], { leash: 7, untilFlag: 'kitewick_home' }),
+  // Leave the first trip clear of ranged fire. Tam opens the Orchard hunt when he fits her patch.
+  A('orchard_steps_a', 'orchard1', 'wisp', 3, 2, 2.3, [-0.54, -0.53], { leash: 5.5, fromFlag: 'board_patch', untilFlag: 'kitewick_home' }),
+  A('orchard_steps_b', 'orchard2', 'wisp', 2, 2, 3, [-0.35, 0.4], { leash: 7, fromFlag: 'board_patch', untilFlag: 'kitewick_home' }),
+  A('orchard_grazer', 'orchard2', 'goat', 1, 1, 1.3, [-0.18, 0.67], { leash: 2.8, rareChance: 0, untilFlag: 'board_patch' }),
   A('goatfell_goats', 'goatfell', 'goat', 5, 2, 9, [-0.48, 0.05]),
   A('goatfell_wisps', 'goatfell', 'wisp', 3, 2, 7, [-0.05, 0.23], { rareChance: 0 }),
   A('goatfell_butterhorn', 'goatfell', 'elite_butterhorn', 1, 4, 6, [-0.65, -0.5]),

@@ -20,6 +20,24 @@ afterEach(() => {
   r = null;
 });
 
+it('keeps the opening rope walk clear of ranged attacks and opens its wisp hunt with the patch', () => {
+  r = makeRig({
+    ambient: ambient('orchard_steps_a', 'orchard_steps_b', 'orchard_grazer'),
+    islands: { orchard1: [0, 0], orchard2: [70, 0] },
+  });
+  const groups = () => r!.director.spawner.ambient.filter((rec) => rec.added).map((rec) => rec.g.id);
+  r.run(0.25);
+  expect(groups()).toEqual(['orchard_grazer']);
+  advanceTo(r, 'mq02', 'patch');
+  r.rpg.dialog.open('tam');
+  r.rpg.dialog.choose('patch:orchard');
+  r.run(0.25);
+  expect(groups()).toEqual(['orchard_steps_a', 'orchard_steps_b']);
+  r.rpg.flagEvent('kitewick_home');
+  r.run(0.25);
+  expect(groups()).toEqual([]);
+});
+
 describe('zones', () => {
   it('emits locationReached once per entry (hysteresis) and zoneEntered for the innermost zone', () => {
     r = makeRig();
