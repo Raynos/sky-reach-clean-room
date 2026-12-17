@@ -5,6 +5,8 @@
  */
 import { buildTower, TOWER_TURN } from './belfry/tower';
 import { instrument } from './belfry/instrument';
+import { davit } from './cove/davit';
+import { apron, signal } from './cove/jetty';
 import { lake } from './windfall/water';
 import { basin, keel, rootFoot, currentGate } from './rootvault/heart';
 import { refuge } from './rootvault/shelter';
@@ -164,11 +166,9 @@ function fisherCove(z: Zone): void {
   const pk = z.kit(id).at(edge.x - Math.sin(yaw) * 1.5, edge.y + 0.25, edge.z - Math.cos(yaw) * 1.5, yaw);
   z.h.world.addClearing(id, edge.x, edge.z, 5);
   pk.pier(14, 3.4);
-  pk.b.beam(V(0, 0, 13), V(0.5, 5, 18), 0.14, { color: C.timber });
-  pk.b.beam(V(0.5, 5, 18), V(0.5, 1.0, 18.2), 0.03, { color: C.rope });
-  pk.b.blob(0.9, 0.5, 0.9, 1, { color: [0xc8b890, 0xf0e4c0], ao: 0.9 }, 0.5, 0.8, 18.2);
-  pk.lantern(-1.5, 2.2, 13.6, 1.4);
-  pk.b.cyl(0.05, 0.05, 2.2, 5, { color: C.timber }, -1.5, 0, 13.6);
+  apron(pk);
+  signal(pk);
+  davit(z, pk, yaw);
   for (let i = 0; i < 4; i++) z.put(id, rng.range(-14, 14), rng.range(-14, 14), rng.range(0, 6)).lampPost(3);
   const cl = z.put(id, 10.5, 4, 0.5, 1.6);
   cl.barrel().barrel(0.8, 0, 0.4, 0.85).crate(0.7, -0.9, 0, 0.2, 0.4);
@@ -276,13 +276,7 @@ function lowWinds(z: Zone): void {
     V(b.x - 10, b.y + 7, b.z),
     V(b.x + 4, b.y + 3, b.z),
   ], 7, 28, true, { from: 'fisher_cove', to: 'sunken_belfry' });
-  const k = z.kit('fisher_cove').at(a.x - 4, a.y, a.z - 0.6, Math.atan2(sb.x - fc.x, sb.z - fc.z));
   z.h.world.addClearing('fisher_cove', a.x - 4, a.z, 3);
-  for (const s of [-1, 1]) {
-    k.b.cyl(0.1, 0.16, 6, 6, { color: [C.timberDark, C.timber] }, s * 3, -0.3, 0);
-    k.banner(s * 2.4, 5.4, 0, 0.5, 2.4, C.glowCyan, 0xfff0d8, 0);
-    k.lantern(s * 3.4, 5.2, 0, 1.3, C.glowCyan);
-  }
   // from the Belfry over to Smugglers' Hollow
   const sh = z.isl('smugglers_hollow').def;
   const c = z.rim('sunken_belfry', sh.x, sh.z, 1.0);

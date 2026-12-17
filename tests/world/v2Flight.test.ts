@@ -784,6 +784,28 @@ it.each([30, 60])('lands every Heights excursion in the faced direction at %s Hz
   }
 }, WORLD_TEST_TIMEOUT);
 
+it('walks the low shoulder of the fishers’ pier at partial stick and boards the Low Road', async () => {
+  const { zone, player, pad, rig, run, physics } = await flightWorld();
+  const cove = zone.isl('fisher_cove').def;
+  const edge = zone.rim(cove.id, cove.x + 300, cove.z + 60, .9);
+  const yaw = Math.atan2(300, 60);
+  const forward = new Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+  const right = new Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+  const start = edge.clone().addScaledVector(forward, -9.5).addScaledVector(right, .95);
+  start.y = physics.groundY(start.x, start.z, 129, 12)! + .064;
+  player.resetRide(start, yaw);
+  rig.yaw = yaw;
+  run(.16);
+  pad.move.y = .46;
+  const gate = edge.clone().addScaledVector(forward, .5);
+  run(4.5, () => player.pos.clone().sub(gate).dot(forward) >= 0);
+  expect(player.grounded).toBe(true);
+  expect(player.pos.clone().sub(gate).dot(forward)).toBeGreaterThanOrEqual(0);
+  player.toggleBoard();
+  run(1.5, () => player.currentRiver === 'low_road');
+  expect(player.currentRiver).toBe('low_road');
+});
+
 it('catches the last stretch of the Low Road from above and lands at the Belfry', async () => {
   const { flows, player, pad, run, world, physics } = await flightWorld();
   const road = flows.river('low_road')!;
