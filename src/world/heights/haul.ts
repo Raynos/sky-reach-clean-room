@@ -279,6 +279,14 @@ export function nestHaul(z: Zone) {
       if (canUse()) release();
     },
   });
+  z.onBind.push(() => z.listen('rpgRestored', () => {
+    phase = away = direction = 0;
+    welcomed = false;
+    trace(0);
+    node.position.y = low.y;
+    platform.sync(1/60, false);
+    lever.verb = 'Ride up';
+  }));
   physics.onBeforeStep((dt) => {
     const ctx = z.ctx;
     if (!ctx) return;
