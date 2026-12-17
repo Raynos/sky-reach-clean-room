@@ -11,7 +11,8 @@ import type { CameraRig } from '../../src/player/camera';
 import { Player } from '../../src/player/player';
 import { RUN_TO_PIER } from '../../src/world/kitewickJourney';
 import { CREW_VOYAGES, KITEWICK_PATHS } from '../../src/world/kitewickRoutes';
-import { GREAT_UPDRAFT } from '../../src/world/layout';
+import { GREAT_UPDRAFT, HEIGHT_LEGS } from '../../src/world/layout';
+import { OUTER_BRIDGES } from '../../src/world/trails/outer';
 import type { ZoneCtx } from '../../src/world/zone';
 import { swimPath } from '../../src/world/zoneMovers';
 import { seeded } from '../combat/helpers';
@@ -74,6 +75,32 @@ it('finds Oda’s talk prompt by walking straight along the opening road', async
     director.dispose();
   }
 });
+
+it('walks each new outer bridge from either bank at a light stick position', async () => {
+  const { physics, player, pad, zone } = await flightWorld();
+  for (const [a, b] of OUTER_BRIDGES) {
+    const way = zone.ways.ways.find((candidate) => candidate.id === `rope:${a}-${b}`)!;
+    for (const [from, to] of [[way.from, way.to], [way.to, way.from]]) {
+      const axis = to.pos.clone().sub(from.pos).setY(0);
+      const length = axis.length();
+      axis.normalize();
+      const start = from.pos.clone().addScaledVector(axis, from.place === 'harrowmere' ? -6.1 : -2.45);
+      const surface = physics.groundY(start.x, start.z, from.pos.y + 3, 7);
+      const label = `${way.id} from ${from.place}`;
+      expect(surface, label).not.toBeNull();
+      start.y = surface! + .06;
+      player.resetRide(start, Math.atan2(axis.x, axis.z));
+      pad.move.y = .37;
+      const distance = () => player.pos.clone().sub(from.pos).dot(axis);
+      for (let frame = 0; frame < (length + 10) * 50 && distance() < length + 1.28; frame++) {
+        physics.step(DT);
+        player.update(DT);
+      }
+      expect(distance(), label).toBeGreaterThanOrEqual(length + 1.28);
+      expect(player.grounded, label).toBe(true);
+    }
+  }
+}, WORLD_TEST_TIMEOUT);
 
 it('carries a neutral board from Gale’s vane through both signal marks', async () => {
   const { physics, world, zone, sites, flows, combat, player, pad, run } = await flightWorld();
@@ -660,6 +687,38 @@ it.each([30, 60])('holds the Gale Road or Meadow Rise through their junction at 
   }
 });
 
+it.each([30, 60])('lands every Heights excursion in the faced direction at %s Hz', async (hz) => {
+  const { flows, physics, player, pad, run, world } = await flightWorld(1 / hz);
+  rpg!.reset(false);
+  for (const [id, , destination] of HEIGHT_LEGS) {
+    const river = flows.river(id)!;
+    const mouth = river.pts[0];
+    const face = river.curve.getTangentAt(0).setY(0).normalize();
+    const start = mouth.clone().addScaledVector(face, -3.6);
+    const ground = physics.groundY(start.x, start.z, mouth.y + 4, 10);
+    expect(ground, id).not.toBeNull();
+    start.y = ground! + .06;
+    player.resetRide(start, Math.atan2(face.x, face.z));
+    run(.12);
+    player.toggleBoard();
+    pad.move.y = .83;
+    run(2.4, () => player.currentRiver === id);
+    expect(player.currentRiver, id).toBe(id);
+    pad.move.y = 0;
+    const currents = new Set<string>();
+    run(20, () => {
+      if (player.currentRiver) currents.add(player.currentRiver);
+      const floor = physics.groundY(player.pos.x, player.pos.z, player.pos.y + .15, 6);
+      return !player.currentRiver && floor !== null && world.islandAt(player.pos.x, player.pos.z, floor)?.def.id === destination;
+    });
+    if (player.mode === 'board') player.toggleBoard();
+    run(1.25);
+    expect([...currents].filter((current) => current !== id), id).toEqual([]);
+    expect(player.grounded, id).toBe(true);
+    expect(world.islandAt(player.pos.x, player.pos.z, player.pos.y)?.def.id, id).toBe(destination);
+  }
+}, WORLD_TEST_TIMEOUT);
+
 it('catches the last stretch of the Low Road from above and lands at the Belfry', async () => {
   const { flows, player, pad, run, world, physics } = await flightWorld();
   const road = flows.river('low_road')!;
@@ -677,6 +736,23 @@ it('catches the last stretch of the Low Road from above and lands at the Belfry'
   expect(player.grounded).toBe(true);
   expect(physics.isOpenGround(player.pos)).toBe(true);
   expect(world.islandAt(player.pos.x, player.pos.z, player.pos.y)?.def.id).toBe('sunken_belfry');
+});
+
+it('takes the Gale Road from the shrine approach while facing across the wind', async () => {
+  const { zone, physics, player, pad, run, world } = await flightWorld();
+  zone.setWind('gale_road', true);
+  const start = new Vector3(-57.9, 397, -66);
+  start.y = physics.groundY(start.x, start.z, start.y, 5)! + .05;
+  player.resetRide(start, Math.PI / 2);
+  pad.move.y = 1;
+  run(.75, () => player.pos.x > -54.9);
+  player.toggleBoard();
+  pad.move.y = 0;
+  run(2.2, () => player.currentRiver === 'gale_road' && player.pos.y > 408);
+  expect(player.currentRiver).toBe('gale_road');
+  expect(player.pos.y).toBeGreaterThan(408);
+  run(13, () => player.grounded && world.islandAt(player.pos.x, player.pos.z, player.pos.y)?.def.id === 'storm_crown');
+  expect(world.islandAt(player.pos.x, player.pos.z, player.pos.y)?.def.id).toBe('storm_crown');
 });
 
 it('lands below the Low Road and rides the lower net’s recovery vent to the Belfry', async () => {

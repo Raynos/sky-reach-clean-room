@@ -182,6 +182,7 @@ export class Ways {
   private readonly places = new Map<string, PlaceRt>();
   private readonly islandPlaces: PlaceRt[] = [];
   private readonly floorPlaces: PlaceRt[] = [];
+  private readonly landingFloors: PlaceRt[] = [];
   private readonly moverPlaces: PlaceRt[] = [];
   private readonly shrineRecs: ShrineRec[] = [];
   /** Ends whose place is found once everything is built. */
@@ -216,10 +217,11 @@ export class Ways {
   // ───────────────────────── recording (the builders) ─────────────────────────
 
   /** Ground that is not an island: a flat round floor (`r` covers its walkable edge). */
-  addFloor(id: string, name: string, center: Vector3, r: number): void {
+  addFloor(id: string, name: string, center: Vector3, r: number, { airLanding = false } = {}): void {
     const p: PlaceRt = { id, kind: 'floor', name, pos: center.clone(), r, halfHeight: 3.5, island: null, present: ALWAYS };
     this.places.set(id, p);
     this.floorPlaces.push(p);
+    if (airLanding) this.landingFloors.push(p);
   }
 
   /**
@@ -530,10 +532,10 @@ export class Ways {
   routeFromAir(p: Vector3, to: readonly string[], o: RouteOpts): { land: Place; legs: Leg[] } | null {
     this.resolve();
     const seeds = new Map<string, number>();
-    for (const dst of [...this.islandPlaces, ...this.moverPlaces]) {
+    for (const dst of [...this.islandPlaces, ...this.moverPlaces, ...this.landingFloors]) {
       if (!dst.present()) continue;
       const drop = p.y - dst.pos.y;
-      if (drop < -3) continue;
+      if (drop < (dst.kind === 'floor' ? 0 : -3)) continue;
       const gap = Math.max(0, Math.hypot(p.x - dst.pos.x, p.z - dst.pos.z) - dst.r * 0.8);
       if (gap > Math.max(0, drop) * GLIDE_RATIO) continue;
       seeds.set(dst.id, (gap + Math.max(0, drop)) / 14);

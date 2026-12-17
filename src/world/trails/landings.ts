@@ -7,6 +7,7 @@ import { contact } from './contact';
 export interface BridgeFit {
   sag?: number;
   banks: [Island, Island];
+  aprons?: [number, number];
 }
 
 /** Bearing heights measured across the two full-width planks. At the
@@ -34,18 +35,36 @@ export function fitSpan(from: Island, to: Island, a: Vector3, c: Vector3): Bridg
       c.y += .362;
       fit.sag = -.604;
       break;
+    case 'brackenfold-eastwatch':
+      a.y += .22;
+      c.y += .84;
+      fit.sag = .85;
+      fit.aprons = [2.6, 4.8];
+      break;
+    case 'eastgate-eastwatch':
+      c.y += .59;
+      fit.sag = .7;
+      fit.aprons = [1.5, 3.7];
+      break;
+    case 'harrowmere-gullsrest':
+      a.y += 1.04;
+      fit.sag = -.72;
+      break;
+    case 'gullsrest-thornlea':
+      a.y += .73;
+      break;
   }
   return fit;
 }
 
 export function approach(k: Kit, bank: Island, start: Vector3, end: Vector3, width: number,
-  verts: number[], idx: number[]) {
+  verts: number[], idx: number[], apron?: number) {
   const ground = contact(bank);
   const { x, z } = bank.def;
   const axis = start.clone().sub(end).setY(0).normalize();
   const side = V(-axis.z, 0, axis.x);
-  const run = bank.def.id === 'anchorhold' ? 5.468 : bank.def.id === 'harrowmere' ? 7.57 :
-    bank.def.id === 'goatfell' ? 2.32 : 1.428;
+  const run = apron ?? (bank.def.id === 'anchorhold' ? 5.468 : bank.def.id === 'harrowmere' ? 7.57 :
+    bank.def.id === 'goatfell' ? 2.32 : 1.428);
   const out = start.clone().addScaledVector(axis, run);
   // Tuck the lower edge into the bank across the width of the lane.
   const toe = (s: number) => ground(out.x - x + s * side.x, out.z - z + s * side.z) ?? start.y;

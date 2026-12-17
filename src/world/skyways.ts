@@ -39,7 +39,7 @@ export interface BridgeSpan {
  * A plank-and-rope bridge from a to b (world points on each rim). The deck
  * sags like a real one; lanterns hang at both ends.
  */
-export function ropeBridge(kit: Kit, a: Vector3, b: Vector3, o: { width?: number; sag?: number; lanterns?: boolean; banks?: BridgeFit['banks'] } = {}): BridgeSpan {
+export function ropeBridge(kit: Kit, a: Vector3, b: Vector3, o: { width?: number; sag?: number; lanterns?: boolean; banks?: BridgeFit['banks']; aprons?: BridgeFit['aprons'] } = {}): BridgeSpan {
   kit.at(0, 0, 0, 0);
   const w = o.width ?? 2.0;
   const len = a.distanceTo(b);
@@ -65,8 +65,8 @@ export function ropeBridge(kit: Kit, a: Vector3, b: Vector3, o: { width?: number
   }
   if (o.banks) {
     if (sag < 0 && o.banks[0].def.id === "anchorhold") trestle(kit, at, o.banks[0]);
-    approach(kit, o.banks[0], a, b, w, verts, idx);
-    approach(kit, o.banks[1], b, a, w, verts, idx);
+    approach(kit, o.banks[0], a, b, w, verts, idx, o.aprons?.[0]);
+    approach(kit, o.banks[1], b, a, w, verts, idx, o.aprons?.[1]);
   }
   const rails: BridgeSpan['rails'] = [];
   for (const s of [-1, 1]) {

@@ -18,6 +18,7 @@ import { MAIN_QUEST_IDS, QUESTS } from '../../src/game/data/quests';
 import { createDirector, type Director } from '../../src/game/director';
 import { createRpg, type Rpg } from '../../src/game/rpg';
 import { memoryStorage } from '../../src/game/rpg/save';
+import { OUTER_BRIDGES } from '../../src/world/trails/outer';
 import { GLIDE_MIN_DROP, type Leg, type Ways } from '../../src/world/ways';
 import type { ZoneCtx } from '../../src/world/zone';
 import { seeded } from '../combat/helpers';
@@ -134,7 +135,7 @@ describe('the ways across (real world, headless)', () => {
     for (const u of B.flows.updrafts) expect(ids.has(u.id), `updraft ${u.id}`).toBe(true);
     const count = (k: string) => W.ways.filter((w) => w.kind === k).length;
     expect(count('glow')).toBe(3);
-    expect(count('rope')).toBe(11);
+    expect(count('rope')).toBe(11 + OUTER_BRIDGES.length);
     expect(count('vent')).toBeGreaterThanOrEqual(7);
     expect(W.ways.filter((w) => w.kind === 'road').map((w) => w.from.place).sort()).toEqual(['eastgate', 'northgate', 'southgate', 'westgate']);
     expect(W.ways.filter((w) => w.kind === 'road').every((w) => !w.open())).toBe(true);
@@ -144,6 +145,26 @@ describe('the ways across (real world, headless)', () => {
       if (w.kind === 'rope' || w.kind === 'glow' || w.kind === 'ferry') expect(w.oneWay, w.id).toBe(false);
       if (w.kind === 'river' || w.kind === 'glow') expect(w.needs, w.id).toBe('board');
     }
+  });
+
+  it('links barred gates and story-free scenic offshoots to the road isles by foot', () => {
+    const side = new Set<string>(OUTER_BRIDGES.flat());
+    for (const place of side) {
+      expect(W.route('anchorhold', [place], { board: false }), `${place} arrival`).not.toBeNull();
+      expect(W.route(place, ['anchorhold'], { board: false }), `${place} exit`).not.toBeNull();
+    }
+  });
+
+  it('offers the lower Belfry net to a rider who has missed the high landing', () => {
+    const net = B.sites.get('belfry_west_net')!.pos;
+    const to = ['sunken_belfry'];
+    const board = { board: true };
+    const high = W.routeFromAir(net.clone().setY(net.y + 34), to, board);
+    expect(high?.land.id).toBe('sunken_belfry');
+    const low = W.routeFromAir(net.clone().setY(net.y + 7), to, board);
+    expect(low?.land.id).toBe('belfry_west_net');
+    expect(low?.legs.map(({ way }) => way.id)).toEqual(['vent:belfry_west_net-belfry']);
+    expect(W.routeFromAir(net.clone().setY(net.y - 4), to, board)?.land.id).not.toBe('belfry_west_net');
   });
 
   it('puts both ends of every way that joins two places on a place, and its entry on something to stand on', () => {

@@ -100,8 +100,26 @@ function leg(z: Zone, id: string, a: string, b: string, bow: Vector3, active = t
   const dir = p3.clone().sub(p0).setY(0).normalize();
   const start = V(p0.x - dir.x * 2, p0.y + 1.6, p0.z - dir.z * 2);
   const m = p0.clone().lerp(p3, 0.5).add(bow);
-  z.river(id, [start, V(p0.x + dir.x * 5, p0.y + 3, p0.z + dir.z * 5), p0.clone().lerp(m, 0.6).setY(p0.y + (m.y - p0.y) * 0.7 + 3), m, p3.clone().lerp(m, 0.45).setY(Math.max(p3.y + 9, m.y - 4)), V(p3.x - dir.x * 6, p3.y + 7, p3.z - dir.z * 6), V(p3.x + dir.x * 4, p3.y + 3.2, p3.z + dir.z * 4)], 6.5, 28, active, { from: a, to: b });
-  const yaw = Math.atan2(dir.x, dir.z);
+  const end = id === 'meadow_rise' ? z.pt(b, -17, 3, 2.6) : V(p3.x + dir.x * 4, p3.y + 3.2, p3.z + dir.z * 4);
+  const excursion = !id.startsWith('gale_ring_');
+  const radius = id === 'meadow_rise' ? 9 : excursion ? 7.5 : 6.5;
+  // Meadow Rise climbs over the south bank before turning into the shrine.
+  // A vertical curl at the mouth threw a neutral rider back out over the cliff.
+  const path = id === 'meadow_rise' ? [start, V(-49, 328, -44), V(-65, 352, -43), V(-83, 380, -47), V(-93, 399, -49), V(-97, 403, -55), V(-98, 403, -62), end] : [
+    start, V(p0.x + dir.x * 5, p0.y + 3, p0.z + dir.z * 5), p0.clone().lerp(m, 0.6).setY(p0.y + (m.y - p0.y) * 0.7 + 3),
+    m, p3.clone().lerp(m, 0.45).setY(Math.max(p3.y + 9, m.y - 4)), V(p3.x - dir.x * 6, p3.y + 7, p3.z - dir.z * 6), end,
+  ];
+  z.river(id, path, radius, 28, active, { from: a, to: b });
+  if (excursion) {
+    // Opposite winds share the same cliffs. A rider takes the one she faces.
+    const wind = z.h.flows.river(id)!;
+    wind.alignedEntry = true;
+    wind.exitSpeed = id === 'meadow_rise' ? 15 : 11;
+    wind.exitFade = id === 'meadow_rise' ? 3 : 6;
+    z.h.world.clearFlyingRocks(wind.pts, radius + .5);
+    z.h.world.addClearing(b, end.x, end.z, 6);
+  }
+  const yaw = Math.atan2(path[1].x - start.x, path[1].z - start.z);
   z.h.world.addClearing(a, p0.x - dir.x * 3.5, p0.z - dir.z * 3.5, 3.4);
   galePosts(z.kit(a).at(p0.x - dir.x * 3.5, p0.y, p0.z - dir.z * 3.5, yaw), 'road', z.isl(a));
 }

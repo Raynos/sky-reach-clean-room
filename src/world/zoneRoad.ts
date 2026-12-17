@@ -14,6 +14,7 @@ import { C, ROOFS } from './kit';
 import { buildKitewick, crew } from './kitewick';
 import { fields } from './mill/crops';
 import { layRoads } from './trails';
+import { buildOuterRoads } from './trails/outer';
 import { millhouse } from './mill/house';
 import { installMillstone } from './mill';
 import { orchardWorks } from './kitewick/orchard';
@@ -257,6 +258,7 @@ export function buildRoadTier(z: Zone): void {
   // rope bridges that stitch the middle of the Reach
   z.bridge('lanternwood', 'sunnock');
   z.bridge('anchorhold', 'harrowmere');
+  buildOuterRoads(z);
   layRoads(z);
 }
 
