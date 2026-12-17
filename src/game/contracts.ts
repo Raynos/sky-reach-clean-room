@@ -215,6 +215,8 @@ export interface Projectile {
 
 export interface PlayerShot {
   kind: 'bolt' | 'hawk' | 'spark';
+  /** The equipped launcher at release, for the projectile's visible material. */
+  itemId?: string;
   origin: Vector3;
   dir: Vector3;
   /** 0..1; for the crossbow, pumps / maxPumps. */

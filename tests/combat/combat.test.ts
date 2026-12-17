@@ -241,7 +241,9 @@ describe('projectiles', () => {
     const hit = h.of('enemyHit').find((x) => x.enemy === e && x.tag === 'hawk');
     expect(hit).toBeTruthy();
     // max 3 circling
-    const hs = [0, 1, 2].map(() => combat.playerShoot({ kind: 'hawk', origin: v(0, ISLAND_Y + 1, 0), dir: v(1, 0, 0), charge: 0 }));
+    const hs = [undefined, 'hawk_silkwing', 'hawk_gilded'].map((itemId) =>
+      combat.playerShoot({ kind: 'hawk', itemId, origin: v(0, ISLAND_Y + 1, 0), dir: v(1, 0, 0), charge: 0 }));
+    expect(hs.map((hawk) => hawk.fx.weave)).toEqual([0, 1, 2]);
     h.run(0.2);
     expect(hs.every((x) => x.fx.phase === 0)).toBe(true);
     const id0 = hs[0].id;

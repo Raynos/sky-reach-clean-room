@@ -188,6 +188,7 @@ export class ProjectileSystem {
         p.anchor.set(shot.origin.x + hx * 2.5, shot.origin.y + 3, shot.origin.z + hz * 2.5);
         p.vel.set(tmpDir.x * 6, 6, tmpDir.z * 6);
         p.fx.phase = 0;
+        p.fx.weave = shot.itemId === 'hawk_silkwing' ? 1 : shot.itemId === 'hawk_gilded' ? 2 : 0;
         p.fx.angle = Math.atan2(shot.origin.z - p.anchor.z, shot.origin.x - p.anchor.x);
         p.mul = 1.2;
         p.splash = 2.5;

@@ -383,7 +383,7 @@ export class Player implements PlayerPort {
       this.vmWeapon = null;
       if (r) {
         const cls = r.weaponClass;
-        this.vmWeapon = cls === 'crossbow' ? makeCrossbow(r.itemId === 'xbow_thunder') : cls === 'hawk' ? makeHawkLauncher(r.itemId === 'hawk_gilded') : makeFlintlock();
+        this.vmWeapon = cls === 'crossbow' ? makeCrossbow(r.itemId) : cls === 'hawk' ? makeHawkLauncher(r.itemId) : makeFlintlock();
         this.viewmodel.add(this.vmWeapon.root);
       } else if (this.weaponOut === 'ranged') {
         this.weaponOut = 'melee';
@@ -1598,7 +1598,7 @@ export class Player implements PlayerPort {
       }
     }
     origin.addScaledVector(dir, 0.6);
-    const shot: PlayerShot = { kind, origin, dir, charge };
+    const shot: PlayerShot = { kind, itemId: this.rangedId, origin, dir, charge };
     if (c) c.playerShoot(shot);
     this.sinceCombat = 0;
     if (kind === 'bolt') {
