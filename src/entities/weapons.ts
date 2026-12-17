@@ -5,7 +5,7 @@
  * Melee weapons: grip at the origin, blade along +Y, flat in the XY plane.
  * Ranged weapons: grip at the origin, barrel along +Z.
  */
-import { Group, Mesh, Object3D, Vector3 } from 'three';
+import { Mesh, Vector3 } from 'three';
 import { foldHawk } from './silkHawk';
 import { fanSilk, hingeFan } from './foldingFan';
 import { KIND, MeshBuilder } from '../util/meshBuilder';
@@ -101,20 +101,7 @@ export function makeCutlass(): Mesh {
   return finish(b);
 }
 
-/** Parts of a ranged weapon the view animates. */
-export type RangedModel=import('./armament/bench').RangedModel|Launcher;
-
-interface Launcher {
-  root: Group;
-  /** Scale z / move to show pumping, recoil, reload. */
-  pump: Object3D;
-  /** Material whose emissive tint shows the charge. */
-  charge: Mesh | null;
-  /** Muzzle position in the model's local space. */
-  muzzle: Vector3;
-  kind: 'flintlock';
-}
-
+export type { RangedModel } from './armament/bench';
 export { makeCrossbow } from './armament/crossbows';
 
 /** A folded paper hawk: also the projectile. Nose along +Z. */
@@ -127,27 +114,7 @@ export function makePaperHawk(scale = 1, weave: number | boolean = 0): Mesh {
 
 export { makeHawkLauncher } from './armament/launchers';
 
-export function makeFlintlock(): RangedModel {
-  const root = new Group();
-  const b = new MeshBuilder();
-  b.box(0.045, 0.06, 0.2, { color: [0x6a4634, 0x9a6a48] }, 0, 0, 0.02);
-  b.push().translate(0, -0.07, -0.07).rotateX(0.5);
-  b.box(0.042, 0.15, 0.055, { color: [0x5a3a2c, 0x8a5a40] });
-  b.pop();
-  b.push().translate(0, 0.03, 0.2).rotateX(Math.PI / 2);
-  b.cyl(0.02, 0.024, 0.34, 8, { color: [0xb08a3c, 0xf2c75c], kind: KIND.metal }, 0, -0.17, 0);
-  b.cyl(0.03, 0.022, 0.05, 8, { color: 0xf2c75c, kind: KIND.metal }, 0, 0.14, 0);
-  b.pop();
-  b.box(0.012, 0.05, 0.03, { color: 0xcfd6dc, kind: KIND.metal }, 0, 0.06, -0.03);
-  root.add(finish(b, false));
-  const cb = new MeshBuilder();
-  cb.sphere(0.02, 6, 5, { color: 0xffc46a, kind: KIND.glow, emissive: 3 }, 0, 0.055, 0.02);
-  const charge = finish(cb, false);
-  root.add(charge);
-  const pump = new Group();
-  root.add(pump);
-  return { root, pump, charge, muzzle: new Vector3(0, 0.03, 0.4), kind: 'flintlock' };
-}
+export { makeFlintlock } from './armament/pistols';
 
 export { BOARD_STYLES, makeBoard, turnBoard, type BoardStyle } from './board';
 

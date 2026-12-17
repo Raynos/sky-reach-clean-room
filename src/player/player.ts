@@ -409,7 +409,7 @@ export class Player implements PlayerPort {
       this.vmWeapon = null;
       if (r) {
         const cls = r.weaponClass;
-        this.vmWeapon = cls === 'crossbow' ? makeCrossbow(r.itemId,kit) : cls === 'hawk' ? makeHawkLauncher(r.itemId,kit) : makeFlintlock();
+        this.vmWeapon = cls === 'crossbow' ? makeCrossbow(r.itemId,kit) : cls === 'hawk' ? makeHawkLauncher(r.itemId,kit) : makeFlintlock(r.itemId,kit);
         this.viewmodel.add(this.vmWeapon.root);
       } else if (this.weaponOut === 'ranged') {
         this.weaponOut = 'melee';
@@ -2169,7 +2169,7 @@ export class Player implements PlayerPort {
     // in portrait the frame is narrow: bring the weapon toward the middle
     const half = Math.tan((cam.fov * Math.PI) / 360) * cam.aspect;
     const side = lerp(Math.min(.199, half * .251), 0, ads);
-    const down = lerp(w.kind === 'hawk' ? -.225 : -.184, -('drive' in w ? w.sight : .105), ads);
+    const down = lerp(w.kind === 'hawk' ? -.225 : -.184, -w.sight, ads);
     const fwd = lerp(-.589, -.543, ads);
     // sway: lag behind the look, bob with the stride
     const lx = this.input.look.x;
@@ -2190,13 +2190,14 @@ export class Player implements PlayerPort {
       (this.grounded?0:clamp(this.vel.y*.004,-.04,.04)*ease),fwd+this.vmKick*.067);
     vm.rotation.set(this.vmKick*.213-draw*.58-swayY*1.2-(w.kind === 'hawk' ? .109*(1-ads) : 0),
       Math.PI+swayX*1.5+lerp(.115,0,ads),-swayX*1.5+draw*.39-.071*(1-ads)+this.vmPump*.04);
-    if ('drive' in w) {
-      const stroke=this.pumping?Math.sin(Math.min(1,this.pumpT/.42)*Math.PI):this.vmPump;
-      w.drive({dt,time:t,stroke,pressure,kick:this.vmKick,cooldown:this.fireCd,
-        ammo:this.ammo,reload:this.reloadT});
-    } else if (w.charge) {
-      (w.charge as never as { material: { uniforms: { uTintMul: { value: Vector3 } } } }).material.uniforms.uTintMul.value.setScalar(this.reloadT > 0 ? 0.1 : 1);
-      if (this.reloadT > 0) vm.rotation.x += Math.sin((1 - this.reloadT / 1.3) * Math.PI) * 0.7;
+    const stroke=this.pumping?Math.sin(Math.min(1,this.pumpT/.42)*Math.PI):this.vmPump;
+    w.drive({dt,time:t,stroke,pressure,kick:this.vmKick,cooldown:this.fireCd,
+      ammo:this.ammo,reload:this.reloadT});
+    if (w.kind === 'flintlock' && this.reloadT > 0) {
+      const sweep=Math.sin((1-this.reloadT/1.3)*Math.PI);
+      vm.rotation.x+=sweep*.429;
+      vm.rotation.z+=sweep*.578;
+      vm.position.x-=sweep*.078;
     }
   }
 }
