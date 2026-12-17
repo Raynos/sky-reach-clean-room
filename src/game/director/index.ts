@@ -1427,7 +1427,7 @@ export class Director {
     const c = this.candidates;
     c.length = 0;
     if (tier === 'road' && rpg.level >= 3) c.push(rpg.ferry.status === 'waiting' ? 'kite_raid' : 'ferry_watch');
-    if (tier !== 'low') c.push('starfall');
+    if (tier !== 'low' && rpg.flag('first_road_passenger')) c.push('starfall');
     const whale = this.host.sites.pos('mossback');
     if (rpg.quests.isComplete('mq07') && whale && whale.distanceToSquared(this.host.player.pos) < 140 ** 2) c.push('mossback_song');
     if (tier === 'road' && (this.host.sites.interactable('merchant_balloon') || this.host.sites.interactable('bartleby'))) c.push('merchant_balloon');

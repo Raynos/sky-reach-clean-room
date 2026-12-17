@@ -122,6 +122,17 @@ describe('happenings', () => {
     expect(r.rpg.inventory.count('windglass')).toBe(glass + 1);
   });
 
+  it('gives the board lesson and its first passenger room before scheduling a starfall', () => {
+    r = makeRig({ happenings: true });
+    r.rpg.dev.setLevel(2);
+    r.player.teleport(new Vector3(0, 250, 0));
+    r.run(310);
+    expect(r.rpg.happenings.isActive('starfall')).toBe(false);
+    r.rpg.flagEvent('first_road_passenger');
+    r.run(31);
+    expect(r.rpg.happenings.isActive('starfall')).toBe(true);
+  });
+
   it('the merchant balloon is only usable while its happening runs', () => {
     r = makeRig();
     const it = r.sites.addInteractable({ id: 'merchant_balloon', kind: 'object', pos: new Vector3(10, ISLAND_Y, 0), name: 'Balloon' });
