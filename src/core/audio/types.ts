@@ -7,13 +7,14 @@ export type MusicMood =
   | 'explore'
   | 'underglow'
   | 'heights'
+  | 'crown'
   | 'flight'
   | 'combat'
   | 'dungeon'
   | 'boss'
   | 'victory';
 
-export type StingKind = 'discover' | 'questComplete' | 'levelUp' | 'bossIntro' | 'death' | 'victory' | 'vista';
+export type StingKind = 'discover' | 'questComplete' | 'levelUp' | 'bossIntro' | 'death' | 'victory' | 'vista' | 'homecoming';
 
 export interface PlayOpts {
   volume?: number;
@@ -22,6 +23,8 @@ export interface PlayOpts {
   pos?: { x: number; y: number; z: number };
   /** 0..1 generic intensity (charge level, impact strength) */
   power?: number;
+  /** A committed enemy tell briefly clears the moving ambience underneath. */
+  focus?: 'tell';
 }
 
 export interface AudioSettings {
@@ -58,7 +61,7 @@ export const SFX_NAMES = [
   'bridge_creak', 'door_stone', 'lightning', 'kitewright', 'village_lift', 'thread_taut',
   // rpg / ui
   'xp', 'level_up', 'loot', 'loot_rare', 'coin', 'quest_accept', 'quest_update', 'quest_complete',
-  'ui_click', 'ui_open', 'ui_close', 'ui_equip', 'ui_error', 'talk_blip', 'discover',
+  'ui_click', 'ui_open', 'ui_close', 'ui_equip', 'ui_error', 'talk_blip', 'discover', 'reach_call',
 ] as const;
 
 export type SfxName = (typeof SFX_NAMES)[number];

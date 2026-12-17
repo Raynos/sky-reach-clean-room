@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { GameAudio } from '../../src/core/audio';
 import { makeRng, renderCrackle, renderImpulse, renderNoise, renderPluck, renderTine } from '../../src/core/audio/dsp';
+import { DuckEnvelope } from '../../src/core/audio/engine';
+import { chimeAnswer, chimeMask } from '../../src/core/audio/music/chimes';
 import { drumVel, getSong, parseChords, parseLine, SONGS } from '../../src/core/audio/music/score';
 import { SFX } from '../../src/core/audio/sfx';
 import { SFX_NAMES } from '../../src/core/audio/types';
@@ -109,6 +112,21 @@ describe('score', () => {
     expect(ch[2][1].bass).toBe(45);
   });
 
+  it('fills just the corresponding answers in the opening tune for the chimes actually owned', () => {
+    const bars = [1, 3, 7];
+    for (const name of ['title', 'explore', 'flight'] as const) {
+      const song = getSong(name);
+      expect(song.def.chimeAnswers).toBe(true);
+      for (const bar of bars) expect(song.melody?.[bar]).toEqual([]);
+    }
+    expect(bars.map(bar => chimeAnswer(bar, 0))).toEqual([undefined, undefined, undefined]);
+    const tides = chimeMask(['chime_tides']);
+    expect(bars.map(bar => chimeAnswer(bar, tides)?.map(n => n.midi))).toEqual([undefined, [69, 66, 71, 69], undefined]);
+    expect(bars.map(bar => chimeAnswer(bar, 7)?.map(n => n.midi))).toEqual([[62, 69, 74], [69, 66, 71, 69], [74, 76, 81, 86]]);
+    for (const bar of bars) expect(chimeAnswer(bar, 7)?.reduce((sum, note) => sum + note.d, 0)).toBe(4);
+    expect(getSong('crown').chords).not.toEqual(getSong('heights').chords);
+  });
+
   for (const [mood, def] of Object.entries(SONGS)) {
     it(`"${mood}" is well-formed`, () => {
       const song = getSong(mood as keyof typeof SONGS);
@@ -137,6 +155,74 @@ describe('score', () => {
       if (song.melody) for (const b of song.melody) for (const n of b) expect(n.midi).toBeGreaterThanOrEqual(60);
     });
   }
+});
+
+describe('mix focus', () => {
+  it('keeps the settlement and Crown arrangements tied to their real locations', () => {
+    const audio = new GameAudio();
+    audio.setMood('crown');
+    expect(audio.currentMood).toBe('heights');
+    audio.setMusicPlace('storm_crown', true);
+    audio.setMood('crown');
+    expect(audio.currentMood).toBe('crown');
+    audio.setMusicPlace('storm_crown', false);
+    audio.setMood('crown');
+    expect(audio.currentMood).toBe('heights');
+    audio.setMusicPlace('kitewick', true);
+    audio.setMood('explore');
+    expect(audio.currentMood).toBe('village');
+    audio.setMood('combat');
+    expect(audio.currentMood).toBe('combat');
+    audio.setMusicPlace('kitewick', false);
+    audio.setMood('explore');
+    expect(audio.currentMood).toBe('explore');
+  });
+
+  it('returns each cue on its own release when a short strong tell overlaps a longer, softer one', () => {
+    const duck = new DuckEnvelope();
+    expect(duck.gainAt(0)).toBe(1);
+    duck.add(0, 0.3, 0.4, 0.4);
+    duck.add(0.2, 0.7, 1, 0.4);
+    expect(duck.gainAt(0.25)).toBeCloseTo(0.3);
+    expect(duck.gainAt(0.6)).toBeCloseTo(0.7);
+    expect(duck.gainAt(1.35)).toBeGreaterThan(0.85);
+    expect(duck.gainAt(1.7)).toBe(1);
+  });
+
+  it('holds one Reach whisper through combat and a conversation and cancels read or old mail', () => {
+    const audio = new GameAudio();
+    const clock = { state: 'running', currentTime: 1 };
+    Object.assign(audio, { ctx: clock });
+    const play = vi.spyOn(audio, 'play').mockImplementation(() => undefined);
+    const tick = (at: number) => { clock.currentTime = at; audio.update(1 / 30); };
+
+    audio.setMood('combat');
+    audio.setReachUnread(1);
+    tick(3);
+    audio.setMood('explore');
+    audio.setDialogue(true);
+    tick(5);
+    expect(play).not.toHaveBeenCalled();
+    audio.setDialogue(false);
+    tick(6);
+    audio.setReachUnread(1);
+    tick(8);
+    expect(play.mock.calls).toEqual([['reach_call']]);
+
+    audio.setReachUnread(0);
+    audio.setReachUnread(1, true);
+    tick(9);
+    audio.setReachUnread(0);
+    audio.setReachUnread(1);
+    audio.setReachUnread(0);
+    tick(10);
+    audio.setReachUnread(1);
+    audio.setMood('flight');
+    tick(26);
+    audio.setMood('explore');
+    tick(27);
+    expect(play).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('sfx table', () => {

@@ -26,6 +26,14 @@ export { SFX_NAMES } from './audio/types';
 
 const STORAGE_KEY = 'skyreach.audio';
 const MAX_VOICES = 24;
+const REACH_WAIT = 14;
+/** Local guide sounds can come forward through the board and air rush. */
+const GUIDES: Partial<Record<SfxName, readonly [level: number, hold: number]>> = {
+  bell_toll: [0.46, 1.5], ferry_bell: [0.58, 1.05], ferry_horn: [0.55, 1.85], whale_answer: [0.48, 1.6],
+  whale_song: [0.58, 1.8], mill_cradle: [0.78, 0.42],
+  captive_wind: [0.45, 0.8], bomb_fuse: [0.49, 0.68],
+  chime_depths: [0.62, 1.2], chime_tides: [0.62, 1.2], chime_gale: [0.62, 1.2],
+};
 
 type CtxCtor = typeof AudioContext;
 type AnyGlobal = { AudioContext?: CtxCtor; webkitAudioContext?: CtxCtor };
@@ -49,6 +57,15 @@ export class GameAudio {
   private mood: MusicMood = 'none';
   private userPaused = false;
   private hidden = false;
+  private dialogue = false;
+  private windDriven = false;
+  private stillness = 0;
+  private unread = 0;
+  private reachAt: number | null = null;
+  private foregroundUntil = 0;
+  private chimes = 0;
+  private atCrown = false;
+  private atWharf = false;
   /** how strongly the voice currently being built may duck the music */
   private duckScale = 1;
 
@@ -76,6 +93,7 @@ export class GameAudio {
   unlock(): void {
     try {
       if (typeof window === 'undefined') return;
+      const hadContext = !!this.ctx;
       if (!this.ctx) {
         const w = globalThis as unknown as AnyGlobal;
         const Ctor = w.AudioContext ?? w.webkitAudioContext;
@@ -87,13 +105,15 @@ export class GameAudio {
         }
       }
       const ctx = this.ctx;
-      if (ctx.state !== 'running' && !this.userPaused) void ctx.resume().catch(() => undefined);
+      const resuming = ctx.state !== 'running' && !this.userPaused && !this.hidden;
+      if (resuming) void ctx.resume().catch(() => undefined);
       // iOS: playing a buffer inside the gesture is what really unlocks output
-      const b = ctx.createBuffer(1, 1, 22050);
-      const s = ctx.createBufferSource();
-      s.buffer = b;
-      s.connect(ctx.destination);
-      s.start(0);
+      if (!hadContext || resuming) {
+        const s = ctx.createBufferSource();
+        s.buffer = ctx.createBuffer(1, 1, 22050);
+        s.connect(ctx.destination);
+        s.start(0);
+      }
       if (!this.eng) this.init(ctx);
     } catch {
       /* never throw */
@@ -103,6 +123,7 @@ export class GameAudio {
   private init(ctx: AudioContext): void {
     const eng = (this.eng = new Engine(ctx));
     this.seq = new Sequencer(eng);
+    this.seq.chimes = this.chimes;
     this.beds = new Beds(eng);
     this.host = {
       ctx,
@@ -161,7 +182,8 @@ export class GameAudio {
   play(name: SfxName, opts?: PlayOpts): void {
     try {
       const ctx = this.ctx, eng = this.eng, host = this.host;
-      if (!ctx || !eng || !host || ctx.state !== 'running') return;
+      const { master, sfx, muted } = this.settings;
+      if (!ctx || !eng || !host || ctx.state !== 'running' || muted || master === 0 || sfx === 0) return;
       const r = SFX[name];
       if (!r) return;
       const now = ctx.currentTime;
@@ -207,6 +229,17 @@ export class GameAudio {
       }
       tail.connect(eng.sfxBus);
       this.duckScale = Math.min(1, vol / r.vol);
+      const focus = opts?.focus === 'tell';
+      const guide = GUIDES[name];
+      const urgent = focus || name === 'bomb_fuse' || name === 'captive_wind';
+      const weight = Math.min(1, this.duckScale * 1.2);
+      if ((focus || guide) && weight >= 0.15 && (urgent || (this.mood !== 'boss' && this.mood !== 'combat'))) {
+        const depth = 1 - (guide?.[0] ?? 0.49);
+        const hold = guide?.[1] ?? 0.32;
+        eng.duckBeds(1 - depth * weight, hold);
+        if (urgent) eng.duck(1 - 0.18 * weight, hold, 0.45);
+        if (weight > 0.22) this.foregroundUntil = Math.max(this.foregroundUntil, now + hold + 0.45);
+      }
       r.fn(v, v.power);
       this.duckScale = 1;
       v.rev((r.rev ?? 0.08) + extraRev);
@@ -249,10 +282,49 @@ export class GameAudio {
   setWind(speed01: number, altitude01: number, strength = 1): void {
     const b = this.beds;
     if (!b) return;
-    b.wind.engaged = true;
+    this.windDriven = true;
     b.wind.speed = clamp01(speed01 || 0);
     b.wind.alt = clamp01(altitude01 || 0);
     b.wind.strength = clamp01(strength);
+    this.stillness = 1 - b.wind.strength;
+  }
+
+  /** Leave space under a conversation and return smoothly when it closes. */
+  setDialogue(active: boolean): void {
+    this.dialogue = active;
+  }
+
+  /** Schedule restored phrases on the next corresponding bar. */
+  setChimes(mask: number): void {
+    this.chimes = mask;
+    if (this.seq) this.seq.chimes = mask;
+  }
+
+  /** World-zone membership distinguishes the wharf and Crown from nearby air at the same height. */
+  setMusicPlace(id: string, arrived: boolean): void {
+    if (id === 'storm_crown') this.atCrown = arrived;
+    else if (id === 'kitewick') this.atWharf = arrived;
+  }
+
+  /** Only new unread mail gets a sound. A restored inbox can still show its badge. */
+  setReachUnread(unread: number, restored = false): void {
+    if (restored || unread <= 0) this.reachAt = null;
+    else if (unread > this.unread) this.reachAt = this.ctx?.currentTime ?? -1;
+    this.unread = unread;
+  }
+
+  private updateReach(now: number): void {
+    if (this.reachAt === null) return;
+    if (this.reachAt < 0) this.reachAt = now;
+    const age = now - this.reachAt;
+    if (age > REACH_WAIT) {
+      this.reachAt = null;
+      return;
+    }
+    if (age < 0.28 || this.dialogue || this.stillness > 0.08 || now < this.foregroundUntil ||
+      this.mood === 'title' || this.mood === 'none' || this.mood === 'combat' || this.mood === 'boss' || this.mood === 'flight') return;
+    this.reachAt = null;
+    this.play('reach_call');
   }
 
   /** Hoverboard hum. Speed, boost and descent shape its tone. */
@@ -275,6 +347,8 @@ export class GameAudio {
   /** Crossfade the score to `mood` (~2.5 s, on the bar/beat grid). Repeated calls are free. */
   setMood(mood: MusicMood, opts?: { immediate?: boolean }): void {
     try {
+      if (mood === 'crown' && !this.atCrown) mood = 'heights';
+      else if (mood === 'explore' && this.atWharf) mood = 'village';
       this.mood = mood;
       this.seq?.setMood(mood, !!opts?.immediate);
     } catch {
@@ -289,8 +363,10 @@ export class GameAudio {
   /** One-shot musical stinger on top of the score (ducks the score while it plays). */
   sting(kind: StingKind): void {
     try {
-      if (!this.ready) return;
+      const { muted, master, music } = this.settings;
+      if (!this.ready || muted || master === 0 || music === 0) return;
       this.seq?.sting(kind);
+      this.foregroundUntil = Math.max(this.foregroundUntil, (this.ctx?.currentTime ?? 0) + 1.1);
     } catch {
       /* never throw */
     }
@@ -302,8 +378,13 @@ export class GameAudio {
       const ctx = this.ctx;
       if (!ctx || ctx.state !== 'running') return;
       const now = ctx.currentTime;
+      this.eng?.updateMix(now, this.dialogue, this.stillness);
       this.seq?.update(now);
-      this.beds?.update(now);
+      if (this.beds) {
+        this.beds.wind.engaged = this.windDriven && this.mood !== 'title';
+        this.beds.update(now);
+      }
+      this.updateReach(now);
       const vs = this.voices;
       for (let i = vs.length - 1; i >= 0; i--) {
         const v = vs[i];

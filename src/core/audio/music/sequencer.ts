@@ -6,6 +6,7 @@
  */
 import type { Engine, Lib } from '../engine';
 import type { MusicMood, StingKind } from '../types';
+import { chimeAnswer } from './chimes';
 import { type MusicOut, playBass, playDrum, playLead, playPad, playPluck, playStacc } from './instruments';
 import { type ChordEv, type DrumKind, drumVel, getSong, type NoteEv, type Song } from './score';
 import { STINGS } from './stings';
@@ -24,6 +25,7 @@ class Track implements MusicOut {
   readonly wet: GainNode;
   private readonly rev: GainNode;
   private readonly dly: GainNode;
+  private readonly faders: readonly { param: AudioParam; level: number }[];
   nextBar: number;
   bar = 0;
   cycle = 0;
@@ -40,9 +42,6 @@ class Track implements MusicOut {
     const ctx = (this.ctx = eng.ctx);
     this.lib = eng.lib;
     this.out = ctx.createGain();
-    this.out.gain.setValueAtTime(0, ctx.currentTime);
-    this.out.gain.setValueAtTime(0, start);
-    this.out.gain.linearRampToValueAtTime(1, start + fadeIn);
     this.out.connect(eng.scoreBus);
     this.rev = ctx.createGain();
     this.rev.gain.value = song.def.reverb;
@@ -50,7 +49,12 @@ class Track implements MusicOut {
     this.wet = ctx.createGain();
     this.wet.connect(this.out);
     this.dly = ctx.createGain();
-    this.dly.gain.value = Math.min(1, song.def.delay * 2);
+    this.faders = [{ param: this.out.gain, level: 1 }, { param: this.dly.gain, level: Math.min(1, song.def.delay * 2) }];
+    for (const { param, level } of this.faders) {
+      param.setValueAtTime(0, ctx.currentTime);
+      param.setValueAtTime(0, start);
+      param.linearRampToValueAtTime(level, start + fadeIn);
+    }
     this.wet.connect(this.dly).connect(eng.scoreDly);
     this.nextBar = start;
     this.pickLead();
@@ -63,12 +67,14 @@ class Track implements MusicOut {
   fadeOut(from: number, dur: number): void {
     if (this.fading) return;
     this.fading = true;
-    const p = this.out.gain;
     const now = this.ctx.currentTime;
-    p.cancelScheduledValues(now);
-    p.setValueAtTime(p.value, now);
-    if (from > now) p.setValueAtTime(p.value, from);
-    p.linearRampToValueAtTime(0, Math.max(from, now) + dur);
+    for (const { param: p } of this.faders) {
+      const fromLevel = p.value;
+      p.cancelScheduledValues(now);
+      p.setValueAtTime(fromLevel, now);
+      if (from > now) p.setValueAtTime(fromLevel, from);
+      p.linearRampToValueAtTime(0, Math.max(from, now) + dur);
+    }
     this.stopAt = Math.max(from, now) + dur;
   }
 
@@ -76,11 +82,13 @@ class Track implements MusicOut {
     if (!this.fading) return;
     this.fading = false;
     this.stopAt = Infinity;
-    const p = this.out.gain;
     const now = this.ctx.currentTime;
-    p.cancelScheduledValues(now);
-    p.setValueAtTime(p.value, now);
-    p.linearRampToValueAtTime(1, now + 1);
+    for (const { param: p, level } of this.faders) {
+      const fromLevel = p.value;
+      p.cancelScheduledValues(now);
+      p.setValueAtTime(fromLevel, now);
+      p.linearRampToValueAtTime(level, now + 1);
+    }
   }
 
   private pickLead(): void {
@@ -95,14 +103,14 @@ class Track implements MusicOut {
   }
 
   /** Returns false once the track is finished and disposed. */
-  update(now: number): boolean {
+  update(now: number, chimes: number): boolean {
     if (this.dead) return false;
     if (this.nextBar < now - 0.05 && !this.fading) {
       // we stalled (tab throttled); resync to the clock rather than cramming
       this.nextBar = now + 0.05;
     }
     while (this.nextBar < now + LOOKAHEAD && this.nextBar < this.stopAt) {
-      this.scheduleBar(this.nextBar);
+      this.scheduleBar(this.nextBar, chimes);
       this.nextBar += this.barDur;
       this.bar++;
       if (this.bar >= this.song.bars) {
@@ -137,7 +145,7 @@ class Track implements MusicOut {
     return c;
   }
 
-  private scheduleBar(t0: number): void {
+  private scheduleBar(t0: number, chimes: number): void {
     const s = this.song;
     const d = s.def;
     const spb = s.spb;
@@ -219,7 +227,8 @@ class Track implements MusicOut {
     const lead = d.lead;
     if (lead && this.lead !== 'r') {
       const line: NoteEv[][] | null = this.lead === 'c' ? s.counter : s.melody;
-      const notes = line?.[this.bar];
+      const answer = d.chimeAnswers && this.lead !== 'c' ? chimeAnswer(this.bar, chimes) : undefined;
+      const notes = answer ?? line?.[this.bar];
       if (notes) {
         const shift = 12 * (lead.oct ?? 0) + (this.lead === 'u' ? 12 : 0);
         for (const n of notes) {
@@ -268,6 +277,7 @@ class Track implements MusicOut {
 export class Sequencer {
   private tracks: Track[] = [];
   mood: MusicMood = 'none';
+  chimes = 0;
   private stingOut: MusicOut;
 
   constructor(private eng: Engine) {
@@ -294,6 +304,7 @@ export class Sequencer {
     const now = this.eng.ctx.currentTime;
     const cur = this.current();
     const urgent = mood === 'combat' || mood === 'boss';
+    const opening = cur?.mood === 'title';
 
     if (mood === 'none') {
       cur?.fadeOut(now, immediate ? 0.3 : FADE);
@@ -320,11 +331,11 @@ export class Sequencer {
       const anchor = cur.nextBar;
       const nextBar = anchor + Math.ceil((target - anchor) / bar) * bar;
       const nextBeat = anchor + Math.ceil((target - anchor) / beat) * beat;
-      start = urgent || nextBar - now > 2.2 ? nextBeat : nextBar;
+      start = urgent || opening || nextBar - now > 2.2 ? nextBeat : nextBar;
     }
     const song = getSong(mood);
-    const fadeIn = immediate ? 0.25 : urgent ? 0.6 : FADE;
-    cur?.fadeOut(start, immediate ? 0.3 : FADE);
+    const fadeIn = immediate ? 0.25 : urgent ? 0.6 : opening ? 1.15 : FADE;
+    cur?.fadeOut(start, immediate ? 0.3 : opening ? 0.95 : FADE);
     const tr = new Track(this.eng, mood, song, start, fadeIn);
     this.tracks.push(tr);
     this.eng.setMusicDelay(song.def.delayBeats * song.spb);
@@ -340,7 +351,7 @@ export class Sequencer {
 
   update(now: number): void {
     for (let i = this.tracks.length - 1; i >= 0; i--) {
-      if (!this.tracks[i].update(now)) this.tracks.splice(i, 1);
+      if (!this.tracks[i].update(now, this.chimes)) this.tracks.splice(i, 1);
     }
   }
 

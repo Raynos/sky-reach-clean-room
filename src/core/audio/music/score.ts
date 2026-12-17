@@ -63,6 +63,8 @@ export interface SongDef {
   chords: string;
   melody?: string;
   counter?: string;
+  /** The Westgate tune's three empty bars admit the instruments found on the journey. */
+  chimeAnswers?: boolean;
   /** bar the loop returns to (bars before it are an intro) */
   loopFrom?: number;
   lead?: { inst: LeadInst; gain: number; oct?: number; plan: string };
@@ -165,8 +167,8 @@ const SKY_CHORDS = `
   E2 B3 D4 F#4 | G2 D3 F#3 B3 / A2 C#4 E4 G4 | G2 Bb3 D4 E4 | D3 A3 E4 F#4`;
 
 const SKY_MELODY = `
-  r:1 A4:1 D5:1 E5:1 | F#5:3 E5:0.5 D5:0.5 | D5:1.5 C#5:0.5 B4:2 | r:0.5 B4:0.5 A4:0.5 B4:0.5 D5:2 |
-  A4:1 D5:1 E5:1 F#5:1 | G5:2 F#5:1 E5:1 | F#5:1.5 D5:0.5 B4:2 | E5:3 r:1 |
+  r:1 A4:1 D5:1 E5:1 | r:4 | D5:1.5 C#5:0.5 B4:2 | r:4 |
+  A4:1 D5:1 E5:1 F#5:1 | G5:2 F#5:1 E5:1 | F#5:1.5 D5:0.5 B4:2 | r:4 |
   r:1 F#5:1 B5:1 A5:1 | A5:2 E5:1 C#5:1 | D5:1.5 E5:0.5 F#5:2 | A4:2 r:0.5 A4:0.5 B4:0.5 C#5:0.5 |
   D5:1 E5:1 F#5:1 G5:1 | A5:2 G5:1 E5:1 | D5:1.5 E5:0.5 Bb4:2 | A4:4`;
 
@@ -204,6 +206,15 @@ const HEIGHTS_CHORDS = `
 const HEIGHTS_MELODY = `
   r:2 A5:2 | B5:3 G#5:1 | F#5:4 | E5:2 G#5:2 |
   F#5:3 D5:1 | E5:2 B4:2 | C#5:4 | r:1 E5:1 F#5:1 G#5:1`;
+
+/** The bare stone of the Crown keeps a low D with an uneasy E-flat. */
+const CROWN_CHORDS = `
+  D3 A3 D4 Eb4 | D3 Ab3 C4 F4 | Bb2 F3 A3 D4 | D3 A3 Eb4 F4 |
+  G2 D3 F3 Bb3 | Eb3 Bb3 D4 G4 | C3 G3 Bb3 E4 | A2 E3 G3 C#4`;
+
+const CROWN_MELODY = `
+  r:1 A4:1 Eb5:1 D5:1 | r:1.5 Ab4:2.5 | F4:2 r:1 D5:1 | Eb5:3 r:1 |
+  r:2 Bb4:1 A4:1 | G4:2.5 D5:1.5 | E5:3 D5:1 | C#5:1.5 A4:2.5`;
 
 /** The Underglow: D dorian, bioluminescent and slow. */
 const UNDERGLOW_CHORDS = `
@@ -259,7 +270,7 @@ const SKY_HARP = '0 1 2 3 4 3 2 1';
 
 export const SONGS: Record<Exclude<MusicMood, 'none'>, SongDef> = {
   title: {
-    bpm: 72, beats: 4, chords: SKY_CHORDS, melody: SKY_MELODY, counter: SKY_COUNTER,
+    bpm: 72, beats: 4, chords: SKY_CHORDS, melody: SKY_MELODY, counter: SKY_COUNTER, chimeAnswers: true,
     lead: { inst: 'flute', gain: 0.16, plan: 'mc' },
     pad: { inst: 'strings', gain: 0.13, cutoff: 1300, attack: 1.6 },
     bass: { style: 'hold', gain: 0.2 },
@@ -267,7 +278,7 @@ export const SONGS: Record<Exclude<MusicMood, 'none'>, SongDef> = {
     sparkle: 0.25, reverb: 0.55, delay: 0.22, delayBeats: 0.75,
   },
   explore: {
-    bpm: 84, beats: 4, chords: SKY_CHORDS, melody: SKY_MELODY, counter: SKY_COUNTER,
+    bpm: 84, beats: 4, chords: SKY_CHORDS, melody: SKY_MELODY, counter: SKY_COUNTER, chimeAnswers: true,
     lead: { inst: 'flute', gain: 0.15, plan: 'mcr?' },
     pad: { inst: 'strings', gain: 0.12, cutoff: 1500, attack: 1.0 },
     bass: { style: 'hold', gain: 0.2 },
@@ -295,8 +306,17 @@ export const SONGS: Record<Exclude<MusicMood, 'none'>, SongDef> = {
     arps: [{ inst: 'tine', steps: '0 2 4 6 5 3 1 -', per: 8, gain: 0.15, oct: 1, wet: true }],
     sparkle: 0.3, reverb: 0.6, delay: 0.3, delayBeats: 0.75,
   },
+  crown: {
+    bpm: 62, beats: 4, chords: CROWN_CHORDS, melody: CROWN_MELODY,
+    lead: { inst: 'ocarina', gain: 0.145, plan: 'mmr' },
+    pad: { inst: 'glass', gain: 0.11, cutoff: 1560, attack: 1.65 },
+    bass: { style: 'drone', gain: 0.16 },
+    arps: [{ inst: 'pizz', steps: '- 2 - - 0 - - 3', per: 8, gain: 0.125, wet: true }],
+    drums: { frame: 'x.........o.....', swell: '............o...' },
+    drumGain: 0.38, reverb: 0.49, delay: 0.15, delayBeats: 0.75,
+  },
   flight: {
-    bpm: 104, beats: 4, chords: SKY_CHORDS, melody: SKY_MELODY, counter: SKY_COUNTER,
+    bpm: 104, beats: 4, chords: SKY_CHORDS, melody: SKY_MELODY, counter: SKY_COUNTER, chimeAnswers: true,
     lead: { inst: 'flute', gain: 0.15, plan: 'mmcu' },
     pad: { inst: 'strings', gain: 0.13, cutoff: 2200, attack: 0.5 },
     bass: { style: 'pulse', gain: 0.17, pluck: true },

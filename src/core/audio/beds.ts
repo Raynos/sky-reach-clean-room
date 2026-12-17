@@ -69,9 +69,7 @@ abstract class Bed {
       this.alive = true;
       this.quietSince = now;
       this.out = this.node(gain(this.eng, 0));
-      this.out.connect(this.eng.sfxBus);
-      const rv = this.node(gain(this.eng, 0.12));
-      this.out.connect(rv).connect(this.eng.sfxRevIn);
+      this.out.connect(this.eng.bedBus);
       this.build();
       for (const s of this.srcs) {
         if (s instanceof AudioBufferSourceNode) s.start(now, Math.random() * 2);
@@ -119,7 +117,7 @@ export class WindBed extends Bed {
   private wg2!: GainNode;
 
   protected level(): number {
-    return this.engaged ? 0.03 + this.speed * this.speed + this.alt * 0.1 : 0;
+    return this.engaged ? (0.03 + this.speed * this.speed + this.alt * 0.1) * this.strength : 0;
   }
 
   protected build(): void {
@@ -142,7 +140,7 @@ export class WindBed extends Bed {
     glide(this.out.gain, this.strength, now, 0.18);
     const g1 = gustNoise(now, 1.3), g2 = gustNoise(now * 1.7, 4.1);
     const gust = 0.7 + 0.6 * g1;
-    glide(this.rushG.gain, (0.025 + 0.42 * s * s) * (1 - 0.35 * a) * gust, now, 0.12);
+    glide(this.rushG.gain, (0.018 + 0.35 * s * s) * (1 - 0.35 * a) * gust, now, 0.12);
     glide(this.rushLP.frequency, 350 + 2400 * s + 500 * a + 300 * g2, now, 0.15);
     glide(this.wg1.gain, (0.012 + 0.07 * a + 0.05 * s * a) * (0.5 + g2), now, 0.2);
     glide(this.bp1.frequency, 700 + 900 * a + 600 * s + 250 * g1, now, 0.25);
@@ -178,10 +176,10 @@ export class BoardBed extends Bed {
     const am = this.node(gain(e, 0.85));
     this.lp.connect(am).connect(this.hum).connect(this.out);
     this.saw = this.src(ctx.createOscillator());
-    this.saw.type = 'sawtooth';
+    this.saw.setPeriodicWave(e.lib.waves.reed);
     this.saw.connect(this.lp);
     this.whirr = this.src(ctx.createOscillator());
-    this.whirr.type = 'square';
+    this.whirr.type = 'triangle';
     const wg = this.node(gain(e, 0.18));
     this.whirr.connect(wg).connect(this.lp);
     this.sub = this.src(ctx.createOscillator());
@@ -211,7 +209,7 @@ export class BoardBed extends Bed {
     glide(this.whirr.frequency, f * 3.013, now, 0.1);
     glide(this.lp.frequency, 380 + 1800 * s + 1500 * b, now, 0.12);
     glide(this.trem.frequency, 9 + 14 * s, now, 0.2);
-    glide(this.hum.gain, on * (0.1 + 0.08 * s + 0.05 * b), now, on ? 0.08 : 0.12);
+    glide(this.hum.gain, on * (0.044 + 0.09 * s + 0.075 * b), now, on ? 0.08 : 0.12);
     glide(this.hissBP.frequency, 1100 + 2600 * s + 1000 * b - 440 * drop, now, 0.12);
     glide(this.hiss.gain, on * (0.02 + 0.12 * s * s + 0.16 * b + 0.15 * drop), now, 0.1);
   }

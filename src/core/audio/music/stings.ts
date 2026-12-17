@@ -1,5 +1,6 @@
 /** One-shot musical stingers, in the score's key (D), played over the music. */
 import type { StingKind } from '../types';
+import { CHIME_NOTES } from './chimes';
 import { type MusicOut, playBass, playDrum, playLead, playPad, playPluck } from './instruments';
 
 export interface StingDef {
@@ -22,6 +23,17 @@ function line(c: MusicOut, t: number, notes: [number, number, number][], inst: '
 }
 
 export const STINGS: Record<StingKind, StingDef> = {
+  homecoming: {
+    duck: 0.24, hold: 5.6,
+    play: (c, t) => {
+      playPad(c, t, 2.8, [50, 57, 64, 66], 'strings', 0.18, 1640, 0.75);
+      playPad(c, t + 2.7, 2.7, [50, 57, 62, 66, 74], 'strings', 0.15, 1700, 0.55);
+      line(c, t, [[69, 0.38, 0.59], [74, 1.05, 0.61], [76, 1.72, 0.85], [74, 3.23, 1.9]], 'flute', 0.17);
+      CHIME_NOTES[0].forEach((m, i) => playPluck(c, t + 0.21 + i * 0.8, m, 'harp', 0.17, c.out));
+      CHIME_NOTES[1].forEach((m, i) => playPluck(c, t + 2.58 + i * 0.18, m, 'harp', 0.125, c.wet));
+      CHIME_NOTES[2].forEach((m, i) => playPluck(c, t + 3.54 + i * 0.16, m, 'tine', 0.13, c.wet));
+    },
+  },
   discover: {
     duck: 0.45, hold: 3,
     play: (c, t) => {

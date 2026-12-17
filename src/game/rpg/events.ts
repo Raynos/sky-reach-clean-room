@@ -1,5 +1,6 @@
 /** Events emitted by the rpg layer (declaration-merged into GameEvents). */
 import type { Vector3 } from 'three';
+import type { CampaignChime } from '../../core/audio/music/chimes';
 import type { Rarity } from '../contracts';
 import type { EquipSlot } from '../data/items';
 import type { FerryCargoStatus } from './ferry';
@@ -61,7 +62,7 @@ declare module '../../core/events' {
     questCompleted: { questId: string; title: string };
     questFailedStep: { questId: string; stepId: string; reason: string };
     unlocked: { id: string };
-    rpgRestored: {};
+    rpgRestored: { ownedChimes?: readonly CampaignChime[] };
     flagChanged: { flag: string; value: number };
     toast: { text: string; kind: ToastKind };
     /** A quest step wants the world to run a scripted encounter. */

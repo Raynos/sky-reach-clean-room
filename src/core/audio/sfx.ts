@@ -3,6 +3,7 @@
  * a body (pitched thump or resonant tone) and a tail (filtered noise, reverb
  * send). `vol` is the mix level of the whole effect relative to the others.
  */
+import { CHIME_NOTES } from './music/chimes';
 import type { SfxName } from './types';
 import { midiToFreq as mf } from './util';
 import { pick, rand, type Voice } from './voice';
@@ -91,7 +92,7 @@ function formants(v: Voice, fs: [number, number][], g = 1): GainNode {
 // Stone keeps the downbeat. The shell answers just behind it. Brass lands
 // the rising figure on D with the existing victory theme.
 function chime(v: Voice, band: number, at: number, gain = 1): void {
-  const notes = [[50, 57, 62], [69, 66, 71, 69], [74, 76, 81, 86]][band];
+  const notes = CHIME_NOTES[band];
   for (let i = 0; i < notes.length; i++) {
     const t = at + i * [.27, .188, .127][band];
     const f = mf(notes[i]);
@@ -1419,10 +1420,22 @@ export const SFX: Record<SfxName, Recipe> = {
     },
   },
   talk_blip: {
-    vol: 0.25, vary: 0.15, cool: 0.035,
+    vol: 0.21, vary: 0.035, cool: 0.06,
     fn: (v) => {
-      v.tone({ type: 'triangle', f: 520, d: 0.045, g: 0.5 });
-      v.tone({ f: 1040, d: 0.03, g: 0.1 });
+      v.tone({ type: 'triangle', f: 390, f2: 338, a: 0.007, d: 0.09, g: 0.47 });
+      v.noise({ kind: 'pink', ft: 'bandpass', f: 1150, f2: 750, a: 0.01, d: 0.095, g: 0.22 });
+    },
+  },
+  reach_call: {
+    vol: 0.29, vary: 0.005, rev: 0.09, cool: 0.8,
+    fn: (v) => {
+      // A small ceramic reed opening and closing, kept below field signals.
+      for (const [at, midi, gain] of [[0, 76, 0.32], [0.13, 81, 0.21]] as const) {
+        const f = mf(midi);
+        v.pluck(midi, 'tine', { at, d: 0.24, g: gain });
+        v.tone({ f: f * 0.99, f2: f, glide: 0.025, a: 0.015, at, d: 0.125, g: gain * 0.26 });
+      }
+      v.noise({ kind: 'pink', ft: 'bandpass', f: 1310, q: 1.6, a: 0.014, d: 0.105, g: 0.16 });
     },
   },
   discover: {

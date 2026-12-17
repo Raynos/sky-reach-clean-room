@@ -18,6 +18,7 @@
  */
 import { bus as defaultBus, type Emitter, type GameEvents } from '../core/events';
 import type { GameAudio, MusicMood, PlayOpts, SfxName } from '../core/audio';
+import { CAMPAIGN_CHIMES, chimeMask } from '../core/audio/music/chimes';
 import type { Enemy } from './contracts';
 import { Vector3 } from 'three';
 import { zephraLockPos } from './combat/bosses';
@@ -27,7 +28,8 @@ import './rpg/events';
 import '../world/worldEvents';
 
 /** The part of GameAudio the bindings use (GameAudio itself satisfies it). */
-export type AudioSink = Pick<GameAudio, 'play' | 'sting'>;
+export type AudioSink = Pick<GameAudio, 'play' | 'sting'> &
+  Partial<Pick<GameAudio, 'setDialogue' | 'setReachUnread' | 'setChimes' | 'setMusicPlace'>>;
 
 export interface BindAudioOptions {
   /** Seconds; defaults to performance.now() / 1000. */
@@ -104,8 +106,6 @@ const MELEE_HIT: Record<string, Cue> = {
 };
 
 const STONE = new Set<string>(['sentinel', 'keelwarden']);
-const CHIMES = ['chime_depths', 'chime_tides', 'chime_gale'] as const;
-
 export function bindAudio(audio: AudioSink, bus: Emitter<GameEvents> = defaultBus, opts: BindAudioOptions = {}): () => void {
   const now = opts.now ?? (() => performance.now() / 1000);
   const last: Partial<Record<SfxName, number>> = {};
@@ -113,11 +113,11 @@ export function bindAudio(audio: AudioSink, bus: Emitter<GameEvents> = defaultBu
   const latch = new Vector3();
   function whistle(e: Enemy) {
     const i = e.fx.openLock;
-    if (i >= 0 && i < CHIMES.length) play('captive_wind', zephraLockPos(e, i, latch), {power:i*.5});
+    if (i >= 0 && i < CAMPAIGN_CHIMES.length) play('captive_wind', zephraLockPos(e, i, latch), {power:i*.5});
   }
   const po: PlayOpts = {};
 
-  function play(name: SfxName, pos?: { x: number; y: number; z: number }, cue?: Partial<Cue>): void {
+  function play(name: SfxName, pos?: { x: number; y: number; z: number }, cue?: Partial<Cue>, focus?: PlayOpts['focus']): void {
     const t = now();
     const prev = last[name];
     if (prev !== undefined && t - prev < (GAP[name] ?? DEFAULT_GAP)) return;
@@ -126,11 +126,9 @@ export function bindAudio(audio: AudioSink, bus: Emitter<GameEvents> = defaultBu
     po.volume = cue?.volume;
     po.pitch = cue?.pitch;
     po.power = cue?.power;
+    po.focus = focus;
     audio.play(name, po);
   }
-  const cue = (c: Cue | undefined, pos?: { x: number; y: number; z: number }) => {
-    if (c) play(c.name, pos, c);
-  };
 
   // ── beats coalesced over one emit chain ──
   let queued = false;
@@ -138,10 +136,20 @@ export function bindAudio(audio: AudioSink, bus: Emitter<GameEvents> = defaultBu
   let wantQuestUpdate = false;
   let sawLoot = false;
   let sawQuestBeat = false;
+  let reachUnread: number | undefined;
+  let clearedReach = false;
+  let quietReach = false;
   const flush = () => {
     queued = false;
     if (wantCoin && !sawLoot) play('coin');
     if (wantQuestUpdate && !sawQuestBeat) play('quest_update');
+    if (reachUnread !== undefined) {
+      if (clearedReach && reachUnread > 0 && !quietReach) audio.setReachUnread?.(0);
+      audio.setReachUnread?.(reachUnread, quietReach);
+    }
+    reachUnread = undefined;
+    clearedReach = false;
+    quietReach = false;
     wantCoin = wantQuestUpdate = sawLoot = sawQuestBeat = false;
   };
   const later = () => {
@@ -195,8 +203,8 @@ export function bindAudio(audio: AudioSink, bus: Emitter<GameEvents> = defaultBu
   });
   on('enemyAttack', (p) => {
     if (p.enemy.kind==='zephra' && p.phase==='windup') whistle(p.enemy);
-    const a = ATTACK_SFX[`${p.enemy.kind}:${p.attackId}`];
-    if (a) cue(p.phase === 'windup' ? a.windup : a.active, p.enemy.pos);
+    const a = ATTACK_SFX[`${p.enemy.kind}:${p.attackId}`]?.[p.phase];
+    if (a) play(a.name, p.enemy.pos, a, p.phase === 'windup' ? 'tell' : undefined);
   });
 
   on('enemySpawned', (p) => {
@@ -250,12 +258,19 @@ export function bindAudio(audio: AudioSink, bus: Emitter<GameEvents> = defaultBu
   });
 
   // ───────────────────────── rpg ─────────────────────────
-  on('itemAdded', ({itemId}) => {
-    for(const chime of CHIMES)if(chime===itemId)play(chime);
+  let chimes = 0;
+  on('itemAdded', ({ itemId }) => {
+    const got = CAMPAIGN_CHIMES.find(chime => chime === itemId);
+    if (!got) return;
+    const next = chimes | chimeMask([got]);
+    if (next === chimes) return;
+    chimes = next;
+    audio.setChimes?.(chimes);
+    play(got);
   });
   on('zephraLockBroken', ({index, pos}) => {
     play('chain_break', pos, { power: 1 });
-    if (CHIMES[index]) play(CHIMES[index], pos, { volume: 1.15 });
+    if (CAMPAIGN_CHIMES[index]) play(CAMPAIGN_CHIMES[index], pos, { volume: 1.15 });
   });
   const levelPhrase=()=>{
     audio.sting('levelUp');
@@ -294,6 +309,10 @@ export function bindAudio(audio: AudioSink, bus: Emitter<GameEvents> = defaultBu
     later();
     // The Windfall handoff opens on the wind falling quiet around Pim.
     if (questId === 'mq03') return;
+    if (questId === 'mq10') {
+      audio.sting('homecoming');
+      return;
+    }
     play('quest_complete');
     audio.sting('questComplete');
   });
@@ -314,11 +333,33 @@ export function bindAudio(audio: AudioSink, bus: Emitter<GameEvents> = defaultBu
   on('equipmentChanged', () => play('ui_equip'));
   on('itemUsed', (p) => play('tonic', undefined, p.effect === 'stamina' ? { pitch: 1.3 } : undefined));
   on('dialogChanged', (p) => {
+    audio.setDialogue?.(!!p.view);
     if (p.view) play('talk_blip');
   });
-  on('happeningStarted', () => audio.sting('discover'));
+  on('reachChanged', ({ unread }) => {
+    reachUnread = unread;
+    if (unread === 0) clearedReach = true;
+    later();
+  });
+  on('flagChanged', ({ flag }) => {
+    if (flag !== 'reach_muted') return;
+    quietReach = true;
+    later();
+  });
+  on('rpgRestored', ({ ownedChimes = [] }) => {
+    chimes = chimeMask(ownedChimes);
+    audio.setChimes?.(chimes);
+    quietReach = true;
+    audio.setDialogue?.(false);
+    later();
+  });
+  on('happeningStarted', ({ id }) => {
+    if (id !== 'merchant_balloon' && id !== 'mossback_song') audio.sting('discover');
+  });
 
   // ───────────────────────── world ─────────────────────────
+  on('locationReached', ({ id }) => audio.setMusicPlace?.(id, true));
+  on('zoneLeft', ({ id }) => audio.setMusicPlace?.(id, false));
   on('ferryTieSecured', ({at, final}) => play('rigging_latch', at, { power: final ? 1 : 0.45, volume: final ? 1.15 : 1 }));
   on('kitewickPhase', ({phase}) => {
     if (phase === 'unfurling') play('kitewright');
@@ -357,7 +398,7 @@ export interface MoodContext {
   victory: boolean;
 }
 
-const TIER_MOOD: Record<Tier, MusicMood> = { low: 'underglow', road: 'explore', high: 'heights', crown: 'heights' };
+const TIER_MOOD: Record<Tier, MusicMood> = { low: 'underglow', road: 'explore', high: 'heights', crown: 'crown' };
 
 /** Stateless mapping, highest priority first. */
 export function musicMoodFor(ctx: MoodContext): MusicMood {

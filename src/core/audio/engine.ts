@@ -3,6 +3,7 @@
  * library of pre-rendered buffers. Only constructed after unlock().
  *
  *   voices ─► sfxBus ───────────────┐
+ *   beds ───► bedBus ─► sfxBus ─────┤
  *   tracks ─► scoreBus(duck) ─► musicBus ─► preComp ─► shelf ─► comp ─► master ─► limiter ─► out
  *   stings ─────────────────────┘                ▲
  *   sends  ─► sfxRevIn / musicRevIn ─► convolver ┘ (+ two feedback delays)
@@ -85,8 +86,35 @@ export class Lib {
 export const MUSIC_TRIM = 0.17;
 export const SFX_TRIM = 1;
 
+/** Overlapping cues own their holds and releases independently. */
+export class DuckEnvelope {
+  private readonly cues: { level: number; end: number; release: number }[] = [];
+
+  add(now: number, level: number, hold: number, release: number): void {
+    const end = now + hold;
+    if (this.cues.some(cue => cue.level <= level && cue.end >= end && cue.release >= release)) return;
+    this.cues.push({ level, end, release });
+  }
+
+  gainAt(now: number): number {
+    let gain = 1;
+    for (let i = this.cues.length - 1; i >= 0; i--) {
+      const cue = this.cues[i];
+      const after = now - cue.end;
+      if (after >= cue.release) {
+        this.cues.splice(i, 1);
+        continue;
+      }
+      const remaining = 1 - Math.max(0, after) / cue.release;
+      gain = Math.min(gain, 1 - (1 - cue.level) * remaining ** 2);
+    }
+    return gain;
+  }
+}
+
 export class Engine {
   readonly lib: Lib;
+  readonly bedBus: GainNode;
   readonly sfxBus: GainNode;
   readonly sfxRevIn: GainNode;
   readonly sfxDlyIn: GainNode;
@@ -101,8 +129,11 @@ export class Engine {
   readonly stingBus: GainNode;
   readonly master: GainNode;
   readonly musicDelay: DelayNode;
-  private duckEnd = 0;
-  private duckLevel = 1;
+  private readonly scoreDuck = new DuckEnvelope();
+  private readonly bedDuck = new DuckEnvelope();
+  private lastMix = -1;
+  private scoreLevel = 1;
+  private bedLevel = 1;
 
   constructor(readonly ctx: BaseAudioContext) {
     this.lib = new Lib(ctx);
@@ -169,6 +200,9 @@ export class Engine {
     this.sfxRevIn.connect(reverb);
     this.sfxDlyIn = g();
     this.sfxDlyIn.connect(sfxDelay);
+    this.bedBus = g();
+    this.bedBus.connect(this.sfxBus);
+    this.bedBus.connect(g(0.12)).connect(this.sfxRevIn);
 
     this.musicBus = g();
     this.musicBus.connect(preComp);
@@ -193,8 +227,9 @@ export class Engine {
     const music = musicVol * MUSIC_TRIM;
     const sfx = sfxVol * SFX_TRIM;
     const set = (p: AudioParam, v: number): void => {
+      const from = p.value;
       p.cancelScheduledValues(t);
-      p.setValueAtTime(p.value, t);
+      p.setValueAtTime(from, t);
       p.setTargetAtTime(v, t, 0.08);
     };
     set(this.master.gain, master);
@@ -206,20 +241,30 @@ export class Engine {
     set(this.sfxDlyIn.gain, sfx);
   }
 
-  /** Duck the score (not stingers) to `level` for `hold` seconds, then recover. */
+  /** Give a foreground sound room under the running score. Stingers keep their own gain. */
   duck(level: number, hold: number, release = 0.8): void {
-    const t = this.ctx.currentTime;
-    const end = t + hold;
-    if (t < this.duckEnd && level >= this.duckLevel && end <= this.duckEnd) return;
-    const lv = t < this.duckEnd ? Math.min(level, this.duckLevel) : level;
-    this.duckLevel = lv;
-    this.duckEnd = Math.max(end, this.duckEnd);
-    for (const p of [this.scoreBus.gain, this.scoreRev.gain, this.scoreDly.gain]) {
-      p.cancelScheduledValues(t);
-      p.setValueAtTime(p.value, t);
-      p.linearRampToValueAtTime(lv, t + 0.04);
-      p.setValueAtTime(lv, this.duckEnd);
-      p.setTargetAtTime(1, this.duckEnd, release / 3);
+    this.scoreDuck.add(this.ctx.currentTime, level, hold, release);
+  }
+
+  duckBeds(level: number, hold: number, release = 0.6): void {
+    this.bedDuck.add(this.ctx.currentTime, level, hold, release);
+  }
+
+  updateMix(now: number, dialogue: boolean, stillness: number): void {
+    if (now - this.lastMix < 1 / 30) return;
+    this.lastMix = now;
+    const score = this.scoreDuck.gainAt(now) * (dialogue ? 0.55 : 1) * (1 - stillness * 0.93);
+    const beds = this.bedDuck.gainAt(now) * (dialogue ? 0.43 : 1) * (1 - stillness * 0.65);
+    if (Math.abs(score - this.scoreLevel) > 0.001) {
+      const glide = score < this.scoreLevel ? 0.032 : 0.11;
+      this.scoreBus.gain.setTargetAtTime(score, now, glide);
+      this.scoreRev.gain.setTargetAtTime(score, now, glide);
+      this.scoreDly.gain.setTargetAtTime(score, now, glide);
+      this.scoreLevel = score;
+    }
+    if (Math.abs(beds - this.bedLevel) > 0.001) {
+      this.bedBus.gain.setTargetAtTime(beds, now, beds < this.bedLevel ? 0.026 : 0.14);
+      this.bedLevel = beds;
     }
   }
 

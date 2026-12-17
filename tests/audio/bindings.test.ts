@@ -4,13 +4,19 @@ import { Emitter, type GameEvents } from '../../src/core/events';
 import type { PlayOpts, SfxName, StingKind } from '../../src/core/audio';
 import type { Enemy, EnemyKind, Projectile, Rank } from '../../src/game/contracts';
 import { AMBIENT_SETTLE, bindAudio, COMBAT_HOLD, MoodDirector, musicMoodFor, type MoodContext } from '../../src/game/audioBindings';
+import { createRpg } from '../../src/game/rpg';
+import { memoryStorage } from '../../src/game/rpg/save';
 
 function fakeAudio() {
   const calls: { name: SfxName; opts: PlayOpts }[] = [];
   const stings: StingKind[] = [];
+  const dialogue: boolean[] = [];
+  const unread: [number, boolean][] = [];
+  const scores: number[] = [];
   return {
     calls,
     stings,
+    dialogue, unread, scores,
     names: () => calls.map((c) => c.name),
     play(name: SfxName, opts?: PlayOpts) {
       calls.push({ name, opts: { ...opts } });
@@ -18,6 +24,9 @@ function fakeAudio() {
     sting(kind: StingKind) {
       stings.push(kind);
     },
+    setDialogue(active: boolean) { dialogue.push(active); },
+    setReachUnread(count: number, quiet = false) { unread.push([count, quiet]); },
+    setChimes(mask: number) { scores.push(mask); },
   };
 }
 
@@ -47,6 +56,55 @@ const proj = (kind: Projectile['kind']): Projectile => ({
 });
 
 const flush = () => new Promise<void>((r) => queueMicrotask(r));
+
+it('coalesces a Reach invitation and restores the badge silently', async () => {
+  const { bus, audio } = rig();
+  bus.emit('happeningStarted', { id: 'merchant_balloon', title: '', description: '', duration: 10 });
+  bus.emit('reachChanged', { unread: 1 });
+  bus.emit('reachChanged', { unread: 1 });
+  await flush();
+  expect(audio.unread).toEqual([[1, false]]);
+  expect(audio.stings).toEqual([]);
+
+  // The ferry can close one call and post its replacement in a single event chain.
+  bus.emit('reachChanged', { unread: 0 });
+  bus.emit('reachChanged', { unread: 1 });
+  await flush();
+  expect(audio.unread.slice(-2)).toEqual([[0, false], [1, false]]);
+
+  bus.emit('reachChanged', { unread: 0 });
+  bus.emit('reachChanged', { unread: 1 });
+  bus.emit('rpgRestored', {});
+  await flush();
+  expect(audio.unread.at(-1)).toEqual([1, true]);
+  bus.emit('flagChanged', { flag: 'reach_muted', value: 1 });
+  bus.emit('reachChanged', { unread: 0 });
+  await flush();
+  expect(audio.unread.at(-1)).toEqual([0, true]);
+});
+
+it('rebuilds the score from an actual Continue and plays the homecoming instead of the ordinary quest sting', () => {
+  const { bus, audio } = rig();
+  const rpg = createRpg({ bus, storage: memoryStorage(), autoload: false });
+  try {
+    rpg.dev.give('chime_depths');
+    rpg.dev.give('chime_gale');
+    expect(audio.scores.at(-1)).toBe(5);
+    expect(audio.names()).toEqual(expect.arrayContaining(['chime_depths', 'chime_gale']));
+    const save = rpg.savePayload();
+    rpg.reset(false);
+    expect(audio.scores.at(-1)).toBe(0);
+    audio.calls.length = 0;
+    expect(rpg.load(save)).toBe(true);
+    expect(audio.scores.at(-1)).toBe(5);
+    expect(audio.names()).not.toContain('chime_depths');
+    expect(audio.names()).not.toContain('chime_gale');
+    bus.emit('questCompleted', { questId: 'mq10', title: 'The Storm Crown' });
+    expect(audio.stings.at(-1)).toBe('homecoming');
+  } finally {
+    rpg.dispose();
+  }
+});
 
 describe('bindAudio: combat', () => {
   it('weapon-appropriate hit sounds with position; crits and stone bodies add their own', () => {
@@ -304,6 +362,7 @@ describe('music moods', () => {
     expect(musicMoodFor(base)).toBe('explore');
     expect(musicMoodFor({ ...base, tier: 'low' })).toBe('underglow');
     expect(musicMoodFor({ ...base, tier: 'high' })).toBe('heights');
+    expect(musicMoodFor({ ...base, tier: 'crown' })).toBe('crown');
     expect(musicMoodFor({ ...base, inVillage: true })).toBe('village');
     expect(musicMoodFor({ ...base, inVillage: true, flying: true })).toBe('flight');
     expect(musicMoodFor({ ...base, inDungeon: true, flying: true })).toBe('dungeon');

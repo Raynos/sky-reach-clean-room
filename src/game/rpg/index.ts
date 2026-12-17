@@ -9,6 +9,7 @@
  * encounterCleared, playerFell, enemyKilled) and the methods below.
  */
 import type { Vector3 } from 'three';
+import { CAMPAIGN_CHIMES } from '../../core/audio/music/chimes';
 import type { Emitter, GameEvents } from '../../core/events';
 import type { Enemy, WeaponClass } from '../contracts';
 import { ITEMS, type EquipSlot } from '../data/items';
@@ -647,7 +648,7 @@ export class Rpg {
     if (board && this.quests.currentStep(board)?.id === 'mount' && !this.flag('first_road_passenger')) this.reach.post('first_road');
     this.bounties.refresh();
     this.core.dirty = false;
-    this.core.emit('rpgRestored', {});
+    this.core.emit('rpgRestored', { ownedChimes: CAMPAIGN_CHIMES.filter(id => this.has(id)) });
     return true;
   }
 
@@ -665,7 +666,7 @@ export class Rpg {
     this.quests.bump();
     this.quests.checkAutoStart();
     this.core.markDirty();
-    this.core.emit('rpgRestored', {});
+    this.core.emit('rpgRestored', { ownedChimes: [] });
   }
 
   /** Wipe the save and start a new game (mq01 auto-starts). */
