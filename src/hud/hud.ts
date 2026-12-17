@@ -5,6 +5,7 @@
  */
 import { Vector3 } from 'three';
 import './hud.css';
+import './story.css';
 import { bus } from '../core/events';
 import type { Input } from '../core/input';
 import type { Action } from '../core/input/actions';
@@ -392,6 +393,16 @@ export class Hud {
       // the new button glows until you try it
       if (e.id === 'board' || e.id === 'gust') this.fresh = e.id === 'board' ? 'board' : 'skill';
     });
+    // Starter inventory and restored quests are already in the hotbar
+    // and the tracker. A new journey should be quiet enough to see Brisa.
+    bus.on('rpgRestored', () => {
+      this.centre.length=0;
+      this.centreT=this.subT=this.xpAccT=this.xpAcc=0;
+      this.root.classList.remove('hapnote');
+      this.banner.classList.remove('show');
+      this.note.classList.remove('show');
+      this.feed.replaceChildren();
+    });
     bus.on('dialogChanged', (e) => this.setDialog(e.view));
     bus.on('zoneEntered', (e) => {
       const n = PLACE_NAMES[e.id];
@@ -476,6 +487,10 @@ export class Hud {
       if (this.subT <= 0) this.root.classList.remove('hapnote');
     }
     if (this.centreT > 0 || !this.centre.length || this.view) return;
+    // The simulation and the compositor can run at different rates.
+    // End the old animation explicitly before displaying the next line.
+    this.banner.classList.remove('show');
+    this.note.classList.remove('show');
     const c = this.centre.shift()!;
     const n = c.place ? this.banner : this.note;
     n.className = (c.place ? 'banner ' : 'note ') + c.cls;
@@ -539,6 +554,7 @@ export class Hud {
     if (!v) return;
     this.line = 0;
     this.typed = 0;
+    this.dialog.setAttribute('aria-label',v.speaker);
     this.dlgName.innerHTML = `${v.speaker}${v.title ? `<small>${v.title}</small>` : ''}`;
     this.dlgChoices.innerHTML = '';
     this.renderLine();
@@ -553,10 +569,13 @@ export class Hud {
     const v = this.view;
     if (!v) return;
     const text = v.lines[this.line] ?? '';
-    this.dlgText.textContent = text.slice(0, Math.floor(this.typed));
+    const count=Math.floor(this.typed);
+    this.dlgText.textContent = text.slice(0, count);
+    this.dlgText.dataset.silent = text.slice(count);
     const done = this.typed >= text.length;
     const last = this.line >= v.lines.length - 1;
     this.dlgMore.classList.toggle('hidden', !(done && !last));
+    this.dialog.dataset.ready=done?'yes':'no';
     if (done && last && !this.dlgChoices.childElementCount) {
       const choices = v.choices.length ? v.choices : [{ id: '__bye', label: 'Farewell.', kind: 'bye' as const }];
       choices.forEach((c, i) => {

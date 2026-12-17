@@ -22,6 +22,7 @@ import '../world/worldEvents';
 import { clamp, damp, dampAngle } from '../util/noise';
 import { MillerJourney } from '../world/mill/miller';
 import { AirwayView } from '../fx/airwayView';
+import { OdaView } from '../fx/odaView';
 import { GameFx } from '../fx/gameFx';
 import { EnemyViews } from '../entities/enemyViews';
 import { bindAudio, MoodDirector } from './audioBindings';
@@ -149,6 +150,8 @@ export class Game {
       },
     );
     this.zone.odaJourney = new OdaJourney(this.zone, this.player, this.rpg, this.director, this.reachTravel);
+    const odaView = new OdaView(this.zone, this.player, this.fx.fx);
+    this.onLate.push(dt => odaView.update(dt));
     this.player.respawnPoint = (out) => this.director.shrinePoint(out);
     this.hud = new Hud({ root: root.querySelector('#hud') as HTMLElement, input: this.input, rpg: this.rpg, player: this.player, rig: this.rig, combat: this.combat, world: this.world, sites: this.sites });
     this.hud.director = this.director;
@@ -305,12 +308,15 @@ export class Game {
       const s = this.talkSide;
       // a tall frame is narrow: the view steps further round her shoulder so she is a sliver at the edge, never a back across the middle
       const tall = this.engine.camera.aspect < 1;
-      const back = tall ? 1.45 : 2.1;
-      const side = tall ? 1.7 : 1.05;
-      const aim = tall ? 0.5 : 0.25;
-      this.rig.cinePos.set(p.pos.x - fx * back + fz * side * s, p.pos.y + 1.75, p.pos.z - fz * back - fx * side * s);
-      this.rig.cineLook.set(who.x - fx * 0.2 - fz * aim * s, who.y + 1.38, who.z - fz * 0.2 + fx * aim * s);
-      this.rig.cineRate = 4;
+      const scale = actor!.man.scale;
+      const range = (tall?1.05:1.35)*scale;
+      const side = (tall?.46:.6)*scale*s;
+      const aim = (tall?.052:.215)*scale*s;
+      // Conversations track the moving speaker. Stay lateral to the hero,
+      // and high enough to see over the workshop counter.
+      this.rig.cinePos.set(who.x - fx * range + fz * side, who.y + 1.578*scale, who.z - fz * range - fx * side);
+      this.rig.cineLook.set(who.x - fz * aim, who.y + 1.398*scale, who.z + fx * aim);
+      this.rig.cineRate = 5.7;
       this.rig.cineTarget = 1;
       this.talkCam = true;
       p.yaw = dampAngle(p.yaw, Math.atan2(fx, fz), 8, real);

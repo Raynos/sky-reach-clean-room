@@ -1,0 +1,138 @@
+/* Conversations carry the same brass wire and kite silhouette as the boards.
+ * The camera holds the speaker above the lower third. Text reserves its
+ * final height so a long reply never moves the advance target. */
+#hud.talking > :is(.map,.menus,.note,.banner,.waypoint,.wp,.hint,.cross,.plates,.nums,.names),
+#hud.talking > :is(.side,.hotbar,.feed,.vitals,.actions,.joy,.prompt) {
+  visibility:hidden;
+  pointer-events:none;
+}
+#hud.talking::before{
+  content:"";
+  pointer-events:none;
+  position:absolute;
+  inset:0;
+  background:linear-gradient(to top,rgba(16,10,29,.88),rgba(23,14,37,.52) 18%,rgba(23,14,37,0) 44%);
+}
+#hud:is(.portrait,.desk,.landscape) .dialog{
+  --pad:clamp(17px,3vw,31px);
+  width:min(690px,calc(100% - 42px - var(--sal) - var(--sar)));
+  padding:17px var(--pad) 16px;
+  bottom:calc(var(--sab) + clamp(16px,5.1vh,62px));
+  border:0;
+  border-radius:4px;
+  background:linear-gradient(100deg,rgba(21,17,35,.97),rgba(45,29,49,.93) 54%,rgba(31,23,43,.94));
+  color:#fff3dd;
+  box-shadow:0 9px 43px #11091c50,0 1px 0 #ffcb7a40;
+  max-height:calc(100% - var(--sat) - var(--sab) - 46px);
+  overflow:auto;
+  scrollbar-width:thin;
+  pointer-events:auto;
+  animation:story-appear .18s ease-out both;
+  overscroll-behavior:contain;
+  touch-action:pan-y;
+}
+#hud .dialog::before {
+  content:"";
+  position:absolute;
+  inset:0 0 auto;
+  height:1px;
+  background:linear-gradient(90deg,#ffcd72,#ffe1a5 17%,#f5c47994 72%,#ae744717);
+}
+@keyframes story-appear {
+  from {opacity:0;transform:translate(-50%,6px)}
+  to {opacity:1;transform:translate(-50%,0)}
+}
+#hud .dialog h3{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+  margin:0 0 8px;
+  padding:0;
+  background:none;
+  border-radius:0;
+  box-shadow:none;
+  color:#ffdc94;
+  font:500 20px/1.19 var(--serif);
+}
+#hud .dialog h3::before{
+  content:"";
+  width:11px;
+  height:14px;
+  clip-path:polygon(47% 0,47% 47%,0 47%,47% 0,53% 0,100% 47%,53% 47%,53% 53%,100% 53%,52% 100%,48% 100%,0 53%,47% 53%);
+  background:linear-gradient(35deg,#f6ab45,#fff0b9);
+}
+#hud .dialog h3 small{
+  margin:0;
+  color:#e3cba8;
+  opacity:.87;
+  font:600 10px/1.1 system-ui,sans-serif;
+  letter-spacing:.098em;
+  text-transform:uppercase;
+}
+#hud:is(.desk,.landscape,.portrait) .dialog p{
+  font:430 clamp(15px,1.13vw,18px)/1.5 system-ui,sans-serif;
+  min-height:3em;
+  color:#fff6e7;
+  padding-right:9px;
+  letter-spacing:.003em;
+  text-shadow:0 1px 2px #120e20;
+}
+#hud .dialog p::after{content:attr(data-silent);visibility:hidden}
+#hud .dialog .choices:empty{display:none}
+#hud .dialog .choices:not(:empty){
+  margin:14px 0 0;
+  padding-top:12px;
+  border-top:1px solid #eac89233;
+  gap:6px;
+}
+#hud .dialog .choice{
+  padding:10px 14px;
+  min-height:43px;
+  background:linear-gradient(90deg,#fff7cd16,#fff6c708);
+  border-radius:3px;
+  color:#fff1d7;
+  border:1px solid #efcf9528;
+  font:550 14px/1.42 system-ui;
+}
+#hud .dialog .choice:is(.k-accept,.k-turnin){
+  color:#ffdc87;
+  background:linear-gradient(90deg,#d77b3036,#d77b3012);
+}
+#hud .dialog .choice:is(.sel,:hover,:focus-visible,:active){background:#e9c68e33;border-color:#ffd47e}
+#hud .dialog .more{font-size:11px;right:16px;bottom:14px}
+#hud.portrait .dialog{
+  width:calc(100% - 24px - var(--sal) - var(--sar));
+  bottom:calc(14px + var(--sab));
+  padding:17px 18px;
+}
+#hud.portrait .dialog h3 {gap:8px;font-size:18px}
+#hud.portrait .dialog h3 small {font-size:9px;letter-spacing:.07em}
+#hud.landscape .dialog{padding:10px 19px;bottom:calc(8px + var(--sab))}
+#hud.landscape .dialog h3 {font-size:16px;margin-bottom:5px}
+#hud.landscape .dialog p{font-size:14px;min-height:1.45em;line-height:1.4}
+#hud.landscape .dialog .choice{min-height:37px;padding:7px 12px;font-size:13px}
+#hud.landscape .dialog .choices:not(:empty){margin:8px 0 0;padding-top:8px}
+#hud.landscape .dialog .more{bottom:10px}
+#hud .banner, #hud .note:not(.hap):not(.hapend){
+  max-width:calc(100% - 18px);
+  padding:16px 33px;
+  text-shadow:0 1px 2px #130f24,0 1px 7px #1d1426;
+  pointer-events:none;
+  background:radial-gradient(ellipse 52% 50% at 50% 48%,#261835ad,#21142c69 55%,#291e3100 100%);
+}
+#hud .banner b,#hud .note:not(.hap):not(.hapend) b{
+  font-weight:500;
+  text-shadow:0 2px 4px #241431,0 1px 12px #1c0d25;
+}
+#hud .banner small{font-size:10px;letter-spacing:.19em;color:#ffdfa3}
+#hud.desk .banner{top:calc(6% + var(--sat))}
+#hud.desk .note:not(.hap):not(.hapend){top:calc(11% + var(--sat))}
+#hud.portrait .banner{top:calc(18% + var(--sat));padding:13px}
+#hud.portrait .banner b{font-size:26px}
+#hud.portrait .note:not(.hap):not(.hapend){top:calc(22% + var(--sat));padding:12px}
+#hud.portrait .note:not(.hap):not(.hapend) b{font-size:20px;white-space:normal}
+@media(prefers-reduced-motion:reduce){
+  #hud:is(.portrait,.desk,.landscape) .dialog{animation:none}
+  #hud .dialog .more{animation:none}
+}

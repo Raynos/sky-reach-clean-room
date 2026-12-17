@@ -1,4 +1,4 @@
-import { DynamicDrawUsage, Group, Mesh, Sphere, type BufferAttribute, type Object3D } from 'three';
+import { DynamicDrawUsage, Group, Mesh, Sphere, type Vector3, type BufferAttribute, type Object3D } from 'three';
 import type { BoardPatch } from '../../game/data/journey';
 import { LAYER_SHADOW } from '../../render/engine';
 import { propMaterialDouble } from '../../render/materials';
@@ -11,12 +11,15 @@ export interface OdaKite {
   node: Group;
   pose(time: number, wind: number, patch: BoardPatch | null): void;
 }
-const mounted = new WeakMap<Zone, OdaKite>();
+const mounted = new WeakMap<Zone, { kite:OdaKite; peg:Vector3; free:boolean }>();
 
-/** The same kite can be taken off the yard hook to fly elsewhere. */
-export function setOdaKiteAway(zone: Zone, away: boolean): void {
-  const kite = mounted.get(zone);
-  if (kite) kite.node.visible = !away;
+/** Take the physical kite, including the loose tail, off its yard peg. */
+export function setOdaKiteAway(zone: Zone, away: boolean): OdaKite | undefined {
+  const slot=mounted.get(zone);
+  if (!slot) return;
+  if(slot.free&&!away)slot.kite.node.position.copy(slot.peg);
+  slot.free=away;
+  return slot.kite;
 }
 
 const { cos, sin } = Math;
@@ -236,8 +239,10 @@ export function installOdaKite(z: Zone): void {
   }
   k.solid(0, 1.737, 0, 0.174, 1.737, 0.174);
   const kite = createOdaKite(z.h.scene);
-  mounted.set(z, kite);
-  kite.node.position.copy(k.world(0, h, -0.691));
+  const peg=k.world(0,h,-.691);
+  const slot={kite,peg,free:false};
+  mounted.set(z, slot);
+  kite.node.position.copy(peg);
   const animate = (patch: BoardPatch | null) => {
     const t = z.time;
     kite.node.rotation.set(-0.091 + 0.084 * sin(t * 1.462), 0.477 + 0.161 * sin(t * 1.208),
@@ -246,7 +251,7 @@ export function installOdaKite(z: Zone): void {
   };
   animate(null);
   z.ticks.push((_, ctx) => {
-    if (kite.node.visible && ctx.player.pos.distanceToSquared(kite.node.position) < 155 * 155) {
+    if (!slot.free && kite.node.visible && ctx.player.pos.distanceToSquared(kite.node.position) < 155 * 155) {
       animate(ctx.rpg.boardPatch);
     }
   });

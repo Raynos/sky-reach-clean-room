@@ -71,18 +71,18 @@ export class OdaJourney {
     this.watch = this.floor(zone.pt('westgate', 7.8, 0.65, 0.04));
     // Leave the Kite prompt in front of Oda on the approach from the village.
     this.kitePost = this.floor(zone.h.sites.pos('oda_ride_start')!.clone().add(v(1.65, 0, 0.82)));
-    this.skid = this.floor(zone.pt('westgate', 15.2, 1.5, 0.04));
-    this.boardRest = this.floor(zone.pt('westgate', 10.4, 0.28, 0.04));
+    this.skid = this.floor(zone.pt('westgate', 6.43, .14, 0.04));
+    this.boardRest = this.floor(zone.pt('westgate', .68, -1.08, 0.04));
     this.oda = resident(this.home, 0.5);
     this.brisa = resident(this.skid, -Math.PI / 2);
     const crest = zone.orchardRun.start;
     const lip = this.floor(zone.pt('westgate', 19.3, 2.8, 0.04));
     this.arrival = new CatmullRomCurve3([
-      lip.clone().add(v(10, 7.8, 1.8)), lip.clone().add(v(3.6, 3.8, 1.2)),
+      lip.clone().add(v(7.2, 6.6, 2.6)), lip.clone().add(v(-1.6, 2.9, .47)),
       this.skid.clone().add(v(1.8, 0.72, 0.27)), this.skid,
     ]);
     this.brisaLead = new CatmullRomCurve3([
-      this.skid, lip.clone().add(v(0, 1.9, 0.9)), lip.clone().lerp(crest, 0.57).add(v(0, 2.5, 0.9)),
+      this.skid, lip.clone().add(v(-6, 1.75, .4)), lip.clone().add(v(0, 1.9, 0.9)), lip.clone().lerp(crest, 0.57).add(v(0, 2.5, 0.9)),
       crest.clone().add(v(-1.2, 0.62, 0.28)), zone.orchardRun.low[1].clone().add(v(-0.5, 0.55, 0.42)),
     ]);
     const bridge = zone.ways.ways.find(way => way.from.place === 'westgate' && way.to.place === 'orchard1');
@@ -138,16 +138,23 @@ export class OdaJourney {
       state.phase = 'opening';
       this.walk(this.oda, meeting || talking ? this.home : this.watch, dt, talking);
     } else state.phase = 'idle';
-    state.kite.holder = talking || (player.mode === 'board' && nearWestgate && player.pos.x > this.home.x) ? 'warden' : 'oda';
-    state.kite.visible = nearWestgate && (meeting || talking || player.pos.x < this.skid.x + 3);
+    const ridingOut=player.mode==='board'&&player.pos.x>this.home.x;
+    const carrying=talking||!meeting||ridingOut||player.pos.x>this.skid.x;
+    state.kite.holder = carrying ? 'warden' : 'oda';
+    const onRoad=player.pos.x>this.home.x-17 && player.pos.x < -137 && Math.abs(player.pos.z)<26 && player.pos.y>231;
+    state.kite.visible = talking || (!rpg.flag('starter_ram') && (nearWestgate || (onRoad && carrying)));
 
     if (this.zone.brisaRescue?.pose('brisa') || rpg.flag('brisa_missed_ferry')) {
       state.brisa = 'idle';
       state.spareBoard.visible = false;
       return;
     }
-    if (this.openingAge <= 0 && player.pos.distanceToSquared(this.skid) > 27 ** 2) return;
-    this.openingAge += dt;
+    // Meet her where a normal walker can see the kick. Wait at the lip
+    // until Oda lets go of the conversation. Passing straight through needs
+    // no prompt, forced camera or change to the ownership of the board.
+    if (this.openingAge <= 0 && player.pos.distanceToSquared(this.home) > 5.75 ** 2 && player.pos.x<this.home.x) return;
+    if (this.openingAge <= 0 && !nearWestgate) return;
+    if(!talking||this.openingAge<.84||this.openingAge>=KICK_AT)this.openingAge += dt;
     if (this.openingAge < KICK_AT) {
       state.brisa = this.openingAge < 1.2 ? 'arrival' : 'skid';
       state.brisaProgress = state.brisa === 'arrival' ? this.openingAge / 1.2 : (this.openingAge - 1.2) / (KICK_AT - 1.2);
@@ -173,12 +180,12 @@ export class OdaJourney {
     const { spareBoard } = this.state;
     const u = clamp(time / KICK_LENGTH, 0, 1);
     const easing = u * (2 - u);
-    spareBoard.visible = nearby && this.player.mode !== 'board' && this.player.pos.x < this.skid.x + 0.8;
+    spareBoard.visible = nearby && this.player.mode !== 'board' && this.player.pos.x < this.skid.x + 0.8 && this.leadAge<=0;
     spareBoard.kicked = true;
     spareBoard.pos.lerpVectors(this.skid, this.boardRest, easing);
-    spareBoard.pos.y += 0.2 + 3.4 * u * (1 - u);
+    spareBoard.pos.y += 0.29 + 3.86 * u * (1 - u);
     const yaw = Math.atan2(this.boardRest.x - this.skid.x, this.boardRest.z - this.skid.z);
-    spareBoard.rotation.setFromEuler(this.rotation.set(-0.42 * Math.sin(u * Math.PI), yaw + u * Math.PI * 2, 0.28 * Math.sin(u * Math.PI), 'YXZ'));
+    spareBoard.rotation.setFromEuler(this.rotation.set(-0.42 * Math.sin(u * Math.PI), yaw + u * Math.PI, 0.28 * Math.sin(u * Math.PI), 'YXZ'));
   }
 
   private updateHomecoming(dt: number): void {
@@ -275,6 +282,17 @@ export class OdaJourney {
     kite.tension = clamp(0.52 + 0.025 * speed, 0.52, 1);
     kite.knot.copy(kite.grip).add(this.point.set(vx * (2.5 + kite.tension * 1.9) + 0.25 * Math.sin(this.clock * 2.2),
       2.66 + 0.2 * Math.cos(this.clock * 2.4) + kite.tension * 0.6, vz * (2.5 + kite.tension * 1.9)));
+    const first=this.state.phase==='opening';
+    const left=heldByOda?.56:1.72;
+    const low=first&&this.player.currentRiver==='orchard_underpass';
+    // Pull out to the side to leave the road and its signal vanes visible.
+    // Feather the paper almost flat through the low stone cutting.
+    kite.knot.x+=vz*left;
+    kite.knot.z-=vx*left;
+    if(low){
+      kite.knot.y=kite.grip.y+.39;
+      kite.knot.lerp(kite.grip,.55);
+    }else if(!heldByOda)kite.knot.y-=.58;
     kite.yaw = yaw;
   }
 
