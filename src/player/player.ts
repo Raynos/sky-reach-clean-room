@@ -218,6 +218,7 @@ export class Player implements PlayerPort {
   pumps = 0;
   private pumpT = 0;
   private pumping = false;
+  private attackCancellation = 0;
   private fireCd = 0;
   ammo = 6;
   private reloadT = 0;
@@ -689,6 +690,13 @@ export class Player implements PlayerPort {
   update(dt: number): void {
     const inp = this.input;
     const rig = this.rig;
+    const cancelledAttack = inp.attackCancellation ?? 0;
+    if (cancelledAttack !== this.attackCancellation) {
+      this.attackCancellation = cancelledAttack;
+      this.pumping = false;
+      this.pumps = this.pumpT = 0;
+      this.queued = false;
+    }
     this.iframes = Math.max(0, this.iframes - dt);
     this.respawnGrace = Math.max(0, this.respawnGrace - dt);
     this.stagger = Math.max(0, this.stagger - dt);

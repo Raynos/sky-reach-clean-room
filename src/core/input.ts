@@ -131,6 +131,7 @@ const PAD_SPRINT_STOP = 0.2;
 const DEG = Math.PI / 180;
 
 const A_DODGE = ACTION_ID.dodge;
+const A_ATTACK = ACTION_ID.attack;
 const A_SPRINT = ACTION_ID.sprint;
 const A_SWAP = ACTION_ID.swap;
 const A_MENU = ACTION_ID.menu;
@@ -205,6 +206,7 @@ export class Input {
   private readonly listeners: [EventTarget, string, Listener, AddEventListenerOptions | undefined][] = [];
   private ui = false;
   private disposed = false;
+  private wide: boolean;
 
   private lookAccX = 0;
   private lookAccY = 0;
@@ -225,6 +227,7 @@ export class Input {
 
   // keyboard
   private readonly moveKeys = new Uint8Array(4);
+  private readonly blockedMoveKeys = new Uint8Array(4);
   private readonly shiftHold = new TapHold(0.25);
   private shiftMask = 0;
   private lastEscT = -1e9;
@@ -245,8 +248,12 @@ export class Input {
   private padHad = false;
   private readonly padPrev = new Uint8Array(PAD_BUTTONS);
   private readonly padNow = new Uint8Array(PAD_BUTTONS);
+  private readonly padBlocked = new Uint8Array(PAD_BUTTONS);
   private readonly padMove: Vec2 = { x: 0, y: 0 };
   private readonly padLook: Vec2 = { x: 0, y: 0 };
+  private padReleasePending = false;
+  private padMoveBlocked = false;
+  private padLookBlocked = false;
   private readonly padBHold = new TapHold(0.25);
   private padSprintLatch = false;
 
@@ -261,6 +268,7 @@ export class Input {
     this.canvas = opts.canvas;
     this.doc = opts.canvas.ownerDocument ?? document;
     this.win = this.doc.defaultView ?? window;
+    this.wide = this.win.innerWidth >= this.win.innerHeight;
     this.root = opts.root ?? opts.canvas.parentElement ?? this.doc.body;
     for (let i = 0; i < MAX_SLOTS; i++) this.slots.push(new Slot());
 
@@ -295,6 +303,7 @@ export class Input {
 
     this.listen(win, 'blur', this.onBlur);
     this.listen(win, 'pagehide', this.onBlur);
+    this.listen(win, 'resize', this.onResize);
     this.listen(doc, 'visibilitychange', this.onVisibility);
 
     this.listen(win, 'gamepadconnected', this.onPadConnected);
@@ -314,14 +323,21 @@ export class Input {
     this.st.setUiOpen(v);
     this.lookAccX = this.lookAccY = 0;
     if (v) {
+      this.cancelPointers();
+      this.shiftHold.cancel();
+      this.padBHold.cancel();
       if (this.pointerLocked) {
         this.selfUnlock = true;
         this.doc.exitPointerLock?.();
       }
-    } else if (this.scheme === 'kbm' && this.everLocked && !this.lockUnavailable && !this.pointerLocked) {
-      // Browsers usually allow re-locking without a gesture after a
-      // script-initiated unlock; if not, the next canvas click does it.
-      this.requestLock();
+    } else {
+      this.blockedMoveKeys.set(this.moveKeys);
+      this.padMoveBlocked = this.padLookBlocked = true;
+      if (this.scheme === 'kbm' && this.everLocked && !this.lockUnavailable && !this.pointerLocked) {
+        // Browsers usually allow re-locking without a gesture after a
+        // script-initiated unlock; if not, the next canvas click does it.
+        this.requestLock();
+      }
     }
   }
 
@@ -332,6 +348,11 @@ export class Input {
   /** True while a finger drives the floating joystick. */
   get joystickActive(): boolean {
     return this.joyPointer >= 0;
+  }
+
+  /** Changes if a held or pending attack was interrupted by the browser or a menu. */
+  get attackCancellation(): number {
+    return this.st.cancelled[A_ATTACK];
   }
 
   /** True once a DeviceMotion event with rotation data has arrived. */
@@ -370,8 +391,9 @@ export class Input {
     let my = 0;
     if (!this.ui) {
       const k = this.moveKeys;
-      let kx = (k[MOVE_RIGHT] ? 1 : 0) - (k[MOVE_LEFT] ? 1 : 0);
-      let ky = (k[MOVE_FWD] ? 1 : 0) - (k[MOVE_BACK] ? 1 : 0);
+      const blocked = this.blockedMoveKeys;
+      let kx = Number(!!(k[MOVE_RIGHT] & ~blocked[MOVE_RIGHT])) - Number(!!(k[MOVE_LEFT] & ~blocked[MOVE_LEFT]));
+      let ky = Number(!!(k[MOVE_FWD] & ~blocked[MOVE_FWD])) - Number(!!(k[MOVE_BACK] & ~blocked[MOVE_BACK]));
       if (kx !== 0 && ky !== 0) {
         kx *= Math.SQRT1_2;
         ky *= Math.SQRT1_2;
@@ -478,7 +500,7 @@ export class Input {
   releaseAll(): void {
     this.releaseKeyboard();
     this.st.clearSources(SRC.MOUSE);
-    for (const s of this.slots) if (s.id >= 0) this.endPointer(s.id);
+    this.cancelPointers();
     this.releasePad();
     this.lookAccX = this.lookAccY = 0;
     this.lastMotionT = -1;
@@ -535,8 +557,12 @@ export class Input {
 
   private unbind(b: ButtonBinding): void {
     if (this.buttons.get(b.el) !== b) return;
-    for (const s of this.slots) if (s.id >= 0 && s.btn === b) this.endPointer(s.id);
+    for (const s of this.slots) if (s.id >= 0 && s.btn === b) this.endPointer(s.id, true);
     this.buttons.delete(b.el);
+  }
+
+  private cancelPointers(): void {
+    for (const s of this.slots) if (s.id >= 0) this.endPointer(s.id, true);
   }
 
   // ── touch / pen (and mouse on bound buttons) ──
@@ -544,7 +570,7 @@ export class Input {
   private readonly onPointerDown = (ev: Event): void => {
     const e = ev as PointerEvent;
     const t = e.target;
-    if (inUi(t)) return;
+    if (this.ui || inUi(t)) return;
     const isMouse = e.pointerType === 'mouse';
     const btn = this.findButton(t);
     // The mouse is handled by mousedown + pointer lock, except clicks on HUD buttons.
@@ -561,7 +587,7 @@ export class Input {
     if (e.cancelable) e.preventDefault();
 
     let s = this.findSlot(e.pointerId);
-    if (s) this.endPointer(e.pointerId); // stale (missed up): reset cleanly
+    if (s) this.endPointer(e.pointerId, true); // stale (missed up): reset cleanly
     s = this.findSlot(-1);
     if (!s) return;
     s.id = e.pointerId;
@@ -635,16 +661,16 @@ export class Input {
   };
 
   private readonly onPointerCancel = (ev: Event): void => {
-    this.endPointer((ev as PointerEvent).pointerId);
+    this.endPointer((ev as PointerEvent).pointerId, true);
   };
 
   private readonly onLostCapture = (ev: Event): void => {
     // Only our own capture on root; implicit captures moving to root also fire this on the old target.
     if (ev.target !== this.root) return;
-    this.endPointer((ev as PointerEvent).pointerId);
+    this.endPointer((ev as PointerEvent).pointerId, true);
   };
 
-  private endPointer(id: number): void {
+  private endPointer(id: number, cancelled = false): void {
     const s = this.findSlot(id);
     if (!s || id < 0) return;
     const role = s.role;
@@ -657,7 +683,7 @@ export class Input {
     } catch {
       /* ignore */
     }
-    if (role === ROLE_BUTTON && btn) this.buttonUp(btn);
+    if (role === ROLE_BUTTON && btn) this.buttonUp(btn, cancelled);
     else if (role === ROLE_JOY) {
       this.joyPointer = -1;
       const j = this.joy;
@@ -673,9 +699,12 @@ export class Input {
     b.onState?.(true);
   }
 
-  private buttonUp(b: ButtonBinding): void {
+  private buttonUp(b: ButtonBinding, cancelled: boolean): void {
     if (b.count === 0 || --b.count !== 0) return;
-    if (this.touchCount[b.action] > 0 && --this.touchCount[b.action] === 0) this.st.set(b.action, SRC.TOUCH, false);
+    if (this.touchCount[b.action] > 0 && --this.touchCount[b.action] === 0) {
+      if (cancelled) this.st.cancel(b.action, SRC.TOUCH);
+      else this.st.set(b.action, SRC.TOUCH, false);
+    }
     b.onState?.(false);
   }
 
@@ -726,8 +755,8 @@ export class Input {
     }
     if (TAP_HOLD_KEYS.has(code)) {
       game = true;
+      if (!this.ui && !this.shiftMask) this.shiftHold.press();
       this.shiftMask |= code === 'ShiftLeft' ? 1 : 2;
-      this.shiftHold.press();
     }
     if (!game) return;
     if (!e.repeat) this.setScheme('kbm');
@@ -743,7 +772,10 @@ export class Input {
       return;
     }
     const mv = MOVE_KEYS.get(code);
-    if (mv) this.moveKeys[mv[0]] &= ~mv[1];
+    if (mv) {
+      this.moveKeys[mv[0]] &= ~mv[1];
+      this.blockedMoveKeys[mv[0]] &= ~mv[1];
+    }
     const kb = KEY_ACTIONS.get(code);
     if (kb) this.st.set(kb.action, kb.bit, false);
     if (TAP_HOLD_KEYS.has(code)) {
@@ -760,6 +792,7 @@ export class Input {
   private releaseKeyboard(): void {
     this.st.clearSources(SRC_KEYBOARD);
     this.moveKeys.fill(0);
+    this.blockedMoveKeys.fill(0);
     this.shiftMask = 0;
     this.shiftHold.cancel();
   }
@@ -889,6 +922,16 @@ export class Input {
     if (this.doc.visibilityState === 'hidden') this.releaseAll();
   };
 
+  private readonly onResize = (): void => {
+    const wide = this.win.innerWidth >= this.win.innerHeight;
+    if (wide === this.wide) return;
+    this.wide = wide;
+    if (this.scheme === 'touch') {
+      this.cancelPointers();
+      this.lookAccX = this.lookAccY = 0;
+    }
+  };
+
   // ── gamepad ──
 
   private readonly onPadConnected = (): void => {
@@ -896,7 +939,7 @@ export class Input {
   };
 
   private pollPad(): void {
-    if (!this.padSeen) return;
+    if (!this.padSeen || this.doc.visibilityState === 'hidden') return;
     const nav = this.win.navigator;
     if (!nav || typeof nav.getGamepads !== 'function') return;
     const pads = nav.getGamepads();
@@ -915,6 +958,7 @@ export class Input {
     this.padHad = true;
     const prev = this.padPrev;
     const now = this.padNow;
+    const blocked = this.padBlocked;
     const buttons = pad.buttons;
     let activity = false;
     for (let i = 0; i < PAD_BUTTONS; i++) {
@@ -922,24 +966,30 @@ export class Input {
       let down = false;
       if (b) down = i === PAD.LT || i === PAD.RT ? triggerDown(b.value, prev[i] === 1) : b.pressed;
       now[i] = down ? 1 : 0;
-      if (down && !prev[i]) activity = true;
+      blocked[i] = down && (blocked[i] || this.padReleasePending) ? 1 : 0;
+      if (down && !prev[i] && !blocked[i]) activity = true;
     }
+    this.padReleasePending = false;
     for (let i = 0; i < PAD_ACTIONS.length; i++) {
       const pb = PAD_ACTIONS[i];
-      this.st.set(pb.action, pb.bit, now[pb.button] === 1);
+      this.st.set(pb.action, pb.bit, now[pb.button] === 1 && !blocked[pb.button]);
     }
-    if (now[PAD.B] && !prev[PAD.B]) this.padBHold.press();
+    if (now[PAD.B] && !prev[PAD.B] && !blocked[PAD.B] && !this.ui) this.padBHold.press();
     else if (!now[PAD.B] && prev[PAD.B]) this.endTapHold(this.padBHold, SRC.HOLD_PAD);
 
     const ax = pad.axes;
     const mm = shapeStick(ax[0] ?? 0, ax[1] ?? 0, PAD_MOVE_DEAD, PAD_MOVE_OUTER, false, this.padMove);
     const lm = shapeStick(ax[2] ?? 0, ax[3] ?? 0, PAD_LOOK_DEAD, PAD_LOOK_OUTER, true, this.padLook);
+    this.padMoveBlocked = this.padMoveBlocked && mm > 0;
+    this.padLookBlocked = this.padLookBlocked && lm > 0;
+    if (this.padMoveBlocked) this.padMove.x = this.padMove.y = 0;
+    if (this.padLookBlocked) this.padLook.x = this.padLook.y = 0;
     // L3 toggles sprint until the stick comes back to rest.
-    if (now[PAD.L3] && !prev[PAD.L3]) this.padSprintLatch = !this.padSprintLatch;
-    if (mm < PAD_SPRINT_STOP) this.padSprintLatch = false;
+    if (now[PAD.L3] && !prev[PAD.L3] && !blocked[PAD.L3] && !this.ui) this.padSprintLatch = !this.padSprintLatch;
+    if (this.padMoveBlocked || mm < PAD_SPRINT_STOP) this.padSprintLatch = false;
     this.st.set(A_SPRINT, SRC.PAD2, this.padSprintLatch);
 
-    if (activity || mm > 0.3 || lm > 0.3) this.setScheme('gamepad');
+    if (activity || (!this.padMoveBlocked && mm > 0.3) || (!this.padLookBlocked && lm > 0.3)) this.setScheme('gamepad');
     prev.set(now);
   }
 
@@ -951,6 +1001,7 @@ export class Input {
     this.padBHold.cancel();
     this.padSprintLatch = false;
     this.padHad = false;
+    this.padReleasePending = this.padMoveBlocked = this.padLookBlocked = true;
   }
 
   // ── gyro ──

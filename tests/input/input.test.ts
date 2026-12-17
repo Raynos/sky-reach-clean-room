@@ -76,7 +76,7 @@ function pup(id: number, x: number, y: number, type = 'pointerup') {
 
 beforeEach(() => {
   clock = 1000;
-  win = Object.assign(new EventTarget(), { navigator: {}, performance: { now: () => clock } }) as never;
+  win = Object.assign(new EventTarget(), { innerWidth: 402, innerHeight: 874, navigator: {}, performance: { now: () => clock } }) as never;
   root = new FakeEl();
   doc = Object.assign(new EventTarget(), {
     defaultView: win,
@@ -214,6 +214,50 @@ describe('Input: keyboard', () => {
     expect(input.move.y).toBe(0);
     expect(input.released('jump')).toBe(true);
   });
+
+  it('requires a new movement press and drops a queued Shift dodge after closing a menu', () => {
+    key('keydown', 'KeyW');
+    key('keydown', 'ShiftLeft');
+    input.update(1 / 60);
+    input.uiOpen = true;
+    input.uiOpen = false;
+    key('keyup', 'ShiftLeft');
+    key('keydown', 'KeyW', { repeat: true });
+    input.update(1 / 60);
+    expect(input.pressed('dodge')).toBe(false);
+    expect(input.move.y).toBe(0);
+    key('keyup', 'KeyW');
+    key('keydown', 'KeyW');
+    input.update(1 / 60);
+    expect(input.move.y).toBe(1);
+  });
+});
+
+it('blocks a deflected pad and held charge through focus loss until they return to rest', () => {
+  const buttons = Array.from({ length: 16 }, () => ({ pressed: false, value: 0 }));
+  const pad = { connected: true, mapping: 'standard', axes: [0, -0.8, 0.5, 0], buttons };
+  win.navigator = { getGamepads: () => [pad] };
+  win.dispatchEvent(new Event('gamepadconnected'));
+  buttons[2].pressed = true;
+  input.update(1 / 60);
+  expect(input.held('attack')).toBe(true);
+  expect(input.move.y).toBeGreaterThan(0);
+
+  win.dispatchEvent(new Event('blur'));
+  input.update(1 / 60);
+  expect(input.attackCancellation).toBe(1);
+  expect(input.held('attack')).toBe(false);
+  expect(input.move.y).toBe(0);
+  expect(input.look.x).toBe(0);
+
+  buttons[2].pressed = false;
+  pad.axes.fill(0);
+  input.update(1 / 60);
+  buttons[2].pressed = true;
+  pad.axes[1] = -0.8;
+  input.update(1 / 60);
+  expect(input.pressed('attack')).toBe(true);
+  expect(input.move.y).toBeGreaterThan(0);
 });
 
 describe('Input: touch', () => {
@@ -237,6 +281,64 @@ describe('Input: touch', () => {
     input.update(1 / 60);
     expect(input.move.y).toBe(0);
     expect(vis.at(-1)!.active).toBe(false);
+  });
+
+  it('drops a cancelled attack before the next frame and preserves another held attack source', () => {
+    input.bindButton(fire as unknown as HTMLElement, 'attack', { lookDrag: true });
+    pdown(fire, 14, 300, 500);
+    pup(14, 300, 500, 'pointercancel');
+    input.update(1 / 60);
+    expect(input.pressed('attack')).toBe(false);
+    expect(input.held('attack')).toBe(false);
+    const cancelled = input.attackCancellation;
+    expect(cancelled).toBe(1);
+
+    input.inject('attack', true);
+    pdown(fire, 15, 300, 500);
+    input.update(1 / 60);
+    pup(15, 300, 500, 'pointercancel');
+    input.update(1 / 60);
+    expect(input.attackCancellation).toBe(cancelled);
+    expect(input.held('attack')).toBe(true);
+    input.inject('attack', false);
+    input.update(1 / 60);
+    expect(input.released('attack')).toBe(true);
+  });
+
+  it('drops the joystick and any charge on a menu or rotation and accepts fresh touches', () => {
+    input.bindButton(fire as unknown as HTMLElement, 'attack', { lookDrag: true });
+    pdown(joyZone, 12, 80, 600);
+    pmove(12, 80, 540);
+    pdown(fire, 13, 300, 500);
+    input.update(1 / 60);
+    expect(input.move.y).toBe(1);
+    expect(input.held('attack')).toBe(true);
+    input.uiOpen = true;
+    input.uiOpen = false;
+    pmove(12, 80, 520);
+    pup(13, 300, 500);
+    input.update(1 / 60);
+    expect(input.joystickActive).toBe(false);
+    expect(input.move.y).toBe(0);
+    expect(input.attackCancellation).toBe(1);
+
+    pdown(joyZone, 3, 80, 600);
+    pmove(3, 80, 540);
+    pdown(fire, 4, 300, 500);
+    input.update(1 / 60);
+    win.innerWidth = 874;
+    win.innerHeight = 402;
+    win.dispatchEvent(new Event('resize'));
+    pmove(3, 80, 520);
+    input.update(1 / 60);
+    expect(input.joystickActive).toBe(false);
+    expect(input.move.y).toBe(0);
+    expect(input.attackCancellation).toBe(2);
+
+    pdown(joyZone, 3, 80, 240);
+    pmove(3, 80, 180);
+    input.update(1 / 60);
+    expect(input.move.y).toBe(1);
   });
 
   it('a second finger in the joystick zone does not steal it', () => {

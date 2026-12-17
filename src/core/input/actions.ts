@@ -59,6 +59,8 @@ export class ActionState {
   readonly pressed = new Uint8Array(ACTION_COUNT);
   readonly released = new Uint8Array(ACTION_COUNT);
   readonly heldTime = new Float64Array(ACTION_COUNT);
+  /** Monotonic interruption count. A release-triggered action can observe it across a pause. */
+  readonly cancelled = new Uint32Array(ACTION_COUNT);
 
   /** Effective (gated) raw state right now. */
   private readonly eff = new Uint8Array(ACTION_COUNT);
@@ -87,20 +89,35 @@ export class ActionState {
     this.set(a, SRC.PULSE, false);
   }
 
-  /** Clear the given source bits on every action. */
+  /** Drop a source when its gesture was interrupted. Another held source can carry it on. */
+  cancel(a: number, bits: number): void {
+    if ((this.mask[a] & bits) === 0) return;
+    const active = this.eff[a] || this.downs[a];
+    this.set(a, bits, false);
+    if (active && !this.eff[a]) this.interrupt(a);
+  }
+
+  /** Clear the given physical sources after an interruption. */
   clearSources(bits: number): void {
-    for (let a = 0; a < ACTION_COUNT; a++) if (this.mask[a] & bits) this.set(a, bits, false);
+    for (let a = 0; a < ACTION_COUNT; a++) this.cancel(a, bits);
   }
 
   setUiOpen(v: boolean): void {
     if (v === this.ui) return;
     this.ui = v;
-    if (!v) {
+    if (v) {
+      for (let a = 0; a < ACTION_COUNT; a++) if (!IS_UI[a]) this.interrupt(a);
+    } else {
       // Anything still physically held when the menu closes must be let go
       // first; the click/tap that closed the menu must not swing a sword.
       for (let a = 0; a < ACTION_COUNT; a++) if (!IS_UI[a] && this.mask[a] !== 0) this.blocked[a] = 1;
     }
     for (let a = 0; a < ACTION_COUNT; a++) this.recompute(a);
+  }
+
+  private interrupt(a: number): void {
+    if (this.eff[a] || this.held[a] || this.downs[a]) this.cancelled[a]++;
+    this.downs[a] = 0;
   }
 
   /**
