@@ -3,6 +3,7 @@
  * Underglow (Fisher's Cove, the Sunken Belfry and the Great Updraft,
  * Smugglers' Hollow) with the low winds that tie them together.
  */
+import { lake } from './windfall/water';
 import { basin, keel, rootFoot, currentGate } from './rootvault/heart';
 import { refuge } from './rootvault/shelter';
 import { hangGallery } from './rootvault/ceiling';
@@ -26,6 +27,7 @@ export function buildDeep(z: Zone): void {
   belfry(z);
   hollow(z);
   lowWinds(z);
+  lake(z,'lowmere');
 }
 
 // ───────────────────────── the Rootvault ─────────────────────────

@@ -3,6 +3,7 @@
  * Windfall, Anchorhold's ruins, the three far gates, and the first sky
  * roads between them (glow bridges, the Kite Run, gust vents).
  */
+import { lake } from './windfall/water';
 import { galePosts } from './crown/signal';
 import { Vector3 } from 'three';
 import { parapet, vaultSign } from './rootvault/gate';
@@ -160,6 +161,7 @@ export function buildRoadTier(z: Zone): void {
   // ───────── the Windfall: lake, lookout, the first raid ─────────
   {
     const id = 'windfall';
+    lake(z,id);
     // the mound's crown is the lookout
     z.put(id, 29, -19.5, 0, 4.4).lookoutTower(8, 2.2, 'windfall');
     z.site('windfall_lookout', z.pt(id, 24.5, -14), 9, 0, 9);

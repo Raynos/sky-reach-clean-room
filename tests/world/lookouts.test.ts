@@ -5,6 +5,8 @@ import { createRpg, type Rpg } from '../../src/game/rpg';
 import { memoryStorage } from '../../src/game/rpg/save';
 import type { CameraRig } from '../../src/player/camera';
 import { Player } from '../../src/player/player';
+import { bus } from '../../src/core/events';
+import { waterLevel } from '../../src/world/windfall/water';
 import { startAngle } from '../../src/world/windfall/lookout';
 import { buildRealWorld, type BuiltWorld } from './harness';
 
@@ -22,10 +24,8 @@ const towers = [
   { id: 'highmeadow', kind: 'meadow', x: -14, z: 8, h: 8, r: 2.2, yaw: 1.1 },
 ] as const;
 
-// The old uncut deck blocked ascent through the last two metres.
-// Steer from ordinary ground into the opening and back with no jumps.
-it.each(towers)('climbs and descends the $id spiral with only the movement stick', ({id,kind,x,z,h,r,yaw}) => {
-  const { physics, flows, zone } = world;
+function controls() {
+  const { physics, flows } = world;
   const pad = {
     move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, scheme: 'kbm',
     pressed: () => false, held: () => false,
@@ -41,6 +41,14 @@ it.each(towers)('climbs and descends the $id spiral with only the movement stick
     physics.step(1/60);
     player.update(1/60);
   };
+  return { player, rig, pad, step };
+}
+
+// The old uncut deck blocked ascent through the last two metres.
+// Steer from ordinary ground into the opening and back with no jumps.
+it.each(towers)('climbs and descends the $id spiral with only the movement stick', ({id,kind,x,z,h,r,yaw}) => {
+  const { player, rig, pad, step } = controls();
+  const { zone, physics } = world;
   const center = zone.pt(id,x,z);
   const radius = r + 0.65;
   const turn = Math.PI * 2.5;
@@ -74,3 +82,65 @@ it.each(towers)('climbs and descends the $id spiral with only the movement stick
     else expect(player.pos.y,trial).toBeLessThan(center.y+0.675);
   }
 },30_000);
+
+
+it.each(['windfall','lowmere'] as const)('can wade and skim across %s and mount both banks', (id) => {
+  const { player, pad, step } = controls();
+  const { physics, zone } = world;
+  const land = zone.isl(id);
+  const pd = land.def.ponds![0];
+  const x = land.def.x+pd.x, z = land.def.z+pd.z, y = waterLevel[id], r = pd.r+1.5;
+  const previous = new Vector3(x,land.topY(x,z)!+.02,z);
+  expect(physics.isOpenGround(previous)).toBe(false);
+  player.teleport(previous);
+  expect(physics.isOpenGround(player.pos)).toBe(true);
+  expect(player.pos.y).toBeGreaterThan(y-.19);
+  const start = new Vector3(x-r,physics.groundY(x-r,z,y+6,11)!+.045,z);
+  let splashes = 0;
+  const stop = bus.on('playerStep',({surface})=>{ if(surface==='water') splashes++; });
+  try {
+    for (const board of [false,true]) {
+      player.resetRide(start,Math.PI/2);
+      pad.move.y = 0;
+      for (let i=0; i<20; i++) step();
+      if (board) player.toggleBoard();
+      pad.move.y = 1;
+      let min=Infinity;
+      for (let i=0; i<540 && player.pos.x<x+r; i++) {
+        step();
+        if (Math.abs(player.pos.x-x)<4) min = Math.min(min,player.pos.y-y);
+      }
+      expect(player.mode).toBe(board?'board':'foot');
+      expect(player.pos.x).toBeGreaterThanOrEqual(x+r);
+      expect(min).toBeGreaterThan(board ? .12 : -.184);
+      expect(min).toBeLessThan(board ? .46 : -.063);
+    }
+    expect(splashes).toBeGreaterThan(0);
+  } finally { stop(); }
+});
+
+it('lets a new board coast out of the Kite Run onto Windfall water', () => {
+  const { player, pad, step } = controls();
+  const { physics, flows } = world;
+  const road = flows.river('kite_run')!;
+  const forward = road.curve.getTangentAt(0);
+  player.resetRide(road.pts[0],Math.atan2(forward.x,forward.z));
+  for (let i=0; i<90; i++) step();
+  player.toggleBoard();
+  pad.move.y = .7;
+  let near = Infinity, wetFrames = 0;
+  for (let frame=0; frame<570; frame++) {
+    if (frame===27) pad.move.y = 0;
+    step();
+    const { x,y,z } = player.pos;
+    near = Math.min(near,Math.hypot(x-18,z+70));
+    if (x<8) continue;
+    if (physics.groundY(x,z,y,1.1)===null) continue;
+    if (physics.surfaceOf(physics.lastHandle)==='water') {
+      expect(y).toBeGreaterThan(waterLevel.windfall);
+      wetFrames++;
+    }
+  }
+  expect(near).toBeLessThan(4.6);
+  expect(wetFrames).toBeGreaterThan(75);
+});
