@@ -14,10 +14,11 @@ import { encounters, EncounterTrial, type Encounter } from './encounters';
 import { Meadow, meadowTakes, type MeadowTake } from './meadow';
 import { previewWake } from '../world/zoneMovers';
 import { DockTrial, families, type Family } from './dock';
+import { highTakeFromURL, heightsTakes, startHeights } from './heights';
 import './studio.css';
 
 const scenes = {
-  launch: 'Fly Kitewick', meadow:'Fan trials', range:'Kite range', whale: 'Mossback', orchard: 'Orchard Run', boards: 'Boards', millstone: 'Millstone', encounters: 'Encounters', crown: 'Storm Crown', light: 'Light', world: 'Westgate',
+  launch: 'Fly Kitewick', meadow:'Fan trials', range:'Kite range', whale: 'Mossback', heights: 'Heights', orchard: 'Orchard Run', boards: 'Boards', millstone: 'Millstone', encounters: 'Encounters', crown: 'Storm Crown', light: 'Light', world: 'Westgate',
 };
 type Scene = keyof typeof scenes;
 const launches = { passenger: 'Passenger', pilot: 'Pilot', handoff: 'Handoff' };
@@ -45,6 +46,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
   const requested = params.get('studio') ?? '';
   let wh: keyof typeof whaleTakes = params.get('variant')==='camp'?'camp':params.get('variant')==='wake'?'wake':'alongside';
   let trial:MeadowTake=params.get('variant')==='apple'?'apple':params.get('variant')==='puff'?'puff':params.get('variant')==='fence'?'fence':'ram';
+  let high = highTakeFromURL(params.get('variant'));
   let encounter:Encounter=params.get('variant')==='suli'?'suli':params.get('variant')==='pim'?'pim':params.get('variant')==='ring'?'ring':params.get('variant')==='step'?'step':'bell';
   let crownTake: CrownTake = params.get('variant') === 'harrow' ? 'harrow' : params.get('variant') === 'gale' ? 'gale' : 'locks';
   let swimTime = 0;
@@ -110,13 +112,14 @@ export function openStudio(game: Game, params: URLSearchParams) {
     if(stage==='encounters')return Object.entries(encounters);
     if(stage==='crown')return Object.entries(crownTakes);
     if(stage==='boards')return Object.entries(boardCuts);
+    if(stage==='heights')return Object.entries(heightsTakes);
     if(stage==='whale')return Object.entries(whaleTakes);
     if(stage==='orchard')return (['easy-catch','deep-carve','classic'] as const).map(key=>[key,BOARD_HANDLING[key]]);
     if(stage==='millstone')return Object.entries(roadNames);
     if(stage==='light')return Object.entries(LIGHT_NAMES).filter(([k])=>k!=='old');
     return [];
   }
-  const active=()=>stage==='range'?dock.family:stage==='encounters'?encounter:stage==='boards'?boards.cut:stage==='meadow'?trial:stage==='crown'?crownTake:stage==='whale'?wh:stage==='launch'?launch:stage==='orchard'?tune:stage==='millstone'?mode:light;
+  const active=()=>stage==='heights'?high:stage==='range'?dock.family:stage==='encounters'?encounter:stage==='boards'?boards.cut:stage==='meadow'?trial:stage==='crown'?crownTake:stage==='whale'?wh:stage==='launch'?launch:stage==='orchard'?tune:stage==='millstone'?mode:light;
   function paintBar(){
     element('nav').textContent=scenes[stage]+' ⌄';
     const opts=options();
@@ -124,10 +127,10 @@ export function openStudio(game: Game, params: URLSearchParams) {
       '<button data-take="'+key+'" aria-label="'+name+'" title="'+name+'" aria-pressed="'+(active()===key)+'"><b>'+String.fromCharCode(i+65)+'</b><span>'+name+'</span></button>').join('');
     for(const el of bar.querySelectorAll<HTMLElement>('[data-scene]'))el.setAttribute('aria-pressed',String(stage===el.dataset.scene));
     bar.classList.toggle('st-range',stage==='range');
-    hud.root.classList.toggle('st-play',stage!=='world'&&stage!=='range'&&stage!=='meadow'&&stage!=='crown'&&stage!=='encounters');
-    hud.root.classList.toggle('st-meadow',stage==='meadow'||stage==='range');
+    hud.root.classList.toggle('st-play',stage!=='heights'&&stage!=='world'&&stage!=='range'&&stage!=='meadow'&&stage!=='crown'&&stage!=='encounters');
+    hud.root.classList.toggle('st-meadow',stage==='heights'||stage==='meadow'||stage==='range');
     hud.root.classList.toggle('st-crown',stage==='crown'||stage==='encounters');
-    bar.classList.toggle('st-meadow',stage==='meadow'||stage==='range');
+    bar.classList.toggle('st-meadow',stage==='heights'||stage==='meadow'||stage==='range');
     bar.classList.toggle('st-crown',stage==='crown'||stage==='encounters');
     bar.classList.toggle('st-mill',stage==='millstone');
     bar.classList.toggle('st-world',stage==='world');
@@ -255,6 +258,8 @@ export function openStudio(game: Game, params: URLSearchParams) {
       cue(dock.caption(touch),5);
     }else if(stage==='meadow'){
       meadow.start(trial);
+    }else if(stage==='heights'){
+      startHeights(game,high,cue);
     }else if(stage==='encounters'){
       fightTrial.start(encounter);
     }else if(stage==='crown'){
@@ -312,6 +317,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
       paintBar();remember();return;
     }
     if(stage==='meadow')trial=key as MeadowTake;
+    else if(stage==='heights')high=highTakeFromURL(key);
     else if(stage==='encounters')encounter=key as Encounter;
     else if(stage==='crown')crownTake=key as CrownTake;
     else if(stage==='launch')launch=key as LaunchVariant;
