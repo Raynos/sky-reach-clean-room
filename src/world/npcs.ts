@@ -8,6 +8,7 @@ import type { SailclothPose } from '../game/director/shipmentWork';
 import { BOARD_STYLES, turnBoard, makeBoard } from '../entities/weapons';
 import { clothBolt } from './kitewick/shipment';
 import { Humanoid, type HumanLook } from '../entities/humanoid';
+import { catchHat, Spyglass } from './windfall/spyglass';
 import { bellStaff } from '../entities/people/trade';
 import { MeshBuilder } from '../util/meshBuilder';
 import { propMaterialDouble } from '../render/materials';
@@ -66,6 +67,9 @@ const CHEER_HEIGHT=0.59;
 
 export class NpcActors {
   readonly actors = new Map<string, Actor>();
+  /** Negative away from the first lookout scene. Zero on approach. */
+  horizon=-1;
+  private glass?:Spyglass;
   private roll?: Mesh;
   private cloth: SailclothPose | null=null;
   private onCounter=false;
@@ -96,6 +100,7 @@ export class NpcActors {
     node.position.copy(pos);
     node.rotation.y = yaw;
     node.add(man.root);
+    if(id==='pim')this.glass=new Spyglass(man);
     let staff:Mesh|undefined;
     if(id==='maren'){
       const b=new MeshBuilder();
@@ -247,7 +252,11 @@ export class NpcActors {
       partner?.node.getWorldPosition(watch);
       const turn=partner?Math.atan2(watch.x-_p.x,watch.z-_p.z)-anchorYaw:a.home;
       const workYaw=pose&&(controlled||walking||riding||shift==='cargo')?pose.yaw-anchorYaw:turn;
-      const want=near&&(talking||(!controlled&&!job&&!walking&&!riding&&passing<.05&&!atPost)||waiting)?gaze:workYaw;
+      const ageAtRock=this.horizon;
+      const lookout=a.id==='pim';
+      const messenger=a.id==='brisa'&&!walking&&!riding&&_p.distanceToSquared(this.actors.get('pim')!.node.position)<22;
+      const watchSky=ageAtRock>=0&&(lookout||messenger)&&(!talking||lookout);
+      const want=watchSky?-1.29-.402*smoothstep(.55,3.65,ageAtRock):near&&(talking||(!controlled&&!job&&!walking&&!riding&&passing<.05&&!atPost)||waiting)?gaze:workYaw;
       const twist=angleDelta(a.yaw,want);
       a.yaw=dampAngle(a.yaw,want,riding?17:walking?12:talking?5.7:3.25,dt);
       a.node.rotation.y=a.yaw;
@@ -272,9 +281,14 @@ export class NpcActors {
         a.staff.position.y=.003+.125*lift;
         a.staff.rotation.x=walking?.115*Math.cos(a.stride):0;
       }
-      const glance=passing<.1&&!riding&&near&&(d<3.8||talking||!job);
+      const glance=!watchSky&&passing<.1&&!riding&&near&&(d<3.8||talking||!job);
       anim.lookYaw=damp(anim.lookYaw,glance?clamp(angleDelta(a.yaw,gaze),-.69,.69):0,8,dt);
       anim.lookPitch=damp(anim.lookPitch,glance?clamp(Math.atan2(dy+1.61-1.61*m.scale,Math.max(.66,d)),-.53,.53):0,6,dt);
+      if(watchSky){
+        const dip=smoothstep(.825,1.413,ageAtRock)*(1-smoothstep(2.08,2.732,ageAtRock));
+        anim.lookPitch=damp(anim.lookPitch,.298-.704*dip,12,dt);
+        anim.lookYaw=damp(anim.lookYaw,-.13*smoothstep(2.45,4.46,ageAtRock),12,dt);
+      }
       anim.wind=(riding?1.02:.24)+.54*unfurl+.08*Math.sin(age*2.51+a.home*3);
       m.handover=damp(m.handover,reach*clamp(passing*3,0,1),13,dt);
       m.work=damp(m.work,foreman?(walking?.28:.76):work,talking||own<.5?14:8,dt);
@@ -321,6 +335,8 @@ export class NpcActors {
         takeHold(m.rig,true,left,m.work);
       }
       if(passing>0)this.carry(a,passing);
+      if(lookout)this.glass!.pose(dt,watchSky?ageAtRock:-1);
+      if(watchSky&&messenger)catchHat(m,ageAtRock);
     }
   }
 }

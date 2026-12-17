@@ -7,7 +7,6 @@ import { type BoneSetter, HAIR, cloth, ellipse, leather, loft, metal, mix, patch
 const brass=metal(0xd59143), lip=metal(0xffda83), dark=leather(0x502530);
 const teak:Paint={color:0x7d4234,grain:true};
 const thread=cloth(0xd76035), pale=cloth(0xffe0b7);
-const glass:Paint={color:0x3d9aab,finish:23};
 
 function drop(b:MeshBuilder,x:number,y:number,z:number,size:number){
   b.push().translate(x,y,z).scale(size,size,size);
@@ -231,15 +230,6 @@ export function insignia(b:MeshBuilder,bone:BoneSetter,L:HumanLook,k:Features,cl
        .box(.042,.235,.158,pale,.001,.004,-.007)
        .box(.061,.033,.161,dark,0,.034,0).pop();
     }
-  }
-  if(id==='pim'){
-    bone('chest');
-    b.push().translate(-.027,1.163,.112).rotateZ(-1.12);
-    for(let i=0;i<4;i++) {
-      b.cyl(.024+.005*i,.024+.005*i,.084,12,i%2?brass:dark,0,.082*(i-1.5),0);
-      b.cyl(.032+.004*i,.032+.004*i,.011,13,lip,0,.082*(i-1),0);
-    }
-    b.cyl(.037,.037,.006,12,glass,0,.168,0);b.pop();
   }
   if(id==='jory'||id==='bartleby'||id==='corwin'||id==='wick'){
     bone('hips');

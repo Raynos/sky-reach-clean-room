@@ -46,7 +46,7 @@ export function installWorkPosts(sites: Sites, resident: Interactable): void {
   if (shift.launch) place(workPost(resident.id, 'launch'), shift.launch);
   if (resident.id === 'brisa') {
     const lookout = sites.pos('windfall_lookout');
-    if (lookout) sites.set(BRISA_LOOKOUT_POST, lookout.clone().add(new Vector3(-2.45, 0, -0.65)));
+    if (lookout) sites.set(BRISA_LOOKOUT_POST, lookout.clone().add(new Vector3(-1.61, 0, -0.39)));
     const deck = sites.get('kitewick_square');
     if (deck?.anchor && deck.platform) {
       sites.set(BRISA_CREW_POST, new Vector3(20.4, 0.055, -1.8), { anchor: deck.anchor, platform: deck.platform });

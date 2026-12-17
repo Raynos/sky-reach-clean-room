@@ -43,6 +43,7 @@ import { lowerLanding } from '../world/keepsakes/nan';
 import { specialDelivery } from '../world/keepsakes/stowaway';
 import { cartBells } from '../world/keepsakes/dell';
 import { kiteMothersFlock } from '../world/keepsakes/flock';
+import { WindfallVigil } from '../world/windfall/vigil';
 import { pimWall } from '../world/keepsakes/pim';
 import { marketMemories } from '../world/keepsakes/square';
 import { departureWork } from '../world/kitewick/launchActing';
@@ -67,6 +68,7 @@ export class Game {
   readonly fx: GameFx;
   readonly enemyViews: EnemyViews;
   readonly zone: Zone;
+  readonly vigil: WindfallVigil;
   private talkingTo: string | null = null;
   readonly director: Director;
   readonly reachTravel: ReachTravel;
@@ -173,6 +175,7 @@ export class Game {
         journey: createJourneySaveAdapter(this.zone, this.rpg),
       },
     );
+    this.vigil=new WindfallVigil(this);
     this.zone.odaJourney = new OdaJourney(this.zone, this.player, this.rpg, this.director, this.reachTravel);
     this.onLate.push(marketMemories(this.zone), pimWall(this.zone), kiteMothersFlock(this.zone));
     this.onLate.push(departureWork(this.zone));
@@ -324,6 +327,7 @@ export class Game {
       this.titleT += real;
     }
     // talking: the view comes round over the hero's shoulder onto whoever is speaking, and the hero turns to them
+    this.vigil.update(dt);
     const actor = this.talkingTo ? this.zone.npcs.get(this.talkingTo) : undefined;
     const who = actor ? actor.node.getWorldPosition(this.talkAt) : null;
     if (who && !this.titleCam && p.mode === 'foot') {
@@ -349,6 +353,7 @@ export class Game {
       this.rig.cinePos.set(who.x - fx * range + fz * side, who.y + 1.578*scale, who.z - fz * range - fx * side);
       this.rig.cineLook.set(who.x - fz * aim, who.y + 1.398*scale, who.z + fx * aim);
       this.rig.cineRate = 5.7;
+      if(actor!.id==='pim')this.vigil.frame(who,tall);
       this.rig.cineTarget = 1;
       this.talkCam = true;
       p.yaw = dampAngle(p.yaw, Math.atan2(fx, fz), 8, real);

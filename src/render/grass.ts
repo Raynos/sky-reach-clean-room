@@ -45,7 +45,9 @@ void main(){
   #endif
   float d = distance(root, cameraPosition);
   float fade = 1.0 - smoothstep(uFade.x, uFade.y, d);
-  float sc = aPos.w * fade;
+  // Below the crest of a hill a root can be right beside the lens.
+  // Shorten the whole tuft continuously as the eye passes through it.
+  float sc = aPos.w * fade * smoothstep(.61, 1.67, d);
   float c = cos(aInfo.x), s = sin(aInfo.x);
   vec3 p = position;
   p.xz = mat2(c, -s, s, c) * p.xz;
@@ -60,7 +62,7 @@ void main(){
   float gust = vnoise(root.xz * 0.05 - wd * time * 0.6);
   float gust2 = vnoise(root.xz * 0.19 - wd * time * 1.5);
   float bend = (0.1 + gust * gust * 1.0 + gust2 * 0.22) * uWind.z;
-  float flutter = sin(time * 4.3 + root.x * 1.3 + root.z * 1.7) * 0.05;
+  float flutter = sin(time * 4.3 + root.x * 1.3 + root.z * 1.7) * 0.05 * uWind.z;
   vec2 off = wd * (bend + flutter) * t * t * sc * 0.85;
 
   vec2 toP = root.xz - uPlayerPos.xz;
@@ -74,7 +76,7 @@ void main(){
   vWpos = wp;
   vT = t;
   vTint = aInfo.y + (vnoise(aPos.xz * 0.23) - 0.5) * 0.35;
-  vGust = gust * gust;
+  vGust = gust * gust * uWind.z;
   vN = normalize(vec3(aInfo.z, 1.0, aInfo.w));
   #ifdef ROOTED_ON_MOVER
     vN = mat3(modelMatrix) * vN;
