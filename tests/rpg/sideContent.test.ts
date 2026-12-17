@@ -105,6 +105,32 @@ describe('dialog & side quests', () => {
     rpg.dispose();
   });
 
+  it.each([
+    [60.75, 1],
+    [61, 0],
+    [89.75, 0],
+  ])('keeps a %s-second post and applies the strict record cutoff', (seconds, medal) => {
+    const { rpg, bus } = makeHarness();
+    try {
+      rpg.dev.completeQuest('mq01');
+      rpg.dev.completeQuest('mq02');
+      rpg.dev.setLevel(5);
+      expect(rpg.quests.accept('sq_courier')).toBe(true);
+      for (let i = 0; i < seconds * 4; i++) rpg.update(0.25);
+      bus.emit('locationReached', { id: 'kitewick_dock' });
+      // Once the rider reaches the dock, normal signing and returning do not run down the race clock.
+      for (let i = 0; i < 120 * 4; i++) rpg.update(0.25);
+      expect(rpg.has('courier_satchel')).toBe(true);
+      bus.emit('npcTalked', { npcId: 'corwin' });
+      bus.emit('npcTalked', { npcId: 'brisa' });
+      expect(rpg.quests.isComplete('sq_courier')).toBe(true);
+      expect(rpg.courier.records.post).toBe(seconds);
+      expect(rpg.flag('courier_medal:post')).toBe(medal);
+    } finally {
+      rpg.dispose();
+    }
+  });
+
   it('keeps separate rematch times and pays the first medal on each course once', () => {
     const h = makeHarness();
     const { rpg, bus } = h;
@@ -254,6 +280,27 @@ describe('Reach calls', () => {
 });
 
 describe('happenings', () => {
+  it.each(['kite_raid', 'starfall', 'mossback_song', 'merchant_balloon'] as const)(
+    'lets an unvisited %s expire without granting any tier', (id) => {
+      const h = makeHarness();
+      const { rpg } = h;
+      try {
+        const marks = rpg.marks;
+        const xp = rpg.xp;
+        expect(rpg.happenings.start(id)).toBe(true);
+        for (let i = 0; i < HAPPENINGS[id].duration * 4 + 1; i++) rpg.update(0.25);
+        expect(h.events('happeningEnded')).toEqual([{ id, success: false, tier: -1 }]);
+        expect(rpg.happenings.isActive(id)).toBe(false);
+        expect(rpg.marks).toBe(marks);
+        expect(rpg.xp).toBe(xp);
+        expect(rpg.reach.calls.find((call) => call.id === id)?.active).not.toBe(true);
+        expect(rpg.shop.view('balloon')?.open).toBe(false);
+      } finally {
+        rpg.dispose();
+      }
+    },
+  );
+
   it('kite raid: kills within the timer, tiered reward', () => {
     const h = makeHarness();
     const { rpg } = h;

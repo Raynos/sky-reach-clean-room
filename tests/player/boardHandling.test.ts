@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { bus } from '../../src/core/events';
 import type { Input } from '../../src/core/input';
 import { Physics } from '../../src/core/physics';
+import { MAIN_QUEST_IDS } from '../../src/game/data/quests';
 import { createRpg, type Rpg } from '../../src/game/rpg';
 import { memoryStorage } from '../../src/game/rpg/save';
 import { CameraRig } from '../../src/player/camera';
@@ -13,7 +14,13 @@ import { seeded } from '../combat/helpers';
 
 const DT = 1 / 60;
 let rpg: Rpg | null = null;
-afterEach(() => { rpg?.dispose(); rpg = null; });
+let disposeCourse: (() => void) | null = null;
+afterEach(() => {
+  disposeCourse?.();
+  disposeCourse = null;
+  rpg?.dispose();
+  rpg = null;
+});
 
 function rigFor(physics: Physics): CameraRig {
   const engine = { camera: new PerspectiveCamera(56, 1, 0.12, 200), baseFov: 56, applyFov() {} };
@@ -32,10 +39,14 @@ async function course(onGround = true) {
   rpg = createRpg({ storage: memoryStorage(), rng: seeded(2), now: () => 0, autoload: false });
   const rig = rigFor(physics);
   const player = new Player(physics, pad as unknown as Input, rig, rpg);
+  disposeCourse = () => {
+    player.dispose();
+    physics.dispose();
+  };
   player.resetRide(new Vector3(0, onGround ? 0.06 : 12, 0), 0);
   player.toggleBoard();
   return {
-    pad, player, rig, physics, run(seconds: number) {
+    pad, player, rig, physics, rpg, run(seconds: number) {
       for (let i = 0; i < Math.round(seconds / DT); i++) {
         physics.step(DT);
         player.update(DT);
@@ -43,6 +54,40 @@ async function course(onGround = true) {
     },
   };
 }
+
+it('rides all four stock board tiers with the equipped speed and refill count', async () => {
+  const { pad, player, rpg, run } = await course();
+  for (const id of MAIN_QUEST_IDS.slice(0, 7)) rpg.dev.completeQuest(id);
+  rpg.dev.setLevel(9);
+  rpg.dev.addMarks(800);
+  const tiers = [
+    { id: 'board_plank', speed: 1, boosts: 2 },
+    { id: 'board_swift', speed: 1.15, boosts: 3 },
+    { id: 'board_kite', speed: 1.22, boosts: 3 },
+    { id: 'board_gale', speed: 1.3, boosts: 4 },
+  ];
+  let plankSpeed = 0;
+  for (const { id, speed, boosts } of tiers) {
+    if (id !== 'board_plank') expect(rpg.shop.buy('tam', id).ok, id).toBe(true);
+    if (rpg.equipped.board?.itemId !== id) expect(rpg.equip(id).ok, id).toBe(true);
+    expect(rpg.equipped.board?.itemId).toBe(id);
+    player.resetRide(new Vector3(0, 0.06, 0), 0);
+    player.toggleBoard();
+    expect(player.boosts, id).toBe(boosts);
+    expect(player.boardHandling).toBe('deep-carve');
+    pad.move.y = 1;
+    run(3.2);
+    expect(player.mode, id).toBe('board');
+    expect(player.pos.y, id).toBeGreaterThanOrEqual(0);
+    expect(player.pos.y, id).toBeLessThan(1);
+    if (id === 'board_plank') {
+      plankSpeed = player.vel.z;
+      expect(plankSpeed).toBeGreaterThan(13);
+    } else {
+      expect(player.vel.z, id).toBeCloseTo(plankSpeed * speed, 3);
+    }
+  }
+});
 
 describe('two hoverboard tunes', () => {
   it.each([
