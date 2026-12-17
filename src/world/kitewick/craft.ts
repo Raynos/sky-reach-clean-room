@@ -26,6 +26,8 @@ export const ease = (lo: number, hi: number, x: number) => {
   const f = Math.min(1, Math.max(0, (x - lo) / (hi - lo)));
   return f * f * (3 - 2 * f);
 };
+/** Drop is the length of topmast drawn back into the belfry in metres. */
+export type RigPose = (time: number, unfurl: number, wind: number, drop?: number) => void;
 export type Pose = (time: number, unfurl: number, wind: number) => void;
 
 /** Cloth in horizontal rows, A to B dropping from the pinned edge.

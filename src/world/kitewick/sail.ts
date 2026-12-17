@@ -2,7 +2,7 @@ import { BufferAttribute, DoubleSide, DynamicDrawUsage, Mesh, Sphere, type Group
 import { LAYER_SHADOW } from '../../render/engine';
 import { makePropMaterial } from '../../render/materials';
 import { hexRgb, KIND, MeshBuilder } from '../../util/meshBuilder';
-import { PI, V, ease, type Pose } from './craft';
+import { PI, V, ease, type RigPose } from './craft';
 import type { BoardPatch } from '../../game/data/journey';
 import { workshopLinen } from './shade';
 import { mending, type Seam } from './mending';
@@ -31,7 +31,7 @@ function textile(i: number, j: number, aft: boolean): number {
 
 /** Fixed topology. Only the shared knots move. Split render vertices at
  * dye boundaries and gather the same cloth normal on either side. */
-export function canopy(parent: Group, chosen: () => BoardPatch | null = () => null, levels?: TierSwitch[], repair: () => Seam = () => 'whole'): Pose {
+export function canopy(parent: Group, chosen: () => BoardPatch | null = () => null, levels?: TierSwitch[], repair: () => Seam = () => 'whole'): RigPose {
   const needle = mending(repair);
   const b = new MeshBuilder();
   const refs: number[] = [];
@@ -141,7 +141,7 @@ export function canopy(parent: Group, chosen: () => BoardPatch | null = () => nu
   mesh.layers.enable(LAYER_SHADOW);
   parent.add(mesh);
 
-  function sails(t: number, f: number, wind: number): void {
+  function sails(t: number, f: number, wind: number, drop = 0): void {
     const lift = ease(0.03, 0.48, f);
     const fan = ease(0.26, 0.91, f);
     const taut = ease(0.69, 1, f);
@@ -172,7 +172,8 @@ export function canopy(parent: Group, chosen: () => BoardPatch | null = () => nu
           const foldZ = direction * (3.67 + 4.45 * v);
           const waveY = sin(wave + 3.5 * v) * 0.22 + sin(wave * 2.5 - 4.6 * v) * 0.061;
           // Room for the topgallant, the high cross yard and the low bow.
-          const high = 18.3 - u * 1.35 + (aft ? -9.24 : 11.2) * along;
+          const high = 18.3 - u * 1.35 + (aft ? -9.24 : 11.2) * along
+            - drop * (1.2 * u + (aft ? 0 : along));
           const liftY = pull + (lift - pull) * 0.2;
           const y = roof + (high - roof) * liftY;
           const baseZ = -7 * (1 - u) - 2.3 * u + (aft ? 23.1 : -4.6) * along;
@@ -236,7 +237,7 @@ export function canopy(parent: Group, chosen: () => BoardPatch | null = () => nu
       out[j + 1] = normal[r + 1];
       out[j + 2] = normal[r + 2];
     }
-    dress(t, f, wind);
+    dress(t, f, wind, drop);
     workshop(t, f, wind);
     pos.needsUpdate = nm.needsUpdate = true;
   }

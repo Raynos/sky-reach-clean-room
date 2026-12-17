@@ -3,10 +3,10 @@ import type { MeshBuilder } from '../../util/meshBuilder';
 import { Kit } from '../kit';
 import { detail } from '../artDistance';
 import { pestleGrip, shearsGrip } from './tools';
-import { PI, P, SIDES, V, brass, beam, redwood, hemp, stay, bell, bake, ease, type Pose } from './craft';
+import { PI, P, SIDES, V, brass, beam, redwood, hemp, stay, bell, bake, ease, type Pose, type RigPose } from './craft';
 
 /** The belfry forms the stepped sleeve of the topmast. */
-export function tower(parent: Group, k: Kit): Pose {
+export function tower(parent: Group, k: Kit): RigPose {
   k.at(0, 0, -11.6);
   const b = k.b;
   k.solid(0, 4.18, 0, 1.58, 4.18, 1.58);
@@ -67,9 +67,9 @@ export function tower(parent: Group, k: Kit): Pose {
   bell(bronze.b, 0, -2.06, 0, 2.55);
   const bourdon = bake(parent, bronze, 'Belfry • number three');
   bourdon.position.set(0, 12.1, -11.6);
-  return (t, f, wind) => {
+  return (t, f, wind, drop = 0) => {
     const lift = ease(0, 0.48, f);
-    mast.position.set(0, 4.69 + lift * 11.76, -11.6);
+    mast.position.set(0, 4.69 + lift * (11.76 - drop), -11.6);
     bourdon.rotation.z = 0.56 * Math.sin(t * 3) * Math.sin(f * PI) + 0.05 * Math.sin(t * 1.9) * wind;
   };
 }

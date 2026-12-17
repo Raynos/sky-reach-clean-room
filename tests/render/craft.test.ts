@@ -4,6 +4,7 @@ import { Group, Mesh, Vector3 } from 'three';
 import { canopy } from '../../src/world/kitewick/sail';
 import { KIND, MeshBuilder } from '../../src/util/meshBuilder';
 import { boards } from '../../src/world/kitewick/craft';
+import { CREW_VOYAGES, KITEWICK_HOME } from '../../src/world/kitewickRoutes';
 
 describe('surface finishes', () => {
   it('keeps flat stones and rim vertices joined when the faces have different normals', () => {
@@ -71,6 +72,25 @@ describe('surface finishes', () => {
 });
 
 describe('Kitewick canvas', () => {
+  it('lifts the keel out of the grippers and reefs the mail sail below Mossback', () => {
+    const { path } = CREW_VOYAGES.mail;
+    // The four outriggers have to lift first. A turn out over stone
+    // before they do so drags a jaw through the starboard truss.
+    const side = path.getSpacedPoints(500).find((p) =>
+      Math.hypot(p.x - KITEWICK_HOME.x, p.z - KITEWICK_HOME.z) >= 1)!;
+    expect(side.y - KITEWICK_HOME.y).toBeGreaterThan(4);
+    const group = new Group();
+    const pose = canopy(group);
+    const g = (group.children[0] as Mesh).geometry;
+    for (let i = 0; i < 10; i++) {
+      pose(i * 0.37, 1, 0.5, 3.2);
+      g.computeBoundingBox();
+      expect(g.boundingBox!.max.y).toBeLessThan(27);
+      expect(g.boundingBox!.max.x).toBeGreaterThan(32.9);
+    }
+    g.dispose();
+  });
+
   it('keeps the offcut and the visible patch on the sail the same color after a reload', () => {
     const town = new Group();
     let choice: BoardPatch | null = null;

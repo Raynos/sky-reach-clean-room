@@ -45,7 +45,9 @@ const songBerth = v(-136, 433, 108);
 export const CREW_VOYAGES = {
   mail: {
     island: 'fisher_cove', berth: mailBerth, route: 'low',
-    path: new CatmullRomCurve3([KITEWICK_HOME, v(-101, 260, 42), v(-123, 259, 77), v(-152, 223, 103), v(-162, 168, 91), mailBerth]),
+    // Lift free of the grippers before turning across the home island.
+    // Stay under the westward swim, including on the bank back to port.
+    path: new CatmullRomCurve3([KITEWICK_HOME, v(-110, 263.8, 20), v(-101, 265, 42), v(-123, 262, 77), v(-152, 223, 103), v(-162, 168, 91), mailBerth]),
   },
   salvage: {
     island: 'highmeadow', berth: salvageBerth, route: 'high',

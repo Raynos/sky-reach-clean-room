@@ -1,6 +1,6 @@
 import type { Vector3 } from 'three';
 import { hexRgb, KIND, type Kind, type MeshBuilder } from '../../util/meshBuilder';
-import { PI, P, V, ease, TAU, type Pose } from './craft';
+import { PI, P, V, ease, TAU, type RigPose } from './craft';
 import { detail } from '../artDistance';
 
 const { sin, cos } = Math;
@@ -108,12 +108,12 @@ export function rigging(b: MeshBuilder, index: (panel: number, u: number, v: num
     cs[j] = cos(j * TAU / 12);
   }
 
-  return (points: Float32Array, pos: Float32Array, normal: Float32Array): Pose => (time, f, wind) => {
+  return (points: Float32Array, pos: Float32Array, normal: Float32Array): RigPose => (time, f, wind, drop = 0) => {
     for (const k of knots) {
       k.point.fromArray(points, k.i);
       k.point.y -= 0.038;
     }
-    head.y = 17.13 + 11.76 * ease(0, 0.48, f);
+    head.y = 17.13 + (11.76 - drop) * ease(0, 0.48, f);
     for (const line of lines) {
       const { sides, n, radius } = line;
       let offset = line.start * 3;

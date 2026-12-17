@@ -5,7 +5,7 @@ import { detail, tierAt, type TierSwitch, type ViewTier } from './artDistance';
 import { KITEWICK_HOME } from './kitewickRoutes';
 import type { KitewickJourney, KitewickRig } from './kitewickJourney';
 import type { Zone } from './zone';
-import { V, PI, P, bake } from './kitewick/craft';
+import { V, PI, P, bake, ease } from './kitewick/craft';
 import { house, tam } from './kitewick/buildings';
 import { lattice, roofRun, fountain, fairleads } from './kitewick/hull';
 import { fanwright, hands, stalls, tower } from './kitewick/market';
@@ -91,8 +91,12 @@ export function buildKitewick(z: Zone): KitewickRig {
       flow(t, f, wind);
       work(z.npcs.workTime('tam',t), f, wind);
       craft(t, f, wind);
-      mast(t, f, wind);
-      sail(t, f, wind);
+      // On the mail passage reef both outer tips and lower the head
+      // together. Mossback crosses overhead, even on the return bank.
+      const reef = z.kitewick?.state.voyage === 'mail'
+        ? ease(22, 38, node.position.z) * ease(225, 250, node.position.y) : 0;
+      mast(t, f, wind, 3.2 * reef);
+      sail(t, f, wind * (1 - 0.5 * reef), 3.2 * reef);
     },
   };
   rig.animate(0, 0, 0.3);
