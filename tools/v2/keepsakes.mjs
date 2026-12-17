@@ -17,6 +17,19 @@ const prepare=()=>{
   const deck=z.kitewick.node,render=e.render;
   const shrine=s.get('mossback').anchor;
   const cameras={
+    bill:[z.pt('crows_perch',0,0),[1.3,2.563,-.77],[4.17,2.837,.795],48],
+    walk:[z.pt('crows_perch',0,0),[8,4.166,-4.2],[2.981,1.987,-1.733],55],
+    signal:[z.pt('crows_perch',0,0),[0,2.417,0],[7.74,4.1,3.319],52],
+    climb:[z.pt('crows_perch',0,0),[4,4.961,-1],[7.41,17.944,10.2],59],
+    peak:[z.pt('crows_perch',0,0),[6,2.174,-3.17],[14.561,9.558,-8.101],53],
+    call:[z.pt('crows_perch',0,0),[0,2.3,0],[3.4,12.714,15.96],48],
+    beacon:[z.pt('crows_perch',0,0),[0,4.8,0],[-6.523,7.13,5.966],53],
+    scale:[z.pt('crows_perch',0,0),[4,4.56,-4],[9.5,26.73,-5.67],49],
+    perch:[z.pt('crows_perch',0,0),[0,2.6,0],[7.56,2.82,-6.835],47],
+    coals:[z.pt('crows_perch',0,0),[0,3.2,0],[3.612,2.79,-2.981],47],
+    torch:[z.pt('crows_perch',0,0),[0,3.6,0],[3.612,4.735,-2.981],47],
+    snuff:[z.pt('crows_perch',0,0),[0,2.2,0],[4.53,8.642,-5.67],41],
+    path:[z.pt('crows_perch',0,0),[10,1,-5],[1.6,4.447,2.439],67],
     rack:[shrine,[5.45,1.516,-3.81],[5.7,2.515,-.549],44],
     beak:[shrine,[5.45,2.13,-3.81],[5.645,2.711,-3.042],44],
     swoop:[shrine,[3.7,3,-2.93],[-.819,1.476,1.357],54],
@@ -44,6 +57,8 @@ const prepare=()=>{
        'brisa_post_delivered','ferry_crew_rescued','quill_passage_open','nan_nets_rehung','suli_flock_repaired','hesk_home_light']){
       r.core.setFlag(id,Number(after));
     }
+    if(after && !r.flag('lit:crows_brazier') && ['perch','coals','torch','snuff','path','bill','climb','signal','walk','peak','beacon','scale','call'].includes(name))s.interactable('crows_brazier').onUse();
+    if(all&&!r.quests.isComplete('mq09'))r.core.state.quests.completed.push('mq09');
     const found=(kind,count)=>r.core.state.collectibles[kind]=Array.from({length:after?count:0},(_,i)=>kind+'_'+(i+1));
     found('chime',all?30:9);
     found('vista',all?8:5);
@@ -54,7 +69,7 @@ const prepare=()=>{
     const world=(offset)=>origin.isVector3?origin.clone().add(v(...offset)):origin.localToWorld(v(...offset));
     const start=world(to);
     p.resetRide(start.clone().add(v(0,1,.5)),1);
-    for(let j=0;j<4;j++){
+    for(let j=0;j<(name==='signal'||name==='call'?48:4);j++){
       e.render=()=>{};try{g.frame(1/30);}finally{e.render=render;}
     }
     p.root.visible=false;
@@ -64,7 +79,7 @@ const prepare=()=>{
     cam.near=.032;cam.fov=fov*(innerWidth<innerHeight?1.63:1);
     cam.updateProjectionMatrix();cam.updateMatrixWorld();
     e.shadowFocus.copy(at);
-    g.sky.update(cam.position);g.world.update(cam.position);e.time=3.11;e.render(0);
+    g.sky.update(cam.position);g.world.update(cam.position);e.time=name==='torch'?4.181:3.11;e.render(0);
     return {name,flags,award:r.keepsakes.trophy,at:at.toArray(),from:cam.position.toArray(),time:z.time,level:r.level};
   };
 };

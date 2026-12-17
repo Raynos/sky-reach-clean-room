@@ -17,7 +17,7 @@ export function hearth(kit:Kit,x:number,y:number,z:number,radius:number,height:n
 const vertexShader=/* glsl */`
 ${GLSL_UNIFORMS}
 attribute vec4 contour;
-attribute vec3 fuel;
+attribute vec2 fuel;
 centroid varying vec3 vWorld;
 centroid varying vec4 vHeat;
 centroid varying vec2 vFlare;
@@ -90,10 +90,11 @@ centroid varying vec4 vHeat;
 centroid varying vec2 vFlare;
 void main(){
   float rag=vnoise(vFlare+vec2(.677*sin(vFlare.y),0.));
+  rag+=.383*(vnoise(2.86*vFlare+.372*rag)-.5);
   float h=clamp(vHeat.x+.287*(rag-.45),0.,1.);
-  vec3 red=vec3(1.681,.115,.018);
-  vec3 gold=vec3(3.476,1.238,.088);
-  vec3 flax=vec3(5.626,4.074,1.371);
+  vec3 red=vec3(1.262,.065,.013);
+  vec3 gold=vec3(2.965,.968,.073);
+  vec3 flax=vec3(5.126,3.654,1.183);
   vec3 col=mix(red,gold,smoothstep(.047,.571,h));
   col=mix(col,flax,smoothstep(.523,.926,h));
   float fade=mix(.511+.489*smoothstep(.012,.32,h),1.,vHeat.w);
@@ -117,7 +118,7 @@ export function kindle(kit:Kit,root:Object3D){
       for(let j=0;j<=rings;j++)for(let i=0;i<=sectors;i++){
         xyz.push(f.at.x,f.at.y,f.at.z);
         contour.push(i*Math.PI*2/sectors,j/rings,id,seed);
-        fuel.push(f.radius,f.height,0);
+        fuel.push(f.radius,f.height);
         if(j<rings&&i<sectors){
           const a=start+j*(sectors+1)+i,c=a+sectors+1;
           indices.push(a,c,c+1,a,c+1,a+1);
@@ -127,7 +128,7 @@ export function kindle(kit:Kit,root:Object3D){
   }
   g.setAttribute('position',new BufferAttribute(new Float32Array(xyz),3));
   g.setAttribute('contour',new BufferAttribute(new Float32Array(contour),4));
-  g.setAttribute('fuel',new BufferAttribute(new Float32Array(fuel),3));
+  g.setAttribute('fuel',new BufferAttribute(new Float32Array(fuel),2));
   g.setIndex(indices);
   g.computeBoundingSphere();
   g.boundingSphere!.radius+=radius;

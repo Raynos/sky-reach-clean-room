@@ -671,6 +671,37 @@ describe('Route rewards', () => {
     }
   }, WORLD_TEST_TIMEOUT);
 
+  it('climbs from the signal crow to the high road on foot, then flies home', async () => {
+    const { flows, zone, player, rpg, director, input, rig, run } = await rescueWorld();
+    try {
+      for (const quest of MAIN_QUEST_IDS.slice(0, 9)) rpg.dev.completeQuest(quest);
+      rpg.flagEvent('hesk_home_light');
+      const wind = flows.river('hesk_high_home')!;
+      const mouth = wind.curve.getPointAt(0);
+      const axis = new Vector3(13, 0, -7).normalize();
+      const foot = zone.pt('crows_perch', 0, 0, .775).addScaledVector(axis, 3.14);
+      player.resetRide(foot, Math.atan2(axis.x, axis.z));
+      run(.66);
+      expect(player.grounded).toBe(true);
+      input.move.y = .84;
+      run(4.4, () => player.pos.distanceToSquared(mouth) < 1.38 ** 2);
+      expect(player.pos.distanceTo(mouth), 'at '+player.pos.toArray()).toBeLessThan(1.38);
+      expect(player.grounded).toBe(true);
+      const bearing = wind.curve.getTangentAt(0);
+      rig.yaw = Math.atan2(bearing.x,bearing.z);
+      player.toggleBoard();
+      run(.4);
+      expect(player.currentRiver).toBe('hesk_high_home');
+      input.move.y = 0;
+      const arrival = wind.curve.getPointAt(1);
+      run(wind.length / wind.speed * 2 + 2, () => player.pos.distanceToSquared(arrival) < 6 ** 2);
+      expect(player.pos.distanceTo(arrival)).toBeLessThan(6);
+    } finally {
+      director.dispose();
+      rpg.dispose();
+    }
+  }, WORLD_TEST_TIMEOUT);
+
   it('catches a real fall on Nan’s restored net and hoists the player onto Fisher’s Cove', async () => {
     const { sites, player, rpg, director, input, run } = await rescueWorld();
     try {

@@ -3,6 +3,7 @@
  * shrines and the Gale Ring that carries you between them, the kite
  * pirates' camp and Crow's Perch.
  */
+import { homeSignal } from './heights/perch';
 import { hearth } from './hearth';
 import { fittings } from './heights/controls';
 import { heart } from './heights/heart';
@@ -182,9 +183,7 @@ function crowsPerch(z: Zone): void {
   const rng = z.rng;
   const c = z.pt(id, 0, 0);
   const k = z.put(id, 0, 0, 0.3, 5);
-  // the old signal brazier on a stone drum
-  k.b.cyl(2.2, 2.6, 1.4, 12, { color: C.stoneCool, kind: 2, ao: [0.55, 1], jitter: 0.05 }, 0, -0.2, 0);
-  k.b.lathe([[0.01, 1.3], [0.8, 1.3], [1.5, 2.1], [1.4, 2.2], [0.01, 1.6]], 12, { color: [0xc8862f, 0xffd878], kind: 7 });
+  homeSignal(z,c,k);
   k.solid(0, 0.6, 0, 1.9, 0.8, 1.9, 'stone');
   for (let i = 0; i < 4; i++) z.put(id, Math.cos(i * 1.6 + 0.4) * 8, Math.sin(i * 1.6 + 0.4) * 8, i, 1.5).pillar(rng, rng.range(3, 5), i === 2);
   const fire = z.piece((kk) => hearth(kk,0,-.129,0,1.194,3.523),false);
