@@ -79,5 +79,5 @@ export const CHIME_RUMOURS: readonly ChimeRumour[] = [
   { chime: 5, host: 'high_27', region: 'rim',
     line: 'Look south of Echoes, overhead toward the south wall. The little dark shelf hangs about as high as the Crown, above the shrine and east of the Perch.' },
   { chime: 9, host: 'high_45', region: 'rim',
-    line: 'Look south from the Galespine needles and high above them. The bare chip near the eastern wall is even with the very top of the Reach.' },
+    line: 'Look south from the Galespine needles and high above them. The bare chip near the eastern wall is about level with the Crown.' },
 ];

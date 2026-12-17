@@ -1,0 +1,7 @@
+# Wind Chime exploration
+
+Ora offers free leads by region during and after The Chime-Collector. She starts with the Road Isles and adds the lower islands, Heights and Crown rim as the rider reaches those parts of the Reach. Each lead names a landmark and gives a side, an elevation or an approach to look for. A second lead in the same area is available while there are more unclaimed posts.
+
+The latest lead stays on the quest page through Continue and retires when its post is found. **Track this chime** is a separate choice that places the precise marker. The journal row shows the live count toward five and then reads **Return to Ora** until the reward is collected. Oda also explains the level bands and the work and turn-in signs in an optional conversation.
+
+The built-world check matched every lead to its actual island and post. The 402 × 874 Chromium run staged the player at Ora and then eight metres from the Goatfell post. Touch input took the job, asked for the lead, opened the journal, opted into its marker, walked to the pickup and stopped tracking. The main quest stayed selected through the clue conversation and the journal moved from 0/5 to 1/5 when the post was collected. [Goatfell conversation](/tmp/skyreach-v2/ora-clues/portrait/02-goatfell-lead.jpg), [journal with note](/tmp/skyreach-v2/ora-clues/portrait/03-journal-note.jpg), [touch trace](/tmp/skyreach-v2/ora-clues/portrait/trace.json), [all 30 built posts](/tmp/skyreach-v2/ora-clues/survey.log).

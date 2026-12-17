@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHIME_RUMOURS } from '../../src/game/data/chimeRumours';
+import { MAIN_QUEST_IDS } from '../../src/game/data/quests';
 import { CHIME_NOTE, CHIME_QUEST } from '../../src/game/rpg/ora';
 import { makeHarness } from './helpers';
 
@@ -69,6 +70,26 @@ describe('Ora’s wind-chime notes', () => {
       expect(rpg.oraChimeNote).toBeNull();
     } finally {
       rpg.dispose();
+    }
+  });
+
+  it('leaves a vacant postgame tracker free until the rider asks for the Chime-Collector marker', () => {
+    const { rpg, storage } = makeHarness();
+    try {
+      for (const id of MAIN_QUEST_IDS) rpg.dev.completeQuest(id);
+      expect(rpg.trackedQuest).toBeNull();
+      expect(rpg.quests.accept(CHIME_QUEST)).toBe(true);
+      expect(rpg.trackedQuest).toBeNull();
+      rpg.quests.track(CHIME_QUEST);
+      rpg.save();
+    } finally {
+      rpg.dispose();
+    }
+    const { rpg: continued } = makeHarness({ storage });
+    try {
+      expect(continued.trackedQuest?.id).toBe(CHIME_QUEST);
+    } finally {
+      continued.dispose();
     }
   });
 });
