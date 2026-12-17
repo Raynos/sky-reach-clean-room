@@ -5,6 +5,7 @@ import { ITEMS } from '../data/items';
 import { QUESTS, QUEST_LIST, type Objective, type QuestAction, type QuestDef, type QuestStep } from '../data/quests';
 import { crownCheckpoint } from '../data/crown';
 import type { RpgCore } from './core';
+import { CHIME_QUEST } from './ora';
 import type { QuestProgress } from './state';
 
 export interface ObjectiveView {
@@ -351,7 +352,8 @@ export class QuestEngine {
 
   private pickTracked(): string | null {
     const main = this.st.active.find((q) => QUESTS[q.id]?.kind === 'main');
-    return main?.id ?? this.st.active[0]?.id ?? null;
+    // Searching by Ora’s note stays unpinned until the player requests a marker.
+    return main?.id ?? this.st.active.find(q => q.id !== CHIME_QUEST)?.id ?? null;
   }
 
   private enterStep(qp: QuestProgress): void {

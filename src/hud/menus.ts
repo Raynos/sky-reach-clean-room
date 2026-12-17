@@ -27,6 +27,7 @@ import { Vector3, type WebGLRenderer } from 'three';
 import type { Rpg, InvSlotView, QuestLogEntry, BountyView, ShopItemView } from '../game/rpg';
 import { ITEMS, type EquipSlot, type ItemDef, type ItemStats } from '../game/data/items';
 import { QUESTS } from '../game/data/quests';
+import { CHIME_QUEST } from '../game/rpg/ora';
 import { NPCS } from '../game/data/npcs';
 import { wieldedPower } from '../game/rpg/progression';
 import { PLACE_NAMES } from '../world/names';
@@ -1172,12 +1173,15 @@ class MenuSystem implements Menus {
 
   private questRow(q: QuestLogEntry): HTMLElement {
     const key = `q:${q.id}`;
-    const sub =
-      q.status === 'active' && q.step
-        ? `${esc(q.step.stepTitle)} · ${q.step.stepIndex + 1}/${q.step.stepCount}`
-        : q.status === 'available'
-          ? `Level ${q.level} · ${esc(q.giver ? (NPCS[q.giver]?.name ?? q.giver) : placeName(q.zone))}`
-          : `Level ${q.level} · ${esc(placeName(q.zone))}`;
+    const place = q.status === 'available' && q.giver ? NPCS[q.giver]?.name ?? q.giver : placeName(q.zone);
+    let sub = `Level ${q.level} · ${esc(place)}`;
+    if (q.status === 'active' && q.step) {
+      sub = esc(q.step.stepTitle);
+      if (q.id === CHIME_QUEST) {
+        const chimes = q.step.objectives.find(o => o.need > 1);
+        if (chimes) sub = `${chimes.have}/${chimes.need} chimes`;
+      } else sub += ` · ${q.step.stepIndex + 1}/${q.step.stepCount}`;
+    }
     const tracking = q.tracked && !this.d.rpg.bounties.tracked;
     const r = h('div', `row qrow k-${q.kind} ${q.status}${key === this.questSel ? ' sel' : ''}`, `<i class="gem"></i><div><b>${esc(q.title)}</b><small>${sub}</small></div>${tracking ? `<em class="trk">${ICON.pin}</em>` : q.status === 'complete' ? `<em class="ok">${ICON.check}</em>` : ''}`);
     this.selEls.set(key, r);
@@ -1258,6 +1262,8 @@ class MenuSystem implements Menus {
     if (q.status !== 'complete' && left > 0 && at >= 0) steps.append(h('li', 'later', `<i></i><span>${left === 1 ? 'One more step lies ahead' : `${left} more steps lie ahead`}</span>`));
     if (q.status === 'available') steps.append(h('li', 'later', `<i></i><span>${def.steps.length} ${def.steps.length === 1 ? 'step' : 'steps'}</span>`));
     s.append(steps);
+    const oraNote = q.id === CHIME_QUEST && q.status !== 'available' ? rpg.oraChimeNote : null;
+    if (oraNote) s.append(h('div', 'q-note', `${ICON.chime}<span><b>Ora’s note</b><br>${esc(oraNote.line)}</span>`));
     s.append(this.secHead('Rewards'));
     const rw = h('div', 'rewards', `${def.rewards.xp ? `<span class="rw xp">+${def.rewards.xp} xp</span>` : ''}${def.rewards.marks ? `<span class="rw">${marksHtml(def.rewards.marks)}</span>` : ''}`);
     for (const it of def.rewards.items ?? []) {
@@ -1271,13 +1277,15 @@ class MenuSystem implements Menus {
     s.append(rw);
     if (q.status === 'active') {
       const tracking = q.tracked && !rpg.bounties.tracked && !rpg.reach.following;
-      sp.acts.append(btn(tracking ? 'ghost on' : 'gold', tracking ? `${ICON.pin}Tracking` : `${ICON.pin}Track`, () => {
+      const search = q.id === CHIME_QUEST;
+      const label = tracking ? (search ? 'Stop tracking' : 'Tracking') : oraNote ? 'Track this chime' : 'Track';
+      sp.acts.append(btn(tracking ? 'ghost on' : 'gold', ICON.pin + label, () => {
         rpg.bounties.track(null);
-        rpg.quests.track(q.id);
+        rpg.quests.track(tracking ? null : q.id);
         rpg.reach.stopFollowing();
         this.sfx('quest_update');
         this.rebuild();
-      }, tracking));
+      }, tracking && !search));
       if (q.kind === 'side') {
         sp.acts.append(btn('ghost danger-txt', 'Abandon', async () => {
           if (!(await this.confirm('Abandon this quest?', `"${q.title}" leaves your journal. You can take it up again from its giver.`, 'Abandon', true))) return;

@@ -35,6 +35,7 @@ import {
   mobXp, xpForKill, xpForLevel, xpToNext, MAX_LEVEL, type RpgCombatStats,
 } from './progression';
 import { QuestEngine, type NpcMarker, type QuestLogEntry, type TrackedQuestView } from './quests';
+import { chimeNote } from './ora';
 import { defaultStorage, deserialize, newerSave, readSavePair, SAVE_KEY, serialize, type StorageLike } from './save';
 import { Shops } from './shops';
 import { Vitals } from './vitals';
@@ -448,6 +449,9 @@ export class Rpg {
   }
   get questLog(): QuestLogEntry[] {
     return this.quests.log;
+  }
+  get oraChimeNote() {
+    return chimeNote(this.core.state);
   }
   npcMarker(npcId: string): NpcMarker {
     const m = this.quests.npcMarker(npcId);

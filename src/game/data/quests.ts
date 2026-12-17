@@ -556,15 +556,15 @@ const SIDE: QuestDef[] = [
       'Did you know the Reach is full of wind chimes? Hidden ones. Kite-folk hung them a hundred years back, so the wind would always have something to say.',
       'Look for the blue tubes on crooked posts, out on the little islands. Tell me where you hear five, and you can have the bell I wear on the road.',
     ],
-    progress: ['Any chimes? Listen for them when the wind picks up. They sound like someone laughing in another room.'],
+    progress: ['They sound like someone laughing in another room. Ask me where to listen if you want a place to start.'],
     steps: [
       { id: 'find', title: 'Listen for chimes', objectives: [{ type: 'flag', flag: 'chime_found', count: 5, remember: true, text: 'Find hidden wind chimes' }] },
       {
-        id: 'tell', title: 'Tell Ora', hint: 'kitewick_square',
+        id: 'tell', title: 'Return to Ora', hint: 'kitewick_square',
         objectives: [{
           type: 'talk', npc: 'ora', text: 'Tell Ora about the chimes',
           lines: [
-            'Five! Tell me, was the one by the orchard still blue? It was blue when I was a girl.',
+            'Five! Tell me where you heard them. I’ll put those places back on my map.',
             'Here’s my pocket bell. Put it on before you ride out. That clear note gives you a little more breath when the wind works you hard.',
           ],
         }],

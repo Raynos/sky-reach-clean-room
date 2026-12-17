@@ -1641,9 +1641,15 @@ export class Director {
 
   private collectiblePos(kind: string, out: Vector3): boolean {
     const p = this.host.player.pos;
+    const note = kind === 'chime' ? this.host.rpg.oraChimeNote : null;
+    const notedChime = note ? `chime_${note.chime}` : null;
     let bd = Infinity;
     for (const c of this.host.sites.collectibles) {
       if (c.found || c.kind !== kind) continue;
+      if (c.id === notedChime) {
+        out.copy(c.pos);
+        return true;
+      }
       const d = c.pos.distanceToSquared(p);
       if (d < bd) {
         bd = d;

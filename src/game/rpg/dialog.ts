@@ -13,6 +13,8 @@ import { FERRY_SALVAGE, type FerryShipment } from './ferry';
 import type { CourierTrials } from './courier';
 import type { CrewOutings } from './crew';
 import { CREW_JOBS, CREW_VOYAGES, isCrewVoyage } from '../data/crew';
+import type { ChimeRegion } from '../data/chimeRumours';
+import { CHIME_NOTE, nextChimeRumour, rumourRegions } from './ora';
 import type { TownKeepsakes } from './keepsakes';
 
 export class DialogEngine {
@@ -92,6 +94,12 @@ export class DialogEngine {
     }
     if (this.canAskMarenHome(npcId)) {
       out.push({ id: 'maren_home', label: 'Take us home, Maren', kind: 'more' });
+    }
+    if (npcId === 'ora' && rumourRegions(this.core.state).length) {
+      out.push({ id: 'chime_rumours', label: 'Ask where to hear a wind chime', kind: 'more' });
+    }
+    if (npcId === 'oda') {
+      out.push({ id: 'field_signs', label: 'Ask how to read the field signs', kind: 'more' });
     }
     if (npcId === 'dell' && this.core.state.unlocks.includes('threaded_line')) {
       out.push({ id: 'millstone_vane', label: 'Ask how the mill sends freight and post', kind: 'more' });
@@ -175,6 +183,30 @@ export class DialogEngine {
     const choices: DialogChoice[] = BOARD_PATCHES.map(({ id, label }) => ({ id: `kite:${id}`, label, kind: 'more' }));
     choices.push({ id: 'bye', label: 'Come back later', kind: 'bye' });
     return this.make(npcId, [lead], choices);
+  }
+
+  private chimeRumoursView(): DialogView {
+    const choices: DialogChoice[] = rumourRegions(this.core.state)
+      .map(({ id, label }) => ({ id: `chime_where:${id}`, label, kind: 'more' }));
+    choices.push({ id: 'chime_back', label: 'Back to Ora', kind: 'more' });
+    return this.make('ora', ['Where are you headed? I know a few places worth listening.'], choices);
+  }
+
+  private chimeRumourView(region: ChimeRegion, another: boolean): DialogView {
+    const state = this.core.state;
+    const rumour = nextChimeRumour(state, region, another);
+    if (!rumour) return this.chimeRumoursView();
+    this.core.setFlag(CHIME_NOTE, rumour.chime);
+    const choices: DialogChoice[] = [];
+    if (nextChimeRumour(state, region, true)) {
+      choices.push({ id: `chime_another:${region}`, label: 'Another lead in this area', kind: 'more' });
+    }
+    choices.push(
+      { id: 'chime_rumours', label: 'Ask about a different area', kind: 'more' },
+      { id: 'chime_back', label: 'Back to Ora', kind: 'more' },
+      { id: 'bye', label: 'I’ll go and listen', kind: 'bye' },
+    );
+    return this.make('ora', [rumour.line, 'I’ve written that in your quest journal, love.'], choices);
   }
 
   /** Called on `npcTalked`. Resolves what the npc says, completing talk objectives. */
@@ -279,6 +311,19 @@ export class DialogEngine {
       case 'maren_home':
         this.core.setFlag('kitewick_maren_home');
         return this.set(null);
+      case 'chime_rumours':
+        return this.set(this.chimeRumoursView());
+      case 'chime_where':
+      case 'chime_another':
+        return this.set(this.chimeRumourView(arg as ChimeRegion, verb === 'chime_another'));
+      case 'chime_back':
+        return this.set(this.make(npcId, [this.greeting(npcId)], this.menuChoices(npcId)));
+      case 'field_signs':
+        return this.set(this.make(npcId, [
+          'Compare a creature’s level to yours. Green and grey flags point down. Gold means it’s near your strength. Orange and red point up. Give red a wide berth.',
+          'A crown marks an elite, a diamond marks a rare one. Those stay even if you grow stronger.',
+          'Over a person, a gold exclamation mark means work is ready. Grey with a level means come back stronger. The blue question mark means they’re waiting for your report.',
+        ], this.menuChoices(npcId)));
       case 'millstone_vane':
         return this.set(this.make(npcId, [
           'Fan the sail beside the wheel, then call your board into the wind. I’ll send a load along the line you leave.',

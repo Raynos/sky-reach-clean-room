@@ -110,6 +110,30 @@ describe('zones', () => {
     expect(r.director.waypoint?.target?.x).toBeLessThan(-40);
   });
 
+  it('keeps Ora’s clue off the chart unless tracked and chooses the noted post when asked', () => {
+    r = makeRig();
+    r.npc('tam', -20, 0);
+    r.npc('ora', 5, 0);
+    r.rpg.dev.completeQuest('mq01');
+    r.sites.addCollectible({ id: 'chime_24', kind: 'chime', pos: new Vector3(14, ISLAND_Y + 1, 0) });
+    r.sites.addCollectible({ id: 'chime_23', kind: 'chime', pos: new Vector3(43, ISLAND_Y + 1, 0) });
+    r.use('ora');
+    r.rpg.dialog.choose('accept:sq_chimes');
+    r.rpg.dialog.choose('chime_rumours');
+    r.rpg.dialog.choose('chime_where:village');
+    r.rpg.dialog.close();
+    r.run(0.3);
+    expect(r.rpg.trackedQuest?.id).toBe('mq02');
+    expect(r.director.waypoint?.target?.x).toBe(-20);
+    r.rpg.quests.track('sq_chimes');
+    r.run(0.3);
+    expect(r.director.waypoint?.target?.x).toBe(43);
+    r.at(43, 0);
+    r.run(0.25);
+    expect(r.rpg.oraChimeNote).toBeNull();
+    expect(r.director.waypoint?.target?.x).toBe(14);
+  });
+
   it('re-emits locationReached for zones the player is already in when a quest step changes', () => {
     r = makeRig();
     r.site('windfall_lookout', 0, 0, 40);
