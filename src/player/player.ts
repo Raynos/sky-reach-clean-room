@@ -2,7 +2,7 @@
  * The Reachwarden: movement on foot, on the hoverboard and in free fall,
  * melee combos, the fan's gust, and first-person ranged weapons.
  */
-import { Group, Object3D, Vector3 } from 'three';
+import { Group, Mesh, Object3D, Vector3 } from 'three';
 import { bus } from '../core/events';
 import type { Input } from '../core/input';
 import { G, type MovingPlatform, type Physics } from '../core/physics';
@@ -321,6 +321,10 @@ export class Player implements PlayerPort {
   dispose(): void {
     for (const off of this.offBus) off();
     this.offBus.length = 0;
+    this.releaseWeapon(this.meleeMesh);
+    this.releaseWeapon(this.vmWeapon?.root);
+    this.meleeMesh = null;
+    this.vmWeapon = null;
   }
 
   get alive(): boolean {
@@ -360,6 +364,18 @@ export class Player implements PlayerPort {
     return !!this.swing || !!this.skillAnim;
   }
 
+  /** Each held weapon owns the geometry and materials built for it. */
+  private releaseWeapon(model: Object3D | null | undefined): void {
+    if (!model) return;
+    model.removeFromParent();
+    model.traverse((part) => {
+      if (!(part instanceof Mesh)) return;
+      part.geometry.dispose();
+      const materials = Array.isArray(part.material) ? part.material : [part.material];
+      for (const material of materials) material.dispose();
+    });
+  }
+
   /** Swap meshes when equipment changes. */
   refreshGear(): void {
     this.hero.setDetail(true, this.rpg.outfit);
@@ -367,7 +383,7 @@ export class Player implements PlayerPort {
     const mid = m?.itemId ?? '';
     if (mid !== this.meleeId) {
       this.meleeId = mid;
-      if (this.meleeMesh) this.meleeMesh.removeFromParent();
+      this.releaseWeapon(this.meleeMesh);
       this.meleeMesh = null;
       if (m) {
         const cls = m.weaponClass;
@@ -382,7 +398,7 @@ export class Player implements PlayerPort {
       this.rangedId = rid;
       this.cancelRanged();
       this.vmDraw = this.reloadT = 0;
-      if (this.vmWeapon) this.vmWeapon.root.removeFromParent();
+      this.releaseWeapon(this.vmWeapon?.root);
       this.vmWeapon = null;
       if (r) {
         const cls = r.weaponClass;
