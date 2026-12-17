@@ -10,7 +10,7 @@ When both earlier reviewers met a rare enemy, a different coat of paint sometime
 
 **Story.** Read the board in Kitewick or ask Wick for his sightings. Choose a name and **Take and track**. The pin leads to a live quarry on its island. An unclaimed poster can give up its slot. A signed poster, including one waiting for payment, stays until you collect. Normal kills of the same species do not fill the contract. At the board you can collect your marks or hang a trophy. The book remembers earlier rare kills through the existing hunt proof flags, including chance encounters before you spoke to Wick. Collect [Night Watch](KEEPSAKES.md) once all twelve are found.
 
-**Workshop.** The temporary level 9 Warden starts with the book open. Pick a hunt and choose **To the hunt**. After the fight, choose **Collect at Wick’s**. You can also return early. The workshop provides a lift between the board and the island. The live packs still wander and fight, and reloading the workshop clears its session. Everything in the story save stays separate.
+**Workshop.** The temporary level 9 Warden starts with the book open. Pick a hunt and choose **To the hunt**. After the fight, choose **Collect at Wick’s**. Keyboard players can press **G** to go and **V** to return early or collect after victory. The workshop kit pairs the Stormfeather Fan with the Thunderlung Crossbow. Press **X** to aim down the crossbow, hold **K** to charge, release to fire. In close quarters, press **X** to put it away and tap **K** to use the fan. The workshop provides a lift between the board and the island. The live packs still wander and fight, and reloading the workshop clears its session. Everything in the story save stays separate.
 
 | Read the book | Follow the lead |
 |---|---|
@@ -37,6 +37,31 @@ The studies use the same enemy models as the game. The field column shows actual
 | ![Gull Brute](hunts/brute.webp) Gull Brute | ![Iron Brute](hunts/brute_rare.webp) **Iron Brute** | [![Skyfold](hunts/brute-field.webp) Skyfold](hunts/brute-field.webp) | A barred iron jaw and twin hooks above the shoulders. Let the maul swing past. |
 
 On the first trip to the Belfry, the lift dropped the Warden into the pickup for the Great Updraft. She left the fight without touching the stick. The shortcut now looks for a clear line to the quarry and room to stand along the contour. In a second pass all twelve choices produced their intended living targets, between 4.8 and 14.7 metres from the Warden after 38 frames. These arrival checks cover contact. The [contract tests](../../tests/rpg/sightings.test.ts) use simulated kills, then save, reload, collect the reward and reload again.
+
+## All twelve on one ticket
+
+On workshop build `2559bf3`, a desktop pilot read the target positions and sent key, mouse and button events. The media harness advanced the game in fixed steps with a temporary character. The twelve fights used the packs on the islands. The book and poster actions handled signing, payment and the charm. The pilot used the workshop lifts between fights. [Story travel](PLAYTEST.md) is a separate run.
+
+Deadeye can push a Warden off the good sightline. Closing with the fan worked better than trading shots from the hillside. Thunderhead caught the Warden twice. Both times she returned to Crow’s Perch with nine names still checked off. The health readings below are from the end of the successful attempts, before returning for payment.
+
+| Order | Field photo | Health | Book after the kill |
+|---:|---|---:|---:|
+| 1 | [Goldhorn Cragram](hunts/contract-01.webp) | 411 HP | 1 / 12 |
+| 2 | [Gleamling](hunts/contract-02.webp) | 407 HP | 2 / 12 |
+| 3 | [Crimson Kite](hunts/contract-03.webp) | 411 HP | 3 / 12 |
+| 4 | [Bloomling](hunts/contract-04.webp) | 411 HP | 4 / 12 |
+| 5 | [Sunray](hunts/contract-05.webp) | 259 HP | 5 / 12 |
+| 6 | [Scarred Deckhand](hunts/contract-06.webp) | 411 HP | 6 / 12 |
+| 7 | [Emberwing](hunts/contract-07.webp) | 374 HP | 7 / 12 |
+| 8 | [Deadeye](hunts/contract-08.webp) | 428 HP | 8 / 12 |
+| 9 | [Runed Sentinel](hunts/contract-09.webp) | 389 HP | 9 / 12 |
+| 10 | [Thunderhead](hunts/contract-10.webp) | 134 HP | 10 / 12 |
+| 11 | [Fuse-Mad Monkey](hunts/contract-11.webp) | 445 HP | 11 / 12 |
+| 12 | [Iron Brute](hunts/contract-12.webp) | 413 HP | 12 / 12 |
+
+| [Collect Night Watch](hunts/watch-complete.webp) | [The owl goes into the pack](hunts/watch-paid.webp) |
+|---|---|
+| ![Wick’s gold reward button after the twelfth contract](hunts/watch-complete.webp) | ![Confirmation of the charm being packed after claiming](hunts/watch-paid.webp) |
 
 ## Implementation notes for Wildshard
 
