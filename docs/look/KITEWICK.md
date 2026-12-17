@@ -446,3 +446,5 @@ I returned to §§2.10, 4.9, 5.9 and 11 and read Suli’s request for six bundle
 The stills use the game’s Studio renderer on a fixed clock with the player at Westgate. Portrait adds 14°. These long views pass the full Heights chain, and both desktop and phone already exceed their triangle targets. Recheck on an actual rider.
 
 The first board run also exposes the back of the plum sleeping tent. By (70.4, 345.9, 94.7) it fills much of the left side of the frame. Put a drying wing there, rigged to the actual tent, so the camp’s purpose is visible the moment the rider reaches it.
+
+The white sapling to the right of this bridge is a `bareTree`. Looking back at §5 and the earlier living trees, the unbroken pole and four crosspieces look more like a coat stand. Branch the storm-bitten wood, split the crown and darken the char, without changing its seed or collider. The before frame is the first bridge view above.
