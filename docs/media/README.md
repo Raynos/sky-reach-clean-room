@@ -8,21 +8,28 @@ it is built that way, before reading any code.
 
 Sky Reach is a single-player game that plays like one zone of an MMO:
 a cube of sky about 500 m on a side, filled from the cloud sea to the
-top with floating islands. The Underglow sits low under the road isles,
-the road isles and the village of Kitewick fill the middle band, the
-Gale Heights climb above them, and the Storm Crown caps the cube. The
-light is golden hour forever and there is no weather, so the zone
-changes with altitude instead. The hero, the Reachwarden, rides a
-hoverboard along wind rivers, updrafts, gust vents and glow bridges,
-dives and catches the board in mid-air, rides Old Mossback the sky
-whale, boards the pirate flagship the Cinder Gull, and levels from 1 to
-12 through a ten-quest main story ending against Captain Vane Harrow
-and the chained wind Zephra, with ten side quests, bounties and
-happenings. It is phone first (portrait and landscape touch HUDs) with
-a full desktop HUD, third person with first person for ranged weapons,
-and is built in TypeScript with three.js and Rapier, no server. The
-brief is `README.md` and the zone spec is `ZONE-DESCRIPTION.md` at the
-repo root.
+top with floating islands. This library shows V2, the full remake:
+the hero, the Reachwarden, learns to fly a paper kite with Marshal Oda
+at Westgate, owns a board in the first minutes and rides it along
+wind rivers, updrafts, gust vents and glow bridges; then, with the
+same move, flies the whole timber town of Kitewick, which casts off
+from its stone island under one great kite sail and is led through
+the Gale Heights and alongside the pirate flagship the Cinder Gull.
+The Underglow sits low under the road isles, the road isles and
+Kitewick fill the middle band, the Gale Heights climb above them and
+the Storm Crown caps the cube; the light is golden hour forever and
+there is no weather, so the zone changes with altitude instead. Ten
+chapters and 45 objectives take the hero from level 1 to 12 through
+the Rootvault in an island's keel, Old Mossback the sky whale, the
+Gull's decks and hold, and the final fight against Captain Vane
+Harrow and the chained wind Zephra, then home to take Oda flying; side
+quests, bounties, happenings and the people of the Reach, who call
+you from the Reach panel, fill the rest. It is phone first (portrait
+and landscape touch HUDs) with a full desktop HUD, third person with
+first person for ranged weapons, and is built in TypeScript with
+three.js and Rapier, no server. The brief is `README.md` and
+`ZONE-DESCRIPTION.md` at the repo root; the remake is
+`docs/V2-FULL-REMAKE-PLAN.md` and its state is `NEXT.md`.
 
 ## How it is organised
 
@@ -42,9 +49,10 @@ caption says so and starts "Weak:".
 | [clips/](clips/README.md)       | Gameplay videos, 10 s or less         |
 | [trailer/](trailer/README.md)   | Two trailers, landscape and portrait  |
 
-In all: 144 stills (zone 53, golden 18, HUD 19, combat 31, features
-23), each shot in portrait, landscape and desktop, so 432 takes; 21
-clips with their posters and 4 trailers; about 100 MB.
+In all: 151 stills (zone 55, golden 20, HUD 20, combat 32, features
+24), each shot in portrait, landscape and desktop, so 453 takes; 20
+clips (22 files: two are shot in both portrait and landscape) with
+their posters, and 4 trailers; about 128 MB.
 
 ## What is not here yet
 
@@ -53,19 +61,44 @@ clips with their posters and 4 trailers; about 100 MB.
   so zone/ and golden/ vary by altitude and by part of the map instead:
   the Underglow, the road isles, the Gale Heights, the Storm Crown and
   the cloud sea.
-- Loot orbs: the game picks loot up almost as it drops, so a staged
-  kill showed only dust and a higher marks counter. The still was
-  dropped.
+- Loot orbs: V2 still pulls loot to the hero a third of a second after
+  it drops (`ORB_MAGNET_R` in `src/game/director/loot.ts`), so a staged
+  kill shows only dust and a higher marks counter. No still.
 - The hawk in flight: the hawk launcher's still shows the launcher
   and its sight but not the hawk, and is marked Weak.
-- Flying foes up close: Stormcrows, Skyrender and Galecaller dive
-  straight at the lens when engaged and fill the frame with a wing.
-  Their stills spawn them unengaged, so they hang back over the
-  hero; the captions say so.
+- Flying foes up close: Stormcrows, Skyrender, Galecaller and the
+  Driftrays dive straight at the lens when engaged and fill the frame
+  with a wing. Their stills spawn them unengaged, so they hang back
+  over the hero; the captions say so.
+- The hero steering Kitewick on its line: the stills set the town at
+  its high berth and broadside to the Gull through the journey's own
+  save (`zone.kitewick.restore`), and the clip shows the cast-off, but
+  nothing shows the hero leading the town through the sky by its line
+  (main quest "Cast off" to "Bring Kitewick alongside").
+- The last ride: the ending is shown by its card (hud/victory); taking
+  Oda flying after it (main quest "The Storm Crown", last step) is not
+  shot.
+- The Keelwarden for a whole clip: his slam throws the hero far back,
+  even spawned unengaged with the hero kept alive, so the clip loses
+  him in its last seconds (Weak in its caption). Changing that is game
+  code, which this lane does not touch.
 - The play-test bot (`tools/playtest`) runs on wall-clock timers and
   would race in stepped clips, so nothing here uses it.
 - Sound in the clips: clips are silent by spec. The trailers carry the
   game's own score and effects, rendered offline.
+
+## Weak
+
+Shots whose captions start a "Weak:" line, by section:
+
+- zone: great-updraft.
+- golden: great-updraft.
+- combat: driftrays, old-butterhorn, whistling-meg, mother-gloom,
+  sunscale, the-echoing-warden, captain-vane-harrow, hawk-launcher,
+  flintlock.
+- features: mossback-sings.
+- clips: the-keelwarden, starfall, kitewick-casts-off.
+- trailer: the edit and music are V1's, re-staged on V2's subjects.
 
 ## Single-view shots
 
@@ -83,15 +116,25 @@ starts a new game without the title card and `?nogov` turns off the
 resolution governor (which would read stepped frames as slow). The
 adapter also switches the governor off and sets the quality tier
 from the page. The patches it makes (keep the hero alive, stop
-natural spawns, no camera shake, a held field of view) are page-side,
-in `tools/media/adapter.js`, and none changes play.
+natural spawns, no camera shake, a held field of view, the
+neighbours' overheard lines hidden) are page-side, in
+`tools/media/adapter.js`, and none changes play. Kitewick is set
+aloft through its own journey save (`zone.kitewick.restore`) and cast
+off through its own launch (`launch` and `takeLine`).
 
 ## How it was shot
 
-The stills were shot from the production build of commit `7dfbbcf`,
-served locally, on 2026-12-01; the clips and trailers from commit
-`2b9ea44` on 2026-11-30. The game's code is the same at both: the
-commits between them add only this library.
+This library shows V2, the full remake. Everything in it was shot on
+2026-12-17 from the production build of commit `1d674b3`, served
+locally; the game's code last changed at `d5d15e8`, and the commits
+after it touch only `NEXT.md`. It replaces the V1 library shot on
+2026-12-01 at `7dfbbcf`: every V1 shot was re-shot, the ones whose
+subject V2 moved or remade were re-aimed (Kitewick's market, its
+wharf, the kite raid, which now hunts the Anchorhold ferry, the
+happenings round the town, the launches), and new ones were added
+for what V2 is about (Oda's kite, Kitewick under sail and alongside
+the Gull, casting off, the ram on Westgate's shoulder, the Reach
+panel). Nothing was dropped.
 
 - **Stills** are shot three times, once per layout, each with that
   layout's own HUD: 402x874 portrait and 874x402 landscape (both
@@ -165,4 +208,7 @@ what its caption says.
 
 Sizes: this folder is in git, so keep stills at their view's size
 (JPEG q80), clips under about 3 MB each, trailers under 15 MB, and the
-whole folder under 120 MB.
+whole folder near 130 MB. The V1 library was about 100 MB; V2's denser
+islands make the same q80 stills about half again as heavy (zone/ went
+from 13 to 20 MB), so the V2 library is 128 MB. If it must shrink, the
+clips are the place: raise a clip's `crf` in `clips.js`.
