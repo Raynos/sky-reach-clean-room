@@ -121,9 +121,11 @@ export const AMBIENT_SPAWNS: readonly AmbientSpawn[] = [
   A('goatfell_wisps', 'goatfell', 'wisp', 3, 2, 7, [-0.05, 0.23], { rareChance: 0 }),
   A('goatfell_butterhorn', 'goatfell', 'elite_butterhorn', 1, 4, 6, [-0.65, -0.5]),
   A('millstone_goats', 'millstone', 'goat', 3, 2, 10, [0.4, 0.3]),
-  A('lanternwood_wisps', 'lanternwood', 'wisp', 4, 3, 8, [0.45, -0.4]),
-  A('lanternwood_glade', 'lanternwood', 'wisp', 3, 4, 8, [-0.44, -0.42]),
-  A('lanternwood_meg', 'lanternwood', 'elite_meg', 1, 5, 10, [-0.5, 0.35]),
+  // Fenn keeps the path between his house, the shrine and Kitewick clear.
+  // Leave that path for the outlying lamps and the patrols still guard them.
+  A('lanternwood_wisps', 'lanternwood', 'wisp', 4, 3, 8, [0.45, -0.4], { leash: 15 }),
+  A('lanternwood_glade', 'lanternwood', 'wisp', 3, 4, 6, [-0.66, -0.27], { leash: 11 }),
+  A('lanternwood_meg', 'lanternwood', 'elite_meg', 1, 5, 6, [-0.65, 0.4], { leash: 13 }),
   A('windfall_kites', 'windfall', 'kite_raider', 3, 4, 8, [0.35, 0.62]),
   // Keep the route over the west bank clear and give Jory the south shore.
   A('windfall_jory', 'windfall', 'elite_jory', 1, 6, 9, [-0.45, 0.68], { leash: 11 }),

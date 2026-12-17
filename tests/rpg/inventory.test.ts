@@ -174,6 +174,23 @@ describe('vitals & consumables', () => {
     rpg.dispose();
   });
 
+  it('lets players take a shrine immediately after a fall, without refunding health or erasing later hits', () => {
+    const h = makeHarness();
+    const { rpg } = h;
+    rpg.takeDamage(10);
+    expect(rpg.inCombat).toBe(true);
+    h.bus.emit('playerFell', {});
+    expect(rpg.inCombat).toBe(false);
+    const hp = rpg.hp;
+    for (let i = 0; i < 58; i++) rpg.update(0.1);
+    expect(rpg.hp).toBe(hp);
+    rpg.takeDamage(10);
+    expect(rpg.inCombat).toBe(true);
+    for (let i = 0; i < 61; i++) rpg.update(0.1);
+    expect(rpg.inCombat).toBe(false);
+    rpg.dispose();
+  });
+
   it('regenerates out of combat after 6 s', () => {
     const { rpg } = makeHarness();
     rpg.takeDamage(62.4); // 60 after L1 defense 4

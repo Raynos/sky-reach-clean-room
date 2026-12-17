@@ -23,6 +23,7 @@ export class Vitals {
   dead = false;
   /** Seconds since the last damage taken. */
   sinceDamage = 999;
+  private lastHitWasFall = false;
   tonicCooldown = 0;
   berryCooldown = 0;
   private hots: Hot[] = [];
@@ -43,7 +44,11 @@ export class Vitals {
     return this.core.combatStats().maxHp;
   }
   get inCombat(): boolean {
-    return this.sinceDamage < REGEN_DELAY;
+    return this.combatSeconds > 0;
+  }
+
+  get combatSeconds(): number {
+    return this.lastHitWasFall ? 0 : Math.max(0, REGEN_DELAY - this.sinceDamage);
   }
 
   /** Apply raw damage through defense. Returns damage actually taken. */
@@ -53,6 +58,7 @@ export class Vitals {
     const amount = Math.max(1, Math.round((raw * 100) / (100 + def)));
     const s = this.core.state;
     s.hp = Math.max(0, s.hp - amount);
+    this.lastHitWasFall = false;
     this.sinceDamage = 0;
     this.core.emit('playerDamaged', { amount, raw, hp: s.hp, maxHp: this.maxHp, source });
     if (s.hp <= 0) this.die();
@@ -83,6 +89,9 @@ export class Vitals {
     const t = this.core.now();
     if (t - this.lastFallAt < 1000 || this.dead) return; // de-dupe bus + direct call
     this.lastFallAt = t;
+    // A rescue ends the fight. The HP penalty still delays regeneration,
+    // but it mustn't lock shrine travel while the map has paused the clock.
+    this.lastHitWasFall = true;
     const lost = Math.floor(this.core.state.marks * FALL_MARK_LOSS);
     this.core.addMarks(-lost);
     const s = this.core.state;
@@ -104,6 +113,7 @@ export class Vitals {
     const before = s.hp;
     s.hp = this.maxHp;
     this.sinceDamage = 999;
+    this.lastHitWasFall = false;
     if (s.hp > before) this.core.emit('playerHealed', { amount: s.hp - before, hp: s.hp, maxHp: this.maxHp });
   }
 

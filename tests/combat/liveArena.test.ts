@@ -321,3 +321,37 @@ describe('the real Goatfell meadow', () => {
     expect(returns).toBeGreaterThan(0);
   }, 12_000);
 });
+
+describe('Lanternwood’s return path', () => {
+  it('lets a level-one rider rest at the shrine and walk back to the glow bridge', () => {
+    const wake = world.sites.get('lanternwood')!.pos;
+    const rim = world.zone.ways.ways.find(w => w.id === 'glow:kitewick-lanternwood')!.to.pos;
+    for (const seed of [1, 28, 501, 92]) {
+      const { player, pad, rig, combat, kit, step } = footPlayer(1, 'fan_reed', seed);
+      player.resetRide(wake.clone(), 0);
+      const forest = world.world.byId.get('lanternwood')!;
+      for (const group of AMBIENT_SPAWNS.filter(s => s.island === 'lanternwood' && !s.fromBounty)) {
+        const center = new Vector3();
+        expect(islandPoint(forest, group.off![0], group.off![1], center)).toBe(true);
+        combat.addSpawnGroup({ ...group, center, respawn: 0 });
+      }
+      const threats = new Set<string>();
+      let remaining = Infinity;
+      for (let i = 0; i < 60 * 35; i++) {
+        if (i >= 60 * 14) {
+          rig.yaw = Math.atan2(rim.x - player.pos.x, rim.z - player.pos.z);
+          pad.move.y = 1;
+          remaining = Math.hypot(rim.x - player.pos.x, rim.z - player.pos.z);
+          if (remaining < 2) break;
+        }
+        step();
+        for (const mob of combat.enemies) if (mob.engaged) threats.add(mob.spawnId ?? mob.defId);
+      }
+      if (PRINT) printOut(`Lanternwood ${seed}, ${remaining.toFixed(1)} m to bridge, ${threats.size} pursuers, ${kit.hp} HP`);
+      expect(combat.enemies.length).toBeGreaterThanOrEqual(8);
+      expect([...threats]).toEqual([]);
+      expect(remaining).toBeLessThan(2);
+      expect(kit.hp).toBe(kit.maxHp);
+    }
+  });
+});

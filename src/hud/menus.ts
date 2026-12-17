@@ -1392,7 +1392,8 @@ class MenuSystem implements Menus {
         const here = dist < 30 && Math.abs(sh.pos.y - p.y) < 30;
         s.append(h('div', `map-card${sh.unlocked ? '' : ' locked'}`, `<div class="mc-ic">${ICON.shrine}</div><div><div class="q-kicker">Wind shrine · ${esc(PLACE_NAMES[sh.id]?.sub ?? 'The Reach')}</div><h3 class="q-title">${esc(sh.name)}</h3><p class="q-sum">${sh.unlocked ? `Attuned. About ${Math.round(sh.pos.y)} m up, ${Math.round(dist)} m from you.` : 'Not yet attuned. Find the shrine and light it to ride the wind here.'}</p></div>`));
         const why = !sh.unlocked ? 'Not attuned' : here ? 'You are here' : '';
-        sp.acts.append(btn('gold cool', `${ICON.gust}${why || 'Ride the wind here'}`, () => this.travel(sh.id), !!why));
+        const action = this.d.rpg.inCombat ? 'Travel after combat' : 'Ride the wind here';
+        sp.acts.append(btn('gold cool', `${ICON.gust}${why || action}`, () => this.travel(sh.id), !!why));
       }
     } else if (pick?.kind === 'vessel') {
       const berth=m.vessels.find(ship=>ship.id===pick.id);
@@ -1463,7 +1464,7 @@ class MenuSystem implements Menus {
   private travel(id: string): void {
     const rpg = this.d.rpg;
     if (rpg.inCombat) {
-      this.toast('The wind will not carry you while foes are close.', true);
+      this.toast(`Close the map and avoid hits for ${Math.ceil(rpg.vitals.combatSeconds)} s to travel.`, true);
       return;
     }
     if (rpg.dead || this.d.director.respawning) {
