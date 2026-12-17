@@ -23,7 +23,15 @@ const prepare=()=>{
   const fell=z.pt('goatfell',-4,-2,.011);
   let goat;
   const mast=e.scene.getObjectByName('White signal • lower for distress');
+  const house=framed(z.pt('heights_dock',-5.5,-7),Math.PI+.7);
+  const tower=z.pt('heights_dock',0,0);
   const cameras={
+    dial:[house,[0,5.071,2.5],[-.36,4.38,7.64],39],
+    bell:[house,[0,2.982,2.5],[-1.12,1.857,10.34],46],
+    shore:[house,[0,2.281,2.5],[-1.048,1.765,6.517],46],
+    masthead:[tower,[0,12,0],[4.152,10.862,-15.271],44],
+    brazier:[tower,[0,12.43,0],[2.191,17.621,9.528],59],
+    duties:[tower,[.491,1.492,-1.918],[2.056,1.691,-6.715],56],
     ensign:[mast,[-.581,-.11,.891],[-3.171,-.736,.167],34],
     pennant:[mast,[-.581,-.11,.891],[3.117,.203,1.541],33],
     watch:[mast,[-.83,-2.86,.37],[-11.56,1.721,8.61],44],
@@ -86,6 +94,9 @@ const prepare=()=>{
   });
   window.study=(name,flags)=>{
     const after=flags!=='before',all=flags==='all';
+    if(['masthead','brazier'].includes(name)){
+      for(const id of ['ember','gale','echo'])r.core.setFlag('lit:shrine_'+id,Number(after));
+    }
     const award=name.startsWith('badge-')?name.slice(6):'goat_rare';
     for(const id of ['ora_chimes_arranged','dell_bells_returned','pim_vista_sketches','fenn_lantern_shortcut',
        'brisa_post_delivered','ferry_crew_rescued','quill_passage_open','nan_nets_rehung','suli_flock_repaired','hesk_home_light']){
@@ -109,7 +120,7 @@ const prepare=()=>{
       if(!goat)goat=g.combat.spawnOne('goat',fell,3,{spawnId:'goatfell_goats'});
       goat.pos.copy(fell);goat.yaw=0;goat.state='idle';goat.stateTime=1;
     }
-    for(let j=0;j<(catShot?32:name==='signal'||name==='call'?48:4);j++){
+    for(let j=0;j<(catShot?32:name==='signal'||name==='call'||origin===tower?48:4);j++){
       e.render=()=>{};try{g.frame(1/30);}finally{e.render=render;}
     }
     if(origin===fell){

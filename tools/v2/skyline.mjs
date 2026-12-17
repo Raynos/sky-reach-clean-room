@@ -10,6 +10,14 @@ const id='sky-air-'+process.pid,p=await connect(await browserUrlAsync(id));
 const errors=[];
 p.on(m=>{if(m.method==='Runtime.exceptionThrown') errors.push(m.params.exceptionDetails?.exception?.description||'exception');if(m.method==='Runtime.consoleAPICalled'&&m.params.type==='error')errors.push(m.params.args.map(a=>a.value).join(' '))});
 const cameras=[
+  ['moss-first',[-6.4,2,13.46],[-3.46,.747,1.8],58,'mossback'],
+  ['moss-turn',[-3.46,1.95,2.82],[3.2,1,-1.5],61,'mossback'],
+  ['heights-east',[207,367,113],[182,359,108],69],
+  ['heights-lantern',[163,360,83],[180,357,103],61],
+  ['heights-bird',[175,391,115],[182,356,109],64],
+  ['heights-return',[176.5,358.33,97],[186,358.21,110],62],
+  ['heights-berth',[179.31,358.63,99.72],[170,357.86,92],58],
+  ['heights-keel',[160,346,86],[178,356,102],59],
   ['moss-long',[145,9,124],[0,-12,-7],48,'mossback'],
   ['moss-cove',[76,-33,113],[0,-11,26],51,'mossback'],
   ['moss-hello',[39,-15,69],[15,-14,52],55,'mossback'],

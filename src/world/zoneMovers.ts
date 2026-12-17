@@ -8,6 +8,7 @@ import { backGarden, backTrees } from './leviathan/garden';
 import { plantMeadow } from './leviathan/meadow';
 import { letHimSee } from './leviathan/gaze';
 import { growSkin } from './leviathan/skin';
+import { heightsBerth } from './heights/berth';
 import { audio } from '../core/audio';
 import { bus } from '../core/events';
 import { COL } from '../fx/fx';
@@ -198,6 +199,7 @@ function mossback(z: Zone): void {
   z.ways.addMover('mossback', 'Old Mossback', back);
   z.ways.addShrine('mossback_shrine', shrine.pos, 'mossback');
   const landing = z.h.sites.get('heights_landing');
+  const clock=landing&&heightsBerth(z,landing,STOP_DOCK);
   if (landing) {
     const hole = z.h.sites.set('mossback_blowhole', blow, { anchor: node, platform: plat });
     z.ways.add({
@@ -422,6 +424,7 @@ function mossback(z: Zone): void {
 
     // the blowhole breathes; beside the dock it will throw you ashore
     const atDock = dwell > 0 && Math.abs(u - STOP_DOCK) < 1e-6;
+    clock?.(u,atDock,dt);
     puff -= dt;
     blowCool = Math.max(0, blowCool - dt);
     node.localToWorld(_p.copy(blow));

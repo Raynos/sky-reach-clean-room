@@ -32,9 +32,15 @@ function swim(seconds: number): { dock: number; up: number; fastest: number; fir
   const up = leviathanPath(STOP_UP, new Vector3());
   const at = him.object.position;
   const prev = at.clone();
+  const hand=B.zone.h.scene.getObjectByName('Mossback • lap hand')!;
+  const moon=B.zone.h.scene.getObjectByName('Mossback • berth light')!;
+  const predicted=new Vector3();
   const out = { dock: 0, up: 0, fastest: 0, firstUp: -1 };
   for (let t = 1; t <= seconds; t++) {
     S.run(1);
+    leviathanPath(STOP_DOCK-hand.rotation.z/(Math.PI*2),predicted);
+    expect(xz(at,predicted)).toBeLessThan(.001);
+    if(moon.visible)expect(xz(at,dock)).toBeLessThan(.001);
     if (xz(at, dock) < 0.5) out.dock++;
     if (xz(at, up) < 0.5) {
       out.up++;
@@ -187,5 +193,28 @@ describe('Old Mossback', () => {
     expect(S.player.platform).toBe(him);
     expect(S.rpg.inCombat).toBe(false);
     expect(s.fastest).toBeGreaterThan(14);
+  });
+
+  it('raises just the answered lamps on the Heights mast, in the order played',()=>{
+    const {scene}=B.zone.h;
+    const lights=['Ember','Gale','Echo'].map(n=>scene.getObjectByName(n+' • mast light')!);
+    const height=()=>lights.map(l=>l.position.y);
+    const low=height();
+    try {
+      for(const i of [2,0,1]){
+        const old=height();
+        S.rpg.core.setFlag(['lit:shrine_ember','lit:shrine_gale','lit:shrine_echo'][i],1);
+        S.run(1.6);
+        const next=height();
+        for(const j of [0,1,2]){
+          if(i===j)expect(next[j]-old[j]).toBeGreaterThan(2.8);
+          else expect(Math.abs(next[j]-old[j])).toBeLessThan(.024);
+        }
+      }
+    }finally{
+      for(const key of ['ember','gale','echo'])S.rpg.core.setFlag('lit:shrine_'+key,0);
+      S.run(1.6);
+    }
+    height().forEach((y,i)=>expect(Math.abs(y-low[i])).toBeLessThan(.024));
   });
 });
