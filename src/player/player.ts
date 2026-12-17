@@ -379,8 +379,8 @@ export class Player implements PlayerPort {
       if (m) {
         const cls = m.weaponClass;
         if (cls === 'fan') this.meleeMesh = makeFan(FAN_STYLES[m.itemId] ?? FAN_STYLES.default);
-        else if (cls === 'glaive') this.meleeMesh = makeGlaive(m.itemId === 'glaive_tempest' ? [0xb8d8ff, 0xf6fbff] : [0xcfd6dc, 0xf6fbff], m.itemId === 'glaive_drift' ? 0 : 2.5);
-        else this.meleeMesh = makeMaul();
+        else if (cls === 'glaive') this.meleeMesh = makeGlaive(m.itemId);
+        else this.meleeMesh = makeMaul(m.itemId);
       }
     }
     const r = this.rpg.weapon('ranged');

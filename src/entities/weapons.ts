@@ -5,15 +5,17 @@
  * Melee weapons: grip at the origin, blade along +Y, flat in the XY plane.
  * Ranged weapons: grip at the origin, barrel along +Z.
  */
-import { Mesh, Vector3 } from 'three';
+import { Mesh } from 'three';
 import { foldHawk } from './silkHawk';
 import { fanSilk, hingeFan } from './foldingFan';
-import { KIND, MeshBuilder } from '../util/meshBuilder';
+import { MeshBuilder } from '../util/meshBuilder';
 import { makePropMaterial } from '../render/materials';
 import { LAYER_SHADOW } from '../render/engine';
 import { DoubleSide } from 'three';
 
-const V = (x: number, y: number, z: number) => new Vector3(x, y, z);
+import { bomb, bolt, cutlass } from './armament/blades';
+import { forgeGlaive } from './armament/glaives';
+import { forgeMaul } from './armament/mauls';
 
 function finish(b: MeshBuilder, shadow = true): Mesh {
   const m = new Mesh(b.build(), makePropMaterial({ side: DoubleSide }));
@@ -54,50 +56,21 @@ export function makeFan(style: FanStyle = FAN_STYLES.default, radius = 0.66, spr
   return fan;
 }
 
-export function makeGlaive(tint: [number, number] = [0xcfd6dc, 0xf6fbff], glow = 0, shaft = 0x7a5238): Mesh {
-  const b = new MeshBuilder();
-  b.cyl(0.024, 0.028, 2.0, 7, { color: [shaft, shaft + 0x101008] }, 0, -0.75, 0);
-  b.cyl(0.04, 0.03, 0.08, 8, { color: 0xf2c75c, kind: KIND.metal }, 0, 1.2, 0);
-  // blade: a long leaf, edge toward +X
-  const pts: [number, number][] = [
-    [0, 1.26], [0.11, 1.4], [0.15, 1.62], [0.1, 1.9], [0, 2.08], [-0.035, 1.8], [-0.03, 1.45],
-  ];
-  for (let i = 1; i < pts.length - 1; i++) {
-    for (const z of [0.012, -0.012]) {
-      b.tri(V(pts[0][0], pts[0][1], 0), V(pts[i][0], pts[i][1], z), V(pts[i + 1][0], pts[i + 1][1], z), { color: tint, kind: KIND.metal }, true);
-    }
-  }
-  if (glow > 0) b.beam(V(0.12, 1.4, 0), V(0.02, 2.06, 0), 0.02, { color: 0x8ff6ff, kind: KIND.glow, emissive: glow }, 0.03);
-  b.cone(0.03, 0.12, 6, { color: 0xf2c75c, kind: KIND.metal }, 0, -0.87, 0);
-  // ribbon under the blade
-  b.quad(V(0, 1.2, 0.02), V(0.0, 1.16, 0.02), V(-0.22, 0.86, 0.06), V(-0.26, 0.92, 0.06), { color: 0xe8503c, sway: 0.4, sss: 0.5 }, true);
+export function makeGlaive(id='glaive_drift'):Mesh{
+  const b=new MeshBuilder();
+  forgeGlaive(b,id);
   return finish(b);
 }
 
-export function makeMaul(): Mesh {
-  const b = new MeshBuilder();
-  b.cyl(0.03, 0.034, 1.5, 7, { color: [0x6a4634, 0x8a6044] }, 0, -0.45, 0);
-  // anchor head
-  b.cyl(0.05, 0.05, 0.5, 8, { color: [0x6d6f80, 0xaab0c0], kind: KIND.metal }, 0, 1.0, 0);
-  b.push().translate(0, 1.08, 0);
-  b.torus(0.3, 0.05, 6, 12, { color: [0x5d5f70, 0x9aa0b0], kind: KIND.metal }, 0, 0, 0, Math.PI);
-  b.pop();
-  b.push().translate(0, 1.08, 0).rotateZ(Math.PI);
-  b.torus(0.3, 0.055, 6, 12, { color: [0x5d5f70, 0x9aa0b0], kind: KIND.metal }, 0, 0, 0, Math.PI);
-  b.pop();
-  for (const s of [-1, 1]) b.cone(0.09, 0.2, 6, { color: 0xaab0c0, kind: KIND.metal }, s * 0.3, 1.1, 0);
-  b.torus(0.07, 0.02, 5, 10, { color: 0xf2c75c, kind: KIND.metal }, 0, 1.55, 0);
+export function makeMaul(id='maul_anchor'):Mesh{
+  const b=new MeshBuilder();
+  forgeMaul(b,id);
   return finish(b);
 }
 
-export function makeCutlass(): Mesh {
-  const b = new MeshBuilder();
-  b.cyl(0.022, 0.024, 0.16, 6, { color: 0x4a3028 }, 0, -0.1, 0);
-  b.torus(0.07, 0.014, 5, 10, { color: 0xd9a441, kind: KIND.metal }, 0.03, 0.02, 0, Math.PI);
-  const pts: [number, number][] = [[-0.02, 0.06], [0.05, 0.06], [0.085, 0.45], [0.06, 0.78], [-0.03, 0.92], [-0.035, 0.5]];
-  for (let i = 1; i < pts.length - 1; i++) {
-    for (const z of [0.008, -0.008]) b.tri(V(pts[0][0], pts[0][1], 0), V(pts[i][0], pts[i][1], z), V(pts[i + 1][0], pts[i + 1][1], z), { color: [0xb8bec8, 0xf2f6fa], kind: KIND.metal }, true);
-  }
+export function makeCutlass():Mesh{
+  const b=new MeshBuilder();
+  cutlass(b);
   return finish(b);
 }
 
@@ -118,25 +91,14 @@ export { makeFlintlock } from './armament/pistols';
 
 export { BOARD_STYLES, makeBoard, turnBoard, type BoardStyle } from './board';
 
-export function makeBomb(): Mesh {
-  const b = new MeshBuilder();
-  b.sphere(0.2, 10, 8, { color: [0x2c2a3a, 0x5a566e], kind: KIND.metal });
-  b.cyl(0.05, 0.06, 0.06, 6, { color: 0x8a8090 }, 0, 0.17, 0);
-  b.cyl(0.012, 0.012, 0.12, 4, { color: 0xd9c8a0 }, 0, 0.22, 0);
-  b.sphere(0.04, 6, 5, { color: 0xffc46a, kind: KIND.glow, emissive: 6 }, 0, 0.36, 0);
-  return finish(b, false);
+export function makeBomb():Mesh{
+  const b=new MeshBuilder();
+  bomb(b);
+  return finish(b,false);
 }
 
-export function makeBolt(): Mesh {
-  const b = new MeshBuilder();
-  b.push().rotateX(Math.PI / 2);
-  b.cyl(0.012, 0.012, 0.7, 5, { color: 0xf2e6c8 }, 0, -0.35, 0);
-  b.cone(0.03, 0.1, 5, { color: 0xcfd6dc, kind: KIND.metal }, 0, 0.35, 0);
-  b.pop();
-  for (let i = 0; i < 3; i++) {
-    b.push().rotateZ((i / 3) * Math.PI * 2);
-    b.tri(V(0, 0, -0.35), V(0, 0.06, -0.38), V(0, 0, -0.2), { color: 0xe8503c }, true);
-    b.pop();
-  }
-  return finish(b, false);
+export function makeBolt():Mesh{
+  const b=new MeshBuilder();
+  bolt(b);
+  return finish(b,false);
 }
