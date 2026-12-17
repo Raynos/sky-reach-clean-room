@@ -29,7 +29,7 @@ declare module '../core/events' {
     playerJump: { air: boolean; board: boolean };
     playerLand: { speed: number; hard: boolean };
     playerSwing: { weapon: WeaponClass; index: number; anim: string; dur: number; hit: number; range: number; arc: number };
-    playerSwingHit: { hits: number; tag: string; origin: Vector3; dir: Vector3; range: number; arcDeg: number; final: boolean };
+    playerSwingHit: { hits: number; tag: string; origin: Vector3; dir: Vector3; range: number; arcDeg: number; final: boolean; anim?: string };
     playerGust: { origin: Vector3; dir: Vector3; air: boolean };
     playerShot: { kind: 'bolt' | 'hawk' | 'spark'; charge: number; origin: Vector3; dir: Vector3 };
     playerPump: { pumps: number; max: number };
@@ -1473,7 +1473,7 @@ export class Player implements PlayerPort {
     const sweep: MeleeSweep = { origin, dir, range: sw.range, arcDeg: sw.arc, height: 2.4, power: sw.power, knock: sw.knock, lift: sw.lift, stagger: sw.stagger, tag };
     const hits = c ? c.playerMelee(sweep) : 0;
     if (hits > 0) this.sinceCombat = 0;
-    bus.emit('playerSwingHit', { hits, tag, origin, dir, range: sw.range, arcDeg: sw.arc, final: sw.power > 1.6 });
+    bus.emit('playerSwingHit', { hits, tag, origin, dir, range: sw.range, arcDeg: sw.arc, final: sw.power > 1.6, anim: sw.anim });
   }
 
   private beginSkill(name: string): void {
@@ -1522,7 +1522,7 @@ export class Player implements PlayerPort {
     }
     const hits = c ? c.playerMelee(sweep) : 0;
     if (hits > 0) this.sinceCombat = 0;
-    bus.emit('playerSwingHit', { hits, tag: sweep.tag, origin, dir, range: sweep.range, arcDeg: sweep.arcDeg, final: true });
+    bus.emit('playerSwingHit', { hits, tag: sweep.tag, origin, dir, range: sweep.range, arcDeg: sweep.arcDeg, final: true, anim: this.skillAnim || undefined });
   }
 
   private updateRanged(dt: number): void {
