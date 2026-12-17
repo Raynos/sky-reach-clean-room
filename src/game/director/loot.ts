@@ -160,7 +160,10 @@ const SHARD_COUNT = 12;
 const SHARD_FALL = 7;
 const SHARD_LIFE = 25;
 const SHARD_CATCH_R = 1.8;
-const STARFALL_ROADS = new Set(['orchard_overpass', 'kite_run', 'kite_return', 'gale_ring_1', 'gale_ring_2', 'gale_ring_3', 'gale_ring_4', 'kitewick_voyage_salvage:return']);
+const STARFALL_ROADS = new Set([
+  'orchard_overpass', 'kite_run', 'road:practice', 'kite_return',
+  'gale_ring_1', 'gale_ring_2', 'gale_ring_3', 'gale_ring_4', 'kitewick_voyage_salvage:return',
+]);
 const STARFALL_MOUTH = 'starfall_road_mouth';
 
 interface ShardRt extends StarShard {

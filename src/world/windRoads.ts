@@ -320,6 +320,7 @@ export class WindRoads {
       if (old.riders === 0) this.zone.h.flows.removeRiver(old.river);
     }
     this.complete.set(def.id, this.createRoad(def, def.id, mode, lane, points, curve));
+    if (def.id === 'practice') this.zone.setWind('kite_run', false);
     if (isMillstoneRoad(def.id)) this.updateFreightway(def, lane.cargo === 'post');
     this.retell.set(def.id, 25);
     return true;
@@ -435,6 +436,7 @@ export class WindRoads {
       this.zone.ways.remove(road.way);
     }
     this.complete.clear();
+    this.zone.setWind('kite_run', true);
     this.freightways.clear();
     this.inFlight = [];
     this.retell.clear();
