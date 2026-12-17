@@ -1,11 +1,12 @@
-/** A clean start against a single live opponent. Only the three ordinary
- * Goatfell groups are rested. The trial uses real attacks, collision,
+/** A clean start against a single live opponent. The local herd or
+ * the Galespine flock rests until the player leaves the trial. The trial uses real attacks, collision,
  * hit-stop, gear, loot and the same fence as the campaign. */
+import { EYE } from '../player/player';
 import { bus } from '../core/events';
 import type { Enemy } from '../game/contracts';
 import type { Game } from '../game/game';
 
-export const meadowTakes={ram:'Turn the ram',puff:'Return the puff',fence:'Old Butterhorn',apple:'Oda’s kite'};
+export const meadowTakes={ram:'Turn the ram',puff:'Return the puff',fence:'Old Butterhorn',apple:'Oda’s kite',storm:'Galecaller'};
 export type MeadowTake=keyof typeof meadowTakes;
 const GROUP='studio_goatfell';
 const ORCHARD='westgate_duel';
@@ -19,7 +20,10 @@ export class Meadow {
   private done=false;
   private released=false;
   constructor(private game:Game,private cue:(message:string,duration?:number)=>void,private refresh:()=>void) {
-    bus.on('enemyHit',({enemy,tag})=>{
+    bus.on('enemyHit',({enemy,tag,shove,killed})=>{
+      if(this.opponent===enemy&&this.take==='storm'&&tag==='bolt'&&shove>=30&&!killed){
+        this.achieved('A clean hit. Follow the wings as they open.');
+      }
       if(this.opponent===enemy&&tag==='fan_reversal'){
         if(this.take==='ram')this.achieved('Charge turned. Close in while the ram skids.');
         if(this.take==='apple')this.achieved('The kite is free.');
@@ -36,7 +40,7 @@ export class Meadow {
     bus.on('enemyKilled',({enemy})=>{
       if(enemy!==this.opponent)return;
       this.done=true;
-      this.cue(this.take==='apple'?'Carry on up the stairs to Kitewick.':this.take==='fence'&&this.success?'Through the fence, then open the cache.':
+      this.cue(this.take==='storm'?'The high pass is clear.':this.take==='apple'?'Carry on up the stairs to Kitewick.':this.take==='fence'&&this.success?'Through the fence, then open the cache.':
         this.success?'Clean finish. Try the next encounter.':'Defeated. Reset to try the trick as well.',9);
       this.refresh();
     });
@@ -52,7 +56,8 @@ export class Meadow {
   }
   get ready(){return this.active&&!this.released}
   get finished(){return this.done&&this.active}
-  get next():MeadowTake{return this.take==='ram'?'puff':this.take==='puff'?'fence':this.take==='fence'?'apple':'ram'}
+  get next():MeadowTake{return this.take==='ram'?'puff':this.take==='puff'?'fence':this.take==='fence'?'apple':this.take==='apple'?'storm':'ram'}
+  private rests(id:string){return this.take==='storm'?id==='galespine_crows':normalHerd.includes(id)}
   private get group(){return this.take==='apple'?ORCHARD:GROUP}
 
   leave(){
@@ -63,7 +68,7 @@ export class Meadow {
     g.holdCombat=false;
     g.combat.removeSpawnGroup(GROUP);
     if(this.take==='apple')g.combat.resetGroup(ORCHARD);
-    for(const rec of g.director.spawner.ambient)if(normalHerd.includes(rec.g.id))g.director.spawner.add(rec);
+    for(const rec of g.director.spawner.ambient)if(this.rests(rec.g.id))g.director.spawner.add(rec);
     g.rig.focus=null;
     g.rig.focusWeight=0;
     g.rig.extraDist=0;
@@ -75,24 +80,31 @@ export class Meadow {
     this.take=take;
     this.active=true;
     this.done=this.success=this.released=false;
-    const old=take==='fence',puff=take==='puff',apple=take==='apple';
-    const defId=old?'elite_butterhorn':puff?'wisp':'goat';
-    const level=old?4:apple?1:2;
-    for(const rec of g.director.spawner.ambient)if(normalHerd.includes(rec.g.id))g.director.spawner.remove(rec);
+    const storm=take==='storm',old=take==='fence',puff=take==='puff',apple=take==='apple';
+    const defId=storm?'elite_gale':old?'elite_butterhorn':puff?'wisp':'goat';
+    const level=storm?10:old?4:apple?1:2;
+    for(const rec of g.director.spawner.ambient)if(this.rests(rec.g.id))g.director.spawner.remove(rec);
     rpg.dev.setLevel(level);
-    const fan=apple?'fan_reed':old?'fan_hornrib':'fan_paper';
+    const fan=storm?'fan_heights':apple?'fan_reed':old?'fan_hornrib':'fan_paper';
     rpg.core.inventory.add(fan,1,{required:true,silent:true,equip:true});
     rpg.core.inventory.add('board_plank',1,{required:true,silent:true,equip:true});
     rpg.core.unlock('board');
+    if(storm){
+      if(!rpg.core.inventory.owned('xbow_bellows'))rpg.core.inventory.add('xbow_bellows',1,{required:true,silent:true});
+      rpg.equip('xbow_bellows');
+      rpg.core.inventory.add('tonic_major',3,{silent:true});
+    }
     const point=(x:number,z:number)=>{
-      const p=zone.pt('goatfell',x,z);
+      const p=zone.pt(storm?'galespine':'goatfell',x,z);
       p.y=physics.groundY(p.x,p.z,p.y+1.3,4)??p.y;
       return p;
     };
-    const center=apple?g.sites.pos(ORCHARD)!.clone():old?point(-23,-18.21):point(-1.31,puff?-5.724:-4.196);
-    const here=apple?zone.pt('kitewick',-47.65,-6.96,.065):old?point(-23,-11.44):point(-4.67,1.32);
+    const center=storm?point(22.6,10.9):apple?g.sites.pos(ORCHARD)!.clone():old?point(-23,-18.21):point(-1.31,puff?-5.724:-4.196);
+    const here=storm?point(16.2,7.2):apple?zone.pt('kitewick',-47.65,-6.96,.065):old?point(-23,-11.44):point(-4.67,1.32);
     const yaw=Math.atan2(center.x-here.x,center.z-here.z);
     player.resetRide(here,yaw);
+    if(storm&&player.weaponOut!=='ranged')player.swapWeapon();
+    if(!storm&&player.weaponOut==='ranged')player.swapWeapon();
     rig.snapBehind(yaw,puff?-.101:-.187);
     // Enemies removed by the spawner are collected at the end of a sim
     // step. Finish the old take now so its body can't persist on Ready.
@@ -102,6 +114,10 @@ export class Meadow {
     if(apple){
       const orchard=g.director.spawner.siteAmbient.find(rec=>rec.g.id===ORCHARD);
       if(orchard)g.director.spawner.add(orchard);
+    }else if(storm){
+      // Give the circling bird its real flight radius. A held arena
+      // overrides leashing and would hide the behaviour under study.
+      combat.addSpawnGroup({id:GROUP,defId,level,center,count:1,radius:0,respawn:0,rareChance:0,dormant:true});
     }else combat.addSpawnGroup({id:GROUP,defId,level,center,count:1,radius:0,leash:22,respawn:0,rareChance:0,dormant:true,hold:22});
     combat.activateGroup(this.group);
     const e=this.opponent=combat.enemies.find(n=>n.spawnId===this.group&&n.alive)!;
@@ -114,6 +130,10 @@ export class Meadow {
       e.pos.y=physics.groundY(e.pos.x,e.pos.z,center.y+1.3,4)??center.y;
       e.vel.set(0,0,0);
     }
+    if(storm){
+      const d=Math.hypot(e.pos.x-here.x,e.pos.z-here.z);
+      rig.snapBehind(yaw,Math.atan2(e.pos.y+e.height*.57-here.y-EYE,d));
+    }
     e.yaw=yaw-Math.PI;
     e.engaged=false;
     e.state='idle';
@@ -121,7 +141,8 @@ export class Meadow {
     e.stateDur=1;
     g.holdCombat=true;
     const pad=g.hud.layout!=='desk';
-    this.cue(apple?pad?'Tap Start. Fan the ram as it charges.':'G to start. Tap K when the ram charges.':
+    this.cue(storm?pad?'Hold the bolt for three pumps. Drag to aim and release.':'Hold K for three pumps. Release to fire.':
+      apple?pad?'Tap Start. Fan the ram as it charges.':'G to start. Tap K when the ram charges.':
       take==='ram'?pad?'Move to start. Tap the fan as the horns come at you.':'G to start. Tap K as the horns reach you.':
       puff?pad?'Tap the fan as the puff reaches you.':'G to start. Tap K as the puff reaches you.':
       pad?'Stand between him and the fence. Dodge sideways as he charges.':'The red fence is behind you. Step aside with A or D as he charges.',3600);
