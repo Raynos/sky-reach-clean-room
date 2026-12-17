@@ -8,7 +8,9 @@ import { foldWall } from './heights/stonefold';
 import { sheaf, trough, pastureBell } from './heights/fodder';
 import { standard } from './heights/redStandard';
 import { battery } from './heights/battery';
-import { HARP } from './heights/approach';
+import { pinions } from './heights/pinions';
+import { votiveSteps } from './heights/crowgate';
+import { HARP, SIGNAL } from './heights/approach';
 import { windHarp } from './heights/strings';
 import { harp } from './heights/harp';
 import { resonator, stormRoost, type Voice } from './heights/organ';
@@ -200,7 +202,14 @@ function crowsPerch(z: Zone): void {
   const k = z.put(id, 0, 0, 0.3, 5);
   homeSignal(z,c,k);
   k.solid(0, 0.6, 0, 1.9, 0.8, 1.9, 'stone');
-  for (let i = 0; i < 4; i++) z.put(id, Math.cos(i * 1.6 + 0.4) * 8, Math.sin(i * 1.6 + 0.4) * 8, i, 1.5).pillar(rng, rng.range(3, 5), i === 2);
+  votiveSteps(z.put(id, 0, 0, SIGNAL.shrine, 4.3));
+  z.h.world.addClearing(id, c.x - 4.4, c.z - 3.3, 2.732);
+  for (let i = 0; i < 4; i++) {
+    const a = i * 1.6 + 0.4;
+    const column = i === 2 ? z.put(id, -10.43, -0.15, 1.57, 2.5) : z.put(id, Math.cos(a)*8, Math.sin(a)*8, i, 1.5);
+    column.pillar(rng, rng.range(3, 5), i === 2);
+  }
+  pinions(z);
   const fire = z.piece((kk) => hearth(kk,0,-.129,0,1.194,3.523),false);
   fire.position.set(c.x, c.y + 2.0, c.z);
   const beam = softLights(z.h.scene, [{ pos: V(c.x, c.y + 0.4, c.z), r: 12, color: 0xff9a3a, power: 0.55 }], [{ top: V(c.x, c.y + 120, c.z), height: 118, rTop: 2, rBot: 1.4, color: 0xffb060, power: 0.8 }]);
@@ -225,7 +234,7 @@ function crowsPerch(z: Zone): void {
       show();
     }
   });
-  z.shrine(id, -8, -6, 'crows_perch', 26, 0.7, "Crow's Perch Shrine");
+  z.shrine(id, -8, -6, 'crows_perch', 26, Math.atan2(8, 6), "Crow's Perch Shrine");
 }
 
 // ───────────────────────── the far Heights ─────────────────────────

@@ -5,13 +5,14 @@ import type { Group, Vector3 } from 'three';
 import type { MeshBuilder, Paint } from '../../util/meshBuilder';
 import type { Kit } from '../kit';
 import { V, TAU, PI, SIDES, ease } from '../kitewick/craft';
-import { caption } from '../kitewick/lettering';
+import { crowGate } from './crowgate';
+import { SIGNAL, rise } from './approach';
 import { detail } from '../artDistance';
 import type { Zone } from '../zone';
 import { bronze, enamel, gilt, ink, marble, night, rose, salt, slate, verde, white } from './palette';
 
 const {cos,sin}=Math;
-const azimuth=Math.atan2(13,-7),length=Math.hypot(13,7);
+const {yaw:azimuth,length}=SIGNAL;
 const eye:Paint={color:[0xf97112,0xffec8f],kind:4,emissive:2.051};
 const feather:Paint={color:[0x212038,0x404672],kind:7};
 const ash:Paint={color:[0x2a2134,0x683a36],kind:2,ao:[.68,.89]};
@@ -120,9 +121,9 @@ function stairs(z:Zone,k:Kit,c:Vector3){
   // The ground drops away immediately in front of the bird. Span
   // the hollow on struts. The collision surface uses the same rise.
   const top=z.pt('crows_perch',13,-7).y-c.y+.063;
-  const start=2.34,count=36,slope=length-start,w=1.492;
+  const start=SIGNAL.first,count=36,slope=length-start,w=1.492;
   const step=(j:number)=>start+slope*j/count;
-  const y=(j:number)=>.067+(top-.067)*j/count+.435*sin(PI*j/count);
+  const y=(j:number)=>rise(j/count);
   const b=k.b;
   k.walkSurface='stone';
   for(let j=1;j<=5;j++){
@@ -146,21 +147,7 @@ function stairs(z:Zone,k:Kit,c:Vector3){
       b.beam(V(s*w,low-1.354,u),V(s*(w-.233),low+.057,u+1.029),.126,night);
     }
   }
-  // A sign you can read from the climb, below the new wind gate.
-  for(const s of SIDES){
-    const x=2.31*s;
-    b.cyl(.126,.203,5.46,10,bronze,x,top-2.3,length);
-    b.cyl(.19,.215,.327,10,gilt,x,top+2.793,length);
-    b.pole(V(x,top+2.831,length),V(x*.51,top+3.914,length),.132,9,verde);
-    b.pole(V(x,top+3.114,length),V(x*1.216,top+4.957,length),.206,8,gilt,.001);
-    b.box(.381,.381,.384,ink[2],x,top+1.641,length);
-  }
-  b.box(4.973,.172,.298,bronze,0,top+3.023,length);
-  b.box(3.432,.748,.172,gilt,0,top+3.532,length);
-  b.box(3.319,.641,.187,ink[2],0,top+3.532,length);
-  b.push().translate(0,top+3.529,length-.101).rotateY(PI);
-  caption(b,'KITEWICK',.342,2.937);
-  b.pop();
+  crowGate(k,top);
   return {step,y,w,top};
 }
 

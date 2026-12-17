@@ -12,7 +12,7 @@ import { roads } from './trails/routes';
 import { turf } from './banks';
 import { cutCliffs } from './scarps';
 import { walkUp } from './windfall/footpath';
-import { stringBed } from './heights/approach';
+import { signalCut, stringBed } from './heights/approach';
 
 export type Biome =
   | 'meadow'
@@ -238,6 +238,7 @@ export class Island {
     }
     if(d.id==='windfall')h=walkUp(lx,lz,h);
     if(d.id==='galespine')h=stringBed(lx,lz,h);
+    if(d.id==='crows_perch')h=signalCut(lx,lz,h);
     // rounded lip
     const lip = smoothstep(0.84, 1, r01);
     h -= lip * lip * (0.5 + d.r * 0.018);
@@ -332,8 +333,8 @@ export class Island {
     const d = this.def;
     const s = d.seed;
     const small = d.r < 6 && !d.hole;
-    const segs = d.id==='windfall'?160:clamp(Math.round((TAU * d.r) / 2.1), small ? 10 : 18, 132);
-    const topRings = d.id==='windfall'?43:clamp(Math.round(d.r / 2.0), small ? 2 : 4, 34);
+    const segs = d.id==='windfall'?160:d.id==='crows_perch'?92:clamp(Math.round((TAU * d.r) / 2.1), small ? 10 : 18, 132);
+    const topRings = d.id==='windfall'?43:d.id==='crows_perch'?25:clamp(Math.round(d.r / 2.0), small ? 2 : 4, 34);
     const cliffRings = small ? 2 : d.hole ? 4 : clamp(Math.round(this.cliffH/.94), 5, 16);
     const underRings = d.hole ? clamp(Math.round(d.r / 3.2) + 3, 5, 16)
       : clamp(Math.ceil(this.depth/2.05), 10, 30);
