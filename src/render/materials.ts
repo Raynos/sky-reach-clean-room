@@ -372,19 +372,26 @@ void main(){
   vec4 material = clamp(vMat,0.,1.);
   float kind = floor((material.x * 255. + .5) / 32.);
   float finish = floor(material.x*255. + .5) - 32.*kind;
-  // Leaves part around the hero. A narrower opening clears fixed
-  // posts and moving rigging explicitly marked by the builder.
-  bool post = finish < 16. && mod(finish,4.)==1.;
-  if (uNearFade > 0.0 && (kind == 3.0 || post)) {
+  // The boom already respects solid walls. Relief, crane arms, rigging
+  // and shrine glass extend past those hulls. Part only the scenery
+  // between the rider and lens. Keep the floor and the far wall intact.
+  if (uNearFade > 0.0) {
     vec3 ch = uHero - cameraPosition;
-    float cl = length(ch);
-    if (cl > 1.0) {
-      vec3 cd = ch / cl;
-      float ht = dot(vWpos - cameraPosition, cd);
-      if (ht > 0.0 && ht < cl - 0.5) {
-        float perp = length(vWpos - cameraPosition - cd * ht);
-        float rr = post ? mix(.61,1.36,ht/cl) : mix(0.7, 1.7, ht / cl);
-        float open = (1.0 - smoothstep(rr * .55, rr, perp)) * (post ? .983 : .86);
+    vec3 cw = vWpos - cameraPosition;
+    float len2 = dot(ch,ch);
+    float proj = dot(cw,ch);
+    if (proj > 0. && proj < len2 && len2 > .75 &&
+        (vWpos.y > uHero.y - 1.18 || cameraPosition.y < uHero.y - 1.18)) {
+      float cl = sqrt(len2);
+      float t = proj / len2;
+      float front = (1.-t)*cl;
+      bool post = finish < 16. && mod(finish,4.)==1.;
+      bool leaf = kind == 3.;
+      if (front > .2 && (leaf || post || cl < 12.)) {
+        float perp = length(cw - ch * t);
+        float rr = leaf ? mix(.7,1.7,t) : mix(1.04,1.39,t);
+        float edge = smoothstep(.2, .54, front);
+        float open = (1.0 - smoothstep(rr * (leaf ? .55 : .7), rr, perp)) * edge * (leaf ? .86 : 1.);
         if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < open) discard;
       }
     }

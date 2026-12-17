@@ -265,13 +265,21 @@ export class CameraRig {
       _want.copy(_dir).negate();
       // Leave room for the Warden's silhouette beside a wall. At doorways the
       // shoulder can clear the jamb while the centre of her back is hidden.
-      const radius = this.mode === 'follow' && fpE < .5 ? .47 : .28;
-      const hit = this.physics.sweepSphere(_eye, _want, wantDist, radius);
-      d = hit < wantDist ? Math.max(0, hit - 0.05) : wantDist;
-      if (radius > .28 && offset > .04) {
-        const centre = this.physics.sweepSphere(_pivot, _want, d, .35);
+      // Stay inside the player's .34 m radius at the pivot. A larger
+      // sweep begins embedded in a wall even when walking parallel to
+      // it, reporting zero travel for a completely unobstructed boom.
+      const follow = this.mode === 'follow' && fpE < .5;
+      if (follow && offset > .04) {
+        const centre = this.physics.sweepSphere(_pivot, _want, d, .275);
         if (centre < d) d = Math.max(0, centre - .05);
       }
+      let hit = this.physics.sweepSphere(_eye, _want, d, .275);
+      if (follow && offset > .04 && hit < 2.35 && hit < d) {
+        // Tuck the shoulder at a jamb. Always test the shorter arc too.
+        _eye.lerp(_pivot, (1 - smoothstep(.45, 2.35, hit)) * smoothstep(0, .75, d - hit));
+        hit = this.physics.sweepSphere(_eye, _want, d, .275);
+      }
+      if (hit < d) d = Math.max(0, hit - .05);
     }
     // A wall can move into the boom in one frame. Cut to its clear side, then ease back out.
     this.dist = Math.min(d, damp(this.dist, d, 4.5, dt));
