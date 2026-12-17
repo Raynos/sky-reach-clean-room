@@ -7,7 +7,7 @@ import { pavement } from './stones';
 
 export function layRoads(zone: Zone): void {
   for (const [id, paths] of Object.entries(roads)) {
-    if (!paths) continue;
+    if (!paths?.some(path => path.cart)) continue;
     const island = zone.isl(id), { x, z, seed } = island.def;
     const b = zone.kit(id).at(x, 0, z).b;
     const ground = contact(island);

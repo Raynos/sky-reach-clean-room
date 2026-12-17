@@ -16,6 +16,7 @@ import {
 } from 'three';
 import { GLSL_FOG, GLSL_NOISE, GLSL_UNIFORMS, withShared } from '../render/shared';
 import { approach, type BridgeFit } from './trails/landings';
+import { trestle } from './trails/trestle';
 import { crossing } from './trails/crossing';
 import type { Kit } from './kit';
 
@@ -63,6 +64,7 @@ export function ropeBridge(kit: Kit, a: Vector3, b: Vector3, o: { width?: number
     }
   }
   if (o.banks) {
+    if (sag < 0 && o.banks[0].def.id === "anchorhold") trestle(kit, at, o.banks[0]);
     approach(kit, o.banks[0], a, b, w, verts, idx);
     approach(kit, o.banks[1], b, a, w, verts, idx);
   }

@@ -40,7 +40,7 @@ describe('Hauliers’ road', () => {
 
   it('crops every imprint tightly without marks bleeding onto adjacent hillsides', () => {
     let total = 0;
-    for (const def of islands.filter(d => roads[d.id])) {
+    for (const def of islands.filter(d => roads[d.id]?.some(path => path.cart))) {
       const { plate } = tread(def)!;
       const { width, height, data } = plate.image;
       if (!data) throw new Error("Missing track pixels on " + def.id);

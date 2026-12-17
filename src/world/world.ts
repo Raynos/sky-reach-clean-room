@@ -68,7 +68,7 @@ export class World {
   }
 
   private terrainMat(biome: Biome, isl: Island): ShaderMaterial {
-    const key = roads[isl.def.id] ? isl.def.id : biome;
+    const key = roads[isl.def.id]?.some(path => path.cart) ? isl.def.id : biome;
     let mat = this.terrainMats.get(key);
     if (!mat) {
       mat = makeTerrainMaterial(isl.pal, tread(isl.def));
