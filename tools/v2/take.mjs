@@ -211,6 +211,17 @@ try {
     })()`);
     else if(/^take:[a-z][a-z0-9-]*$/.test(act))await mouse('[data-take="'+act.slice(5)+'"]');
     else if(act==='title'&&story){/* stay at the live title */}
+    else if(act==='card'&&story){
+      // Leave the moving silk and original lettering in place. A film has
+      // no live controls, so take the buttons and hints off its end card.
+      await p.eval(`(()=>{
+        const root=document.querySelector('.tt.wind-title');
+        if(!root)throw Error('Record the end card from the title');
+        const style=document.createElement('style');
+        style.textContent='#hud .tt.wind-title :is(.tt-bottom,.tt-kite,.tt-foot){display:none}';
+        root.append(style);
+      })()`);
+    }
     else if(act==='enter'&&story)await mouse('.tt-btn.gold');
     else if(act==='read')await mouse('.dialog:not(.hidden) p');
     else if(act==='farewell')await mouse('.dialog:not(.hidden) .choice.k-bye');

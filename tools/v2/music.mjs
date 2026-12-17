@@ -1,9 +1,9 @@
 import { closeSession, connect, browserUrlAsync } from '../media/cdp.mjs';
-import { mkdir,writeFile } from 'node:fs/promises';
+import { mkdir,readFile,writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 
 // Usage with pnpm dev running: node tools/v2/music.mjs http://127.0.0.1:5173 /tmp/score
-const [site,root] = process.argv.slice(2);
+const [site,root,format] = process.argv.slice(2);
 if (!site || !root || !['localhost','127.0.0.1','[::1]'].includes(new URL(site).hostname)) {
   throw new Error('Use a local development URL and a capture folder');
 }
@@ -36,7 +36,7 @@ async function score(options, encodeWav) {
   const {mood,mode,seconds=15,transitions=[],chimes=0,muted=false}=options;
   const { Engine } = await import('/src/core/audio/engine.ts');
   const { Sequencer } = await import('/src/core/audio/music/sequencer.ts');
-  const sr = 24000, ctx = new OfflineAudioContext(2, sr * seconds, sr);
+  const sr = options.sampleRate ?? 24000, ctx = new OfflineAudioContext(2, sr * seconds, sr);
   const eng = new Engine(ctx);
   const seq = new Sequencer(eng);
   const report = {plucks:{},voiceStarts:0,peakRing:0,transitions:[]};
@@ -53,7 +53,24 @@ async function score(options, encodeWav) {
     return node;
   };
   const snap=()=>seq.tracks.map(t=>({mood:t.mood,bar:t.bar,next:t.nextBar,tide:t.tideAudible,g:t.tideOut?.out.gain.value??null}));
-  eng.setVolumes(.9, muted ? 0 : .7,.9);
+  eng.setVolumes(.9, muted ? 0 : (options.music ?? .7), options.sfx ?? .9);
+  if(options.cues?.length){
+    const { SFX } = await import('/src/core/audio/sfx.ts');
+    const { Voice } = await import('/src/core/audio/voice.ts');
+    const host={ctx,lib:eng.lib,revIn:eng.sfxRevIn,dlyIn:eng.sfxDlyIn,duck(){}};
+    for(const [beat,name,gain] of options.cues){
+      const r=SFX[name];
+      if(!r)throw new Error('Unknown cue '+name);
+      const v=new Voice(host,ctx,beat*60/options.bpm);
+      v.power=.6;
+      v.rate=1;
+      v.out.gain.value=r.vol*gain;
+      v.out.connect(eng.sfxBus);
+      r.fn(v,v.power);
+      v.rev(r.rev??.08);
+      if(r.dly)v.dly(r.dly);
+    }
+  }
   seq.lanternTide=mode;
   seq.chimes=chimes;
   seq.setMood(mood,true);
@@ -76,7 +93,12 @@ async function score(options, encodeWav) {
   await Promise.all(stamps);
   return {...encodeWav(rendered),...report,remaining:snap()};
 }
-const run = [
+// Pass --reel to render the 52 beat edit on the game's own mix graph.
+const cut = format==='--reel' ? JSON.parse(await readFile(new URL('./bring-home.json',import.meta.url),'utf8')) : null;
+const run = cut ? [['bring-home',{mood:'flight',mode:'off',sampleRate:48000,
+  seconds:cut.beats*60/cut.bpm, music:2.25, sfx:.74, bpm:cut.bpm, cues:cut.cues,
+  transitions:[{t:35*60/cut.bpm,mode:'voyage'},{t:46.8*60/cut.bpm,mode:'off',sting:'vista'}],
+}]] : [
   ['flight-normal',{mood:'flight',mode:'off'}],
   ['flight-eclipse',{mood:'flight',mode:'eclipse'}],
   ['flight-voyage',{mood:'flight',mode:'voyage'}],
@@ -102,7 +124,7 @@ try {
     if(label==='muted' && stats.peak!==0)throw new Error('Music slider leaks');
     if(label==='boss-under-tide' && zither)throw new Error('Festival leaked into boss');
   }
-  await writeFile(root+'/score.json',JSON.stringify(summary,null,2));
+  await writeFile(root+(cut?'/reel-score.json':'/score.json'),JSON.stringify(summary,null,2));
 } finally {
   page.close();
   await closeSession(session);
