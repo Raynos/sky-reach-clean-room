@@ -3,6 +3,7 @@
  * shrines and the Gale Ring that carries you between them, the kite
  * pirates' camp and Crow's Perch.
  */
+import { hearth } from './hearth';
 import { fittings } from './heights/controls';
 import { heart } from './heights/heart';
 import { arcades } from './heights/arcades';
@@ -186,13 +187,7 @@ function crowsPerch(z: Zone): void {
   k.b.lathe([[0.01, 1.3], [0.8, 1.3], [1.5, 2.1], [1.4, 2.2], [0.01, 1.6]], 12, { color: [0xc8862f, 0xffd878], kind: 7 });
   k.solid(0, 0.6, 0, 1.9, 0.8, 1.9, 'stone');
   for (let i = 0; i < 4; i++) z.put(id, Math.cos(i * 1.6 + 0.4) * 8, Math.sin(i * 1.6 + 0.4) * 8, i, 1.5).pillar(rng, rng.range(3, 5), i === 2);
-  const fire = z.piece((kk) => {
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * TAU;
-      kk.b.cone(0.45, 1.8 + (i % 3) * 0.5, 5, { color: [0xff8a2a, 0xfff0a0], kind: 4, emissive: 3 }, Math.cos(a) * 0.45, 0, Math.sin(a) * 0.45);
-    }
-    kk.b.cone(0.6, 3, 6, { color: [0xffb040, 0xffffff], kind: 4, emissive: 3.4 });
-  }, false);
+  const fire = z.piece((kk) => hearth(kk,0,-.129,0,1.194,3.523),false);
   fire.position.set(c.x, c.y + 2.0, c.z);
   const beam = softLights(z.h.scene, [{ pos: V(c.x, c.y + 0.4, c.z), r: 12, color: 0xff9a3a, power: 0.55 }], [{ top: V(c.x, c.y + 120, c.z), height: 118, rTop: 2, rBot: 1.4, color: 0xffb060, power: 0.8 }]);
   let lit = false;

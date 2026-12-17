@@ -3,6 +3,7 @@
  * placed on the islands the layout grew. Build before the world is dressed
  * so flora keeps clear of what stands here.
  */
+import { kindle } from './hearth';
 import { Group, Mesh, Vector3, type BufferGeometry, type Object3D, type Scene } from 'three';
 import { growLeaves } from '../render/canopy';
 import { bus, type GameEvents } from '../core/events';
@@ -356,6 +357,7 @@ export class Zone {
   private finish(): void {
     const lights: { pos: Vector3; size: number; color: number }[] = [];
     for (const [id, k] of this.kits) {
+      kindle(k, this.h.scene);
       if (!k.b.isEmpty()) {
         const m = new Mesh(k.b.build(), propMaterial());
         stageIslandArt(this.h.world, id, k.b, m.geometry);
@@ -412,6 +414,7 @@ export class Zone {
       g.add(m);
     }
     this.h.scene.add(g);
+    kindle(k, g);
     this.lamps.add(k.lights, g);
     return { node: g, kit: k };
   }
