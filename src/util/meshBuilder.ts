@@ -226,7 +226,14 @@ export class MeshBuilder {
       const t = grad || aoGrad ? (_v.y - yMin) / span : 0;
       if (lump) {
         const d = noise3(_v.x * lump[1] + seed * 7.1, _v.y * lump[1], _v.z * lump[1], seed) * lump[0];
-        _v.addScaledVector(_n, d);
+        // A stone corner and the rim of a drum can have a different
+        // normal on each face. Move all copies along a common radius
+        // so a hand-cut facet cannot split from the next one.
+        if (geo instanceof IcosahedronGeometry) _v.multiplyScalar(1 + d);
+        else if (geo instanceof CylinderGeometry) {
+          _v.x *= 1 + d;
+          _v.z *= 1 + d;
+        } else _v.addScaledVector(_n, d);
       }
       _v.applyMatrix4(mtx);
       _n.applyMatrix3(_nm).normalize();

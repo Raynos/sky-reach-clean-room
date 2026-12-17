@@ -6,6 +6,22 @@ import { KIND, MeshBuilder } from '../../src/util/meshBuilder';
 import { boards } from '../../src/world/kitewick/craft';
 
 describe('surface finishes', () => {
+  it('keeps flat stones and rim vertices joined when the faces have different normals', () => {
+    const m = new MeshBuilder();
+    const rock = { color: 0x838166, flat: true, lump: [.22, 1.73] as [number, number] };
+    m.blob(.27, .16, .31, 0, rock);
+    m.cyl(.34, .42, .28, 7, rock, 2);
+    const geo = m.build();
+    const p = geo.getAttribute('position');
+    const positions = new Set<string>();
+    for (let j = 0; j < p.count; j++) {
+      positions.add([p.getX(j), p.getY(j), p.getZ(j)].map((x) => Math.round(x * 1e5)).join(','));
+    }
+    // Twelve stone corners, two rings of seven and two cap centres.
+    expect(positions.size).toBe(12 + 2 * 7 + 2);
+    geo.dispose();
+  });
+
   it('packs a chosen finish in the low five bits for both mesh entry points', () => {
     const b = new MeshBuilder();
     b.box(1, 1, 4, { color: 0xfcc081, grain: true, kind: KIND.glow, finish: 16 });
