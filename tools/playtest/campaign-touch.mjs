@@ -1,41 +1,58 @@
 // Guided campaign play using only the game's ordinary touch controls.
-// Usage: node tools/playtest/campaign-touch.mjs http://127.0.0.1:5396/ /tmp/campaign-touch [minutes]
+// Usage: node tools/playtest/campaign-touch.mjs http://127.0.0.1:5396/ /tmp/campaign-touch [minutes] [--landscape]
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { ab, browserUrlAsync, closeSession, connect } from '../media/cdp.mjs';
 
-const [address, output, limit = '15'] = process.argv.slice(2);
+const options = process.argv.slice(2);
+const landscape = options.includes('--landscape');
+const [address, output, limit = '45', extra] = options.filter((option) => option !== '--landscape');
 const url = new URL(address);
 const minutes = Number(limit);
 assert(url.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname) && url.port);
 assert(!url.search && !url.hash && !url.username && !url.password, 'Open the ordinary title screen on a private origin');
-assert(output && Number.isFinite(minutes) && minutes > 0, 'Supply an output directory and a run length in minutes');
+assert(output && !extra && Number.isFinite(minutes) && minutes > 0, 'Supply an output directory and a run length in minutes');
 for (const key of ['AGENT_BROWSER_RESTORE', 'AGENT_BROWSER_RESTORE_SAVE', 'AGENT_BROWSER_INIT_SCRIPTS', 'AGENT_BROWSER_SESSION_NAME']) delete process.env[key];
 if (process.env.CAMPAIGN_TOUCH_PROFILE) process.env.AGENT_BROWSER_PROFILE = resolve(process.env.CAMPAIGN_TOUCH_PROFILE);
 else delete process.env.AGENT_BROWSER_PROFILE;
 process.env.AGENT_BROWSER_IDLE_TIMEOUT_MS = String((minutes + 15) * 60000);
 mkdirSync(output, { recursive: true });
 
-const W = 402, H = 874;
+const layout = landscape ? 'landscape' : 'portrait';
+const [W, H] = landscape ? [874, 402] : [402, 874];
+const stickOrigin = landscape ? [120, H - 104] : [92, H - 128];
+const lookOrigin = landscape ? [Math.round(W * 0.64), Math.round(H * 0.40)] : [295, 357];
 const existing = process.env.CAMPAIGN_TOUCH_RESUME === '1';
+const liveEndpoint = process.env.CAMPAIGN_TOUCH_CDP ? new URL(process.env.CAMPAIGN_TOUCH_CDP) : null;
 const continueFromTitle = process.env.CAMPAIGN_TOUCH_CONTINUE === '1';
 const keep = process.env.CAMPAIGN_TOUCH_KEEP === '1';
 const plainTam = process.env.CAMPAIGN_TOUCH_PLAIN_TAM === '1';
 const stopAt = process.env.CAMPAIGN_TOUCH_STOP_AT || '';
 const session = process.env.CAMPAIGN_TOUCH_SESSION ?? `sky-campaign-${randomUUID()}`;
 assert(!existing || process.env.CAMPAIGN_TOUCH_SESSION, 'Resume requires the name of an existing campaign browser');
+assert(!liveEndpoint || (existing && liveEndpoint.protocol === 'ws:' &&
+  ['127.0.0.1', 'localhost', '[::1]'].includes(liveEndpoint.hostname)), 'An explicit CDP endpoint is only for a local live resume');
 assert(!continueFromTitle || (!existing && process.env.CAMPAIGN_TOUCH_PROFILE), 'Continue requires the retained profile and a fresh title connection');
-const connection = await browserUrlAsync(session);
-const page = await connect(connection);
+if (!existing && !process.env.AGENT_BROWSER_PROFILE) {
+  process.env.AGENT_BROWSER_PROFILE = mkdtempSync(join(tmpdir(), 'sky-campaign-profile-'));
+}
+let connection;
+let page;
 const errors = [];
+const consoleLog = [];
 const changes = [];
 const descriptors = new Set();
 let latest = null;
 let traces = 0;
 const start = performance.now();
+let outcome = 'driver-error';
+let navigationStart;
+let titleReady;
+let inputReady;
 let stop = false;
 process.on('SIGINT', () => { stop = true; });
 const mark = (kind, detail = {}) => {
@@ -44,12 +61,20 @@ const mark = (kind, detail = {}) => {
   if (kind !== 'sample' && kind !== 'touch') console.log(JSON.stringify(row));
 };
 
-page.on((event) => {
+function logConsole(event) {
+  if (event.method === 'Runtime.consoleAPICalled') {
+    const { type, args } = event.params;
+    const entry = { seconds: Number(((performance.now() - start) / 1000).toFixed(2)), type,
+      text: args.map((arg) => arg.value ?? arg.description ?? '').join(' ') };
+    consoleLog.push(entry);
+    appendFileSync(join(output, 'console.ndjson'), JSON.stringify(entry) + '\n');
+    return;
+  }
   if (event.method !== 'Runtime.exceptionThrown') return;
   const information = event.params.exceptionDetails;
   errors.push(information.exception?.description ?? information.text);
   mark('exception', { error: errors.at(-1) });
-});
+}
 
 // Read the HUD, authored marker, movement and nearby encounter state. This expression never acts on the game.
 const SAMPLE = `(() => {
@@ -89,6 +114,14 @@ const SAMPLE = `(() => {
   const homeRoad = homeWind?.active ? homeWind.pts.map(point => point.toArray()) : null;
   const draft = g.zone.windRoads.active;
   const lookoutLift = g.zone.ways.ways.find((way) => way.id === 'windfall_updraft')?.from.pos.toArray() ?? null;
+  const windfall = route?.wayId === 'kite_return' && place === 'windfall' ? g.zone.isl('windfall').def : null;
+  const pond = windfall?.ponds?.[0];
+  const windfallShore = pond ? (() => {
+    const x = windfall.x + pond.x, z = windfall.z + pond.z;
+    if (Math.abs(p.pos.x - x) > pond.r + 2 || p.pos.z < z || p.pos.z > z + pond.r + 1.8 || p.pos.y > windfall.y + 0.45) return null;
+    const bank = z + pond.r + 2.8;
+    return [p.pos.x, g.physics.groundY(p.pos.x, bank, windfall.y + 4, 8) ?? windfall.y, bank];
+  })() : null;
   const goatfellReturn = g.zone.ways.ways.find((way) => way.id === 'vent:goatfell-kitewick')?.from.pos.toArray() ?? null;
   const line = draft?.flows[0];
   let next = null;
@@ -103,13 +136,17 @@ const SAMPLE = `(() => {
     next = line.pts[Math.min(line.pts.length - 1, index + 4)].toArray();
   }
   const nearby = g.combat.enemies.filter((e) => e.alive && e.pos.distanceToSquared(p.pos) < 42 ** 2)
-    .map((e) => ({ id: e.id, group: e.spawnId, kind: e.kind, def: e.defId, x: e.pos.x, y: e.pos.y, z: e.pos.z, hp: e.hp,
-      engaged: e.engaged, attack: e.attackId, rank: e.rank, state: e.state, tell: e.stateDur - e.stateTime, velocity: e.vel.toArray(),
-      visible: g.physics.lineOfSight(g.rig.aimOrigin, g.combat.aimPoint(e, g.rig.aimOrigin, p.pos.clone())) }));
+    .map((e) => {
+      const aim = g.combat.aimPoint(e, g.rig.aimOrigin, p.pos.clone());
+      return { id: e.id, group: e.spawnId, kind: e.kind, def: e.defId, x: e.pos.x, y: e.pos.y, z: e.pos.z, hp: e.hp,
+        engaged: e.engaged, attack: e.attackId, rank: e.rank, state: e.state, tell: e.stateDur - e.stateTime,
+        velocity: e.vel.toArray(), aim: aim.toArray(), visible: g.physics.lineOfSight(g.rig.aimOrigin, aim) };
+    });
   const diversion = beat === 'raid' && place === 'windfall' ? 'windfall_raider_sail'
     : beat === 'boarding' && p.platform?.id === 'mossback' ? 'mossback_approach_line' : null;
   const aimTargets = beat === 'kites' ? g.zone.targets.filter((target) => target.alive).map((target) => target.pos.toArray()) : [];
   const arenaVane = beat === 'keelwarden' ? get('rootvault_turn_wind') : null;
+  const keelCenter = arenaVane && place === 'rootvault_heart' ? get('rootvault_heart') : null;
   const zephra = beat === 'vane' && g.combat.enemies.find((enemy) => enemy.kind === 'zephra' && enemy.alive && enemy.fx.openLock >= 0);
   const collar = zephra && g.combat.aimPoint(zephra, g.rig.aimOrigin, p.pos.clone());
   const town = beat === 'launch' ? g.zone.kitewick : null;
@@ -124,6 +161,8 @@ const SAMPLE = `(() => {
   const emberDefense = place === 'shrine_ember' && !g.rpg.flag('shrine_ember_ready');
   const shrineClear = !!shrineCenter && (g.rpg.shrineOrder.includes(place.slice(7)) ||
     (!emberDefense && g.combat.groupAlive(place + '_warden') === 0));
+  const galeDanger = place === 'shrine_gale' && !shrineClear ? g.combat.offscreenDangers(() => false)[0] : null;
+  const incoming = galeDanger ? { pos: galeDanger.pos.toArray(), eta: galeDanger.eta, attack: galeDanger.attackId } : null;
   const echoDeck = route?.wayId === 'kitewick:echo' ? g.zone.kitewick?.node : null;
   const echoAligned = !!echoDeck && !!g.flows.river('kitewick_echo_return')?.alignedEntry;
   const echoRail = echoAligned && routeWay
@@ -139,22 +178,35 @@ const SAMPLE = `(() => {
   const gull = gullWind && p.platform?.id === 'cinder_gull' ? p.platform.object : null;
   const gullExit = gull ? (() => {
     const local = gull.worldToLocal(p.pos.clone());
-    const hold = g.sites.get('gull_hold_way').local;
-    const gundeck = g.sites.get('gull_gundeck_way').local;
-    const stairs = local.y < hold.y + 1.8 ? hold : local.y < gundeck.y + 1.8 ? gundeck : null;
-    const approach = stairs?.clone();
-    if (approach) {
-      const upper = stairs === hold ? g.sites.get('gull_gundeck').local : g.sites.get('gull_deck').local;
-      if (Math.abs(local.x - stairs.x) > 2 && local.z < stairs.z - 1) approach.z = local.z;
-      else { approach.z += 5; approach.y = upper.y; }
+    let approach = null;
+    for (const [stairId, upperId] of [['gull_hold_way', 'gull_gundeck'], ['gull_gundeck_way', 'gull_deck']]) {
+      const stairs = g.sites.get(stairId).local;
+      const upper = g.sites.get(upperId).local;
+      if (local.y >= upper.y - 0.85) continue;
+      const lowerY = 2 * stairs.y - upper.y;
+      const lowZ = stairs.z - 3.75;
+      const rise = Math.max(0, Math.min(1, (local.z - lowZ) / 7.5));
+      const underRamp = local.y < lowerY + (upper.y - lowerY) * rise - 0.65;
+      approach = stairs.clone();
+      if (underRamp) approach.set(stairs.x, lowerY, lowZ - 1.3);
+      else if (Math.abs(local.x - stairs.x) > 1.35 && local.z < lowZ + 0.85) approach.set(stairs.x, local.y, local.z);
+      else approach.set(stairs.x, upper.y, stairs.z + 4.6);
+      break;
     }
-    const rail = g.sites.get('gull_off_starboard').local;
-    const ramp = local.y < 0.82 && !approach ? rail.clone().setX(rail.x - 4.2) : null;
-    if (ramp && (Math.abs(local.x - ramp.x) > 1.05 || local.z < rail.z - 3.2 || local.z > rail.z + 0.4)) {
+    const mouth = gull.worldToLocal(routeWay.from.pos.clone());
+    const rail = g.sites.get(mouth.x < 0 ? 'gull_off_port' : 'gull_off_starboard').local;
+    const side = Math.sign(rail.x);
+    const oppositeStage = local.y > 0.82 && side * local.x < -7.1;
+    const onStage = !oppositeStage && local.y > rail.y - 0.25;
+    const ramp = !approach && !onStage ? rail.clone().setX(rail.x - side * 4.2) : null;
+    if (oppositeStage && ramp) ramp.set(-side * 8.1, 0, rail.z - 3.7);
+    else if (ramp && (Math.abs(local.x - ramp.x) > 1.05 || local.z < rail.z - 5 || local.z > rail.z + 0.4)) {
       ramp.setY(0).setZ(rail.z - 3.7);
     }
+    const lane = onStage && Math.abs(local.z - rail.z) > 0.55 ? rail.clone().setX(side * Math.max(8.1, side * local.x)) : null;
     return { stairs: approach ? gull.localToWorld(approach).toArray() : null,
-      ramp: ramp ? gull.localToWorld(ramp).toArray() : null, rail: routeWay.from.pos.toArray(), wind: gullWind.pts[1].toArray() };
+      ramp: ramp ? gull.localToWorld(ramp).toArray() : null, lane: lane ? gull.localToWorld(lane).toArray() : null,
+      onStage, rail: routeWay.from.pos.toArray(), wind: gullWind.pts[1].toArray() };
   })() : null;
   const galeRoad = route?.wayId === 'gale_road' ? g.flows.river('gale_road') : null;
   const crownEntry = galeRoad ? { mouth: galeRoad.pts[0].toArray(), heading: galeRoad.pts[2].toArray() } : null;
@@ -162,14 +214,28 @@ const SAMPLE = `(() => {
     .some((id) => g.sites.pos(id)?.distanceToSquared(route.target) < 1);
   const odaRoad = odaActive && g.flows.river('orchard_overpass');
   const oda = odaRoad ? { start: odaRoad.pts[0].toArray(), approach: odaRoad.pts[2].toArray() } : null;
+  let gear = [];
+  if (q && ['mq08', 'mq09', 'mq10'].includes(q.id) && p.mode === 'foot' && !g.rpg.dialog.current) {
+    const pack = g.rpg.inventory.list().filter((item) => item.equippable);
+    for (const [slot, candidates] of [
+      ['melee', ['glaive_tempest', 'glaive_heights', 'glaive_keel']],
+      ['charm', ['charm_ironlung', 'charm_keelheart']],
+    ]) {
+      const current = candidates.indexOf(g.rpg.equipped[slot]?.itemId);
+      const upgrades = current < 0 ? candidates : candidates.slice(0, current);
+      const option = upgrades.map((id) => pack.find((item) => item.itemId === id)).find(Boolean);
+      if (option) gear.push(option.name);
+    }
+  }
   return { time: g.time, layout: g.hud.layout, scheme: g.input.scheme, overlay: g.overlay, title: !!document.querySelector('.tt'),
     position: p.pos.toArray(), velocity: p.vel.toArray(), yaw: g.rig.yaw, pitch: g.rig.pitch, airborne: !p.grounded,
-    mode: p.mode, launched: p.launched, support: p.platform?.id ?? null, place, river: p.currentRiver ?? '', onGlow: p.onGlow, hp: g.rpg.hp, maxHp: g.rpg.maxHp,
+    mode: p.mode, launched: p.launched, support: p.platform?.id ?? null, place, river: p.currentRiver ?? '', onGlow: p.onGlow,
+    hp: g.rpg.hp, maxHp: g.rpg.maxHp, stamina: p.stamina,
     skillReady: p.skillReady >= 1 && !!p.skillName,
     floor: g.physics.groundY(p.pos.x, p.pos.z, p.pos.y + 0.6, 3),
-    level: g.rpg.level, marks: g.rpg.marks, board: g.rpg.equipped.board?.itemId ?? '', melee: g.rpg.equipped.melee?.itemId ?? '',
-    beat, diversion: diversion ? { id: diversion, pos: get(diversion) } : null, aimTargets, arenaVane, collar: collar ? collar.toArray() : null,
-    launch, gale, echoRail, echoAway, echoAligned, echoReturn, gullExit, crownEntry, homeRoad, oda, beforeEmberTow, shrineCenter, shrineClear,
+    level: g.rpg.level, marks: g.rpg.marks, board: g.rpg.equipped.board?.itemId ?? '', melee: g.rpg.equipped.melee?.itemId ?? '', gear,
+    beat, diversion: diversion ? { id: diversion, pos: get(diversion) } : null, aimTargets, arenaVane, keelCenter, collar: collar ? collar.toArray() : null,
+    launch, gale, echoRail, echoAway, echoAligned, echoReturn, gullExit, crownEntry, homeRoad, oda, beforeEmberTow, shrineCenter, shrineClear, incoming,
     firstPerson: p.firstPerson, eye: g.engine.camera.position.toArray(), aimBlend: g.rig.fp,
     step: q ? q.id + '/' + q.stepIndex : '', objective: visible('.tracker'), hint: visible('.hint.show'), dialog: g.rpg.dialog.current?.npcId ?? null,
     prompt: real ? { id: real.id, kind: real.kind, name: real.name, pos: real.pos.toArray() } : null,
@@ -179,11 +245,14 @@ const SAMPLE = `(() => {
       exit: homeGangway.from.pos.toArray(), goal: route?.target?.toArray() ?? homeGangway.from.pos.toArray() }
       : walking?.kind === 'rope' ? { id: walking.way.id, kind: 'rope', pos: walking.from.pos.toArray(), entry: walking.from.pos.toArray(),
         exit: walking.to.pos.toArray(), goal: route?.target?.toArray() ?? walking.to.pos.toArray() } : null,
-    drawing: line && next ? { id: line.id, next, end: draft.definition.end.toArray(), progress: draft.progress } : null, goatfellReturn, lookoutLift,
+    drawing: line && next ? { id: line.id, next, end: draft.definition.end.toArray(), progress: draft.progress } : null,
+    goatfellReturn, lookoutLift, windfallShore,
     actors: nearby, actions, firstRoad: g.rpg.flag('first_road_drawn') > 0, firstPassenger: g.rpg.flag('first_road_passenger') > 0,
     slivers: g.rpg.inventory.count('windglass'), patch: g.rpg.boardPatch,
     pins: ['oda', 'maren', 'tam', 'windglass_line_1', 'windglass_line_2', 'kite_run_pennant', 'kitewick_helm'].map(get),
-    done: g.rpg.quests.isComplete('mq10'), storage: Object.keys(localStorage), seen: visible('.hint:not(.hidden)') };
+    done: g.rpg.quests.isComplete('mq10'),
+    ending: ['boss_defeated:vane', 'zephra_lock', 'kitewick_home', 'brisa_home_road_taken', 'oda_last_ride'].map((flag) => g.rpg.flag(flag)),
+    storage: Object.keys(localStorage), seen: visible('.hint:not(.hidden)') };
 })()`;
 
 const sample = () => page.eval(SAMPLE, 6000);
@@ -238,11 +307,17 @@ function bearing(state, target) {
   return Math.atan2(target[0] - state.position[0], target[2] - state.position[2]);
 }
 
-async function face(state, target, pitch = -0.14) {
+function approachPoint(entry, exit, setback) {
+  const span = Math.max(0.2, horizontal(entry, exit));
+  return [entry[0] - (exit[0] - entry[0]) * setback / span,
+    entry[1], entry[2] - (exit[2] - entry[2]) * setback / span];
+}
+
+async function face(state, target, pitch = -0.14, yawTolerance = 0.27) {
   const yaw = angle(bearing(state, target) - state.yaw);
   const dy = pitch - state.pitch;
-  if (Math.abs(yaw) > 0.27 || Math.abs(dy) > 0.32) {
-    await drag('look', 295, 357, clamp(-yaw * 62, -153, 86), clamp(-dy * 86, -88, 88), 25);
+  if (Math.abs(yaw) > yawTolerance || Math.abs(dy) > 0.32) {
+    await drag('look', ...lookOrigin, clamp(-yaw * 62, -153, 86), clamp(-dy * 86, -88, 88), 25);
     return sample();
   }
   return state;
@@ -253,13 +328,30 @@ async function aimCrossbow(state, target, tolerance = 0.025) {
   const pitch = Math.atan2(target[1] - state.eye[1], horizontal(target, state.eye));
   const turn = angle(yaw - state.yaw), elevation = pitch - state.pitch;
   if (Math.abs(turn) <= tolerance && Math.abs(elevation) <= tolerance) return true;
-  await drag('aim', 295, 357, clamp(-turn * 120, -153, 86), clamp(-elevation * 142, -88, 88), 20);
+  await drag('aim', ...lookOrigin, clamp(-turn * 120, -153, 86), clamp(-elevation * 142, -88, 88), 20);
   return false;
 }
 
 async function stick(state, target, duration, strength = 1) {
   const yaw = angle(bearing(state, target) - state.yaw);
-  await drag('stick', 92, H - 128, -Math.sin(yaw) * 58 * strength, -Math.cos(yaw) * 58 * strength, duration);
+  await drag('stick', ...stickOrigin, -Math.sin(yaw) * 58 * strength, -Math.cos(yaw) * 58 * strength, duration);
+}
+
+async function directionalDodge(state, target) {
+  const dodge = await hitPoint('.actions .b-dodge');
+  if (!dodge) return false;
+  const side = angle(bearing(state, target) - state.yaw);
+  const [x, y] = stickOrigin;
+  const direction = point(x - Math.sin(side) * 58, y - Math.cos(side) * 58);
+  mark('touch', { action: 'directional-dodge', stick: stickOrigin, toward: [direction.x, direction.y], at: dodge.map(Math.round) });
+  await touch('touchStart', [point(x, y)]);
+  try {
+    await touch('touchMove', [direction]);
+    await wait(25);
+    await touch('touchStart', [direction, point(...dodge, 2)]);
+    await wait(65);
+  } finally { await touch('touchEnd', []); }
+  return true;
 }
 
 async function safeFootHeading(state, target) {
@@ -345,7 +437,7 @@ async function startReady(maximum, probe) {
 
 function chooseDialog(state) {
   const choices = state.actions;
-  const wanted = choices.find((choice) => /orchard green|take the board|cast off|let the crew|go ahead/i.test(choice.text));
+  const wanted = choices.find((choice) => /orchard green|take the board|cast off|let the crew|go ahead|take us home, maren/i.test(choice.text));
   return wanted ?? choices.find((choice) => /k-bye/.test(choice.classes)) ?? choices.at(-1);
 }
 
@@ -361,6 +453,7 @@ let airStalls = 0;
 let onBridge = '';
 let bridgeExit = null;
 let bridgeEntry = null;
+let ropeApproach = null;
 let boardedAt = -60;
 let currentLeg = '';
 let footPlan = [];
@@ -371,6 +464,41 @@ let lastHop = -60;
 let lastDodge = -60;
 let mountedRibbon = null;
 let glidingToHesk = false;
+let lastGearCheck = -60;
+
+async function equipEarned(name) {
+  const bag = '.mn[data-screen="bag"]:not(.hidden)';
+  const item = `${bag} .grid [title=${JSON.stringify(name)}]`;
+  const equip = `${bag} .mn-acts .gold:not(.off):not(:disabled)`;
+  if (!await tap('.menus .mbtn:first-child')) return false;
+  await wait(160);
+  try {
+    for (let attempt = 0; attempt < 6; attempt++) {
+      if (await tap(item)) {
+        await wait(220);
+        return await tap(equip) && !(await sample()).gear.includes(name);
+      }
+      if (attempt === 0 && await tap(`${bag} .mn-list .chips .chip`, 1)) { await wait(180); continue; }
+      const swipe = await page.eval(`(() => {
+        const item = document.querySelector(${JSON.stringify(item)})?.getBoundingClientRect();
+        const pane = document.querySelector(${JSON.stringify(`${bag} .mn-list`)});
+        if (!pane) return null;
+        const list = pane.getBoundingClientRect();
+        const down = !item || item.bottom >= list.top + 12;
+        const x = list.left + list.width * 0.75;
+        const y = list.top + list.height * (down ? 0.78 : 0.28);
+        return pane.contains(document.elementFromPoint(x, y)) ? [x, y, down ? -128 : 128] : null;
+      })()`);
+      if (!swipe) return false;
+      await drag('scroll-bag', swipe[0], swipe[1], 0, swipe[2], 65);
+      await wait(220);
+    }
+    return false;
+  } finally {
+    await tap(`${bag} .mn-x`);
+    await wait(100);
+  }
+}
 
 async function fireCrossbow(state, target, hold, tolerance) {
   if (!await aimCrossbow(state, target, tolerance)) return;
@@ -378,22 +506,26 @@ async function fireCrossbow(state, target, hold, tolerance) {
   if (await tap('.actions .b-attack', 0, hold)) lastShot = (await sample()).time;
 }
 
-async function trackCollarShot() {
+async function trackChargedShot(enemyId = null, hold = 920) {
   const at = await hitPoint('.actions .b-attack');
   if (!at) return;
   const attack = point(...at, 2);
-  let x = W * 0.72, y = H * 0.52;
-  mark('touch', { action: 'track-while-charging', at: at.map(Math.round) });
+  let [x, y] = lookOrigin;
+  mark('touch', { action: 'track-while-charging', at: at.map(Math.round), hold });
   await touch('touchStart', [point(x, y)]);
   try {
     await touch('touchStart', [point(x, y), attack]);
-    const until = performance.now() + 920;
+    const until = performance.now() + hold;
     while (!stop && performance.now() < until) {
       const aim = await page.eval(`(() => {
         const g = window.__dbg.game, origin = g.rig.aimOrigin;
-        const target = g.combat.enemies.find((enemy) => enemy.kind === 'zephra' && enemy.alive && enemy.fx.openLock >= 0);
+        const id = ${JSON.stringify(enemyId)};
+        if (id !== null && g.player.stamina >= 22 && g.combat.offscreenDangers(() => false).some((cue) => cue.eta >= 0 && cue.eta < 0.18)) return null;
+        const target = g.combat.enemies.find((enemy) => enemy.alive && (id === null
+          ? enemy.kind === 'zephra' && enemy.fx.openLock >= 0 : enemy.id === id));
         if (!target) return null;
         const delta = g.combat.aimPoint(target, origin, origin.clone()).sub(origin);
+        if (id !== null) delta.addScaledVector(target.vel, Math.min(delta.length() / 75, 0.35));
         return [g.rig.yaw - Math.atan2(delta.x, delta.z), g.rig.pitch - Math.atan2(delta.y, Math.hypot(delta.x, delta.z)), g.input.aiming];
       })()`, 3000);
       if (!aim) break;
@@ -408,6 +540,36 @@ async function trackCollarShot() {
   await wait(350);
 }
 
+async function jumpFromEchoPier(state, exit) {
+  const faced = await face(state, exit, -0.18, 0.1);
+  if (Math.abs(angle(bearing(faced, exit) - faced.yaw)) > 0.16) return;
+  const jump = await hitPoint('.actions .b-jump');
+  if (!jump || !await tap('.actions .b-board')) return;
+  if ((await sample()).mode !== 'board') return;
+  const origin = point(...stickOrigin);
+  const forward = point(stickOrigin[0], stickOrigin[1] - 58);
+  mark('touch', { action: 'echo-running-jump', stick: stickOrigin, jump: jump.map(Math.round) });
+  let reached = false;
+  await touch('touchStart', [origin]);
+  try {
+    await touch('touchMove', [forward]);
+    await wait(290);
+    await touch('touchStart', [forward, point(...jump, 2)]);
+    await wait(55);
+    await touch('touchEnd', [forward]);
+    for (let attempts = 0; attempts < 36 && !stop; attempts++) {
+      const progress = await sample();
+      if (!progress || progress.mode !== 'board' || progress.position[1] < exit[1] - 3) break;
+      if (horizontal(progress.position, exit) < 4) {
+        reached = true;
+        break;
+      }
+      await wait(95);
+    }
+  } finally { await touch('touchEnd', []); }
+  if (reached) await tap('.actions .b-board');
+}
+
 async function move(state) {
   if (state.overlay) { await wait(240); return 'overlay'; }
   if (state.dialog) {
@@ -418,8 +580,30 @@ async function move(state) {
     return 'dialog';
   }
   if (state.mode === 'dead' || state.launched) { await wait(380); return state.launched ? 'gust' : 'recovering'; }
+  if (state.gear?.length && !state.airborne && state.time - lastGearCheck > 9 &&
+      !state.actors.some((enemy) => enemy.engaged && horizontal(state.position, [enemy.x, enemy.y, enemy.z]) < 11)) {
+    lastGearCheck = state.time;
+    const [name] = state.gear;
+    const equipped = await equipEarned(name);
+    mark('gear', { name, equipped });
+    return 'choose-earned-gear';
+  }
   if (state.hp < state.maxHp * 0.38 && state.time - lastHeal > 4) {
     if (await tap('.actions .b-use')) lastHeal = state.time;
+  }
+  if (state.incoming && state.mode === 'foot' && !state.airborne && state.incoming.eta < 0.31 &&
+      state.stamina >= 22 && state.time - lastDodge > 1.25) {
+    const source = bearing(state, state.incoming.pos);
+    const sides = [source - Math.PI / 2, source + Math.PI / 2].map((yaw) => [
+      state.position[0] + 3.5 * Math.sin(yaw), state.position[1], state.position[2] + 3.5 * Math.cos(yaw),
+    ]).sort((a, b) => horizontal(a, state.shrineCenter) - horizontal(b, state.shrineCenter));
+    for (const side of sides) {
+      const safe = await safeFootHeading(state, side);
+      if (safe && await directionalDodge(state, safe)) {
+        lastDodge = state.time;
+        return `dodge:${state.incoming.attack}`;
+      }
+    }
   }
   if (state.drawing) {
     if (state.mode === 'foot') {
@@ -521,7 +705,8 @@ async function move(state) {
   const nearTask = prompt && (!route || horizontal(prompt.pos, route.goal) < 8 || horizontal(prompt.pos, route.pos) < 5);
   const welcome = prompt && ['oda', 'maren', 'tam', 'pim', 'corwin', 'ilse', 'nan', 'suli', 'hesk'].includes(prompt.id);
   const arenaPrompt = prompt && ['rootvault_turn_wind', 'gull_louvers', 'crown_gale_vane', 'belfry_lure_bell_1', 'belfry_lure_bell_2'].includes(prompt.id);
-  if (prompt && state.beat !== 'kites' && (nearTask || welcome || arenaPrompt) && !(prompt.id === lastPrompt && state.time - lastPromptTime < 4)) {
+  const promptRetry = arenaPrompt ? 0.55 : 4;
+  if (prompt && state.beat !== 'kites' && (nearTask || welcome || arenaPrompt) && !(prompt.id === lastPrompt && state.time - lastPromptTime < promptRetry)) {
     if (await tap('.prompt:not(.hidden)')) {
       lastPrompt = prompt.id;
       lastPromptTime = state.time;
@@ -540,8 +725,31 @@ async function move(state) {
     return 'shoot-dock-kite';
   }
   const keelwarden = state.arenaVane && state.place === 'rootvault_heart' && state.actors.find((enemy) => enemy.kind === 'keelwarden');
-  const closeKeelAdds = keelwarden && state.actors.some((enemy) => enemy.kind === 'rootling' && enemy.engaged &&
-    Math.abs(enemy.y - state.position[1]) < 3 && horizontal(state.position, [enemy.x, enemy.y, enemy.z]) < 5);
+  const closeKeelAdds = keelwarden && state.actors.find((enemy) => enemy.kind === 'rootling' && enemy.engaged &&
+    Math.abs(enemy.y - state.position[1]) < 3 && horizontal(state.position, [enemy.x, enemy.y, enemy.z]) < 4.8);
+  if (keelwarden && state.keelCenter && state.mode === 'foot' &&
+      horizontal(state.position, state.keelCenter) > horizontal(state.arenaVane, state.keelCenter) + 2.4) {
+    const inward = await safeFootHeading(state, state.keelCenter);
+    if (inward) {
+      if (state.firstPerson) await tap('.actions .b-swap');
+      else if (state.time - lastDodge > 1.1 && await directionalDodge(state, inward)) lastDodge = state.time;
+      else await stick(state, inward, 320, 0.83);
+      return 'move:inside-keel-arena';
+    }
+  }
+  if (keelwarden && closeKeelAdds && state.mode === 'foot') {
+    if (state.firstPerson) await tap('.actions .b-swap');
+    else {
+      // Stay by the vane. Pursuing a summoned rootling across the outer
+      // edge can cost the whole attempt even when the Warden takes no hit.
+      const target = [closeKeelAdds.x, closeKeelAdds.y, closeKeelAdds.z];
+      const faced = await face(state, target);
+      if (horizontal(faced.position, target) < 4.1) {
+        if (!faced.skillReady || !await tap('.actions .b-skill')) await tap('.actions .b-attack');
+      } else await wait(120);
+    }
+    return 'defend-keel-vane';
+  }
   if (keelwarden && !closeKeelAdds && state.mode === 'foot') {
     const target = [keelwarden.x, keelwarden.y + 3.7, keelwarden.z];
     if (horizontal(state.position, state.arenaVane) > 2.3 && keelwarden.state !== 'stagger') {
@@ -566,24 +774,50 @@ async function move(state) {
     return 'watch-keelwarden';
   }
   if (state.shrineCenter && !state.shrineClear && state.mode === 'foot' && state.actors.some((enemy) => enemy.engaged) &&
-      horizontal(state.position, state.shrineCenter) > 14) {
-    if (state.firstPerson) await tap('.actions .b-swap');
-    else await stick(state, state.shrineCenter, 435);
-    return 'fight-from-shrine-center';
+      horizontal(state.position, state.shrineCenter) > (state.place === 'shrine_gale' ? 13 : 14)) {
+    if (!footGoal || horizontal(footGoal, state.shrineCenter) > 1 ||
+        (footPlan.length && horizontal(state.position, footPlan[0]) > 3.2)) footPlan = [];
+    if (!footPlan.length) {
+      footGoal = state.shrineCenter;
+      footPlan = await planOnFoot(footGoal);
+    }
+    while (footPlan.length && horizontal(state.position, footPlan[0]) < 0.85) footPlan.shift();
+    const step = footPlan[1] ?? footPlan[0];
+    if (step) {
+      if (state.firstPerson) await tap('.actions .b-swap');
+      else {
+        const centerDistance = horizontal(state.position, state.shrineCenter);
+        const inward = state.place === 'shrine_gale' && centerDistance > 14 && state.stamina >= 45 && state.time - lastDodge > 1.25
+          ? await safeFootHeading(state, step) : null;
+        if (inward && horizontal(inward, state.shrineCenter) < centerDistance - 0.9 && await directionalDodge(state, inward)) {
+          lastDodge = state.time;
+        } else await stick(state, step, 265, 0.82);
+      }
+      return 'fight:move-to-shrine-center';
+    }
   }
   if (!state.shrineClear && state.mode === 'foot') {
+    const atGale = state.place === 'shrine_gale' && !!state.shrineCenter;
     const closeThreat = state.actors.some((enemy) => enemy.engaged && enemy.def !== 'bombardier' &&
-      Math.abs(enemy.y - state.position[1]) < 3 && horizontal(state.position, [enemy.x, enemy.y, enemy.z]) < 4.7);
-    const ranged = state.actors.filter((enemy) => enemy.visible && (
+      Math.abs(enemy.y - state.position[1]) < 3 &&
+      horizontal(state.position, [enemy.x, enemy.y, enemy.z]) < (atGale ? 3.2 : 4.7));
+    const galeWarden = (enemy) => atGale && enemy.group === 'shrine_gale_warden';
+    const outsideGale = (enemy) => horizontal([enemy.x, enemy.y, enemy.z], state.shrineCenter) > 12;
+    const aimingInward = (enemy) => (enemy.x - state.shrineCenter[0]) * (enemy.x - state.position[0]) +
+      (enemy.z - state.shrineCenter[2]) * (enemy.z - state.position[2]) < 0;
+    const ranged = state.actors.filter((enemy) => enemy.visible && (!galeWarden(enemy) || !outsideGale(enemy) || aimingInward(enemy)) && (
       (state.beat === 'gloomwings' && state.place === 'sunken_belfry' && enemy.def === 'gloomwing' && enemy.y > state.position[1] + 4) ||
       (state.beat === 'shrines' && state.place?.startsWith('shrine_') && !state.beforeEmberTow && !closeThreat && enemy.engaged &&
-        (enemy.def === 'bombardier' || enemy.group.startsWith('ember_tow_defense') ||
+        (['bombardier', 'gunner'].includes(enemy.kind) || enemy.group.startsWith('ember_tow_defense') ||
+          (atGale && enemy.group === 'shrine_gale_warden') ||
           (['stormcrow', 'skyray', 'gloomwing'].includes(enemy.kind) && enemy.y > state.position[1] + 1.6)) &&
         horizontal(state.position, [enemy.x, enemy.y, enemy.z]) > 4)
     )).sort((a, b) => {
       if (state.beat === 'shrines') {
-        const guard = Number(b.group.endsWith('_warden')) - Number(a.group.endsWith('_warden'));
+        const rank = (enemy) => enemy.kind === 'gunner' ? 2 : enemy.group.endsWith('_warden') ? 1 : 0;
+        const guard = rank(b) - rank(a);
         if (guard) return guard;
+        if (atGale && a.kind === 'gunner' && b.kind === 'gunner' && a.hp !== b.hp) return a.hp - b.hp;
       }
       return horizontal(state.position, [a.x, a.y, a.z]) - horizontal(state.position, [b.x, b.y, b.z]);
     })[0];
@@ -593,8 +827,13 @@ async function move(state) {
         await wait(420);
       } else {
         const travel = horizontal(state.position, [ranged.x, ranged.y, ranged.z]) / 72;
-        const target = [ranged.x, ranged.y + 0.8, ranged.z].map((axis, i) => axis + ranged.velocity[i] * (travel + 0.12));
-        await fireCrossbow(state, target, 310, 0.058);
+        const chest = atGale ? ranged.aim : [ranged.x, ranged.y + 0.8, ranged.z];
+        const target = chest.map((axis, i) => axis + ranged.velocity[i] * (travel + 0.12));
+        if (atGale) {
+          // Full pumps can send the light Warden over the edge and refill its health as it flees.
+          const hold = ranged.kind === 'gunner' ? 1180 : galeWarden(ranged) && aimingInward(ranged) ? 920 : 520;
+          if (await aimCrossbow(state, target, 0.62)) await trackChargedShot(ranged.id, hold);
+        } else await fireCrossbow(state, target, ranged.kind === 'gunner' ? 920 : 310, 0.058);
       }
       return `shoot:${ranged.def}`;
     }
@@ -603,7 +842,7 @@ async function move(state) {
     if (!state.firstPerson) {
       await tap('.actions .b-swap');
       await wait(420);
-    } else if (await aimCrossbow(state, state.collar, 0.11)) await trackCollarShot();
+    } else if (await aimCrossbow(state, state.collar, 0.11)) await trackChargedShot();
     return 'shoot-zephra-collar';
   }
   if (state.firstPerson && state.beat !== 'kites') {
@@ -618,8 +857,9 @@ async function move(state) {
     return 'go-around-return-vent';
   }
   const walkingIntro = state.step === 'mq01/2' || state.step === 'mq01/3';
+  const returningToKeel = state.beat === 'keelwarden' && state.place !== 'rootvault_heart';
   const fight = state.actors.filter((enemy) => Math.abs(enemy.y - state.position[1]) < 6 &&
-      (openingRam ? enemy.group === 'westgate_road' : !walkingIntro && enemy.engaged &&
+      (openingRam ? enemy.group === 'westgate_road' : !walkingIntro && !returningToKeel && enemy.engaged &&
         (enemy.rank !== 'elite' || (state.beat === 'shrines' && enemy.group.endsWith('_warden'))) &&
         (state.step !== 'mq01/1' || enemy.group === 'westgate_duel')))
     .map((enemy) => {
@@ -642,7 +882,8 @@ async function move(state) {
         return 'fight:change-deck-angle';
       }
     }
-    if (fight.rank !== 'normal' && fight.state === 'windup' && fight.tell < 0.54 && distance < 9 && state.time - lastDodge > 1.1) {
+    if (fight.rank !== 'normal' && fight.state === 'windup' && fight.tell < 0.54 && distance < 9 && state.time - lastDodge > 1.1 &&
+        (state.place !== 'shrine_gale' || (state.stamina >= 22 && fight.tell < 0.31))) {
       const sidesteps = [0.64, -0.64].map((turn) => {
         const side = bearing(state, target) + Math.PI * turn;
         return [state.position[0] + 4 * Math.sin(side), state.position[1], state.position[2] + 4 * Math.cos(side)];
@@ -654,7 +895,15 @@ async function move(state) {
       return `dodge:${fight.attack}`;
     }
     const plan = distance > 3.4 && walkStalls > 0 ? await planOnFoot(target) : [];
-    const aim = plan[1] ?? plan[0] ?? target;
+    let aim = plan[1] ?? plan[0] ?? target;
+    if (distance > 3.4 && (state.place?.startsWith('rootvault_') || state.place?.startsWith('shrine_') || state.support === 'cinder_gull')) {
+      const supported = await safeFootHeading(state, aim);
+      if (!supported) {
+        await wait(160);
+        return 'fight:hold-supported-ground';
+      }
+      aim = supported;
+    }
     const facing = await face(state, aim);
     if (distance > 3.4) await stick(facing, aim, 150, 0.78);
     if (distance < 7 && state.time - lastAttack > 0.32) {
@@ -666,6 +915,12 @@ async function move(state) {
   }
 
   if (!route) { await wait(240); return 'no-marker'; }
+  if (state.windfallShore && state.mode === 'foot') {
+    // Leave the lake around the side of the jetty before heading west to the current.
+    if (walkStalls > 0 && state.time - lastHop > 1.6 && await tap('.actions .b-jump')) lastHop = state.time;
+    await stick(state, state.windfallShore, 550, 0.86);
+    return 'move:leave-windfall-lake';
+  }
   if (state.beat === 'hesk' && state.mode === 'board' && !state.place &&
       (state.river === 'great_updraft' || (glidingToHesk && state.position[1] > route.goal[1] - 1))) {
     if (state.river === 'great_updraft' && state.position[1] < route.goal[1] + 9) await wait(360);
@@ -680,14 +935,13 @@ async function move(state) {
     return 'recover-from-heights-updraft';
   }
   if (route.id === 'kitewick:echo' && state.echoRail && state.support === 'kitewick_deck') {
+    const walkup = horizontal(state.position, state.echoRail);
     if (state.mode === 'board') await tap('.actions .b-board');
-    else if (horizontal(state.position, state.echoRail) > (state.echoAligned ? 0.85 : 1.5)) await stick(state, state.echoRail, 390);
-    else if (state.echoAligned) {
-      const facing = await face(state, route.exit, -0.18);
-      await tap('.actions .b-board');
-      await stick(facing, route.exit, 200);
-      await tap('.actions .b-jump');
-    } else {
+    else if (walkup > (state.echoAligned ? 0.95 : 1.5)) {
+      await stick(state, state.echoRail, clamp(walkup * 105, 85, 390), walkup < 4 ? 0.64 : 1);
+    }
+    else if (state.echoAligned) await jumpFromEchoPier(state, route.exit);
+    else {
       const facing = await face(state, state.echoAway);
       await tap('.actions .b-jump');
       await stick(facing, state.echoAway, 130);
@@ -721,7 +975,7 @@ async function move(state) {
     if (state.mode === 'foot') route = { ...route, kind: null, pos: inside };
   }
   if (state.gullExit && state.river !== route.id) {
-    const { stairs, ramp, rail, wind } = state.gullExit;
+    const { stairs, ramp, lane, onStage, rail, wind } = state.gullExit;
     if (stairs) {
       if (state.mode === 'board') await tap('.actions .b-board');
       else {
@@ -737,8 +991,13 @@ async function move(state) {
       await stick(state, target, clamp(horizontal(state.position, target) * 110, 100, 410), 0.75);
       return 'move:climb-gull-jump-stage';
     }
-    if (state.mode === 'foot' && horizontal(state.position, rail) < 1.45 && Math.abs(state.position[1] - rail[1]) < 1.6) {
-      const facing = await face(state, wind);
+    if (lane && state.mode === 'foot') {
+      await stick(state, lane, 165, 0.58);
+      return 'move:align-gull-stage';
+    }
+    if (state.mode === 'foot' && onStage && horizontal(state.position, rail) < 2.85) {
+      const facing = await face(state, wind, -0.14, 0.14);
+      if (Math.abs(angle(bearing(facing, wind) - facing.yaw)) > 0.25) return 'align-gull-departure';
       await tap('.actions .b-board');
       await stick(facing, wind, 350, 0.85);
       return 'board:gull-departure';
@@ -786,7 +1045,10 @@ async function move(state) {
     }
     return 'move:follow-brisa-home';
   }
-  const distance = horizontal(state.position, route.pos);
+  const glow = route.kind === 'glow' && route.entry && route.exit;
+  const readyToMount = glow && horizontal(route.pos, route.exit) < 0.2;
+  const mountAt = readyToMount ? approachPoint(route.entry, route.exit, 1.25) : route.pos;
+  const distance = horizontal(state.position, state.mode === 'foot' ? mountAt : route.pos);
   const airWay = route.kind === 'river' || route.kind === 'glide' || route.kind === 'updraft' || route.kind === 'glow';
   if (route.kind === 'glow' && state.mode === 'foot' && !state.airborne && route.entry &&
       state.position[1] < route.entry[1] - 2.3 && horizontal(state.position, route.entry) < 12 && state.time - lastHop > 1.4) {
@@ -827,8 +1089,9 @@ async function move(state) {
     return 'foot';
   }
   const mountRadius = route.kind === 'glow' ? 1.55 : 5;
-  if (airWay && distance < mountRadius && state.mode === 'foot' && state.time - boardedAt > 1.1) {
+  if (airWay && (!glow || readyToMount) && distance < mountRadius && state.mode === 'foot' && state.time - boardedAt > 1.1) {
     const faced = await face(state, route.ribbonAim ?? route.exit);
+    if (glow && Math.abs(angle(bearing(faced, route.ribbonAim ?? route.exit) - faced.yaw)) > 0.33) return 'align-glow-mouth';
     if (await tap('.actions .b-board')) {
       boardedAt = state.time;
       currentLeg = route.id;
@@ -838,7 +1101,7 @@ async function move(state) {
     }
   }
 
-  let target = route.pos;
+  let target = state.mode === 'foot' ? mountAt : route.pos;
   const tam = state.pins[2];
   if (!plainTam && state.support === 'kitewick_deck' && tam && state.step.startsWith('mq02/') && horizontal(route.goal, tam) < 1.4) {
     // Use the open front apron when the straight marker crosses the workshop wall.
@@ -862,11 +1125,14 @@ async function move(state) {
     const dx = ex - sx, dz = ez - sz;
     const [px, py, pz] = state.position;
     const span = Math.max(0.2, Math.hypot(dx, dz));
-    const progress = clamp(((px - sx) * dx + (pz - sz) * dz) / span ** 2, 0, 1);
+    const along = ((px - sx) * dx + (pz - sz) * dz) / span;
+    const across = Math.abs((px - sx) * dz - (pz - sz) * dx) / span;
+    const progress = clamp(along / span, 0, 1);
     const below = py < sy + (ey - sy) * progress - 2;
-    const atMouth = horizontal(state.position, route.entry) < 1.45;
+    const atMouth = horizontal(state.position, route.entry) < 1.45 && across < 0.85;
     if (!below && (atMouth || route.onWay || onBridge === route.id)) {
       onBridge = route.id;
+      ropeApproach = null;
       bridgeEntry = route.entry;
       bridgeExit = route.exit;
       const extension = span > 2 ? 1.65 / span : 0;
@@ -874,7 +1140,21 @@ async function move(state) {
     } else {
       onBridge = '';
       bridgeEntry = bridgeExit = null;
-      target = route.entry;
+      // A diagonal walk can pin the capsule against the side rail before
+      // it reaches the bridge. Step onto the approach while still on land.
+      if (ropeApproach?.id !== route.id) ropeApproach = null;
+      const needsRunup = state.mode === 'foot' && !state.airborne && span > 2 && across > 0.8 && along > -3.3;
+      if (!ropeApproach && needsRunup) ropeApproach = { id: route.id, linedUp: false };
+      if (ropeApproach) {
+        const runup = approachPoint(route.entry, route.exit, 3.8);
+        if (horizontal(state.position, runup) < 0.85) ropeApproach.linedUp = true;
+        if (!ropeApproach.linedUp) target = runup;
+        else {
+          const faced = await face(state, route.exit);
+          await stick(faced, route.entry, 270, 0.68);
+          return 'move:rope-runup';
+        }
+      } else target = route.entry;
     }
   } else if (route.id !== onBridge) { onBridge = ''; bridgeEntry = bridgeExit = null; }
   if (state.mode === 'board' && (distance < 5 || state.airborne) && airWay) target = route.exit;
@@ -886,7 +1166,7 @@ async function move(state) {
     await stick(state, target, 145, 0.74);
     return 'follow-glow-ribbon';
   }
-  if (state.mode === 'foot' && !state.airborne && route.kind !== 'rope') {
+  if (state.mode === 'foot' && !state.airborne && (route.kind !== 'rope' || !onBridge)) {
     if (!footGoal || horizontal(footGoal, target) > 2.1) footPlan = [];
     if (walkStalls > 0 && !footPlan.length) {
       footPlan = await planOnFoot(target);
@@ -917,22 +1197,32 @@ async function move(state) {
 }
 
 try {
-  mark('browser', { session, existing, continueFromTitle, origin: url.origin });
+  mark('browser', { session, existing, continueFromTitle, origin: url.origin, layout, width: W, height: H, dpr: 2 });
+  connection = liveEndpoint?.href ?? (existing ? (await ab(session, 'get', 'cdp-url')).split('\n').at(-1) : await browserUrlAsync(session));
+  page = await connect(connection);
+  page.on(logConsole);
   await page.viewport(W, H, 2);
   await page.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   assert.deepEqual(await page.eval('[innerWidth, innerHeight, devicePixelRatio]'), [W, H, 2]);
   if (existing) {
     assert.equal(await page.eval('location.href'), url.href);
-    latest = await sample();
-    assert(latest && !latest.title, 'Resume requires a journey already running in this browser');
+    latest = await startReady(3000, async () => {
+      const state = await sample();
+      return state && !state.title && state.layout === layout ? state : null;
+    });
+    try { await touch('touchCancel', []); }
+    catch (error) { if (!String(error).includes('Must send a TouchStart first')) throw error; }
     mark('resumed-live', { state: latest });
   } else {
+    mark('navigate', { url: url.href });
+    navigationStart = performance.now();
     await page.open(url.href);
     assert.equal(await page.eval('location.origin'), url.origin);
     latest = await startReady(45000, async () => {
       const state = await sample();
       return state?.title ? state : null;
     });
+    titleReady = performance.now();
     assert(latest.overlay);
     const titleAction = continueFromTitle ? 'Continue' : 'Begin your journey';
     assert.equal(await page.eval('document.querySelector(".tt-btns .tt-btn.gold")?.textContent'), titleAction);
@@ -943,17 +1233,20 @@ try {
       const state = await sample();
       return state && !state.title && !state.overlay ? state : null;
     });
+    inputReady = performance.now();
     mark(continueFromTitle ? 'continued-native-save' : 'began', { state: latest });
   }
   assert.equal(latest.scheme, 'touch');
+  assert.equal(latest.layout, layout);
   const end = performance.now() + minutes * 60000;
   let progressAt = latest.time;
   let photoAt = 0;
   let previousAction = '';
+  let previousMode = latest.mode;
   let refreshedAt = performance.now();
   const bestBossHealth = new Map();
   while (!stop && performance.now() < end) {
-    if (performance.now() - refreshedAt > 60000) {
+    if (!liveEndpoint && performance.now() - refreshedAt > 60000) {
       // The daemon sees the CLI heartbeat while the gestures go over CDP directly.
       const live = (await ab(session, 'get', 'cdp-url')).split('\n').at(-1);
       assert.equal(live, connection, 'The dedicated browser restarted during this recording');
@@ -961,6 +1254,12 @@ try {
     }
     latest = await sample();
     if (latest.done || errors.length) break;
+    if (latest.mode === 'dead' && previousMode !== 'dead') {
+      progressAt = latest.time;
+      bestBossHealth.clear();
+      mark('checkpoint-loss', { step: latest.step, time: latest.time, position: latest.position });
+    }
+    previousMode = latest.mode;
     if (latest.step !== lastStep) {
       lastStep = latest.step;
       progressAt = latest.time;
@@ -994,6 +1293,7 @@ try {
     if (walkStalls > 2) footPlan = [];
     lastPos = latest.position;
     if (latest.time - progressAt > 125) {
+      outcome = 'progress-stalled';
       mark('blocker', { since: progressAt, state: latest, input: previousAction });
       break;
     }
@@ -1004,15 +1304,28 @@ try {
     await wait(650);
     latest = await sample();
   }
+  if (errors.length) outcome = 'browser-error';
+  else if (latest.done) outcome = 'victory';
+  else if (stopAt && latest.step === stopAt) outcome = 'requested-checkpoint';
+  else if (stop) outcome = 'interrupted';
+  else if (outcome !== 'progress-stalled') outcome = 'time-limit';
+  if (outcome !== 'victory' && outcome !== 'requested-checkpoint') process.exitCode = 1;
   await screen(latest.done ? 'home' : 'last');
-  mark(stop ? 'stopped' : 'finished', { state: latest, chapters: changes.length, errors });
+  mark('finished', { outcome, state: latest, chapters: changes.length, errors });
 } catch (error) {
+  outcome = 'driver-error';
   errors.push(error instanceof Error ? error.message : String(error));
   mark('driver-error', { error: errors.at(-1) });
   process.exitCode = 1;
 } finally {
+  const firstLoad = navigationStart === undefined ? null : {
+    titleMs: titleReady === undefined ? null : Math.round(titleReady - navigationStart),
+    controlsMs: inputReady === undefined ? null : Math.round(inputReady - navigationStart),
+  };
   writeFileSync(join(output, 'summary.json'), JSON.stringify({ build: url.href, category: 'assisted read-only sensing and ordinary touch inputs',
-    session, existing, continueFromTitle, minutes, plainTam, stopAt, changes, last: latest, errors }, null, 2) + '\n');
-  page.close();
-  if (!keep) await closeSession(session);
+    session, existing, continueFromTitle, layout, viewport: [W, H, 2], minutes, plainTam, stopAt,
+    outcome, durationSeconds: Number(((performance.now() - start) / 1000).toFixed(2)), firstLoad, changes, last: latest, errors,
+    console: consoleLog }, null, 2) + '\n');
+  page?.close();
+  if (!keep && connection) await closeSession(session);
 }
