@@ -12,6 +12,7 @@ import { cargoCase, cask, cookFire, hayCart, lampPost, lantern, sack } from './k
 import { windShrine } from './kitewick/shrine';
 import { waymarks, type Waymark } from './kitewick/waymarks';
 import { archway, oldColumn } from './rootvault/stonework';
+import { prayerLine, pennant } from './heights/flags';
 import { pier } from './windfall/pier';
 import { lookout, type Lookout } from './windfall/lookout';
 import { gatehouse } from './kitewick/gatehouse';
@@ -166,41 +167,13 @@ export class Kit {
 
   /** A pennant string between two local points. */
   bunting(a: Vector3, bb: Vector3, n = 7, sag = 0.5, colors = [C.red, C.mustard, C.teal, C.rose, C.plum]): this {
-    const pts: Vector3[] = [];
-    for (let i = 0; i <= n * 2; i++) {
-      const t = i / (n * 2);
-      const p = a.clone().lerp(bb, t);
-      p.y -= Math.sin(t * Math.PI) * sag;
-      pts.push(p);
-    }
-    for (let i = 0; i < pts.length - 1; i++) this.b.beam(pts[i], pts[i + 1], 0.025, { color: C.rope });
-    const dir = bb.clone().sub(a).setY(0).normalize();
-    for (let i = 0; i < n; i++) {
-      const p0 = pts[i * 2];
-      const p2 = pts[i * 2 + 2] ?? pts[pts.length - 1];
-      const mid = p0.clone().lerp(p2, 0.5);
-      const tip = mid.clone().add(V(0, -0.5, 0));
-      const w = 0.22;
-      this.cloth.tri(mid.clone().addScaledVector(dir, -w), mid.clone().addScaledVector(dir, w), tip, { color: colors[i % colors.length], sway: 0.5, kind: KIND.foliage, sss: 0.5 }, true);
-    }
+    prayerLine(this, a, bb, n, sag, colors);
     return this;
   }
 
   /** A cloth banner hanging from a local point. */
   banner(lx: number, ly: number, lz: number, w: number, h: number, color: number, trim = C.mustard, rot = 0): this {
-    const c = this.cloth;
-    c.push().translate(lx, ly, lz).rotateY(rot);
-    const seg = 4;
-    for (let i = 0; i < seg; i++) {
-      const y0 = (-h * i) / seg;
-      const y1 = (-h * (i + 1)) / seg;
-      const paint: Paint = { color: i === seg - 1 ? trim : color, kind: KIND.foliage, sway: 0.12 + i * 0.16, sss: 0.4, ao: 1 };
-      if (i === seg - 1) {
-        c.tri(V(-w / 2, y0, 0), V(0, y1 - h * 0.08, 0), V(w / 2, y0, 0), paint, true);
-      } else c.quad(V(-w / 2, y0, 0), V(-w / 2, y1, 0), V(w / 2, y1, 0), V(w / 2, y0, 0), paint, true);
-    }
-    c.pop();
-    this.b.beam(V(lx - w / 2 - 0.1, ly + 0.03, lz), V(lx + w / 2 + 0.1, ly + 0.03, lz), 0.06, { color: C.timber });
+    pennant(this, lx, ly, lz, w, h, color, trim, rot);
     return this;
   }
 
