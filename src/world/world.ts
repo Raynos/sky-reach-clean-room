@@ -145,7 +145,7 @@ export class World {
       const z = p ? d.z + p.lz : d.z;
       const lx = x - d.x;
       const lz = z - d.z;
-      if (isl.pathMask(lx, lz) > 0.25) continue;
+      if (isl.pathMask(lx, lz, true) > 0.25) continue;
       let skip = false;
       for (const c of clear) {
         const dx = c.x - x, dz = c.z - z;

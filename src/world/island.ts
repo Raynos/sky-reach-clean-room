@@ -7,6 +7,7 @@ import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
 import { fbm2, noise2, ridge2, smoothstep, clamp } from '../util/noise';
 import { Rng } from '../util/rng';
 import { Geology } from './geology';
+import { roads } from './trails/routes';
 import { cutCliffs } from './scarps';
 
 export type Biome =
@@ -247,9 +248,9 @@ export class Island {
     return this.heightLocal(lx, lz, r);
   }
 
-  /** Path mask 0..1 at local coords. */
-  pathMask(lx: number, lz: number): number {
-    const paths = this.def.paths;
+  /** Path mask in island coordinates. Seeded tree placement uses the original clearings. */
+  pathMask(lx: number, lz: number, visible = false): number {
+    const paths = visible ? roads[this.def.id] ?? this.def.paths : this.def.paths;
     if (!paths) return 0;
     const edge = noise2(lx * 0.4, lz * 0.4, 9) * 0.35;
     let best = 0;
@@ -257,6 +258,9 @@ export class Island {
       for (let i = 0; i < p.pts.length - 1; i++) {
         const [ax, az] = p.pts[i];
         const [bx, bz] = p.pts[i + 1];
+        const span = p.w + .36;
+        if (lx < Math.min(ax,bx) - span || lx > Math.max(ax,bx) + span
+          || lz < Math.min(az,bz) - span || lz > Math.max(az,bz) + span) continue;
         const dx = bx - ax;
         const dz = bz - az;
         const t = clamp(((lx - ax) * dx + (lz - az) * dz) / (dx * dx + dz * dz + 1e-6), 0, 1);
@@ -373,7 +377,7 @@ export class Island {
     let centerTop = -1;
     if (!hole01) {
       const h = this.heightLocal(0, 0, 0);
-      centerTop = pushV(0, h, 0, 0.5 + 0.5 * fbm2(0.1, 0.1, s + 40, 2) * 0.5 + 0.25, 1, 0, this.pathMask(0, 0), 0, 0);
+      centerTop = pushV(0, h, 0, 0.5 + 0.5 * fbm2(0.1, 0.1, s + 40, 2) * 0.5 + 0.25, 1, 0, this.pathMask(0, 0, true), 0, 0);
       topMax = Math.max(topMax, h);
     }
     for (let i = hole01 ? 0 : 1; i <= topRings; i++) {
@@ -395,7 +399,7 @@ export class Island {
         rock = Math.max(rock, smoothstep(0.955, 1.0, rr) * 0.9);
         const tint = 0.5 + fbm2(lx * 0.045 + s, lz * 0.045, s + 40, 3) * 0.5;
         const lipAo = 1 - smoothstep(0.9, 1, rr) * 0.12;
-        pushV(lx, h, lz, tint, lipAo, rock, this.pathMask(lx, lz), 0, 0);
+        pushV(lx, h, lz, tint, lipAo, rock, this.pathMask(lx, lz, true), 0, 0);
       }
     }
     const rimRow = rows[rows.length - 1].start;
