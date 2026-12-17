@@ -1,3 +1,4 @@
+import { readVariant } from './variant';
 import type { Game } from '../game/game';
 import { chalkMark, PRACTICE_HEADING, PRACTICE_RISE } from '../world/kitewick/range';
 import { ITEMS } from '../game/data/items';
@@ -19,8 +20,7 @@ export class DockTrial {
   private selection={bow:0,hawk:0,pistol:0};
 
   constructor(private game:Game,q:URLSearchParams){
-    const v=q.get('variant');
-    if(v==='hawk'||v==='pistol')this.family=v;
+    this.family=readVariant(families,q.get('variant'),'bow');
     const slot=caseAt[this.family].indexOf(q.get('item')??'');
     if(slot>=0)this.selection[this.family]=slot;
   }

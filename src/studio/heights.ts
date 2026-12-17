@@ -7,10 +7,6 @@ import { glowBridgeApproach } from '../world/ways';
 export const heightsTakes = { sweep: 'Sunward', west: 'Crownward', pluck: 'Pluck', nest: 'Hatchling', bridge: 'Kite Camp', song: 'Tide horn' };
 export type HighTake = keyof typeof heightsTakes;
 
-export function highTakeFromURL(key: string | null): HighTake {
-  return key && Object.hasOwn(heightsTakes,key) ? key as HighTake : 'sweep';
-}
-
 /** Free-roam starts with the kit for a Heights visit. The strings,
  * basket and bridge all follow the same rules as the story versions. */
 export function startHeights(g: Game, take: HighTake, cue: (text:string, seconds:number)=>void) {

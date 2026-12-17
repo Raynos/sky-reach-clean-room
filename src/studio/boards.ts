@@ -1,3 +1,4 @@
+import { readVariant } from './variant';
 import type { Game } from '../game/game';
 import { BOARD_FITTINGS, BOARD_PATCHES, OUTFITS } from '../game/data/journey';
 import { clamp, damp } from '../util/noise';
@@ -28,8 +29,7 @@ export class BoardTrial {
   private active=false;
   inspecting=false;
   constructor(private game:Game,q:URLSearchParams){
-    const key=q.get('variant');
-    if(key&&Object.hasOwn(boardCuts,key))this.cut=key as Cut;
+    this.cut=readVariant(boardCuts,q.get('variant'),'plank');
     this.fit=choice(q.get('fit'),['stock',...BOARD_FITTINGS],0);
     this.dye=choice(q.get('cloth'),['bare',...BOARD_PATCHES.map(p=>p.id)],0);
     this.look=choice(q.get('coat'),OUTFITS,0);

@@ -15,7 +15,8 @@ import { encounters, EncounterTrial, type Encounter } from './encounters';
 import { Meadow, meadowTakes, type MeadowTake } from './meadow';
 import { previewWake } from '../world/zoneMovers';
 import { DockTrial, families, type Family } from './dock';
-import { highTakeFromURL, heightsTakes, startHeights } from './heights';
+import { heightsTakes, startHeights } from './heights';
+import { readVariant } from './variant';
 import './studio.css';
 
 const scenes = {
@@ -48,17 +49,17 @@ export function openStudio(game: Game, params: URLSearchParams) {
   const requested = params.get('studio') ?? '';
   const jewels=ITEM_LIST.filter(d=>d.kind==='charm');
   let jewel=jewels.find(d=>d.id===params.get('item'))??jewels.find(d=>d.id==='charm_acorn')!;
-  let wh: keyof typeof whaleTakes = params.get('variant')==='camp'?'camp':params.get('variant')==='wake'?'wake':'alongside';
-  const spar=params.get('variant')??'';
-  let trial:MeadowTake=Object.hasOwn(meadowTakes,spar)?spar as MeadowTake:'ram';
-  let high = highTakeFromURL(params.get('variant'));
-  let encounter:Encounter=params.get('variant')==='suli'?'suli':params.get('variant')==='pim'?'pim':params.get('variant')==='ring'?'ring':params.get('variant')==='step'?'step':'bell';
-  let crownTake: CrownTake = params.get('variant') === 'harrow' ? 'harrow' : params.get('variant') === 'gale' ? 'gale' : 'locks';
+  const variant = params.get('variant');
+  let wh = readVariant(whaleTakes, variant, 'alongside');
+  let trial = readVariant(meadowTakes, variant, 'ram');
+  let high = readVariant(heightsTakes, variant, 'sweep');
+  let encounter = readVariant(encounters, variant, 'bell');
+  let crownTake = readVariant(crownTakes, variant, 'locks');
+  let launch = readVariant(launches, variant, 'handoff');
+  let mode = readVariant(roadNames, variant, 'trace');
+  let tune = readVariant(BOARD_HANDLING, variant, 'deep-carve');
   let swimTime = 0;
   let stage: Scene = isScene(requested) ? requested : 'launch';
-  let launch: LaunchVariant = params.get('variant') === 'pilot' ? 'pilot' : params.get('variant') === 'passenger' ? 'passenger' : 'handoff';
-  let mode: RoadMode = params.get('variant') === 'branch' ? 'branch' : 'trace';
-  let tune: BoardHandling = params.get('variant') === 'easy-catch' ? 'easy-catch' : params.get('variant') === 'classic' ? 'classic' : 'deep-carve';
   let light: Light = lightFromQuery(params.get('look'));
   function relight(){
     if (stage==='tide' && light==='tide') light='plum';
@@ -437,7 +438,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
       paintBar();remember();return;
     }
     if(stage==='meadow')trial=key as MeadowTake;
-    else if(stage==='heights')high=highTakeFromURL(key);
+    else if(stage==='heights')high=readVariant(heightsTakes,key,'sweep');
     else if(stage==='encounters')encounter=key as Encounter;
     else if(stage==='crown')crownTake=key as CrownTake;
     else if(stage==='launch')launch=key as LaunchVariant;
