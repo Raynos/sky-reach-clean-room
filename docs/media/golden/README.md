@@ -1,6 +1,6 @@
 # Golden frames
 
-Fixed lenses, HUD off, each in portrait, landscape and desktop: the frames every change to the look is measured against. Only the "now" column exists: there are no painted targets and no earlier baseline. There is no clock and no weather to vary (golden hour forever), so the set spans the cube by altitude instead: road isles, the Underglow, the Gale Heights, the Storm Crown and the movers.
+Fixed lenses, HUD off, each in portrait, landscape and desktop: the frames every change to the look is measured against. Only the "now" column exists: there are no painted targets in this library and the earlier set shot the first version of the game, which V2 replaced. There is no clock and no weather to vary (golden hour forever), so the set spans the cube by altitude instead: road isles, the Underglow, the Gale Heights, the Storm Crown and the movers, Kitewick itself among them once it flies.
 
 Re-shoot: `node tools/media/shoot.mjs golden/` (see `../README.md`). Captions live in `tools/media/shots.js`; regenerate this file with `node tools/media/readme.mjs`.
 
@@ -10,6 +10,8 @@ Re-shoot: `node tools/media/shoot.mjs golden/` (see `../README.md`). Captions li
 - [The West Road into the Reach](#the-west-road-into-the-reach)
 - [Kitewick from the sky](#kitewick-from-the-sky)
 - [Kitewick square](#kitewick-square)
+- [Kitewick under sail](#kitewick-under-sail)
+- [Kitewick alongside the Cinder Gull](#kitewick-alongside-the-cinder-gull)
 - [The glow bridge to Lanternwood](#the-glow-bridge-to-lanternwood)
 - [The Windfall and its lookout](#the-windfall-and-its-lookout)
 - [Anchorhold and the ferry landing](#anchorhold-and-the-ferry-landing)
@@ -51,9 +53,9 @@ Re-shoot: `node tools/media/shoot.mjs golden/` (see `../README.md`). Captions li
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Kitewick from 34 m up: pastel cottages, the square's stalls, the dock and Bartleby's balloon at the back, a wind river streaming past on the left, long golden shadows.
+- **What:** Kitewick from 34 m up: the timber town's roofs, the market's striped awnings and the bell tower on the deck over its stone island, wind rivers streaming past, long golden shadows.
 - **Where:** Lens south-west of Kitewick (-110, 252, 20), 1.5 radii out.
-- **Why:** The village isle of the brief, warm everywhere with the cyan wind as the one cool accent (ZONE-DESCRIPTION.md, Look).
+- **Why:** The town warm everywhere with the cyan wind as the one cool accent (ZONE-DESCRIPTION.md, Look); V2's "Gold against plum" art default (docs/V2-FULL-REMAKE-PLAN.md).
 
 ## Kitewick square
 
@@ -61,9 +63,29 @@ Re-shoot: `node tools/media/shoot.mjs golden/` (see `../README.md`). Captions li
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Kitewick square at hero height: market stalls under awnings, lamp posts, the fountain, cottages in yellow, pink and blue, the hero by a stall.
-- **Where:** Lens at (-98, 258, 4) looking south-west across the square.
-- **Why:** The hub's heart, where Reeve Maren and Ora the chime-collector stand (src/game/data/npcs.ts; the square pads in src/world/layout.ts).
+- **What:** Kitewick square from a balcony: the plank deck and the fountain in the middle, the bell tower behind with the wind-shrine crystal at its foot, Tam's sign on the left, the Post and the stalls under red and gold awnings.
+- **Where:** Lens at (-110, 264, 32) looking north across the square (-110, 258, 20).
+- **Why:** The town's heart, and in V2 its machinery: the brass rings children hop between, the fountain the kite lifts from and the tower that is the mast (docs/V2-FULL-REMAKE-PLAN.md, The launch of Kitewick).
+
+## Kitewick under sail
+
+<a href="kitewick-under-sail-p.jpg"><img src="kitewick-under-sail-p.jpg" height="180" alt="Kitewick under sail, portrait 402x874"></a> <a href="kitewick-under-sail-l.jpg"><img src="kitewick-under-sail-l.jpg" height="180" alt="Kitewick under sail, landscape 874x402"></a> <a href="kitewick-under-sail-d.jpg"><img src="kitewick-under-sail-d.jpg" height="180" alt="Kitewick under sail, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** Kitewick under sail: the whole town hanging from its great red and gold kite, cottages, market and bell tower on the timber deck in mid-air, islands and wind lanes far below.
+- **Where:** The high berth (-128, 429, 79); the lens 60 m east, 60 m south and 25 m above the town. Set with the game's own journey save (zone.kitewick.restore, phase 'berth').
+- **Why:** "Every roof in the village opens ... Kitewick is a kite" (docs/V2-FULL-REMAKE-PLAN.md, Bring the wind home; src/world/kitewickJourney.ts).
+
+## Kitewick alongside the Cinder Gull
+
+<a href="kitewick-alongside-the-gull-p.jpg"><img src="kitewick-alongside-the-gull-p.jpg" height="180" alt="Kitewick alongside the Cinder Gull, portrait 402x874"></a> <a href="kitewick-alongside-the-gull-l.jpg"><img src="kitewick-alongside-the-gull-l.jpg" height="180" alt="Kitewick alongside the Cinder Gull, landscape 874x402"></a> <a href="kitewick-alongside-the-gull-d.jpg"><img src="kitewick-alongside-the-gull-d.jpg" height="180" alt="Kitewick alongside the Cinder Gull, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** Broadside: Kitewick under its kite sail flying alongside the Cinder Gull, the pirate ship's lit stern windows and red sails filling the right, the Heights' isles and wind rivers below.
+- **Where:** Both ships over the Storm Crown's skirts, town at (-107, 451, -21), Gull at (-50, 445, 21); main quest at "The Cinder Gull", the town's journey save at 'broadside'.
+- **Why:** "The last open shrine has brought Kitewick alongside. The ship blanks out the sun street by street" (docs/V2-FULL-REMAKE-PLAN.md, The launch of Kitewick, Broadside).
 
 ## The glow bridge to Lanternwood
 
@@ -83,7 +105,7 @@ Re-shoot: `node tools/media/shoot.mjs golden/` (see `../README.md`). Captions li
 
 - **What:** The Windfall's green mound with the lookout tower and its teal roof, trees and a bench along the slope, the road isles and hanging keels behind.
 - **Where:** Lens at (10, 292, -118) looking at the lookout (47, 281, -86).
-- **Why:** A landmark you can see across the road level and climb to (mq03 "Climb to the lookout").
+- **Why:** A landmark you can see across the road level and climb to (mq03).
 
 ## Anchorhold and the ferry landing
 
@@ -91,7 +113,7 @@ Re-shoot: `node tools/media/shoot.mjs golden/` (see `../README.md`). Captions li
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Anchorhold's broad ruin isle from the west: the ferry's red-and-white balloon over the landing stage in front, the ruined arch and gardens beyond, the road isles around.
+- **What:** Anchorhold's broad ruin isle from the west: a ferry's red-and-white balloon over the landing stage in front, the ruined arch and gardens beyond, the road isles around.
 - **Where:** Lens west of Anchorhold (30, 250, 46).
 - **Why:** The middle of the zone and a ferry stop; the Rootvault is in its keel (src/world/zoneDeep.ts, src/world/zoneExtras.ts).
 
@@ -101,9 +123,9 @@ Re-shoot: `node tools/media/shoot.mjs golden/` (see `../README.md`). Captions li
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Heart of the Keel: the rune-ringed floor of the bottom gallery, cyan circles inlaid in the stone, pale pillars and the island's great roots slanting overhead, a lantern on the right.
-- **Where:** Lens at (12, 142, 30) inside the Rootvault's bottom gallery, y 136.
-- **Why:** The dungeon is the keel of Anchorhold itself: roots and stone instead of sky (src/world/zoneDeep.ts).
+- **What:** Heart of the Keel: the round rune floor with its cyan compass rings and the dais in the middle, the lift's timber cage on the left, the island's great roots arching overhead, open sky and clouds beyond.
+- **Where:** Lens at (30, 147, 66) inside the Rootvault's bottom gallery, y 136, looking north.
+- **Why:** The dungeon is the keel of Anchorhold itself: roots and stone instead of sky; the lift you open stays as the way back (mq05; src/game/director/rootvaultLift.ts).
 
 ## Fisher's Cove in the Underglow
 
@@ -121,9 +143,9 @@ Re-shoot: `node tools/media/shoot.mjs golden/` (see `../README.md`). Captions li
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Great Updraft rising between the rock keels of the islands above the Sunken Belfry, a blue sky showing through the gaps. Weak: the near rocks fill half the frame.
-- **Where:** Lens at (40, 110, 170) looking up at (106, 220, 106); main quest at "Riding Old Mossback".
-- **Why:** The longest updraft, 270 m from the Underglow to Old Mossback's path (GREAT_UPDRAFT in src/world/layout.ts).
+- **What:** The Great Updraft rising out of the Underglow between drifting keels, Old Mossback's pale belly overhead where it ends, a blue sky through the gaps. Weak: the near keels crowd the column.
+- **Where:** Lens at (110, 105, 60) looking up at (106, 240, 106); main quest at "Riding Old Mossback".
+- **Why:** The longest updraft, from the Underglow to Old Mossback's path (GREAT_UPDRAFT in src/world/layout.ts).
 
 ## Under the islands, over the cloud sea
 
@@ -141,7 +163,7 @@ Re-shoot: `node tools/media/shoot.mjs golden/` (see `../README.md`). Captions li
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Old Mossback in flight: a vast pale-green sky whale with a meadow isle and its trees on his back, a small isle slung under his belly, islands drifting round him. A near island's grass is in the bottom-left corner.
+- **What:** Old Mossback in flight: a vast pale-green sky whale with a meadow isle and its trees on his back, a small isle slung under his belly, islands drifting round him.
 - **Where:** On his loop round the middle of the cube (leviathanPath in src/world/layout.ts); the lens rides 80 m off his flank.
 - **Why:** "Something huge swims through the sky with an island on its back" (ZONE-DESCRIPTION.md; src/world/zoneMovers.ts).
 
@@ -191,9 +213,9 @@ Re-shoot: `node tools/media/shoot.mjs golden/` (see `../README.md`). Captions li
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Storm Crown: the round arena with its cyan rune rings, chime pylons with glowing tops, the Windheart's golden frame in front, beams of light rising, the Cinder Gull's red sails behind.
+- **What:** The Storm Crown: the round arena with its cyan rune rings, chime pylons with glowing tops, the Windheart's golden frame in front, beams of light rising.
 - **Where:** Lens south-west of the Storm Crown (0, 462, -10); main quest at "The Storm Crown".
-- **Why:** The epic final boss fight happens here, against Captain Vane Harrow and the chained wind Zephra (mq10; src/game/combat/bosses.ts).
+- **Why:** The final fight happens here, against Captain Vane Harrow and the chained wind Zephra (mq10; src/game/combat/bosses.ts).
 
 ## Down from the top of the cube
 
