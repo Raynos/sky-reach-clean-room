@@ -133,7 +133,7 @@ export class Meadow {
     if(this.ready&&(Math.hypot(input.move.x,input.move.y)>.11||input.pressed('attack')||input.pressed('dodge')||input.pressed('jump')||input.pressed('skill')))this.release();
     const e=this.opponent;
     if(!e)return;
-    const follow=!this.done&&e.alive&&player.alive&&!player.firstPerson&&player.mode==='foot';
+    const follow=!this.done&&!e.fx.shoulderRest&&e.alive&&player.alive&&!player.firstPerson&&player.mode==='foot';
     rig.focus=follow?e.pos:null;
     rig.focusWeight=follow&&rig.idleLook>.49?(this.ready?.21:e.state==='attack'?.46:1.22):0;
     rig.extraDist=follow?(this.take==='fence'?1.1:.184):0;

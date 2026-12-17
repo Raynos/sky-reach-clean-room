@@ -119,6 +119,8 @@ const GOAT: BoneSpec[] = [
 
 export class Goat extends Creature {
   readonly modelHeight = 1.3;
+  private grazing=0;
+  private headDown=0;
   constructor(gold = false, elder = false) {
     super(GOAT, cragram(gold,elder), elder ? 'butterhorn' : gold ? 'goat_gold' : 'goat',true);
   }
@@ -182,6 +184,35 @@ export class Goat extends Creature {
     if (e.state === 'stagger') {
       const w = Math.exp(-e.stateTime * 5);
       p.add(1, -0.3 * w, 0, 0.25 * w).add(2, -0.6 * w, 0, 0);
+    }
+    const chewing=e.fx.shoulderRest===2;
+    this.grazing=chewing?this.grazing+dt:0;
+    this.headDown=damp(this.headDown,chewing?1:0,chewing?6:12,dt);
+    if(this.headDown>.003){
+      // Plant the front feet, fold the knees and reach over them. Aim
+      // the muzzle at the apple's actual height, including the downslope.
+      const bite=this.grazing;
+      const lift=smoothstep(1.02,1.52,bite)*(.82+.10*Math.sin(bite*2.6));
+      const n=this.headDown*(1-lift),sniff=Math.sin(bite*9.4);
+      const angle=.266*n;
+      const delta=clamp((e.fx.appleY??e.pos.y+.11)-e.pos.y-.114,-.14,.14);
+      const chew=this.headDown*(.48+.52*Math.cos(bite*14.4));
+      p.off.y-=.104*n;
+      p.add(1,angle);
+      p.add(2,(1.11-.8*delta)*n+.027*sniff*this.headDown);
+      p.add(3,(-.308-.065*sniff)*n+.082*chew,0,.071*chew);
+      p.add(17,-.98*n);
+      p.add(18,-.88*n+.23*chew);
+      p.add(8,.33*this.headDown,0,.52*this.headDown*Math.sin(8.6*bite));
+      for(const j of [4,5]){
+        const k=j===4?9:11;
+        p.add(j,-.95*n);
+        p.add(k,1.53*n);
+        p.add(k+1,-.84*n);
+      }
+      for(const j of [6,7])p.add(j,-angle);
+      p.add(19,.37*chew,0,-.26*this.headDown);
+      p.add(20,.28*chew,0,.21*this.headDown);
     }
     if (e.state === 'dying') {
       const w = smoothstep(0, 0.35, e.stateTime);

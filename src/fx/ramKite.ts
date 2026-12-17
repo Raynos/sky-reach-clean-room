@@ -45,6 +45,11 @@ export class RamKite {
       this.caught=0;this.release=-1;
     }
     this.tree.update(dt,p.pos);
+    if(passed&&near<28*28){
+      for(const view of this.views.views.values()){
+        if(view.e.spawnId==='westgate_duel'){this.tree.feed(view,dt);break;}
+      }
+    }
     if(near>58*58||!p.alive||rpg.dead){
       this.held=this.ready=false;
       this.caught=0;this.release=-1;

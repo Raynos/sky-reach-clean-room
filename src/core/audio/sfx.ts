@@ -593,6 +593,23 @@ export const SFX: Record<SfxName, Recipe> = {
       v.noise({ kind: 'pink', ft: 'bandpass', f: 2500, a: 0.03, d: 0.4, g: 0.06 });
     },
   },
+  apple_bite: {
+    vol:.61,vary:.075,cool:.33,rev:.065,
+    fn(v){
+      // The skin pops before the bruised pulp gives way. Separate the
+      // little cracks irregularly so successive bites don't ring.
+      thump(v,282,127,.074,.34,.02);
+      snap(v,2890,.034,.68,0,1.41);
+      for(const [j,t] of [.011,.029,.054,.087,.14].entries()){
+        const at=t+rand(-.004,.004);
+        const gain=1-j*.136;
+        snap(v,rand(3200,5840),.018+rand(.002,.015),.61*gain,at,1.5);
+        v.noise({kind:'brown',ft:'bandpass',f:rand(780,1550),f2:400,d:.069,g:.84*gain,q:1.24,at});
+      }
+      v.noise({kind:'pink',ft:'bandpass',f:1920,f2:930,at:.127,a:.037,d:.154,g:.28,q:1.17});
+      v.tone({f:434,f2:714,at:.166,a:.004,d:.03,g:.087});
+    },
+  },
   goat_charge: {
     vol: 0.48, rev: 0.1,
     fn: (v) => {

@@ -2,6 +2,7 @@
  * leave the branches are the fruit you can see from the rope bridge. */
 import { DynamicDrawUsage, Group, InstancedMesh, Mesh, Object3D, Sphere, Vector3 } from 'three';
 import { audio } from '../core/audio';
+import type { EnemyView } from '../entities/enemyViews';
 import { mix, patch, v } from '../entities/people/shape';
 import { growLeaves } from '../render/canopy';
 import { LAYER_SHADOW } from '../render/engine';
@@ -69,6 +70,11 @@ export class AppleTree {
   private drops:Drop[]=[];
   private age=-1;
   private nextRustle=0;
+  private offered=-1;
+  private meal=0;
+  private spent=false;
+  private readonly nose=v();
+  private readonly dish=v();
   private floorY:number;
   private readonly site:Vector3;
 
@@ -117,6 +123,10 @@ export class AppleTree {
 
   reset(){
     this.age=-1;
+    this.meal=0;
+    this.spent=false;
+    this.offered=-1;
+    this.zone.ctx?.combat.setShoulderApple(null);
     this.wood.rotation.set(0,0,0);
     this.leaves.visible=false;
     pose.scale.setScalar(0);
@@ -144,15 +154,99 @@ export class AppleTree {
     this.nextRustle=0;
     const r=new Rng(512);
     const yaw=Math.atan2(from.x-this.site.x,from.z-this.site.z);
+    let index=0;
     for(const f of this.drops){
       const a=yaw+r.range(-1.21,1.21);
       const speed=r.range(.65,6.68);
       f.velocity.set(sin(a)*speed,r.range(.42,4.72),cos(a)*speed);
+      // The lower wind funnels part of the crop down the open side of
+      // the lane. Estimate the flight and both bounces to bias the launch.
+      // From here on, these follow the same gravity and slopes as the rest.
+      if(index%14===2){
+        const z=9.36+r.range(-.66,1.02),x=-3.42+r.range(-1.34,1.03);
+        const y=this.zone.h.physics.groundY(this.site.x+x,this.site.z+z,this.floorY+1,4);
+        const h=Math.max(.1,f.seat.y+this.floorY-(y??this.floorY)-.106*f.scale);
+        const fall=Math.sqrt(f.velocity.y**2+29.76*h);
+        const drift=(f.velocity.y+fall*(1+.43+.092))/14.88;
+        f.velocity.x=(x-f.seat.x)/drift;
+        f.velocity.z=(z-f.seat.z)/drift;
+      }
+      index++;
       f.ground=-100;
     }
     audio.play('kite_flap',{pos:this.site,pitch:.68,volume:.86});
     audio.play('gust',{pos:this.site,pitch:.75,volume:.46});
     this.leaves.visible=true;
+  }
+
+  /** Offer one real, settled apple. Callers can interrupt the snack with
+   * another swing. Don't drag a half-eaten apple after a running ram. */
+  feed(ram:EnemyView,dt:number){
+    if(this.spent||this.age<.75||this.age>12)return;
+    const {e}=ram;
+    const {combat}=this.zone.ctx!;
+    const physics=this.zone.h.physics;
+    if(this.offered<0){
+      if(e.fx.shoulderRest!==1||!e.grounded||this.age<1.96)return;
+      let best=100;
+      this.nose.copy(e.pos).y+=.85;
+      const hero=this.zone.ctx!.player.pos;
+      const vx=hero.x-e.pos.x,vz=hero.z-e.pos.z,span=Math.max(.1,Math.hypot(vx,vz));
+      for(let i=0;i<count;i++){
+        const f=this.drops[i];
+        if(f.hops<3||f.at.y< -4)continue;
+        p.copy(this.site).add(f.at);
+        const d=Math.hypot(p.x-e.pos.x,p.z-e.pos.z);
+        const dy=Math.abs(p.y-e.pos.y-.11);
+        if(d<1.36||d>3.96||dy>.37)continue;
+        // Leave the bridge landing and the low hand rope free.
+        const post=this.site.x-p.x>4.75 && p.z-this.site.z<7.93;
+        // Keep clear of the rider's feet and choose a broadside approach
+        // when several pieces of fruit land together.
+        const facing=((p.x-e.pos.x)*vx+(p.z-e.pos.z)*vz)/(d*span);
+        const clearance=Math.hypot(p.x-hero.x,p.z-hero.z);
+        const score=Math.abs(d-2.05)*.48+dy*3+Math.abs(p.z-this.site.z-9.75)*.57+(post?4:0)
+          +Math.abs(facing-.27)*3+Math.max(0,1.56-clearance)*2.7;
+        if(this.age<2.45&&score>1.86)continue;
+        p.y+=.72;
+        if(score>=best||!physics.lineOfSight(this.nose,p))continue;
+        p.y-=.72;
+        this.dish.copy(p);
+        this.offered=i;best=score;
+      }
+      if(this.offered>=0)combat.setShoulderApple(this.dish);
+      return;
+    }
+    if(!e.fx.shoulderRest||e.hp<=0){
+      combat.setShoulderApple(null);
+      if(this.meal>0&&this.meal<3.5){
+        const drop=this.drops[this.offered];
+        drop.at.subVectors(this.dish,this.site);
+        this.place(drop,this.offered,.47);
+        this.fruit.instanceMatrix.needsUpdate=true;
+      }
+      this.spent=true;
+      return;
+    }
+    if(e.fx.shoulderRest!==2)return;
+    const drop=this.drops[this.offered],prev=this.meal;
+    this.meal+=dt;
+    const a=this.meal;
+    // Meet the muzzle, rise with the lifted head and disappear in bites.
+    ram.rigs[0].bone('head').localToWorld(this.nose.set(0,-.117,.467));
+    const pinch=smoothstep(.55,.94,a);
+    p.lerpVectors(this.dish,this.nose,pinch);
+    const chew=smoothstep(1.19,1.44,a)*.32+smoothstep(2.01,2.28,a)*.32+smoothstep(2.89,3.29,a)*.36;
+    if((prev<1.22&&a>=1.22)||(prev<2.05&&a>=2.05)||(prev<2.94&&a>=2.94)){
+      audio.play('apple_bite',{pos:p,volume:1.12-.085*a,pitch:.84+.08*a});
+    }
+    pose.position.subVectors(p,this.site);
+    pose.rotation.set(.13+a*.42,drop.yaw,.77-a*.28);
+    pose.scale.setScalar(drop.scale*Math.max(0,1-chew));
+    pose.updateMatrix();
+    this.fruit.setMatrixAt(this.offered,pose.matrix);
+    this.fruit.instanceMatrix.needsUpdate=true;
+    if(a>3.34){this.spent=true;combat.setShoulderApple(null);}
   }
 
   update(dt:number,eye:Vector3){

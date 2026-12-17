@@ -18,6 +18,7 @@ import { CameraRig } from '../player/camera';
 import { EYE, Player } from '../player/player';
 import { createRpg, type Rpg } from './rpg';
 import { createCombat, type Combat } from './combat';
+import type { Enemy } from './contracts';
 import '../world/worldEvents';
 import { clamp, damp, dampAngle, smoothstep } from '../util/noise';
 import { MillerJourney } from '../world/mill/miller';
@@ -81,6 +82,7 @@ export class Game {
   readonly orbView: OrbView;
   readonly happenView: HappeningView;
   private bossT = 0;
+  private orchardGuest: Enemy | null = null;
   private wasFp = false;
   private settleT = 0;
   private last = performance.now();
@@ -152,6 +154,12 @@ export class Game {
     this.zone.odaJourney = new OdaJourney(this.zone, this.player, this.rpg, this.director, this.reachTravel);
     const odaView = new OdaView(this.zone, this.player, this.fx.fx, this.enemyViews);
     this.onLate.push(dt => odaView.update(dt));
+    bus.on('enemyHit', ({ enemy, tag }) => {
+      if(tag==='fan_reversal' && enemy.spawnId==='westgate_duel') this.orchardGuest=enemy;
+    });
+    bus.on('enemyRemoved', ({ enemy }) => {
+      if(enemy===this.orchardGuest)this.orchardGuest=null;
+    });
     this.player.respawnPoint = (out) => this.director.shrinePoint(out);
     this.hud = new Hud({ root: root.querySelector('#hud') as HTMLElement, input: this.input, rpg: this.rpg, player: this.player, rig: this.rig, combat: this.combat, world: this.world, sites: this.sites });
     this.hud.director = this.director;
@@ -353,11 +361,27 @@ export class Game {
         this.rig.focus = null;
         this.rig.focusWeight = 0;
       }
-    } else if (this.bossT > 0 || this.rig.extraDist > 0.01) {
+    } else if (this.bossT > 0 || (!this.rig.focus && this.rig.extraDist > 0.01)) {
       this.bossT = 0;
       this.rig.extraDist = damp(this.rig.extraDist, 0, 4, real);
       this.rig.focus = null;
       this.rig.focusWeight = 0;
+    }
+    // The ram walks clear of the player to eat. On a narrow screen,
+    // leave enough room to see the snack. A look or a step ends the
+    // assist for this meeting, even if the player stops afterwards.
+    const guest=this.orchardGuest;
+    if(guest){
+      const rig=this.rig;
+      if(!guest.fx.shoulderRest || !guest.alive || !p.alive || p.mode!=='foot' || p.firstPerson ||
+        rig.idleLook<.12 || Math.hypot(this.input.move.x,this.input.move.y)>.24 || boss){
+        this.orchardGuest=null;
+      }else if(!this.input.uiOpen && guest.state!=='stagger' && rig.camera.aspect<1){
+        const target=Math.atan2(guest.pos.x-p.pos.x,guest.pos.z-p.pos.z);
+        const delta=Math.atan2(Math.sin(target-rig.yaw),Math.cos(target-rig.yaw));
+        if(Math.abs(delta)<1.62&&Math.abs(delta)>.305)
+          rig.yaw=dampAngle(rig.yaw,target-.305*Math.sign(delta),3.9*idleFraming,real);
+      }
     }
     const hs = Math.hypot(p.vel.x, p.vel.z);
     const kick = p.mode === 'board' ? clamp((hs - 8) * 1.0, 0, 20) + (p.boostT > 0 ? 6 : 0) : p.mode === 'dive' ? clamp(-p.vel.y * 0.5, 0, 22) : clamp((hs - 6.5) * 2.2, 0, 6);
