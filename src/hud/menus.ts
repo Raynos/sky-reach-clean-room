@@ -1565,7 +1565,10 @@ class MenuSystem implements Menus {
       const d = it.itemId ? ITEMS[it.itemId] : undefined;
       if (!d) {
         sp.scroll.append(h('div', 'dt-head', `<div class="it big">${itemIcon(it.icon)}</div><div class="dt-name"><h3>${esc(it.name)}</h3><p>Service</p></div>`));
+        if (it.desc) sp.scroll.append(h('p', 'dt-desc', esc(it.desc)));
         sp.scroll.append(h('div', 'dt-meta', `<div><span>Price</span><b>${marksHtml(it.price)}</b></div>`));
+        if (it.locked) sp.scroll.append(h('p', 'poor-note', esc(it.locked)));
+        else if (!it.canAfford) sp.acts.append(h('span', 'poor-note', 'Not enough marks'));
         sp.acts.append(btn('gold', `Buy · ${marksHtml(it.price)}`, () => {
           if (this.result(rpg.shop.buy(this.shopId, it.id), 'coin')) this.close();
         }, !!it.locked || !it.canAfford));
