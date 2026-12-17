@@ -16,7 +16,7 @@ import { RUN_TO_PIER } from '../../src/world/kitewickJourney';
 import { CREW_VOYAGES, KITEWICK_PATHS } from '../../src/world/kitewickRoutes';
 import { GREAT_UPDRAFT, HEIGHT_LEGS } from '../../src/world/layout';
 import { OUTER_BRIDGES } from '../../src/world/trails/outer';
-import type { ZoneCtx } from '../../src/world/zone';
+import type { Zone, ZoneCtx } from '../../src/world/zone';
 import { previewWake, STOP_DOCK, swimPath } from '../../src/world/zoneMovers';
 import { seeded } from '../combat/helpers';
 import { buildRealWorld } from './harness';
@@ -836,6 +836,175 @@ it.each([30, 60])('plays the Galespine strings on foot and on a moving board at 
     sound.mockRestore();
   }
 }, WORLD_TEST_TIMEOUT);
+
+describe('Galespine Bellwings', () => {
+  function spot(zone: Zone, u: number, v: number) {
+    const { x, z, yaw } = HARP;
+    return zone.pt('galespine', x + u * Math.cos(yaw) + v * Math.sin(yaw), z - u * Math.sin(yaw) + v * Math.cos(yaw), .086);
+  }
+
+  function fromHarp(session: Awaited<ReturnType<typeof flightWorld>>, side: number, v: number) {
+    const { player, zone, pad, rig, run, flows } = session;
+    const yaw = HARP.yaw + side * Math.PI / 2;
+    player.resetRide(spot(zone, -side * 5.21, v), yaw);
+    rig.yaw = yaw;
+    pad.move.x = pad.move.y = 0;
+    run(.35);
+    const ray = flows.river(side > 0 ? 'galespine_ray_east' : 'galespine_ray_west')!;
+    player.toggleBoard();
+    pad.move.y = .89;
+    run(2, () => player.currentRiver === ray.id);
+    expect(player.currentRiver, ray.id).toBe(ray.id);
+    return ray;
+  }
+
+  it.each([30, 60])('takes both strokes back to the meadow on both boards at %s Hz', async hz => {
+    const session = await flightWorld(1 / hz);
+    const { physics, zone, player, pad, run } = session;
+    const notes: number[] = [];
+    const origin = zone.pt('galespine', HARP.x, HARP.z);
+    const sound = vi.spyOn(audio, 'play').mockImplementation((name, opts) => {
+      if (name === 'galespine_note' && opts?.pos && opts.pos.y < origin.y + 2.1) notes.push(Math.round(opts.power! * 8));
+    });
+    try {
+      for (const side of [-1, 1]) {
+        for (const board of ['board_plank', 'board_swift']) {
+          for (const forward of [false, true]) {
+            rpg!.reset(false);
+            rpg!.dev.setLevel(11);
+            rpg!.dev.give(board);
+            expect(rpg!.equip(board).ok).toBe(true);
+            notes.length = 0;
+            const ray = fromHarp(session, side, board === 'board_plank' ? -.831 : 1.043);
+            const label = `${ray.id} on ${board}, ${forward ? 'forward' : 'neutral'}`;
+            if (!forward) pad.move.y = 0;
+            let peak = player.pos.y;
+            let frames = 0;
+            run(14, () => {
+              peak = Math.max(peak, player.pos.y);
+              frames++;
+              return player.currentRiver !== ray.id;
+            });
+            expect(frames / hz, label).toBeGreaterThan(10);
+            expect(frames / hz, label).toBeLessThan(13);
+            expect(peak, label).toBeGreaterThan(453);
+            expect(peak, label).toBeLessThan(458);
+            run(forward ? 1 : .25);
+            expect(zone.ways.placeOf(player.pos), label).toBe('galespine');
+            expect(player.mode, label).toBe('board');
+            expect(player.boardHold, label).toBe(!forward);
+            const surface = physics.groundY(player.pos.x, player.pos.z, player.pos.y + 1, 5);
+            expect(surface, label).not.toBeNull();
+            expect(player.pos.y - surface!, label).toBeLessThan(forward ? 2.4 : 1.25);
+            if (!forward) {
+              const settled = player.pos.clone();
+              run(5);
+              expect(player.pos.distanceTo(settled), label).toBeLessThan(.08);
+              expect(player.boardHold, label).toBe(true);
+              pad.move.y = .38;
+              run(.28);
+              expect(player.pos.distanceTo(settled), label).toBeGreaterThan(.2);
+              expect(player.boardHold, label).toBe(false);
+            }
+            expect(notes.join(''), label).toBe(side < 0 ? '876543210' : '012345678');
+            expect(ray.active).toBe(false);
+          }
+        }
+      }
+    } finally {
+      sound.mockRestore();
+    }
+  }, WORLD_TEST_TIMEOUT);
+
+  it.each([30, 60])('respects an intentional brake or sideways carve at %s Hz', async hz => {
+    const session = await flightWorld(1 / hz);
+    const { player, flows, pad, rig, run } = session;
+    for (const side of [1, -1]) {
+      rpg!.reset(false);
+      const ray = fromHarp(session, side, 1.043);
+      pad.move.y = 0;
+      run(2.4);
+      expect(player.currentRiver).toBe(ray.id);
+      if (side === 1) {
+        pad.move.y = -1;
+      } else {
+        rig.yaw = player.yaw;
+        const flow = flows.sample(player.pos, { strength: 0, vel: new Vector3(), kind: null, id: '', center: new Vector3() }, ray.id);
+        const outward = player.pos.clone().sub(flow.center);
+        pad.move.x = outward.dot(new Vector3(-Math.cos(rig.yaw), 0, Math.sin(rig.yaw))) < 0 ? -1 : 1;
+      }
+      run(.33);
+      expect(player.currentRiver).not.toBe(ray.id);
+      expect(ray.active).toBe(false);
+      pad.move.x = pad.move.y = 0;
+      run(.8);
+      expect(player.currentRiver).not.toBe(ray.id);
+    }
+  }, WORLD_TEST_TIMEOUT);
+
+  it('requires nine real plucks, waits for an aligned board and releases on death', async () => {
+    const { zone, world, physics, sites, combat, player, flows, pad, rig, run } = await flightWorld();
+    rpg!.reset(false);
+    let interact = false;
+    const director = createDirector({ rpg: rpg!, combat, sites, player, world: physics, ways: zone.ways,
+      islands: world.byId, input: { pressed: () => interact } }, { storage: memoryStorage(), ambient: [], happenings: false });
+    const ray = flows.river('galespine_ray_east')!;
+    const stage = (u: number, heading = 1) => {
+      rig.yaw = HARP.yaw + heading * Math.PI / 2;
+      pad.move.x = pad.move.y = 0;
+      player.resetRide(spot(zone, u, 1.043), rig.yaw);
+      run(.31, () => { director.update(DT); });
+    };
+    const pluck = (i: number) => {
+      stage((i - 4) * .489);
+      expect(director.prompt?.id).toBe('galespine_harp');
+      interact = true;
+      run(DT, () => { director.update(DT); });
+      interact = false;
+    };
+    try {
+      for (let i = 0; i < 8; i++) pluck(i);
+      stage(3.55);
+      player.toggleBoard();
+      pad.move.y = .86;
+      run(.55);
+      expect(player.currentRiver).not.toBe(ray.id);
+      expect(ray.active).toBe(false);
+
+      pluck(8);
+      stage(3.55);
+      pad.move.y = .92;
+      run(.42);
+      expect(player.mode).toBe('foot');
+      expect(ray.active).toBe(false);
+      stage(7.65, -1);
+      player.toggleBoard();
+      pad.move.y = .86;
+      run(.48);
+      expect(player.currentRiver).not.toBe(ray.id);
+      expect(ray.active).toBe(false);
+
+      stage(1.6);
+      run(15);
+      pluck(8);
+      player.toggleBoard();
+      pad.move.y = .86;
+      run(1.2);
+      expect(player.currentRiver).not.toBe(ray.id);
+      for (let i = 0; i < 9; i++) pluck(i);
+      player.toggleBoard();
+      pad.move.y = .86;
+      run(2, () => player.currentRiver === ray.id);
+      expect(player.currentRiver).toBe(ray.id);
+      player.die();
+      run(.2);
+      expect(ray.active).toBe(false);
+      expect(player.currentRiver).not.toBe(ray.id);
+    } finally {
+      director.dispose();
+    }
+  }, WORLD_TEST_TIMEOUT);
+});
 
 it('walks into the Aerie egg basket, steps onto the high nest and rides the waiting basket down', async () => {
   const { zone, sites, player, rig, pad, run } = await flightWorld(1 / 30);
