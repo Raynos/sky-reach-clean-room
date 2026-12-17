@@ -72,18 +72,7 @@ export class ReachTravel {
   constructor(private readonly rpg: Rpg, private readonly sites: Sites, private readonly physics: Physics,
       private readonly roads?: Pick<WindRoads, 'rides'>, rescue?: BrisaRescueMotion | null) {
     this.state = rpg.core.state;
-    for (const npc of new Set([...RESIDENT_WORKERS, ...Object.values(REACH_CALLS).map((call) => call.npc)])) {
-      const it = sites.interactable(npc);
-      if (!it) continue;
-      const currentCanUse = it.canUse;
-      const resident: Resident = { it, home: (it.local ?? it.pos).clone(),
-        pose: { pos: it.pos.clone(), yaw: 0, motion: 'idle', canTalk: true, job: workJob(npc, null), keepsWatchFor: workPartner(npc) },
-        target: null, route: null, rest: null, request: null, departed: false, arrivedFor: 0, workSeconds: 0,
-        firstRide: null, onFirstRide: false };
-      it.canUse = () => resident.pose.canTalk && (currentCanUse?.() ?? true);
-      this.residents.set(npc, resident);
-      installWorkPosts(sites, it);
-    }
+    for (const npc of new Set([...RESIDENT_WORKERS, ...Object.values(REACH_CALLS).map((call) => call.npc)])) this.trackResident(npc);
     this.shipment = new ShipmentWork(rpg, sites);
     if (rescue) {
       this.setMotionSource('brisa', () => rescue.pose('brisa'));
@@ -98,8 +87,24 @@ export class ReachTravel {
   /** Temporarily lead the same resident through a committed crossing. A null
    * pose hands them back to their normal schedule from their current position. */
   setMotionSource(npc: string, source: ((dt: number) => Readonly<ReachMotion> | null) | null): void {
-    if (source) this.motionSources.set(npc, source);
+    if (source) {
+      this.trackResident(npc);
+      this.motionSources.set(npc, source);
+    }
     else this.motionSources.delete(npc);
+  }
+
+  private trackResident(npc: string): void {
+    const it = this.sites.interactable(npc);
+    if (!it || this.residents.has(npc)) return;
+    const currentCanUse = it.canUse;
+    const resident: Resident = { it, home: (it.local ?? it.pos).clone(),
+      pose: { pos: it.pos.clone(), yaw: 0, motion: 'idle', canTalk: true, job: workJob(npc, null), keepsWatchFor: workPartner(npc) },
+      target: null, route: null, rest: null, request: null, departed: false, arrivedFor: 0, workSeconds: 0,
+      firstRide: null, onFirstRide: false };
+    it.canUse = () => resident.pose.canTalk && (currentCanUse?.() ?? true);
+    this.residents.set(npc, resident);
+    installWorkPosts(this.sites, it);
   }
 
   get sailcloth(): SailclothPose | null {

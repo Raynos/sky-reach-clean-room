@@ -252,7 +252,7 @@ export class NpcActors {
       a.node.rotation.y=a.yaw;
       anim.talking=talking;
       anim.mode=riding?'board':'foot';
-      anim.speed=walking?4.2:riding?Math.min(28,speed??21):0;
+      anim.speed=walking?Math.min(9,speed??4.2):riding?Math.min(28,speed??21):0;
       anim.grounded=!riding&&!cheering;
       anim.vy=cheering?CHEER_HEIGHT*4*(1-2*rise)/CHEER_SECONDS:clamp(velocity?.y??0,-15,15);
       anim.pitch=damp(anim.pitch,riding&&velocity?clamp(anim.vy/12,-.82,.82):0,6,dt);

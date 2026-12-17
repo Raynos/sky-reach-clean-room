@@ -13,6 +13,7 @@ import { COL, type Fx } from '../fx/fx';
 import { fitVent } from './rootvault/vent';
 import { gustDrop } from '../player/gustDrop';
 import type { BrisaRescueMotion } from '../game/director/brisaRescueMotion';
+import type { OdaJourney } from '../game/director/odaJourney';
 import type { Player } from '../player/player';
 import type { MovingPlatform, Physics } from '../core/physics';
 import { G } from '../core/physics';
@@ -120,6 +121,7 @@ export class Zone {
   readonly ways: Ways;
   kitewick: KitewickJourney | null = null;
   brisaRescue: BrisaRescueMotion | null = null;
+  odaJourney: OdaJourney | null = null;
   orchardRun!: OrchardRun;
   readonly windRoads = new WindRoads(this);
   private kits = new Map<string, Kit>();

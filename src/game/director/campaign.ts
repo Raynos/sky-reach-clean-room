@@ -22,6 +22,7 @@ const SHRINE_CONTROL: Readonly<Record<string, string>> = {
 /** Campaign interactions whose effects touch both a quest and the simulation. */
 export class Campaign {
   private odaRide: 'story' | 'repeat' | null = null;
+  private odaRideSerial = 0;
   private odaPassedOrchard = false;
   private homewardRide = false;
   private ringing = new Map<string, number>();
@@ -109,6 +110,10 @@ export class Campaign {
     if (this.odaRide !== 'repeat') return null;
     return this.odaPassedOrchard ? { id: 'oda_ride_finish', label: 'Bring Oda down at Kitewick' }
       : { id: 'oda_ride_watch', label: 'Fly past the Orchard with Oda' };
+  }
+
+  get odaFlight(): { serial: number; repeat: boolean } | null {
+    return this.odaRide ? { serial: this.odaRideSerial, repeat: this.odaRide === 'repeat' } : null;
   }
 
   get ferryRecoveryTarget(): { id: string; label: string } | null {
@@ -217,6 +222,7 @@ export class Campaign {
       case 'ferry_salvage_notice': this.readDispatch(); break;
       case 'oda_ride_start':
         this.odaRide = rpg.quests.isComplete('mq10') ? 'repeat' : 'story';
+        this.odaRideSerial++;
         this.odaPassedOrchard = false;
         this.bus.emit('odaRideStarted', { repeat: this.odaRide === 'repeat' });
         break;

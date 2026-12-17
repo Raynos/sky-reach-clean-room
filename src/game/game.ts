@@ -28,6 +28,7 @@ import { bindAudio, MoodDirector } from './audioBindings';
 import { createDirector, type Director } from './director';
 import { createJourneySaveAdapter } from './director/journeySave';
 import { ReachTravel } from './director/reachTravel';
+import { OdaJourney } from './director/odaJourney';
 import { guideLift } from '../hud/handoff';
 import { Hud } from '../hud/hud';
 import { createMenus } from '../hud/menus';
@@ -147,6 +148,7 @@ export class Game {
         journey: createJourneySaveAdapter(this.zone, this.rpg),
       },
     );
+    this.zone.odaJourney = new OdaJourney(this.zone, this.player, this.rpg, this.director, this.reachTravel);
     this.player.respawnPoint = (out) => this.director.shrinePoint(out);
     this.hud = new Hud({ root: root.querySelector('#hud') as HTMLElement, input: this.input, rpg: this.rpg, player: this.player, rig: this.rig, combat: this.combat, world: this.world, sites: this.sites });
     this.hud.director = this.director;
@@ -260,6 +262,7 @@ export class Game {
       this.physics.step(dt);
       this.player.update(dt);
       this.sites.update();
+      this.zone.odaJourney?.update(dt);
       this.reachTravel.update(dt, this.zone.kitewick?.state.phase);
       if (!this.holdCombat) this.combat.update(dt);
       this.rpg.update(dt);
