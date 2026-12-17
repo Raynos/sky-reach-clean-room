@@ -1,0 +1,1333 @@
+{"elapsedMs":674,"playMs":null,"action":"title","file":"w9/001-title.jpg","capturedMs":null,"hud":[]}
+{"elapsedMs":11264,"playMs":0,"action":"begin","text":"Begin your journey"}
+{"elapsedMs":11265,"playMs":1,"action":"touchStart","touchPoints":[{"x":201,"y":774,"id":1}]}
+{"elapsedMs":11353,"playMs":89,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":11473,"playMs":209,"action":"command","command":"begin"}
+{"elapsedMs":11696,"playMs":432,"action":"screen","file":"w9/002-screen.jpg","capturedMs":352,"hud":[{"class":"tt-btn gold","text":"Begin your journey","rect":{"x":28.209001541137695,"y":748.0115966796875,"width":345.5503234863281,"height":62.2220458984375,"top":748.0115966796875,"right":373.7593250274658,"bottom":810.233642578125,"left":28.209001541137695}}]}
+{"elapsedMs":14576,"playMs":3312,"action":"screen","file":"w9/003-screen.jpg","capturedMs":3225,"hud":[{"class":"tracker flash","text":"A Step Into Sky\n\nHelp Oda with her kite or set out for the Orchard","rect":{"x":12,"y":62,"width":246,"height":60.40625,"top":62,"right":258,"bottom":122.40625,"left":12}},{"class":"banner show","text":"DISCOVERED · THE WEST ROAD\nWestgate Rest","rect":{"x":93,"y":143.38589477539062,"width":216,"height":90.8125,"top":143.38589477539062,"right":309,"bottom":234.19839477539062,"left":93}}]}
+{"elapsedMs":19261,"playMs":7997,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":19269,"playMs":8005,"action":"touchMove","touchPoints":[{"x":90,"y":734,"id":1}]}
+{"elapsedMs":19319,"playMs":8055,"action":"touchMove","touchPoints":[{"x":88,"y":722,"id":1}]}
+{"elapsedMs":19365,"playMs":8102,"action":"touchMove","touchPoints":[{"x":86,"y":710,"id":1}]}
+{"elapsedMs":19400,"playMs":8136,"action":"touchMove","touchPoints":[{"x":84,"y":698,"id":1}]}
+{"elapsedMs":21588,"playMs":10324,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":21619,"playMs":10355,"action":"command","command":"walk -8 -48 2150"}
+{"elapsedMs":21829,"playMs":10565,"action":"screen","file":"w9/004-screen.jpg","capturedMs":10498,"hud":[{"class":"tracker flash","text":"A Step Into Sky\n\nHelp Oda with her kite or set out for the Orchard","rect":{"x":12,"y":13,"width":246,"height":60.40625,"top":13,"right":258,"bottom":73.40625,"left":12}},{"class":"prompt","text":"Talk Oda Kessrin","rect":{"x":115.7578125,"y":530.84375,"width":170.484375,"height":46,"top":530.84375,"right":286.2421875,"bottom":576.84375,"left":115.7578125}}]}
+{"elapsedMs":26101,"playMs":14837,"action":"touchStart","touchPoints":[{"x":195,"y":554,"id":1}]}
+{"elapsedMs":26174,"playMs":14910,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":26202,"playMs":14938,"action":"command","command":"tap 195 554"}
+{"elapsedMs":26409,"playMs":15145,"action":"screen","file":"w9/005-screen.jpg","capturedMs":15080,"hud":[{"class":"dialog","text":"Oda Kessrin\nMARSHAL OF WESTGATE\n\nHold this. Lean into","rect":{"x":12,"y":729.09375,"width":378,"height":130.90625,"top":729.09375,"right":390,"bottom":860,"left":12}}]}
+{"elapsedMs":28994,"playMs":17730,"action":"screen","file":"w9/006-screen.jpg","capturedMs":17659,"hud":[{"class":"dialog","text":"Oda Kessrin\nMARSHAL OF WESTGATE\n\nHold this. Lean into it. You’re the new Reachwarden, are you? Good. Keep your feet under you, Warden.\n\n▼","rect":{"x":12,"y":729.09375,"width":378,"height":130.90625,"top":729.09375,"right":390,"bottom":860,"left":12}}]}
+{"elapsedMs":33257,"playMs":21994,"action":"touchStart","touchPoints":[{"x":360,"y":836,"id":1}]}
+{"elapsedMs":33334,"playMs":22071,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":33952,"playMs":22689,"action":"touchStart","touchPoints":[{"x":360,"y":836,"id":1}]}
+{"elapsedMs":34036,"playMs":22772,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":34657,"playMs":23393,"action":"touchStart","touchPoints":[{"x":360,"y":836,"id":1}]}
+{"elapsedMs":34735,"playMs":23471,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":35343,"playMs":24079,"action":"command","command":"repeat 360 836 3 600"}
+{"elapsedMs":35551,"playMs":24287,"action":"screen","file":"w9/007-screen.jpg","capturedMs":24222,"hud":[{"class":"dialog","text":"Oda Kessrin\nMARSHAL OF WESTGATE\n\nTake the reed fan and her spare plank. Use the fan if a r","rect":{"x":12,"y":729.09375,"width":378,"height":130.90625,"top":729.09375,"right":390,"bottom":860,"left":12}}]}
+{"elapsedMs":38098,"playMs":26834,"action":"touchStart","touchPoints":[{"x":360,"y":836,"id":1}]}
+{"elapsedMs":38185,"playMs":26921,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":38959,"playMs":27695,"action":"touchStart","touchPoints":[{"x":360,"y":836,"id":1}]}
+{"elapsedMs":39037,"playMs":27773,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":39808,"playMs":28545,"action":"touchStart","touchPoints":[{"x":360,"y":836,"id":1}]}
+{"elapsedMs":39901,"playMs":28637,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":40692,"playMs":29428,"action":"touchStart","touchPoints":[{"x":360,"y":836,"id":1}]}
+{"elapsedMs":40785,"playMs":29521,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":41569,"playMs":30305,"action":"touchStart","touchPoints":[{"x":360,"y":836,"id":1}]}
+{"elapsedMs":41668,"playMs":30404,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":42454,"playMs":31190,"action":"touchStart","touchPoints":[{"x":360,"y":836,"id":1}]}
+{"elapsedMs":42552,"playMs":31288,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":43339,"playMs":32075,"action":"touchStart","touchPoints":[{"x":360,"y":836,"id":1}]}
+{"elapsedMs":43434,"playMs":32170,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":44220,"playMs":32956,"action":"touchStart","touchPoints":[{"x":360,"y":836,"id":1}]}
+{"elapsedMs":44322,"playMs":33058,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":45103,"playMs":33839,"action":"command","command":"repeat 360 836 8 750"}
+{"elapsedMs":45323,"playMs":34060,"action":"screen","file":"w9/008-screen.jpg","capturedMs":33982,"hud":[{"class":"tracker flash","text":"A Step Into Sky\n\nTurn a road ram with your fan or defeat it","rect":{"x":12,"y":62,"width":246,"height":60.40625,"top":62,"right":258,"bottom":122.40625,"left":12}}]}
+{"elapsedMs":49232,"playMs":37968,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":49251,"playMs":37987,"action":"touchMove","touchPoints":[{"x":256,"y":357,"id":1}]}
+{"elapsedMs":49302,"playMs":38038,"action":"touchMove","touchPoints":[{"x":218,"y":357,"id":1}]}
+{"elapsedMs":49348,"playMs":38084,"action":"touchMove","touchPoints":[{"x":179,"y":357,"id":1}]}
+{"elapsedMs":49400,"playMs":38136,"action":"touchMove","touchPoints":[{"x":140,"y":357,"id":1}]}
+{"elapsedMs":49492,"playMs":38228,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":49501,"playMs":38237,"action":"command","command":"look -155 0 40"}
+{"elapsedMs":49706,"playMs":38442,"action":"screen","file":"w9/009-screen.jpg","capturedMs":38380,"hud":[{"class":"tracker flash","text":"A Step Into Sky\n\nTurn a road ram with your fan or defeat it","rect":{"x":12,"y":13,"width":246,"height":60.40625,"top":13,"right":258,"bottom":73.40625,"left":12}}]}
+{"elapsedMs":54044,"playMs":42780,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":54050,"playMs":42786,"action":"touchMove","touchPoints":[{"x":314,"y":357,"id":1}]}
+{"elapsedMs":54102,"playMs":42838,"action":"touchMove","touchPoints":[{"x":333,"y":357,"id":1}]}
+{"elapsedMs":54150,"playMs":42886,"action":"touchMove","touchPoints":[{"x":352,"y":357,"id":1}]}
+{"elapsedMs":54200,"playMs":42936,"action":"touchMove","touchPoints":[{"x":371,"y":357,"id":1}]}
+{"elapsedMs":54292,"playMs":43028,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":54300,"playMs":43037,"action":"command","command":"look 76 0 40"}
+{"elapsedMs":54504,"playMs":43240,"action":"screen","file":"w9/010-screen.jpg","capturedMs":43179,"hud":[{"class":"tracker flash","text":"A Step Into Sky\n\nTurn a road ram with your fan or defeat it","rect":{"x":12,"y":13,"width":246,"height":60.40625,"top":13,"right":258,"bottom":73.40625,"left":12}}]}
+{"elapsedMs":58970,"playMs":47706,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":58987,"playMs":47723,"action":"touchMove","touchPoints":[{"x":285,"y":357,"id":1}]}
+{"elapsedMs":59031,"playMs":47767,"action":"touchMove","touchPoints":[{"x":275,"y":357,"id":1}]}
+{"elapsedMs":59085,"playMs":47821,"action":"touchMove","touchPoints":[{"x":265,"y":357,"id":1}]}
+{"elapsedMs":59130,"playMs":47866,"action":"touchMove","touchPoints":[{"x":255,"y":357,"id":1}]}
+{"elapsedMs":59206,"playMs":47942,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":59216,"playMs":47953,"action":"command","command":"look -40 0 40"}
+{"elapsedMs":59422,"playMs":48158,"action":"screen","file":"w9/011-screen.jpg","capturedMs":48094,"hud":[{"class":"tracker flash","text":"A Step Into Sky\n\nTurn a road ram with your fan or defeat it","rect":{"x":12,"y":13,"width":246,"height":60.40625,"top":13,"right":258,"bottom":73.40625,"left":12}}]}
+{"elapsedMs":59422,"playMs":48159,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":59437,"playMs":48173,"action":"touchMove","touchPoints":[{"x":92,"y":734,"id":1}]}
+{"elapsedMs":59483,"playMs":48219,"action":"touchMove","touchPoints":[{"x":92,"y":722,"id":1}]}
+{"elapsedMs":59532,"playMs":48268,"action":"touchMove","touchPoints":[{"x":92,"y":710,"id":1}]}
+{"elapsedMs":59582,"playMs":48318,"action":"touchMove","touchPoints":[{"x":92,"y":698,"id":1}]}
+{"elapsedMs":62335,"playMs":51071,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":62351,"playMs":51087,"action":"command","command":"walk 0 -48 2700"}
+{"elapsedMs":62568,"playMs":51304,"action":"screen","file":"w9/012-screen.jpg","capturedMs":51230,"hud":[]}
+{"elapsedMs":66036,"playMs":54772,"action":"screen","file":"w9/013-screen.jpg","capturedMs":54697,"hud":[]}
+{"elapsedMs":70789,"playMs":59525,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":70807,"playMs":59543,"action":"touchMove","touchPoints":[{"x":280,"y":357,"id":1}]}
+{"elapsedMs":70850,"playMs":59586,"action":"touchMove","touchPoints":[{"x":264,"y":357,"id":1}]}
+{"elapsedMs":70900,"playMs":59636,"action":"touchMove","touchPoints":[{"x":249,"y":357,"id":1}]}
+{"elapsedMs":70946,"playMs":59682,"action":"touchMove","touchPoints":[{"x":233,"y":357,"id":1}]}
+{"elapsedMs":71038,"playMs":59774,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":71055,"playMs":59791,"action":"command","command":"look -62 0 40"}
+{"elapsedMs":71262,"playMs":59998,"action":"screen","file":"w9/014-screen.jpg","capturedMs":59933,"hud":[]}
+{"elapsedMs":71263,"playMs":59999,"action":"touchStart","touchPoints":[{"x":347,"y":797,"id":1}]}
+{"elapsedMs":71338,"playMs":60074,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":71675,"playMs":60411,"action":"touchStart","touchPoints":[{"x":347,"y":797,"id":1}]}
+{"elapsedMs":71753,"playMs":60489,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":72090,"playMs":60827,"action":"touchStart","touchPoints":[{"x":347,"y":797,"id":1}]}
+{"elapsedMs":72170,"playMs":60906,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":72507,"playMs":61243,"action":"touchStart","touchPoints":[{"x":347,"y":797,"id":1}]}
+{"elapsedMs":72587,"playMs":61323,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":72924,"playMs":61660,"action":"touchStart","touchPoints":[{"x":347,"y":797,"id":1}]}
+{"elapsedMs":73018,"playMs":61754,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":73375,"playMs":62111,"action":"touchStart","touchPoints":[{"x":347,"y":797,"id":1}]}
+{"elapsedMs":73487,"playMs":62223,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":73840,"playMs":62577,"action":"touchStart","touchPoints":[{"x":347,"y":797,"id":1}]}
+{"elapsedMs":73936,"playMs":62673,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":74290,"playMs":63026,"action":"touchStart","touchPoints":[{"x":347,"y":797,"id":1}]}
+{"elapsedMs":74385,"playMs":63121,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":74740,"playMs":63476,"action":"command","command":"repeat 347 797 8 320"}
+{"elapsedMs":74961,"playMs":63697,"action":"screen","file":"w9/015-screen.jpg","capturedMs":63619,"hud":[{"class":"tracker flash","text":"Fly to Kitewick or take the rope bridges\n\nRope bridge to Orchard Steps","rect":{"x":12,"y":62,"width":246,"height":62.703125,"top":62,"right":258,"bottom":124.703125,"left":12}}]}
+{"elapsedMs":79006,"playMs":67742,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":79018,"playMs":67754,"action":"touchMove","touchPoints":[{"x":305,"y":357,"id":1}]}
+{"elapsedMs":79066,"playMs":67803,"action":"touchMove","touchPoints":[{"x":315,"y":357,"id":1}]}
+{"elapsedMs":79117,"playMs":67853,"action":"touchMove","touchPoints":[{"x":325,"y":357,"id":1}]}
+{"elapsedMs":79166,"playMs":67902,"action":"touchMove","touchPoints":[{"x":335,"y":357,"id":1}]}
+{"elapsedMs":79259,"playMs":67995,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":79267,"playMs":68003,"action":"command","command":"look 40 0 40"}
+{"elapsedMs":79485,"playMs":68221,"action":"screen","file":"w9/016-screen.jpg","capturedMs":68146,"hud":[{"class":"tracker flash","text":"Fly to Kitewick or take the rope bridges\n\nRope bridge to Orchard Steps","rect":{"x":12,"y":62,"width":246,"height":62.703125,"top":62,"right":258,"bottom":124.703125,"left":12}}]}
+{"elapsedMs":79486,"playMs":68222,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":79501,"playMs":68237,"action":"touchMove","touchPoints":[{"x":92,"y":732,"id":1}]}
+{"elapsedMs":79549,"playMs":68285,"action":"touchMove","touchPoints":[{"x":92,"y":719,"id":1}]}
+{"elapsedMs":79600,"playMs":68336,"action":"touchMove","touchPoints":[{"x":92,"y":705,"id":1}]}
+{"elapsedMs":79650,"playMs":68386,"action":"touchMove","touchPoints":[{"x":92,"y":691,"id":1}]}
+{"elapsedMs":82399,"playMs":71136,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":82420,"playMs":71156,"action":"command","command":"walk 0 -55 2700"}
+{"elapsedMs":82641,"playMs":71377,"action":"screen","file":"w9/017-screen.jpg","capturedMs":71298,"hud":[{"class":"tracker flash","text":"Fly to Kitewick or take the rope bridges\n\nRope bridge to Orchard Steps","rect":{"x":12,"y":62,"width":246,"height":62.703125,"top":62,"right":258,"bottom":124.703125,"left":12}}]}
+{"elapsedMs":87143,"playMs":75879,"action":"touchStart","touchPoints":[{"x":360,"y":648,"id":1}]}
+{"elapsedMs":87216,"playMs":75952,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":87232,"playMs":75968,"action":"command","command":"tap 360 648"}
+{"elapsedMs":87431,"playMs":76167,"action":"screen","file":"w9/018-screen.jpg","capturedMs":76110,"hud":[{"class":"tracker flash","text":"Fly to Kitewick or take the rope bridges\n\nGlide down to Fisher's Cove","rect":{"x":12,"y":62,"width":246,"height":62.703125,"top":62,"right":258,"bottom":124.703125,"left":12}}]}
+{"elapsedMs":87629,"playMs":76365,"action":"screen","file":"w9/019-screen.jpg","capturedMs":76308,"hud":[{"class":"tracker flash","text":"Fly to Kitewick or take the rope bridges\n\nGlide down to Fisher's Cove","rect":{"x":12,"y":62,"width":246,"height":62.703125,"top":62,"right":258,"bottom":124.703125,"left":12}}]}
+{"elapsedMs":92025,"playMs":80761,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":92034,"playMs":80770,"action":"touchMove","touchPoints":[{"x":103,"y":741,"id":1}]}
+{"elapsedMs":92082,"playMs":80818,"action":"touchMove","touchPoints":[{"x":114,"y":736,"id":1}]}
+{"elapsedMs":92132,"playMs":80868,"action":"touchMove","touchPoints":[{"x":124,"y":731,"id":1}]}
+{"elapsedMs":92182,"playMs":80919,"action":"touchMove","touchPoints":[{"x":135,"y":726,"id":1}]}
+{"elapsedMs":93833,"playMs":82569,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":93852,"playMs":82588,"action":"command","command":"walk 43 -20 1600"}
+{"elapsedMs":94077,"playMs":82813,"action":"screen","file":"w9/020-screen.jpg","capturedMs":82731,"hud":[{"class":"tracker flash","text":"A Step Into Sky\n\nFly to Kitewick or take the rope bridges","rect":{"x":12,"y":62,"width":246,"height":60.40625,"top":62,"right":258,"bottom":122.40625,"left":12}}]}
+{"elapsedMs":94293,"playMs":83029,"action":"screen","file":"w9/021-screen.jpg","capturedMs":82955,"hud":[{"class":"tracker flash","text":"A Step Into Sky\n\nFly to Kitewick or take the rope bridges","rect":{"x":12,"y":62,"width":246,"height":60.40625,"top":62,"right":258,"bottom":122.40625,"left":12}}]}
+{"elapsedMs":98738,"playMs":87474,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":98766,"playMs":87502,"action":"touchMove","touchPoints":[{"x":92,"y":732,"id":1}]}
+{"elapsedMs":98832,"playMs":87568,"action":"touchMove","touchPoints":[{"x":92,"y":719,"id":1}]}
+{"elapsedMs":98900,"playMs":87636,"action":"touchMove","touchPoints":[{"x":92,"y":705,"id":1}]}
+{"elapsedMs":98964,"playMs":87700,"action":"touchMove","touchPoints":[{"x":92,"y":691,"id":1}]}
+{"elapsedMs":102534,"playMs":91270,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":102568,"playMs":91304,"action":"command","command":"walk 0 -55 3500"}
+{"elapsedMs":102782,"playMs":91518,"action":"screen","file":"w9/022-screen.jpg","capturedMs":91447,"hud":[{"class":"tracker flash","text":"Fly to Kitewick or take the rope bridges\n\nRope bridge to Orchard Steps","rect":{"x":12,"y":62,"width":246,"height":62.703125,"top":62,"right":258,"bottom":124.703125,"left":12}}]}
+{"elapsedMs":106833,"playMs":95569,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":106851,"playMs":95587,"action":"touchMove","touchPoints":[{"x":340,"y":361,"id":1}]}
+{"elapsedMs":106898,"playMs":95634,"action":"touchMove","touchPoints":[{"x":385,"y":365,"id":1}]}
+{"elapsedMs":106948,"playMs":95685,"action":"touchMove","touchPoints":[{"x":430,"y":368,"id":1}]}
+{"elapsedMs":107000,"playMs":95736,"action":"touchMove","touchPoints":[{"x":475,"y":372,"id":1}]}
+{"elapsedMs":107090,"playMs":95826,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":107096,"playMs":95832,"action":"command","command":"look 180 15 40"}
+{"elapsedMs":107306,"playMs":96042,"action":"screen","file":"w9/023-screen.jpg","capturedMs":95975,"hud":[{"class":"tracker flash","text":"Fly to Kitewick or take the rope bridges\n\nRope bridge to Orchard Steps","rect":{"x":12,"y":62,"width":246,"height":62.703125,"top":62,"right":258,"bottom":124.703125,"left":12}}]}
+{"elapsedMs":112390,"playMs":101126,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":112401,"playMs":101137,"action":"touchMove","touchPoints":[{"x":99,"y":734,"id":1}]}
+{"elapsedMs":112450,"playMs":101186,"action":"touchMove","touchPoints":[{"x":105,"y":721,"id":1}]}
+{"elapsedMs":112495,"playMs":101231,"action":"touchMove","touchPoints":[{"x":112,"y":709,"id":1}]}
+{"elapsedMs":112544,"playMs":101280,"action":"touchMove","touchPoints":[{"x":118,"y":696,"id":1}]}
+{"elapsedMs":114785,"playMs":103521,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":114801,"playMs":103537,"action":"command","command":"walk 26 -50 2200"}
+{"elapsedMs":115018,"playMs":103754,"action":"screen","file":"w9/024-screen.jpg","capturedMs":103679,"hud":[{"class":"tracker flash","text":"Fly to Kitewick or take the rope bridges\n\nRope bridge to Orchard Steps","rect":{"x":12,"y":13,"width":246,"height":62.703125,"top":13,"right":258,"bottom":75.703125,"left":12}}]}
+{"elapsedMs":115018,"playMs":103754,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":115033,"playMs":103769,"action":"touchMove","touchPoints":[{"x":87,"y":734,"id":1}]}
+{"elapsedMs":115081,"playMs":103817,"action":"touchMove","touchPoints":[{"x":81,"y":721,"id":1}]}
+{"elapsedMs":115132,"playMs":103868,"action":"touchMove","touchPoints":[{"x":76,"y":709,"id":1}]}
+{"elapsedMs":115181,"playMs":103917,"action":"touchMove","touchPoints":[{"x":70,"y":696,"id":1}]}
+{"elapsedMs":117530,"playMs":106266,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":117550,"playMs":106286,"action":"command","command":"walk -22 -50 2300"}
+{"elapsedMs":117764,"playMs":106500,"action":"screen","file":"w9/025-screen.jpg","capturedMs":106429,"hud":[{"class":"tracker flash","text":"Fly to Kitewick or take the rope bridges\n\nRope bridge to Orchard Steps","rect":{"x":12,"y":13,"width":246,"height":62.703125,"top":13,"right":258,"bottom":75.703125,"left":12}}]}
+{"elapsedMs":122081,"playMs":110817,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":122097,"playMs":110833,"action":"touchMove","touchPoints":[{"x":281,"y":357,"id":1}]}
+{"elapsedMs":122146,"playMs":110882,"action":"touchMove","touchPoints":[{"x":268,"y":357,"id":1}]}
+{"elapsedMs":122199,"playMs":110935,"action":"touchMove","touchPoints":[{"x":254,"y":357,"id":1}]}
+{"elapsedMs":122249,"playMs":110985,"action":"touchMove","touchPoints":[{"x":240,"y":357,"id":1}]}
+{"elapsedMs":122350,"playMs":111086,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":122366,"playMs":111102,"action":"command","command":"look -55 0 50"}
+{"elapsedMs":122587,"playMs":111323,"action":"screen","file":"w9/026-screen.jpg","capturedMs":111244,"hud":[{"class":"tracker flash","text":"Fly to Kitewick or take the rope bridges\n\nRope bridge to Orchard Steps","rect":{"x":12,"y":13,"width":246,"height":62.703125,"top":13,"right":258,"bottom":75.703125,"left":12}}]}
+{"elapsedMs":122587,"playMs":111323,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":122602,"playMs":111338,"action":"touchMove","touchPoints":[{"x":92,"y":734,"id":1}]}
+{"elapsedMs":122647,"playMs":111383,"action":"touchMove","touchPoints":[{"x":92,"y":722,"id":1}]}
+{"elapsedMs":122699,"playMs":111435,"action":"touchMove","touchPoints":[{"x":92,"y":710,"id":1}]}
+{"elapsedMs":122743,"playMs":111479,"action":"touchMove","touchPoints":[{"x":92,"y":698,"id":1}]}
+{"elapsedMs":125385,"playMs":114121,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":125401,"playMs":114137,"action":"command","command":"walk 0 -48 2600"}
+{"elapsedMs":125619,"playMs":114355,"action":"screen","file":"w9/027-screen.jpg","capturedMs":114280,"hud":[{"class":"tracker flash","text":"Fly to Kitewick or take the rope bridges\n\nRope bridge to Orchard Steps","rect":{"x":12,"y":13,"width":246,"height":62.703125,"top":13,"right":258,"bottom":75.703125,"left":12}}]}
+{"elapsedMs":130396,"playMs":119132,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":130401,"playMs":119137,"action":"touchMove","touchPoints":[{"x":81,"y":744,"id":1}]}
+{"elapsedMs":130447,"playMs":119183,"action":"touchMove","touchPoints":[{"x":70,"y":742,"id":1}]}
+{"elapsedMs":130498,"playMs":119234,"action":"touchMove","touchPoints":[{"x":58,"y":740,"id":1}]}
+{"elapsedMs":130549,"playMs":119285,"action":"touchMove","touchPoints":[{"x":47,"y":738,"id":1}]}
+{"elapsedMs":132198,"playMs":120934,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":132215,"playMs":120951,"action":"command","command":"walk -45 -8 1600"}
+{"elapsedMs":132443,"playMs":121179,"action":"screen","file":"w9/028-screen.jpg","capturedMs":121094,"hud":[{"class":"tracker flash","text":"Fly to Kitewick or take the rope bridges\n\nRope bridge to Orchard Steps","rect":{"x":12,"y":13,"width":246,"height":62.703125,"top":13,"right":258,"bottom":75.703125,"left":12}}]}
+{"elapsedMs":132660,"playMs":121396,"action":"screen","file":"w9/029-screen.jpg","capturedMs":121321,"hud":[{"class":"tracker flash","text":"Fly to Kitewick or take the rope bridges\n\nRope bridge to Orchard Steps","rect":{"x":12,"y":13,"width":246,"height":62.703125,"top":13,"right":258,"bottom":75.703125,"left":12}}]}
+{"elapsedMs":137073,"playMs":125809,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":137084,"playMs":125820,"action":"touchMove","touchPoints":[{"x":313,"y":357,"id":1}]}
+{"elapsedMs":137130,"playMs":125866,"action":"touchMove","touchPoints":[{"x":331,"y":357,"id":1}]}
+{"elapsedMs":137180,"playMs":125916,"action":"touchMove","touchPoints":[{"x":349,"y":357,"id":1}]}
+{"elapsedMs":137227,"playMs":125963,"action":"touchMove","touchPoints":[{"x":367,"y":357,"id":1}]}
+{"elapsedMs":137322,"playMs":126058,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":137334,"playMs":126070,"action":"command","command":"look 72 0 40"}
+{"elapsedMs":137547,"playMs":126283,"action":"screen","file":"w9/030-screen.jpg","capturedMs":126212,"hud":[{"class":"tracker flash","text":"Fly to Kitewick or take the rope bridges\n\nRope bridge to Orchard Steps","rect":{"x":12,"y":13,"width":246,"height":62.703125,"top":13,"right":258,"bottom":75.703125,"left":12}}]}
+{"elapsedMs":142562,"playMs":131298,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":142585,"playMs":131321,"action":"touchMove","touchPoints":[{"x":306,"y":357,"id":1}]}
+{"elapsedMs":142633,"playMs":131369,"action":"touchMove","touchPoints":[{"x":318,"y":357,"id":1}]}
+{"elapsedMs":142677,"playMs":131413,"action":"touchMove","touchPoints":[{"x":329,"y":357,"id":1}]}
+{"elapsedMs":142711,"playMs":131447,"action":"touchMove","touchPoints":[{"x":340,"y":357,"id":1}]}
+{"elapsedMs":142790,"playMs":131526,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":142796,"playMs":131532,"action":"command","command":"look 45 0 40"}
+{"elapsedMs":143000,"playMs":131736,"action":"screen","file":"w9/031-screen.jpg","capturedMs":131675,"hud":[{"class":"tracker flash","text":"Fly to Kitewick or take the rope bridges\n\nRope bridge to Orchard Steps","rect":{"x":12,"y":13,"width":246,"height":62.703125,"top":13,"right":258,"bottom":75.703125,"left":12}}]}
+{"elapsedMs":143000,"playMs":131737,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":143017,"playMs":131754,"action":"touchMove","touchPoints":[{"x":92,"y":734,"id":1}]}
+{"elapsedMs":143060,"playMs":131796,"action":"touchMove","touchPoints":[{"x":92,"y":722,"id":1}]}
+{"elapsedMs":143110,"playMs":131846,"action":"touchMove","touchPoints":[{"x":92,"y":710,"id":1}]}
+{"elapsedMs":143144,"playMs":131880,"action":"touchMove","touchPoints":[{"x":92,"y":698,"id":1}]}
+{"elapsedMs":145301,"playMs":134037,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":145319,"playMs":134055,"action":"command","command":"walk 0 -48 2100"}
+{"elapsedMs":145535,"playMs":134271,"action":"screen","file":"w9/032-screen.jpg","capturedMs":134198,"hud":[{"class":"tracker flash","text":"Fly to Kitewick or take the rope bridges\n\nRope bridge to Orchard Steps","rect":{"x":12,"y":13,"width":246,"height":62.703125,"top":13,"right":258,"bottom":75.703125,"left":12}}]}
+{"elapsedMs":151285,"playMs":140021,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":151297,"playMs":140033,"action":"touchMove","touchPoints":[{"x":302,"y":357,"id":1}]}
+{"elapsedMs":151344,"playMs":140080,"action":"touchMove","touchPoints":[{"x":310,"y":357,"id":1}]}
+{"elapsedMs":151399,"playMs":140135,"action":"touchMove","touchPoints":[{"x":317,"y":357,"id":1}]}
+{"elapsedMs":151444,"playMs":140180,"action":"touchMove","touchPoints":[{"x":324,"y":357,"id":1}]}
+{"elapsedMs":151519,"playMs":140255,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":151529,"playMs":140265,"action":"command","command":"look 29 0 40"}
+{"elapsedMs":151732,"playMs":140468,"action":"screen","file":"w9/033-screen.jpg","capturedMs":140408,"hud":[{"class":"tracker flash","text":"Fly to Kitewick or take the rope bridges\n\nRope bridge to Orchard Steps","rect":{"x":12,"y":13,"width":246,"height":62.703125,"top":13,"right":258,"bottom":75.703125,"left":12}}]}
+{"elapsedMs":151733,"playMs":140469,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":151746,"playMs":140482,"action":"touchMove","touchPoints":[{"x":92,"y":734,"id":1}]}
+{"elapsedMs":151800,"playMs":140536,"action":"touchMove","touchPoints":[{"x":92,"y":721,"id":1}]}
+{"elapsedMs":151844,"playMs":140580,"action":"touchMove","touchPoints":[{"x":92,"y":709,"id":1}]}
+{"elapsedMs":151900,"playMs":140636,"action":"touchMove","touchPoints":[{"x":92,"y":696,"id":1}]}
+{"elapsedMs":153695,"playMs":142431,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":153714,"playMs":142450,"action":"command","command":"walk 0 -50 1750"}
+{"elapsedMs":153926,"playMs":142662,"action":"screen","file":"w9/034-screen.jpg","capturedMs":142590,"hud":[{"class":"tracker flash","text":"Fly to Kitewick or take the rope bridges\n\nRope bridge to Orchard Steps","rect":{"x":12,"y":13,"width":246,"height":62.703125,"top":13,"right":258,"bottom":75.703125,"left":12}},{"class":"banner show","text":"DISCOVERED · THE ROAD ISLES\nOrchard Steps","rect":{"x":93,"y":148.40673828125,"width":216,"height":90.8125,"top":148.40673828125,"right":309,"bottom":239.21923828125,"left":93}}]}
+{"elapsedMs":158408,"playMs":147144,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":158429,"playMs":147166,"action":"touchMove","touchPoints":[{"x":92,"y":733,"id":1}]}
+{"elapsedMs":158498,"playMs":147234,"action":"touchMove","touchPoints":[{"x":92,"y":720,"id":1}]}
+{"elapsedMs":158560,"playMs":147296,"action":"touchMove","touchPoints":[{"x":92,"y":707,"id":1}]}
+{"elapsedMs":158611,"playMs":147347,"action":"touchMove","touchPoints":[{"x":92,"y":694,"id":1}]}
+{"elapsedMs":161561,"playMs":150297,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":161583,"playMs":150319,"action":"command","command":"walk 0 -52 2900"}
+{"elapsedMs":161810,"playMs":150546,"action":"screen","file":"w9/035-screen.jpg","capturedMs":150461,"hud":[{"class":"tracker flash","text":"Fly to Kitewick or take the rope bridges\n\nRope bridge to Kitewick","rect":{"x":12,"y":13,"width":246,"height":62.703125,"top":13,"right":258,"bottom":75.703125,"left":12}},{"class":"banner show","text":"DISCOVERED · THE ROAD ISLES\nOrchard Steps","rect":{"x":93,"y":148.2253875732422,"width":216,"height":90.8125,"top":148.2253875732422,"right":309,"bottom":239.0378875732422,"left":93}}]}
+{"elapsedMs":166867,"playMs":155603,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":166898,"playMs":155634,"action":"touchMove","touchPoints":[{"x":99,"y":735,"id":1}]}
+{"elapsedMs":166959,"playMs":155695,"action":"touchMove","touchPoints":[{"x":106,"y":723,"id":1}]}
+{"elapsedMs":167027,"playMs":155763,"action":"touchMove","touchPoints":[{"x":113,"y":712,"id":1}]}
+{"elapsedMs":167079,"playMs":155816,"action":"touchMove","touchPoints":[{"x":120,"y":700,"id":1}]}
+{"elapsedMs":168298,"playMs":157034,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":168329,"playMs":157065,"action":"command","command":"walk 28 -46 1150"}
+{"elapsedMs":168558,"playMs":157294,"action":"screen","file":"w9/036-screen.jpg","capturedMs":157208,"hud":[{"class":"tracker flash","text":"Fly to Kitewick or take the rope bridges\n\nRope bridge to Kitewick","rect":{"x":12,"y":13,"width":246,"height":62.703125,"top":13,"right":258,"bottom":75.703125,"left":12}}]}
+{"elapsedMs":173313,"playMs":162049,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":173329,"playMs":162065,"action":"touchMove","touchPoints":[{"x":81,"y":745,"id":1}]}
+{"elapsedMs":173376,"playMs":162112,"action":"touchMove","touchPoints":[{"x":71,"y":744,"id":1}]}
+{"elapsedMs":173411,"playMs":162147,"action":"touchMove","touchPoints":[{"x":60,"y":742,"id":1}]}
+{"elapsedMs":173442,"playMs":162178,"action":"touchMove","touchPoints":[{"x":49,"y":741,"id":1}]}
+{"elapsedMs":174180,"playMs":162916,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":174196,"playMs":162932,"action":"command","command":"walk -43 -5 700"}
+{"elapsedMs":174404,"playMs":163140,"action":"screen","file":"w9/037-screen.jpg","capturedMs":163074,"hud":[{"class":"tracker flash","text":"Fly to Kitewick or take the rope bridges\n\nRope bridge to Kitewick","rect":{"x":12,"y":13,"width":246,"height":62.703125,"top":13,"right":258,"bottom":75.703125,"left":12}}]}
+{"elapsedMs":179735,"playMs":168471,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":179763,"playMs":168499,"action":"touchMove","touchPoints":[{"x":100,"y":744,"id":1}]}
+{"elapsedMs":179828,"playMs":168564,"action":"touchMove","touchPoints":[{"x":108,"y":741,"id":1}]}
+{"elapsedMs":179896,"playMs":168632,"action":"touchMove","touchPoints":[{"x":116,"y":739,"id":1}]}
+{"elapsedMs":179961,"playMs":168697,"action":"touchMove","touchPoints":[{"x":124,"y":736,"id":1}]}
+{"elapsedMs":180580,"playMs":169316,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":180613,"playMs":169349,"action":"command","command":"walk 32 -10 550"}
+{"elapsedMs":180844,"playMs":169581,"action":"screen","file":"w9/038-screen.jpg","capturedMs":169492,"hud":[{"class":"tracker flash","text":"A Step Into Sky\n\nSpeak with Reeve Maren in Kitewick","rect":{"x":12,"y":62,"width":246,"height":60.40625,"top":62,"right":258,"bottom":122.40625,"left":12}}]}
+{"elapsedMs":180845,"playMs":169581,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":180868,"playMs":169604,"action":"touchMove","touchPoints":[{"x":92,"y":733,"id":1}]}
+{"elapsedMs":180911,"playMs":169647,"action":"touchMove","touchPoints":[{"x":92,"y":720,"id":1}]}
+{"elapsedMs":180961,"playMs":169697,"action":"touchMove","touchPoints":[{"x":92,"y":707,"id":1}]}
+{"elapsedMs":181009,"playMs":169745,"action":"touchMove","touchPoints":[{"x":92,"y":694,"id":1}]}
+{"elapsedMs":183866,"playMs":172602,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":183897,"playMs":172633,"action":"command","command":"walk 0 -52 2800"}
+{"elapsedMs":184124,"playMs":172860,"action":"screen","file":"w9/039-screen.jpg","capturedMs":172775,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nClimb the east stairs to the market","rect":{"x":12,"y":62,"width":246,"height":62.703125,"top":62,"right":258,"bottom":124.703125,"left":12}}]}
+{"elapsedMs":188922,"playMs":177658,"action":"touchStart","touchPoints":[{"x":360,"y":648,"id":1}]}
+{"elapsedMs":188997,"playMs":177733,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":189017,"playMs":177753,"action":"command","command":"tap 360 648"}
+{"elapsedMs":189233,"playMs":177969,"action":"screen","file":"w9/040-screen.jpg","capturedMs":177895,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nGlide down to Fisher's Cove","rect":{"x":12,"y":62,"width":246,"height":62.703125,"top":62,"right":258,"bottom":124.703125,"left":12}}]}
+{"elapsedMs":189234,"playMs":177970,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":189245,"playMs":177982,"action":"touchMove","touchPoints":[{"x":282,"y":357,"id":1}]}
+{"elapsedMs":189296,"playMs":178032,"action":"touchMove","touchPoints":[{"x":269,"y":357,"id":1}]}
+{"elapsedMs":189342,"playMs":178078,"action":"touchMove","touchPoints":[{"x":255,"y":357,"id":1}]}
+{"elapsedMs":189396,"playMs":178132,"action":"touchMove","touchPoints":[{"x":242,"y":357,"id":1}]}
+{"elapsedMs":189484,"playMs":178220,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":189498,"playMs":178234,"action":"command","command":"look -53 0 40"}
+{"elapsedMs":189724,"playMs":178460,"action":"screen","file":"w9/041-screen.jpg","capturedMs":178376,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nGlide down to Fisher's Cove","rect":{"x":12,"y":62,"width":246,"height":62.703125,"top":62,"right":258,"bottom":124.703125,"left":12}}]}
+{"elapsedMs":194916,"playMs":183652,"action":"touchStart","touchPoints":[{"x":360,"y":648,"id":1}]}
+{"elapsedMs":194994,"playMs":183730,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":195013,"playMs":183749,"action":"command","command":"tap 360 648"}
+{"elapsedMs":195245,"playMs":183982,"action":"screen","file":"w9/042-screen.jpg","capturedMs":183891,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nRide the wind to Westgate Rest (from the map)","rect":{"x":12,"y":62,"width":246,"height":77.9375,"top":62,"right":258,"bottom":139.9375,"left":12}}]}
+{"elapsedMs":195246,"playMs":183982,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":195262,"playMs":183998,"action":"touchMove","touchPoints":[{"x":92,"y":734,"id":1}]}
+{"elapsedMs":195310,"playMs":184046,"action":"touchMove","touchPoints":[{"x":92,"y":721,"id":1}]}
+{"elapsedMs":195360,"playMs":184096,"action":"touchMove","touchPoints":[{"x":92,"y":709,"id":1}]}
+{"elapsedMs":195410,"playMs":184146,"action":"touchMove","touchPoints":[{"x":92,"y":696,"id":1}]}
+{"elapsedMs":198063,"playMs":186799,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":198096,"playMs":186832,"action":"command","command":"walk 0 -50 2600"}
+{"elapsedMs":198329,"playMs":187065,"action":"screen","file":"w9/043-screen.jpg","capturedMs":186975,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nRope bridge to Orchard Steps","rect":{"x":12,"y":62,"width":246,"height":62.703125,"top":62,"right":258,"bottom":124.703125,"left":12}},{"class":"prompt","text":"Rest at Westgate Shrine","rect":{"x":91.734375,"y":530.84375,"width":218.53125,"height":46,"top":530.84375,"right":310.265625,"bottom":576.84375,"left":91.734375}}]}
+{"elapsedMs":203433,"playMs":192169,"action":"touchStart","touchPoints":[{"x":203,"y":552,"id":1}]}
+{"elapsedMs":203512,"playMs":192248,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":203530,"playMs":192266,"action":"command","command":"tap 203 552"}
+{"elapsedMs":203747,"playMs":192483,"action":"screen","file":"w9/044-screen.jpg","capturedMs":192408,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nRope bridge to Orchard Steps","rect":{"x":12,"y":62,"width":246,"height":62.703125,"top":62,"right":258,"bottom":124.703125,"left":12}},{"class":"prompt","text":"Ring for Lantern Tide","rect":{"x":100.4296875,"y":530.84375,"width":201.140625,"height":46,"top":530.84375,"right":301.5703125,"bottom":576.84375,"left":100.4296875}}]}
+{"elapsedMs":203748,"playMs":192484,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":203761,"playMs":192497,"action":"touchMove","touchPoints":[{"x":319,"y":357,"id":1}]}
+{"elapsedMs":203808,"playMs":192545,"action":"touchMove","touchPoints":[{"x":343,"y":357,"id":1}]}
+{"elapsedMs":203845,"playMs":192581,"action":"touchMove","touchPoints":[{"x":366,"y":357,"id":1}]}
+{"elapsedMs":203896,"playMs":192632,"action":"touchMove","touchPoints":[{"x":390,"y":357,"id":1}]}
+{"elapsedMs":203988,"playMs":192724,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":203996,"playMs":192733,"action":"command","command":"look 95 0 40"}
+{"elapsedMs":204223,"playMs":192959,"action":"screen","file":"w9/045-screen.jpg","capturedMs":192875,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nRope bridge to Orchard Steps","rect":{"x":12,"y":62,"width":246,"height":62.703125,"top":62,"right":258,"bottom":124.703125,"left":12}},{"class":"prompt","text":"Ring for Lantern Tide","rect":{"x":100.4296875,"y":530.84375,"width":201.140625,"height":46,"top":530.84375,"right":301.5703125,"bottom":576.84375,"left":100.4296875}}]}
+{"elapsedMs":206779,"playMs":195515,"action":"touchStart","touchPoints":[{"x":200,"y":554,"id":1}]}
+{"elapsedMs":206866,"playMs":195602,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":206897,"playMs":195633,"action":"command","command":"tap 200 554"}
+{"elapsedMs":207129,"playMs":195866,"action":"screen","file":"w9/046-screen.jpg","capturedMs":195776,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nRope bridge to Orchard Steps","rect":{"x":12,"y":13,"width":246,"height":62.703125,"top":13,"right":258,"bottom":75.703125,"left":12}},{"class":"prompt","text":"Ride to Lanternwood","rect":{"x":102.296875,"y":530.84375,"width":197.40625,"height":46,"top":530.84375,"right":299.703125,"bottom":576.84375,"left":102.296875}}]}
+{"elapsedMs":207336,"playMs":196073,"action":"screen","file":"w9/047-screen.jpg","capturedMs":196008,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nRope bridge to Orchard Steps","rect":{"x":12,"y":13,"width":246,"height":62.703125,"top":13,"right":258,"bottom":75.703125,"left":12}},{"class":"prompt","text":"Ride to Lanternwood","rect":{"x":102.296875,"y":530.84375,"width":197.40625,"height":46,"top":530.84375,"right":299.703125,"bottom":576.84375,"left":102.296875}}]}
+{"elapsedMs":209613,"playMs":198349,"action":"touchStart","touchPoints":[{"x":200,"y":554,"id":1}]}
+{"elapsedMs":209711,"playMs":198447,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":209746,"playMs":198482,"action":"command","command":"tap 200 554"}
+{"elapsedMs":209980,"playMs":198716,"action":"screen","file":"w9/048-screen.jpg","capturedMs":198625,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nRope bridge to Orchard Steps","rect":{"x":12,"y":62,"width":246,"height":62.703125,"top":62,"right":258,"bottom":124.703125,"left":12}}]}
+{"elapsedMs":215174,"playMs":203910,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":215183,"playMs":203919,"action":"touchMove","touchPoints":[{"x":289,"y":350,"id":1}]}
+{"elapsedMs":215228,"playMs":203964,"action":"touchMove","touchPoints":[{"x":283,"y":342,"id":1}]}
+{"elapsedMs":215277,"playMs":204013,"action":"touchMove","touchPoints":[{"x":276,"y":335,"id":1}]}
+{"elapsedMs":215327,"playMs":204063,"action":"touchMove","touchPoints":[{"x":270,"y":327,"id":1}]}
+{"elapsedMs":215419,"playMs":204155,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":215430,"playMs":204166,"action":"command","command":"look -25 -30 40"}
+{"elapsedMs":215664,"playMs":204400,"action":"screen","file":"w9/049-screen.jpg","capturedMs":204308,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nGlide down to Orchard Steps","rect":{"x":12,"y":62,"width":246,"height":62.703125,"top":62,"right":258,"bottom":124.703125,"left":12}}]}
+{"elapsedMs":215665,"playMs":204401,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":215679,"playMs":204415,"action":"touchMove","touchPoints":[{"x":92,"y":735,"id":1}]}
+{"elapsedMs":215728,"playMs":204464,"action":"touchMove","touchPoints":[{"x":92,"y":723,"id":1}]}
+{"elapsedMs":215777,"playMs":204513,"action":"touchMove","touchPoints":[{"x":92,"y":712,"id":1}]}
+{"elapsedMs":215828,"playMs":204564,"action":"touchMove","touchPoints":[{"x":92,"y":700,"id":1}]}
+{"elapsedMs":217878,"playMs":206614,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":217896,"playMs":206632,"action":"command","command":"walk 0 -46 2000"}
+{"elapsedMs":218114,"playMs":206850,"action":"screen","file":"w9/050-screen.jpg","capturedMs":206774,"hud":[{"class":"tracker flash","text":"A Step Into Sky\n\nSpeak with Reeve Maren in Kitewick","rect":{"x":12,"y":62,"width":246,"height":60.40625,"top":62,"right":258,"bottom":122.40625,"left":12}}]}
+{"elapsedMs":223572,"playMs":212308,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":223580,"playMs":212316,"action":"touchMove","touchPoints":[{"x":101,"y":737,"id":1}]}
+{"elapsedMs":223627,"playMs":212363,"action":"touchMove","touchPoints":[{"x":110,"y":729,"id":1}]}
+{"elapsedMs":223677,"playMs":212413,"action":"touchMove","touchPoints":[{"x":118,"y":720,"id":1}]}
+{"elapsedMs":223727,"playMs":212463,"action":"touchMove","touchPoints":[{"x":127,"y":711,"id":1}]}
+{"elapsedMs":225178,"playMs":213914,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":225194,"playMs":213930,"action":"command","command":"walk 35 -35 1400"}
+{"elapsedMs":225382,"playMs":214118,"action":"screen","file":"w9/051-screen.jpg","capturedMs":214073,"hud":[{"class":"tracker flash","text":"A Step Into Sky\n\nSpeak with Reeve Maren in Kitewick","rect":{"x":12,"y":62,"width":246,"height":60.40625,"top":62,"right":258,"bottom":122.40625,"left":12}}]}
+{"elapsedMs":225596,"playMs":214332,"action":"screen","file":"w9/052-screen.jpg","capturedMs":214260,"hud":[{"class":"tracker flash","text":"A Step Into Sky\n\nSpeak with Reeve Maren in Kitewick","rect":{"x":12,"y":62,"width":246,"height":60.40625,"top":62,"right":258,"bottom":122.40625,"left":12}}]}
+{"elapsedMs":230833,"playMs":219569,"action":"screen","file":"w9/053-screen.jpg","capturedMs":219498,"hud":[]}
+{"elapsedMs":236348,"playMs":225084,"action":"screen","file":"w9/054-screen.jpg","capturedMs":225002,"hud":[]}
+{"elapsedMs":241893,"playMs":230629,"action":"touchStart","touchPoints":[{"x":360,"y":648,"id":1}]}
+{"elapsedMs":241977,"playMs":230713,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":241997,"playMs":230733,"action":"command","command":"tap 360 648"}
+{"elapsedMs":242223,"playMs":230959,"action":"screen","file":"w9/055-screen.jpg","capturedMs":230876,"hud":[]}
+{"elapsedMs":242223,"playMs":230959,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":242232,"playMs":230968,"action":"touchMove","touchPoints":[{"x":82,"y":741,"id":1}]}
+{"elapsedMs":242274,"playMs":231010,"action":"touchMove","touchPoints":[{"x":73,"y":735,"id":1}]}
+{"elapsedMs":242306,"playMs":231042,"action":"touchMove","touchPoints":[{"x":63,"y":730,"id":1}]}
+{"elapsedMs":242343,"playMs":231079,"action":"touchMove","touchPoints":[{"x":53,"y":724,"id":1}]}
+{"elapsedMs":243445,"playMs":232181,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":243462,"playMs":232198,"action":"command","command":"walk -39 -22 1050"}
+{"elapsedMs":243684,"playMs":232420,"action":"screen","file":"w9/056-screen.jpg","capturedMs":232341,"hud":[]}
+{"elapsedMs":249081,"playMs":237817,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":249091,"playMs":237827,"action":"touchMove","touchPoints":[{"x":319,"y":357,"id":1}]}
+{"elapsedMs":249144,"playMs":237880,"action":"touchMove","touchPoints":[{"x":343,"y":357,"id":1}]}
+{"elapsedMs":249194,"playMs":237930,"action":"touchMove","touchPoints":[{"x":367,"y":357,"id":1}]}
+{"elapsedMs":249244,"playMs":237980,"action":"touchMove","touchPoints":[{"x":391,"y":357,"id":1}]}
+{"elapsedMs":249336,"playMs":238072,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":249345,"playMs":238081,"action":"command","command":"look 96 0 40"}
+{"elapsedMs":249560,"playMs":238296,"action":"screen","file":"w9/057-screen.jpg","capturedMs":238223,"hud":[]}
+{"elapsedMs":249560,"playMs":238297,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":249575,"playMs":238311,"action":"touchMove","touchPoints":[{"x":92,"y":734,"id":1}]}
+{"elapsedMs":249627,"playMs":238363,"action":"touchMove","touchPoints":[{"x":92,"y":721,"id":1}]}
+{"elapsedMs":249677,"playMs":238413,"action":"touchMove","touchPoints":[{"x":92,"y":709,"id":1}]}
+{"elapsedMs":249727,"playMs":238463,"action":"touchMove","touchPoints":[{"x":92,"y":696,"id":1}]}
+{"elapsedMs":251029,"playMs":239765,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":251044,"playMs":239780,"action":"command","command":"walk 0 -50 1250"}
+{"elapsedMs":251263,"playMs":239999,"action":"screen","file":"w9/058-screen.jpg","capturedMs":239922,"hud":[]}
+{"elapsedMs":256310,"playMs":245046,"action":"touchStart","touchPoints":[{"x":344,"y":58,"id":1}]}
+{"elapsedMs":256394,"playMs":245130,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":256435,"playMs":245171,"action":"command","command":"tap 344 58"}
+{"elapsedMs":256645,"playMs":245381,"action":"screen","file":"w9/059-screen.jpg","capturedMs":245313,"hud":[]}
+{"elapsedMs":262394,"playMs":251130,"action":"touchStart","touchPoints":[{"x":283,"y":760,"id":1}]}
+{"elapsedMs":262475,"playMs":251212,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":262495,"playMs":251231,"action":"command","command":"tap 283 760"}
+{"elapsedMs":262720,"playMs":251456,"action":"screen","file":"w9/060-screen.jpg","capturedMs":251374,"hud":[]}
+{"elapsedMs":268139,"playMs":256875,"action":"touchStart","touchPoints":[{"x":200,"y":85,"id":1}]}
+{"elapsedMs":268227,"playMs":256964,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":268249,"playMs":256985,"action":"command","command":"tap 200 85"}
+{"elapsedMs":268459,"playMs":257195,"action":"screen","file":"w9/061-screen.jpg","capturedMs":257127,"hud":[]}
+{"elapsedMs":268459,"playMs":257195,"action":"touchStart","touchPoints":[{"x":47,"y":85,"id":1}]}
+{"elapsedMs":268546,"playMs":257282,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":268567,"playMs":257303,"action":"command","command":"tap 47 85"}
+{"elapsedMs":268774,"playMs":257510,"action":"screen","file":"w9/062-screen.jpg","capturedMs":257445,"hud":[]}
+{"elapsedMs":268774,"playMs":257510,"action":"touchStart","touchPoints":[{"x":124,"y":85,"id":1}]}
+{"elapsedMs":268857,"playMs":257593,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":268893,"playMs":257630,"action":"command","command":"tap 124 85"}
+{"elapsedMs":269114,"playMs":257851,"action":"screen","file":"w9/063-screen.jpg","capturedMs":257772,"hud":[]}
+{"elapsedMs":280004,"playMs":268741,"action":"touchStart","touchPoints":[{"x":368,"y":28,"id":1}]}
+{"elapsedMs":280083,"playMs":268819,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":280099,"playMs":268835,"action":"command","command":"tap 368 28"}
+{"elapsedMs":280311,"playMs":269047,"action":"screen","file":"w9/064-screen.jpg","capturedMs":268976,"hud":[]}
+{"elapsedMs":280311,"playMs":269047,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":280326,"playMs":269062,"action":"touchMove","touchPoints":[{"x":285,"y":357,"id":1}]}
+{"elapsedMs":280375,"playMs":269111,"action":"touchMove","touchPoints":[{"x":276,"y":357,"id":1}]}
+{"elapsedMs":280425,"playMs":269161,"action":"touchMove","touchPoints":[{"x":266,"y":357,"id":1}]}
+{"elapsedMs":280477,"playMs":269213,"action":"touchMove","touchPoints":[{"x":256,"y":357,"id":1}]}
+{"elapsedMs":280563,"playMs":269299,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":280573,"playMs":269309,"action":"command","command":"look -39 0 40"}
+{"elapsedMs":280776,"playMs":269512,"action":"screen","file":"w9/065-screen.jpg","capturedMs":269451,"hud":[]}
+{"elapsedMs":280777,"playMs":269513,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":280790,"playMs":269526,"action":"touchMove","touchPoints":[{"x":92,"y":735,"id":1}]}
+{"elapsedMs":280837,"playMs":269573,"action":"touchMove","touchPoints":[{"x":92,"y":724,"id":1}]}
+{"elapsedMs":280888,"playMs":269624,"action":"touchMove","touchPoints":[{"x":92,"y":712,"id":1}]}
+{"elapsedMs":280938,"playMs":269674,"action":"touchMove","touchPoints":[{"x":92,"y":701,"id":1}]}
+{"elapsedMs":282575,"playMs":271311,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":282590,"playMs":271326,"action":"command","command":"walk 0 -45 1600"}
+{"elapsedMs":282787,"playMs":271523,"action":"screen","file":"w9/066-screen.jpg","capturedMs":271469,"hud":[]}
+{"elapsedMs":288663,"playMs":277399,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":288747,"playMs":277483,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":289010,"playMs":277746,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":289094,"playMs":277830,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":289365,"playMs":278101,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":289441,"playMs":278177,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":289713,"playMs":278449,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":289797,"playMs":278533,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":290064,"playMs":278800,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":290147,"playMs":278883,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":290415,"playMs":279151,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":290491,"playMs":279227,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":290764,"playMs":279500,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":290846,"playMs":279582,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":291108,"playMs":279844,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":291191,"playMs":279927,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":291461,"playMs":280197,"action":"command","command":"repeat 347 798 8 250"}
+{"elapsedMs":291673,"playMs":280409,"action":"screen","file":"w9/067-screen.jpg","capturedMs":280340,"hud":[]}
+{"elapsedMs":291674,"playMs":280410,"action":"touchStart","touchPoints":[{"x":217,"y":769,"id":1}]}
+{"elapsedMs":291758,"playMs":280495,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":291791,"playMs":280527,"action":"command","command":"tap 217 769"}
+{"elapsedMs":291994,"playMs":280730,"action":"screen","file":"w9/068-screen.jpg","capturedMs":280669,"hud":[]}
+{"elapsedMs":291994,"playMs":280730,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":292077,"playMs":280813,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":292516,"playMs":281252,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":292591,"playMs":281327,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":293030,"playMs":281766,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":293115,"playMs":281851,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":293546,"playMs":282282,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":293632,"playMs":282368,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":294063,"playMs":282799,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":294141,"playMs":282877,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":294577,"playMs":283314,"action":"command","command":"repeat 347 798 5 420"}
+{"elapsedMs":294792,"playMs":283528,"action":"screen","file":"w9/069-screen.jpg","capturedMs":283456,"hud":[]}
+{"elapsedMs":300770,"playMs":289506,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":300790,"playMs":289526,"action":"touchMove","touchPoints":[{"x":313,"y":357,"id":1}]}
+{"elapsedMs":300838,"playMs":289574,"action":"touchMove","touchPoints":[{"x":330,"y":357,"id":1}]}
+{"elapsedMs":300888,"playMs":289624,"action":"touchMove","touchPoints":[{"x":348,"y":357,"id":1}]}
+{"elapsedMs":300921,"playMs":289657,"action":"touchMove","touchPoints":[{"x":365,"y":357,"id":1}]}
+{"elapsedMs":300990,"playMs":289726,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":301006,"playMs":289743,"action":"command","command":"look 70 0 30"}
+{"elapsedMs":301230,"playMs":289966,"action":"screen","file":"w9/070-screen.jpg","capturedMs":289885,"hud":[]}
+{"elapsedMs":301230,"playMs":289966,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":301249,"playMs":289985,"action":"touchMove","touchPoints":[{"x":92,"y":735,"id":1}]}
+{"elapsedMs":301288,"playMs":290024,"action":"touchMove","touchPoints":[{"x":92,"y":724,"id":1}]}
+{"elapsedMs":301325,"playMs":290061,"action":"touchMove","touchPoints":[{"x":92,"y":712,"id":1}]}
+{"elapsedMs":301371,"playMs":290107,"action":"touchMove","touchPoints":[{"x":92,"y":701,"id":1}]}
+{"elapsedMs":302423,"playMs":291159,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":302430,"playMs":291166,"action":"command","command":"walk 0 -45 1000"}
+{"elapsedMs":302640,"playMs":291376,"action":"screen","file":"w9/071-screen.jpg","capturedMs":291309,"hud":[]}
+{"elapsedMs":302640,"playMs":291376,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":302725,"playMs":291461,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":303069,"playMs":291805,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":303159,"playMs":291895,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":303497,"playMs":292234,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":303575,"playMs":292311,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":303913,"playMs":292649,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":303991,"playMs":292727,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":304333,"playMs":293069,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":304411,"playMs":293147,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":304749,"playMs":293485,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":304824,"playMs":293560,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":305162,"playMs":293898,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":305247,"playMs":293983,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":305579,"playMs":294315,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":305659,"playMs":294395,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":306001,"playMs":294737,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":306074,"playMs":294810,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":306413,"playMs":295149,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":306491,"playMs":295227,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":306829,"playMs":295565,"action":"command","command":"repeat 347 798 10 320"}
+{"elapsedMs":307040,"playMs":295776,"action":"screen","file":"w9/072-screen.jpg","capturedMs":295707,"hud":[]}
+{"elapsedMs":313360,"playMs":302096,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":313377,"playMs":302113,"action":"touchMove","touchPoints":[{"x":98,"y":735,"id":1}]}
+{"elapsedMs":313421,"playMs":302157,"action":"touchMove","touchPoints":[{"x":105,"y":724,"id":1}]}
+{"elapsedMs":313471,"playMs":302207,"action":"touchMove","touchPoints":[{"x":111,"y":712,"id":1}]}
+{"elapsedMs":313524,"playMs":302260,"action":"touchMove","touchPoints":[{"x":117,"y":701,"id":1}]}
+{"elapsedMs":314223,"playMs":302959,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":314244,"playMs":302980,"action":"command","command":"walk 25 -45 650"}
+{"elapsedMs":314456,"playMs":303193,"action":"screen","file":"w9/073-screen.jpg","capturedMs":303123,"hud":[]}
+{"elapsedMs":314457,"playMs":303193,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":314539,"playMs":303276,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":314982,"playMs":303718,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":315058,"playMs":303794,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":315498,"playMs":304234,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":315574,"playMs":304310,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":316013,"playMs":304749,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":316093,"playMs":304829,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":316532,"playMs":305268,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":316607,"playMs":305343,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":317045,"playMs":305781,"action":"command","command":"repeat 347 798 5 420"}
+{"elapsedMs":317257,"playMs":305993,"action":"screen","file":"w9/074-screen.jpg","capturedMs":305923,"hud":[]}
+{"elapsedMs":323156,"playMs":311892,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":323178,"playMs":311914,"action":"touchMove","touchPoints":[{"x":250,"y":357,"id":1}]}
+{"elapsedMs":323225,"playMs":311961,"action":"touchMove","touchPoints":[{"x":205,"y":357,"id":1}]}
+{"elapsedMs":323273,"playMs":312009,"action":"touchMove","touchPoints":[{"x":160,"y":357,"id":1}]}
+{"elapsedMs":323319,"playMs":312055,"action":"touchMove","touchPoints":[{"x":115,"y":357,"id":1}]}
+{"elapsedMs":323386,"playMs":312122,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":323393,"playMs":312129,"action":"command","command":"look -180 0 30"}
+{"elapsedMs":323601,"playMs":312337,"action":"screen","file":"w9/075-screen.jpg","capturedMs":312271,"hud":[]}
+{"elapsedMs":323601,"playMs":312338,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":323675,"playMs":312411,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":324072,"playMs":312808,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":324159,"playMs":312895,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":324555,"playMs":313291,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":324640,"playMs":313376,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":325036,"playMs":313772,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":325126,"playMs":313862,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":325524,"playMs":314260,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":325606,"playMs":314342,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":326012,"playMs":314748,"action":"command","command":"repeat 347 798 5 380"}
+{"elapsedMs":326223,"playMs":314959,"action":"screen","file":"w9/076-screen.jpg","capturedMs":314891,"hud":[]}
+{"elapsedMs":331935,"playMs":320671,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":331939,"playMs":320675,"action":"touchMove","touchPoints":[{"x":87,"y":736,"id":1}]}
+{"elapsedMs":331988,"playMs":320724,"action":"touchMove","touchPoints":[{"x":81,"y":727,"id":1}]}
+{"elapsedMs":332041,"playMs":320777,"action":"touchMove","touchPoints":[{"x":76,"y":717,"id":1}]}
+{"elapsedMs":332092,"playMs":320828,"action":"touchMove","touchPoints":[{"x":70,"y":707,"id":1}]}
+{"elapsedMs":332741,"playMs":321477,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":332759,"playMs":321495,"action":"command","command":"walk -22 -39 600"}
+{"elapsedMs":332973,"playMs":321709,"action":"screen","file":"w9/077-screen.jpg","capturedMs":321637,"hud":[]}
+{"elapsedMs":333173,"playMs":321909,"action":"screen","file":"w9/078-screen.jpg","capturedMs":321852,"hud":[]}
+{"elapsedMs":339650,"playMs":328386,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":339656,"playMs":328393,"action":"touchMove","touchPoints":[{"x":304,"y":357,"id":1}]}
+{"elapsedMs":339705,"playMs":328441,"action":"touchMove","touchPoints":[{"x":313,"y":357,"id":1}]}
+{"elapsedMs":339754,"playMs":328490,"action":"touchMove","touchPoints":[{"x":321,"y":357,"id":1}]}
+{"elapsedMs":339803,"playMs":328539,"action":"touchMove","touchPoints":[{"x":330,"y":357,"id":1}]}
+{"elapsedMs":339876,"playMs":328612,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":339893,"playMs":328629,"action":"command","command":"look 35 0 20"}
+{"elapsedMs":340112,"playMs":328848,"action":"screen","file":"w9/079-screen.jpg","capturedMs":328771,"hud":[]}
+{"elapsedMs":340113,"playMs":328849,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":340124,"playMs":328860,"action":"touchMove","touchPoints":[{"x":92,"y":734,"id":1}]}
+{"elapsedMs":340171,"playMs":328907,"action":"touchMove","touchPoints":[{"x":92,"y":722,"id":1}]}
+{"elapsedMs":340221,"playMs":328957,"action":"touchMove","touchPoints":[{"x":92,"y":710,"id":1}]}
+{"elapsedMs":340271,"playMs":329007,"action":"touchMove","touchPoints":[{"x":92,"y":698,"id":1}]}
+{"elapsedMs":344823,"playMs":333559,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":344840,"playMs":333576,"action":"command","command":"walk 0 -48 4500"}
+{"elapsedMs":345057,"playMs":333793,"action":"screen","file":"w9/080-screen.jpg","capturedMs":333719,"hud":[]}
+{"elapsedMs":350614,"playMs":339350,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":350624,"playMs":339360,"action":"touchMove","touchPoints":[{"x":96,"y":734,"id":1}]}
+{"elapsedMs":350671,"playMs":339407,"action":"touchMove","touchPoints":[{"x":100,"y":722,"id":1}]}
+{"elapsedMs":350721,"playMs":339457,"action":"touchMove","touchPoints":[{"x":104,"y":710,"id":1}]}
+{"elapsedMs":350771,"playMs":339507,"action":"touchMove","touchPoints":[{"x":108,"y":698,"id":1}]}
+{"elapsedMs":353425,"playMs":342161,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":353441,"playMs":342177,"action":"command","command":"walk 16 -48 2600"}
+{"elapsedMs":353657,"playMs":342393,"action":"screen","file":"w9/081-screen.jpg","capturedMs":342319,"hud":[]}
+{"elapsedMs":353657,"playMs":342393,"action":"touchStart","touchPoints":[{"x":360,"y":648,"id":1}]}
+{"elapsedMs":353742,"playMs":342478,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":353757,"playMs":342493,"action":"command","command":"tap 360 648"}
+{"elapsedMs":353980,"playMs":342716,"action":"screen","file":"w9/082-screen.jpg","capturedMs":342636,"hud":[]}
+{"elapsedMs":353981,"playMs":342717,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":353994,"playMs":342730,"action":"touchMove","touchPoints":[{"x":92,"y":734,"id":1}]}
+{"elapsedMs":354036,"playMs":342772,"action":"touchMove","touchPoints":[{"x":92,"y":722,"id":1}]}
+{"elapsedMs":354088,"playMs":342824,"action":"touchMove","touchPoints":[{"x":92,"y":710,"id":1}]}
+{"elapsedMs":354138,"playMs":342874,"action":"touchMove","touchPoints":[{"x":92,"y":698,"id":1}]}
+{"elapsedMs":358092,"playMs":346828,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":358107,"playMs":346843,"action":"command","command":"walk 0 -48 3900"}
+{"elapsedMs":358316,"playMs":347052,"action":"screen","file":"w9/083-screen.jpg","capturedMs":346984,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nGlide down to Fisher's Cove","rect":{"x":12,"y":62,"width":246,"height":62.703125,"top":62,"right":258,"bottom":124.703125,"left":12}}]}
+{"elapsedMs":363948,"playMs":352684,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":363973,"playMs":352709,"action":"touchMove","touchPoints":[{"x":87,"y":736,"id":1}]}
+{"elapsedMs":364038,"playMs":352774,"action":"touchMove","touchPoints":[{"x":82,"y":725,"id":1}]}
+{"elapsedMs":364105,"playMs":352841,"action":"touchMove","touchPoints":[{"x":77,"y":715,"id":1}]}
+{"elapsedMs":364171,"playMs":352907,"action":"touchMove","touchPoints":[{"x":72,"y":704,"id":1}]}
+{"elapsedMs":366740,"playMs":355476,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":366773,"playMs":355509,"action":"command","command":"walk -20 -42 2500"}
+{"elapsedMs":367006,"playMs":355742,"action":"screen","file":"w9/084-screen.jpg","capturedMs":355651,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nGlide down to Fisher's Cove","rect":{"x":12,"y":62,"width":246,"height":62.703125,"top":62,"right":258,"bottom":124.703125,"left":12}}]}
+{"elapsedMs":367220,"playMs":355956,"action":"screen","file":"w9/085-screen.jpg","capturedMs":355885,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nGlide down to Fisher's Cove","rect":{"x":12,"y":62,"width":246,"height":62.703125,"top":62,"right":258,"bottom":124.703125,"left":12}}]}
+{"elapsedMs":372893,"playMs":361629,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":372906,"playMs":361642,"action":"touchMove","touchPoints":[{"x":81,"y":742,"id":1}]}
+{"elapsedMs":372954,"playMs":361690,"action":"touchMove","touchPoints":[{"x":70,"y":739,"id":1}]}
+{"elapsedMs":373005,"playMs":361741,"action":"touchMove","touchPoints":[{"x":59,"y":735,"id":1}]}
+{"elapsedMs":373052,"playMs":361788,"action":"touchMove","touchPoints":[{"x":48,"y":731,"id":1}]}
+{"elapsedMs":376105,"playMs":364842,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":376122,"playMs":364859,"action":"command","command":"walk -44 -15 3000"}
+{"elapsedMs":376348,"playMs":365084,"action":"screen","file":"w9/086-screen.jpg","capturedMs":365001,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nGlide down to Rootfall","rect":{"x":12,"y":62,"width":246,"height":62.703125,"top":62,"right":258,"bottom":124.703125,"left":12}}]}
+{"elapsedMs":376564,"playMs":365300,"action":"screen","file":"w9/087-screen.jpg","capturedMs":365226,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nGlide down to Rootfall","rect":{"x":12,"y":62,"width":246,"height":62.703125,"top":62,"right":258,"bottom":124.703125,"left":12}}]}
+{"elapsedMs":382401,"playMs":371137,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":382405,"playMs":371142,"action":"touchMove","touchPoints":[{"x":314,"y":352,"id":1}]}
+{"elapsedMs":382454,"playMs":371190,"action":"touchMove","touchPoints":[{"x":333,"y":347,"id":1}]}
+{"elapsedMs":382505,"playMs":371241,"action":"touchMove","touchPoints":[{"x":351,"y":342,"id":1}]}
+{"elapsedMs":382554,"playMs":371290,"action":"touchMove","touchPoints":[{"x":370,"y":337,"id":1}]}
+{"elapsedMs":382647,"playMs":371383,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":382655,"playMs":371392,"action":"command","command":"look 75 -20 40"}
+{"elapsedMs":382871,"playMs":371607,"action":"screen","file":"w9/088-screen.jpg","capturedMs":371534,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nRide the wind to Lanternwood (from the map)","rect":{"x":12,"y":62,"width":246,"height":77.9375,"top":62,"right":258,"bottom":139.9375,"left":12}}]}
+{"elapsedMs":382871,"playMs":371608,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":382889,"playMs":371625,"action":"touchMove","touchPoints":[{"x":92,"y":734,"id":1}]}
+{"elapsedMs":382938,"playMs":371674,"action":"touchMove","touchPoints":[{"x":92,"y":722,"id":1}]}
+{"elapsedMs":382988,"playMs":371724,"action":"touchMove","touchPoints":[{"x":92,"y":709,"id":1}]}
+{"elapsedMs":383038,"playMs":371774,"action":"touchMove","touchPoints":[{"x":92,"y":697,"id":1}]}
+{"elapsedMs":388589,"playMs":377325,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":388605,"playMs":377341,"action":"command","command":"walk 0 -49 5500"}
+{"elapsedMs":388822,"playMs":377558,"action":"screen","file":"w9/089-screen.jpg","capturedMs":377484,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nRide the wind to Lanternwood (from the map)","rect":{"x":12,"y":62,"width":246,"height":77.9375,"top":62,"right":258,"bottom":139.9375,"left":12}}]}
+{"elapsedMs":393704,"playMs":382441,"action":"touchStart","touchPoints":[{"x":344,"y":58,"id":1}]}
+{"elapsedMs":393790,"playMs":382526,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":393821,"playMs":382557,"action":"command","command":"tap 344 58"}
+{"elapsedMs":394053,"playMs":382789,"action":"screen","file":"w9/090-screen.jpg","capturedMs":382700,"hud":[]}
+{"elapsedMs":399512,"playMs":388248,"action":"touchStart","touchPoints":[{"x":368,"y":839,"id":1}]}
+{"elapsedMs":399589,"playMs":388326,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":399608,"playMs":388344,"action":"command","command":"tap 368 839"}
+{"elapsedMs":399830,"playMs":388566,"action":"screen","file":"w9/091-screen.jpg","capturedMs":388486,"hud":[]}
+{"elapsedMs":405309,"playMs":394045,"action":"touchStart","touchPoints":[{"x":165,"y":663,"id":1}]}
+{"elapsedMs":405391,"playMs":394127,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":405409,"playMs":394145,"action":"command","command":"tap 165 663"}
+{"elapsedMs":405633,"playMs":394369,"action":"screen","file":"w9/092-screen.jpg","capturedMs":394287,"hud":[]}
+{"elapsedMs":411277,"playMs":400013,"action":"touchStart","touchPoints":[{"x":198,"y":839,"id":1}]}
+{"elapsedMs":411356,"playMs":400092,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":411373,"playMs":400109,"action":"command","command":"tap 198 839"}
+{"elapsedMs":411584,"playMs":400320,"action":"screen","file":"w9/093-screen.jpg","capturedMs":400252,"hud":[]}
+{"elapsedMs":411786,"playMs":400522,"action":"screen","file":"w9/094-screen.jpg","capturedMs":400462,"hud":[]}
+{"elapsedMs":418080,"playMs":406816,"action":"touchStart","touchPoints":[{"x":368,"y":28,"id":1}]}
+{"elapsedMs":418155,"playMs":406891,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":418175,"playMs":406911,"action":"command","command":"tap 368 28"}
+{"elapsedMs":418380,"playMs":407116,"action":"screen","file":"w9/095-screen.jpg","capturedMs":407051,"hud":[]}
+{"elapsedMs":418589,"playMs":407325,"action":"screen","file":"w9/096-screen.jpg","capturedMs":407259,"hud":[]}
+{"elapsedMs":424602,"playMs":413338,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":424607,"playMs":413343,"action":"touchMove","touchPoints":[{"x":300,"y":357,"id":1}]}
+{"elapsedMs":424654,"playMs":413390,"action":"touchMove","touchPoints":[{"x":305,"y":357,"id":1}]}
+{"elapsedMs":424702,"playMs":413438,"action":"touchMove","touchPoints":[{"x":310,"y":357,"id":1}]}
+{"elapsedMs":424753,"playMs":413489,"action":"touchMove","touchPoints":[{"x":315,"y":357,"id":1}]}
+{"elapsedMs":424833,"playMs":413569,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":424839,"playMs":413575,"action":"command","command":"look 20 0 30"}
+{"elapsedMs":425059,"playMs":413795,"action":"screen","file":"w9/097-screen.jpg","capturedMs":413717,"hud":[]}
+{"elapsedMs":425059,"playMs":413795,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":425073,"playMs":413810,"action":"touchMove","touchPoints":[{"x":92,"y":734,"id":1}]}
+{"elapsedMs":425121,"playMs":413857,"action":"touchMove","touchPoints":[{"x":92,"y":722,"id":1}]}
+{"elapsedMs":425169,"playMs":413905,"action":"touchMove","touchPoints":[{"x":92,"y":710,"id":1}]}
+{"elapsedMs":425216,"playMs":413952,"action":"touchMove","touchPoints":[{"x":92,"y":698,"id":1}]}
+{"elapsedMs":431147,"playMs":419883,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":431153,"playMs":419889,"action":"command","command":"walk 0 -48 5900"}
+{"elapsedMs":431375,"playMs":420111,"action":"screen","file":"w9/098-screen.jpg","capturedMs":420032,"hud":[]}
+{"elapsedMs":437010,"playMs":425746,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":437021,"playMs":425757,"action":"touchMove","touchPoints":[{"x":289,"y":357,"id":1}]}
+{"elapsedMs":437069,"playMs":425805,"action":"touchMove","touchPoints":[{"x":284,"y":357,"id":1}]}
+{"elapsedMs":437121,"playMs":425857,"action":"touchMove","touchPoints":[{"x":278,"y":357,"id":1}]}
+{"elapsedMs":437166,"playMs":425902,"action":"touchMove","touchPoints":[{"x":272,"y":357,"id":1}]}
+{"elapsedMs":437225,"playMs":425961,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":437239,"playMs":425975,"action":"command","command":"look -23 0 25"}
+{"elapsedMs":437456,"playMs":426192,"action":"screen","file":"w9/099-screen.jpg","capturedMs":426118,"hud":[]}
+{"elapsedMs":437457,"playMs":426193,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":437467,"playMs":426203,"action":"touchMove","touchPoints":[{"x":92,"y":734,"id":1}]}
+{"elapsedMs":437516,"playMs":426252,"action":"touchMove","touchPoints":[{"x":92,"y":722,"id":1}]}
+{"elapsedMs":437547,"playMs":426284,"action":"touchMove","touchPoints":[{"x":92,"y":710,"id":1}]}
+{"elapsedMs":437582,"playMs":426318,"action":"touchMove","touchPoints":[{"x":92,"y":698,"id":1}]}
+{"elapsedMs":439817,"playMs":428553,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":439833,"playMs":428569,"action":"command","command":"walk 0 -48 2200"}
+{"elapsedMs":440056,"playMs":428792,"action":"screen","file":"w9/100-screen.jpg","capturedMs":428712,"hud":[]}
+{"elapsedMs":446036,"playMs":434772,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":446052,"playMs":434789,"action":"touchMove","touchPoints":[{"x":84,"y":737,"id":1}]}
+{"elapsedMs":446102,"playMs":434839,"action":"touchMove","touchPoints":[{"x":76,"y":727,"id":1}]}
+{"elapsedMs":446154,"playMs":434890,"action":"touchMove","touchPoints":[{"x":67,"y":718,"id":1}]}
+{"elapsedMs":446198,"playMs":434934,"action":"touchMove","touchPoints":[{"x":59,"y":708,"id":1}]}
+{"elapsedMs":447005,"playMs":435741,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":447021,"playMs":435757,"action":"command","command":"walk -33 -38 770"}
+{"elapsedMs":447241,"playMs":435977,"action":"screen","file":"w9/101-screen.jpg","capturedMs":435900,"hud":[]}
+{"elapsedMs":447241,"playMs":435977,"action":"touchStart","touchPoints":[{"x":360,"y":648,"id":1}]}
+{"elapsedMs":447325,"playMs":436061,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":447333,"playMs":436070,"action":"command","command":"tap 360 648"}
+{"elapsedMs":447550,"playMs":436286,"action":"screen","file":"w9/102-screen.jpg","capturedMs":436212,"hud":[]}
+{"elapsedMs":447550,"playMs":436286,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":447574,"playMs":436310,"action":"touchMove","touchPoints":[{"x":92,"y":735,"id":1}]}
+{"elapsedMs":447621,"playMs":436357,"action":"touchMove","touchPoints":[{"x":92,"y":723,"id":1}]}
+{"elapsedMs":447665,"playMs":436401,"action":"touchMove","touchPoints":[{"x":92,"y":712,"id":1}]}
+{"elapsedMs":447698,"playMs":436434,"action":"touchMove","touchPoints":[{"x":92,"y":700,"id":1}]}
+{"elapsedMs":449533,"playMs":438269,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":449552,"playMs":438288,"action":"command","command":"walk 0 -46 1800"}
+{"elapsedMs":449752,"playMs":438488,"action":"screen","file":"w9/103-screen.jpg","capturedMs":438431,"hud":[]}
+{"elapsedMs":455461,"playMs":444197,"action":"screen","file":"w9/104-screen.jpg","capturedMs":444134,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nGlide down to Fisher's Cove","rect":{"x":12,"y":62,"width":246,"height":62.703125,"top":62,"right":258,"bottom":124.703125,"left":12}}]}
+{"elapsedMs":458478,"playMs":447214,"action":"touchStart","touchPoints":[{"x":360,"y":648,"id":1}]}
+{"elapsedMs":458552,"playMs":447288,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":458568,"playMs":447304,"action":"command","command":"tap 360 648"}
+{"elapsedMs":458790,"playMs":447526,"action":"screen","file":"w9/105-screen.jpg","capturedMs":447447,"hud":[{"class":"tracker flash","text":"A Step Into Sky\n\nSpeak with Reeve Maren in Kitewick","rect":{"x":12,"y":62,"width":246,"height":60.40625,"top":62,"right":258,"bottom":122.40625,"left":12}}]}
+{"elapsedMs":458791,"playMs":447527,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":458799,"playMs":447535,"action":"touchMove","touchPoints":[{"x":89,"y":734,"id":1}]}
+{"elapsedMs":458851,"playMs":447587,"action":"touchMove","touchPoints":[{"x":86,"y":722,"id":1}]}
+{"elapsedMs":458902,"playMs":447638,"action":"touchMove","touchPoints":[{"x":83,"y":710,"id":1}]}
+{"elapsedMs":458950,"playMs":447686,"action":"touchMove","touchPoints":[{"x":80,"y":698,"id":1}]}
+{"elapsedMs":461500,"playMs":450236,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":461516,"playMs":450252,"action":"command","command":"walk -12 -48 2500"}
+{"elapsedMs":461711,"playMs":450447,"action":"screen","file":"w9/106-screen.jpg","capturedMs":450394,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nGlide down to Fisher's Cove","rect":{"x":12,"y":62,"width":246,"height":62.703125,"top":62,"right":258,"bottom":124.703125,"left":12}}]}
+{"elapsedMs":461911,"playMs":450648,"action":"screen","file":"w9/107-screen.jpg","capturedMs":450589,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nGlide down to Fisher's Cove","rect":{"x":12,"y":62,"width":246,"height":62.703125,"top":62,"right":258,"bottom":124.703125,"left":12}}]}
+{"elapsedMs":467583,"playMs":456319,"action":"screen","file":"w9/108-screen.jpg","capturedMs":456251,"hud":[]}
+{"elapsedMs":474660,"playMs":463396,"action":"touchStart","touchPoints":[{"x":218,"y":770,"id":1}]}
+{"elapsedMs":474734,"playMs":463470,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":474750,"playMs":463486,"action":"command","command":"tap 218 770"}
+{"elapsedMs":474952,"playMs":463688,"action":"screen","file":"w9/109-screen.jpg","capturedMs":463627,"hud":[]}
+{"elapsedMs":474952,"playMs":463688,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":474966,"playMs":463702,"action":"touchMove","touchPoints":[{"x":298,"y":357,"id":1}]}
+{"elapsedMs":475014,"playMs":463751,"action":"touchMove","touchPoints":[{"x":302,"y":357,"id":1}]}
+{"elapsedMs":475064,"playMs":463801,"action":"touchMove","touchPoints":[{"x":305,"y":357,"id":1}]}
+{"elapsedMs":475116,"playMs":463852,"action":"touchMove","touchPoints":[{"x":308,"y":357,"id":1}]}
+{"elapsedMs":475198,"playMs":463934,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":475218,"playMs":463954,"action":"command","command":"look 13 0 30"}
+{"elapsedMs":475421,"playMs":464157,"action":"screen","file":"w9/110-screen.jpg","capturedMs":464094,"hud":[]}
+{"elapsedMs":475422,"playMs":464158,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":475437,"playMs":464173,"action":"touchMove","touchPoints":[{"x":92,"y":734,"id":1}]}
+{"elapsedMs":475481,"playMs":464217,"action":"touchMove","touchPoints":[{"x":92,"y":722,"id":1}]}
+{"elapsedMs":475534,"playMs":464270,"action":"touchMove","touchPoints":[{"x":92,"y":709,"id":1}]}
+{"elapsedMs":475582,"playMs":464318,"action":"touchMove","touchPoints":[{"x":92,"y":697,"id":1}]}
+{"elapsedMs":482637,"playMs":471373,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":482652,"playMs":471389,"action":"command","command":"walk 0 -49 7000"}
+{"elapsedMs":482868,"playMs":471604,"action":"screen","file":"w9/111-screen.jpg","capturedMs":471531,"hud":[]}
+{"elapsedMs":487404,"playMs":476141,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":487418,"playMs":476154,"action":"touchMove","touchPoints":[{"x":100,"y":737,"id":1}]}
+{"elapsedMs":487465,"playMs":476201,"action":"touchMove","touchPoints":[{"x":108,"y":727,"id":1}]}
+{"elapsedMs":487494,"playMs":476230,"action":"touchMove","touchPoints":[{"x":116,"y":718,"id":1}]}
+{"elapsedMs":487534,"playMs":476270,"action":"touchMove","touchPoints":[{"x":124,"y":708,"id":1}]}
+{"elapsedMs":489280,"playMs":478016,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":489300,"playMs":478036,"action":"command","command":"walk 32 -38 1700"}
+{"elapsedMs":489504,"playMs":478240,"action":"screen","file":"w9/112-screen.jpg","capturedMs":478178,"hud":[]}
+{"elapsedMs":495847,"playMs":484583,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":495866,"playMs":484602,"action":"touchMove","touchPoints":[{"x":283,"y":357,"id":1}]}
+{"elapsedMs":495918,"playMs":484654,"action":"touchMove","touchPoints":[{"x":271,"y":357,"id":1}]}
+{"elapsedMs":495964,"playMs":484700,"action":"touchMove","touchPoints":[{"x":259,"y":357,"id":1}]}
+{"elapsedMs":495996,"playMs":484732,"action":"touchMove","touchPoints":[{"x":247,"y":357,"id":1}]}
+{"elapsedMs":496052,"playMs":484788,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":496067,"playMs":484803,"action":"command","command":"look -48 0 20"}
+{"elapsedMs":496267,"playMs":485003,"action":"screen","file":"w9/113-screen.jpg","capturedMs":484945,"hud":[]}
+{"elapsedMs":496267,"playMs":485003,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":496282,"playMs":485018,"action":"touchMove","touchPoints":[{"x":92,"y":736,"id":1}]}
+{"elapsedMs":496331,"playMs":485067,"action":"touchMove","touchPoints":[{"x":92,"y":726,"id":1}]}
+{"elapsedMs":496382,"playMs":485118,"action":"touchMove","touchPoints":[{"x":92,"y":716,"id":1}]}
+{"elapsedMs":496430,"playMs":485166,"action":"touchMove","touchPoints":[{"x":92,"y":706,"id":1}]}
+{"elapsedMs":497531,"playMs":486267,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":497552,"playMs":486288,"action":"command","command":"walk 0 -40 1050"}
+{"elapsedMs":497771,"playMs":486507,"action":"screen","file":"w9/114-screen.jpg","capturedMs":486430,"hud":[]}
+{"elapsedMs":503757,"playMs":492493,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":503780,"playMs":492517,"action":"touchMove","touchPoints":[{"x":284,"y":357,"id":1}]}
+{"elapsedMs":503849,"playMs":492585,"action":"touchMove","touchPoints":[{"x":273,"y":357,"id":1}]}
+{"elapsedMs":503911,"playMs":492647,"action":"touchMove","touchPoints":[{"x":261,"y":357,"id":1}]}
+{"elapsedMs":503981,"playMs":492717,"action":"touchMove","touchPoints":[{"x":250,"y":357,"id":1}]}
+{"elapsedMs":504068,"playMs":492804,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":504098,"playMs":492834,"action":"command","command":"look -45 0 20"}
+{"elapsedMs":504295,"playMs":493031,"action":"screen","file":"w9/115-screen.jpg","capturedMs":492977,"hud":[]}
+{"elapsedMs":504514,"playMs":493250,"action":"screen","file":"w9/116-screen.jpg","capturedMs":493173,"hud":[]}
+{"elapsedMs":506117,"playMs":494853,"action":"command","command":"wait 1600"}
+{"elapsedMs":506300,"playMs":495037,"action":"screen","file":"w9/117-screen.jpg","capturedMs":494995,"hud":[]}
+{"elapsedMs":506517,"playMs":495254,"action":"screen","file":"w9/118-screen.jpg","capturedMs":495179,"hud":[]}
+{"elapsedMs":514355,"playMs":503091,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":514367,"playMs":503103,"action":"touchMove","touchPoints":[{"x":299,"y":357,"id":1}]}
+{"elapsedMs":514414,"playMs":503151,"action":"touchMove","touchPoints":[{"x":303,"y":357,"id":1}]}
+{"elapsedMs":514464,"playMs":503200,"action":"touchMove","touchPoints":[{"x":307,"y":357,"id":1}]}
+{"elapsedMs":514515,"playMs":503251,"action":"touchMove","touchPoints":[{"x":311,"y":357,"id":1}]}
+{"elapsedMs":514586,"playMs":503322,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":514601,"playMs":503337,"action":"command","command":"look 16 0 20"}
+{"elapsedMs":514785,"playMs":503521,"action":"screen","file":"w9/119-screen.jpg","capturedMs":503478,"hud":[]}
+{"elapsedMs":514785,"playMs":503521,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":514800,"playMs":503536,"action":"touchMove","touchPoints":[{"x":92,"y":734,"id":1}]}
+{"elapsedMs":514847,"playMs":503583,"action":"touchMove","touchPoints":[{"x":92,"y":721,"id":1}]}
+{"elapsedMs":514897,"playMs":503633,"action":"touchMove","touchPoints":[{"x":92,"y":709,"id":1}]}
+{"elapsedMs":514947,"playMs":503683,"action":"touchMove","touchPoints":[{"x":92,"y":696,"id":1}]}
+{"elapsedMs":522198,"playMs":510934,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":522216,"playMs":510952,"action":"command","command":"walk 0 -50 7200"}
+{"elapsedMs":522415,"playMs":511151,"action":"screen","file":"w9/120-screen.jpg","capturedMs":511094,"hud":[]}
+{"elapsedMs":529177,"playMs":517913,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":529185,"playMs":517921,"action":"touchMove","touchPoints":[{"x":86,"y":737,"id":1}]}
+{"elapsedMs":529233,"playMs":517969,"action":"touchMove","touchPoints":[{"x":80,"y":728,"id":1}]}
+{"elapsedMs":529281,"playMs":518017,"action":"touchMove","touchPoints":[{"x":74,"y":718,"id":1}]}
+{"elapsedMs":529332,"playMs":518068,"action":"touchMove","touchPoints":[{"x":68,"y":709,"id":1}]}
+{"elapsedMs":530245,"playMs":518981,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":530251,"playMs":518987,"action":"command","command":"walk -24 -37 860"}
+{"elapsedMs":530469,"playMs":519205,"action":"screen","file":"w9/121-screen.jpg","capturedMs":519129,"hud":[{"class":"prompt","text":"Ride to Kitewick","rect":{"x":116.5234375,"y":530.84375,"width":168.953125,"height":46,"top":530.84375,"right":285.4765625,"bottom":576.84375,"left":116.5234375}}]}
+{"elapsedMs":530469,"playMs":519205,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":530484,"playMs":519220,"action":"touchMove","touchPoints":[{"x":299,"y":357,"id":1}]}
+{"elapsedMs":530531,"playMs":519267,"action":"touchMove","touchPoints":[{"x":304,"y":357,"id":1}]}
+{"elapsedMs":530582,"playMs":519318,"action":"touchMove","touchPoints":[{"x":308,"y":357,"id":1}]}
+{"elapsedMs":530632,"playMs":519368,"action":"touchMove","touchPoints":[{"x":312,"y":357,"id":1}]}
+{"elapsedMs":530706,"playMs":519442,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":530717,"playMs":519454,"action":"command","command":"look 17 0 25"}
+{"elapsedMs":530939,"playMs":519675,"action":"screen","file":"w9/122-screen.jpg","capturedMs":519595,"hud":[{"class":"prompt","text":"Ride to Kitewick","rect":{"x":116.5234375,"y":530.84375,"width":168.953125,"height":46,"top":530.84375,"right":285.4765625,"bottom":576.84375,"left":116.5234375}}]}
+{"elapsedMs":530939,"playMs":519675,"action":"touchStart","touchPoints":[{"x":360,"y":648,"id":1}]}
+{"elapsedMs":531017,"playMs":519754,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":531034,"playMs":519770,"action":"command","command":"tap 360 648"}
+{"elapsedMs":531254,"playMs":519990,"action":"screen","file":"w9/123-screen.jpg","capturedMs":519912,"hud":[]}
+{"elapsedMs":531254,"playMs":519990,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":531270,"playMs":520006,"action":"touchMove","touchPoints":[{"x":92,"y":734,"id":1}]}
+{"elapsedMs":531311,"playMs":520047,"action":"touchMove","touchPoints":[{"x":92,"y":722,"id":1}]}
+{"elapsedMs":531347,"playMs":520083,"action":"touchMove","touchPoints":[{"x":92,"y":710,"id":1}]}
+{"elapsedMs":531396,"playMs":520132,"action":"touchMove","touchPoints":[{"x":92,"y":698,"id":1}]}
+{"elapsedMs":533797,"playMs":522533,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":533813,"playMs":522549,"action":"command","command":"walk 0 -48 2350"}
+{"elapsedMs":534014,"playMs":522750,"action":"screen","file":"w9/124-screen.jpg","capturedMs":522691,"hud":[]}
+{"elapsedMs":540399,"playMs":529135,"action":"touchStart","touchPoints":[{"x":360,"y":648,"id":1}]}
+{"elapsedMs":540486,"playMs":529222,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":540497,"playMs":529233,"action":"command","command":"tap 360 648"}
+{"elapsedMs":540714,"playMs":529450,"action":"screen","file":"w9/125-screen.jpg","capturedMs":529375,"hud":[{"class":"prompt","text":"Ride to Lanternwood","rect":{"x":106.1993179321289,"y":531.7531127929688,"width":189.60137939453125,"height":44.1812744140625,"top":531.7531127929688,"right":295.80069732666016,"bottom":575.9343872070312,"left":106.1993179321289}}]}
+{"elapsedMs":540714,"playMs":529450,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":540730,"playMs":529466,"action":"touchMove","touchPoints":[{"x":101,"y":736,"id":1}]}
+{"elapsedMs":540777,"playMs":529513,"action":"touchMove","touchPoints":[{"x":109,"y":726,"id":1}]}
+{"elapsedMs":540813,"playMs":529549,"action":"touchMove","touchPoints":[{"x":118,"y":716,"id":1}]}
+{"elapsedMs":540862,"playMs":529599,"action":"touchMove","touchPoints":[{"x":126,"y":706,"id":1}]}
+{"elapsedMs":545215,"playMs":533951,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":545234,"playMs":533970,"action":"command","command":"walk 34 -40 4300"}
+{"elapsedMs":545453,"playMs":534190,"action":"screen","file":"w9/126-screen.jpg","capturedMs":534112,"hud":[]}
+{"elapsedMs":552322,"playMs":541058,"action":"screen","file":"w9/127-screen.jpg","capturedMs":540986,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nGlide down to Rootfall","rect":{"x":12,"y":62,"width":246,"height":62.703125,"top":62,"right":258,"bottom":124.703125,"left":12}}]}
+{"elapsedMs":559278,"playMs":548014,"action":"command","command":"wait 3000"}
+{"elapsedMs":559496,"playMs":548232,"action":"screen","file":"w9/128-screen.jpg","capturedMs":548156,"hud":[]}
+{"elapsedMs":559496,"playMs":548232,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":559518,"playMs":548254,"action":"touchMove","touchPoints":[{"x":299,"y":357,"id":1}]}
+{"elapsedMs":559560,"playMs":548296,"action":"touchMove","touchPoints":[{"x":303,"y":357,"id":1}]}
+{"elapsedMs":559596,"playMs":548332,"action":"touchMove","touchPoints":[{"x":307,"y":357,"id":1}]}
+{"elapsedMs":559643,"playMs":548379,"action":"touchMove","touchPoints":[{"x":311,"y":357,"id":1}]}
+{"elapsedMs":559718,"playMs":548454,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":559735,"playMs":548471,"action":"command","command":"look 16 0 20"}
+{"elapsedMs":559948,"playMs":548685,"action":"screen","file":"w9/129-screen.jpg","capturedMs":548613,"hud":[]}
+{"elapsedMs":559949,"playMs":548685,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":559967,"playMs":548703,"action":"touchMove","touchPoints":[{"x":92,"y":734,"id":1}]}
+{"elapsedMs":560015,"playMs":548751,"action":"touchMove","touchPoints":[{"x":92,"y":721,"id":1}]}
+{"elapsedMs":560060,"playMs":548796,"action":"touchMove","touchPoints":[{"x":92,"y":709,"id":1}]}
+{"elapsedMs":560110,"playMs":548846,"action":"touchMove","touchPoints":[{"x":92,"y":696,"id":1}]}
+{"elapsedMs":567360,"playMs":556097,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":567380,"playMs":556116,"action":"command","command":"walk 0 -50 7200"}
+{"elapsedMs":567582,"playMs":556318,"action":"screen","file":"w9/130-screen.jpg","capturedMs":556259,"hud":[]}
+{"elapsedMs":567582,"playMs":556318,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":567596,"playMs":556332,"action":"touchMove","touchPoints":[{"x":86,"y":737,"id":1}]}
+{"elapsedMs":567646,"playMs":556382,"action":"touchMove","touchPoints":[{"x":80,"y":728,"id":1}]}
+{"elapsedMs":567696,"playMs":556432,"action":"touchMove","touchPoints":[{"x":74,"y":718,"id":1}]}
+{"elapsedMs":567748,"playMs":556484,"action":"touchMove","touchPoints":[{"x":68,"y":709,"id":1}]}
+{"elapsedMs":568657,"playMs":557393,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":568661,"playMs":557397,"action":"command","command":"walk -24 -37 860"}
+{"elapsedMs":568867,"playMs":557603,"action":"screen","file":"w9/131-screen.jpg","capturedMs":557539,"hud":[]}
+{"elapsedMs":568867,"playMs":557603,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":568881,"playMs":557617,"action":"touchMove","touchPoints":[{"x":299,"y":357,"id":1}]}
+{"elapsedMs":568930,"playMs":557666,"action":"touchMove","touchPoints":[{"x":304,"y":357,"id":1}]}
+{"elapsedMs":568981,"playMs":557717,"action":"touchMove","touchPoints":[{"x":308,"y":357,"id":1}]}
+{"elapsedMs":569027,"playMs":557763,"action":"touchMove","touchPoints":[{"x":312,"y":357,"id":1}]}
+{"elapsedMs":569103,"playMs":557840,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":569111,"playMs":557847,"action":"command","command":"look 17 0 25"}
+{"elapsedMs":569307,"playMs":558043,"action":"screen","file":"w9/132-screen.jpg","capturedMs":557989,"hud":[]}
+{"elapsedMs":569307,"playMs":558043,"action":"touchStart","touchPoints":[{"x":360,"y":648,"id":1}]}
+{"elapsedMs":569381,"playMs":558117,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":569395,"playMs":558131,"action":"command","command":"tap 360 648"}
+{"elapsedMs":569597,"playMs":558333,"action":"screen","file":"w9/133-screen.jpg","capturedMs":558273,"hud":[]}
+{"elapsedMs":569598,"playMs":558334,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":569612,"playMs":558348,"action":"touchMove","touchPoints":[{"x":92,"y":734,"id":1}]}
+{"elapsedMs":569664,"playMs":558401,"action":"touchMove","touchPoints":[{"x":92,"y":722,"id":1}]}
+{"elapsedMs":569711,"playMs":558447,"action":"touchMove","touchPoints":[{"x":92,"y":710,"id":1}]}
+{"elapsedMs":569764,"playMs":558500,"action":"touchMove","touchPoints":[{"x":92,"y":698,"id":1}]}
+{"elapsedMs":572166,"playMs":560902,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":572185,"playMs":560921,"action":"command","command":"walk 0 -48 2350"}
+{"elapsedMs":572404,"playMs":561140,"action":"screen","file":"w9/134-screen.jpg","capturedMs":561064,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nRide the wind to Kitewick (from the map)","rect":{"x":12,"y":62,"width":246,"height":77.9375,"top":62,"right":258,"bottom":139.9375,"left":12}},{"class":"banner show","text":"DISCOVERED · THE UNDERGLOW\nThe Sunken Belfry","rect":{"x":93,"y":143,"width":216,"height":118.625,"top":143,"right":309,"bottom":261.625,"left":93}}]}
+{"elapsedMs":577338,"playMs":566074,"action":"screen","file":"w9/135-screen.jpg","capturedMs":565995,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nClimb the west stairs to the market","rect":{"x":12,"y":62,"width":246,"height":62.703125,"top":62,"right":258,"bottom":124.703125,"left":12}}]}
+{"elapsedMs":583574,"playMs":572310,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":583581,"playMs":572317,"action":"touchMove","touchPoints":[{"x":312,"y":357,"id":1}]}
+{"elapsedMs":583628,"playMs":572364,"action":"touchMove","touchPoints":[{"x":328,"y":357,"id":1}]}
+{"elapsedMs":583677,"playMs":572413,"action":"touchMove","touchPoints":[{"x":345,"y":357,"id":1}]}
+{"elapsedMs":583730,"playMs":572466,"action":"touchMove","touchPoints":[{"x":361,"y":357,"id":1}]}
+{"elapsedMs":583825,"playMs":572561,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":583850,"playMs":572586,"action":"command","command":"look 66 0 40"}
+{"elapsedMs":584064,"playMs":572800,"action":"screen","file":"w9/136-screen.jpg","capturedMs":572729,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nClimb the west stairs to the market","rect":{"x":12,"y":62,"width":246,"height":62.703125,"top":62,"right":258,"bottom":124.703125,"left":12}}]}
+{"elapsedMs":584064,"playMs":572800,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":584081,"playMs":572817,"action":"touchMove","touchPoints":[{"x":92,"y":734,"id":1}]}
+{"elapsedMs":584126,"playMs":572862,"action":"touchMove","touchPoints":[{"x":92,"y":722,"id":1}]}
+{"elapsedMs":584176,"playMs":572912,"action":"touchMove","touchPoints":[{"x":92,"y":710,"id":1}]}
+{"elapsedMs":584209,"playMs":572945,"action":"touchMove","touchPoints":[{"x":92,"y":698,"id":1}]}
+{"elapsedMs":588561,"playMs":577297,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":588581,"playMs":577318,"action":"command","command":"walk 0 -48 4300"}
+{"elapsedMs":588802,"playMs":577539,"action":"screen","file":"w9/137-screen.jpg","capturedMs":577460,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nClimb the west stairs to the market","rect":{"x":12,"y":13,"width":246,"height":62.703125,"top":13,"right":258,"bottom":75.703125,"left":12}}]}
+{"elapsedMs":594284,"playMs":583020,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":594296,"playMs":583032,"action":"touchMove","touchPoints":[{"x":324,"y":357,"id":1}]}
+{"elapsedMs":594342,"playMs":583078,"action":"touchMove","touchPoints":[{"x":352,"y":357,"id":1}]}
+{"elapsedMs":594396,"playMs":583132,"action":"touchMove","touchPoints":[{"x":381,"y":357,"id":1}]}
+{"elapsedMs":594444,"playMs":583180,"action":"touchMove","touchPoints":[{"x":409,"y":357,"id":1}]}
+{"elapsedMs":594538,"playMs":583274,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":594546,"playMs":583282,"action":"command","command":"look 114 0 40"}
+{"elapsedMs":594748,"playMs":583484,"action":"screen","file":"w9/138-screen.jpg","capturedMs":583424,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nClimb the west stairs to the market","rect":{"x":12,"y":13,"width":246,"height":62.703125,"top":13,"right":258,"bottom":75.703125,"left":12}}]}
+{"elapsedMs":600937,"playMs":589673,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":600947,"playMs":589683,"action":"touchMove","touchPoints":[{"x":306,"y":357,"id":1}]}
+{"elapsedMs":600996,"playMs":589732,"action":"touchMove","touchPoints":[{"x":318,"y":357,"id":1}]}
+{"elapsedMs":601043,"playMs":589779,"action":"touchMove","touchPoints":[{"x":329,"y":357,"id":1}]}
+{"elapsedMs":601098,"playMs":589834,"action":"touchMove","touchPoints":[{"x":340,"y":357,"id":1}]}
+{"elapsedMs":601185,"playMs":589921,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":601197,"playMs":589933,"action":"command","command":"look 45 0 40"}
+{"elapsedMs":601414,"playMs":590150,"action":"screen","file":"w9/139-screen.jpg","capturedMs":590075,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nClimb the west stairs to the market","rect":{"x":12,"y":13,"width":246,"height":62.703125,"top":13,"right":258,"bottom":75.703125,"left":12}}]}
+{"elapsedMs":601415,"playMs":590151,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":601430,"playMs":590166,"action":"touchMove","touchPoints":[{"x":92,"y":734,"id":1}]}
+{"elapsedMs":601477,"playMs":590213,"action":"touchMove","touchPoints":[{"x":92,"y":722,"id":1}]}
+{"elapsedMs":601527,"playMs":590263,"action":"touchMove","touchPoints":[{"x":92,"y":710,"id":1}]}
+{"elapsedMs":601563,"playMs":590299,"action":"touchMove","touchPoints":[{"x":92,"y":698,"id":1}]}
+{"elapsedMs":608416,"playMs":597152,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":608429,"playMs":597165,"action":"command","command":"walk 0 -48 6800"}
+{"elapsedMs":608633,"playMs":597369,"action":"screen","file":"w9/140-screen.jpg","capturedMs":597307,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nClimb the west stairs to the market","rect":{"x":12,"y":13,"width":246,"height":62.703125,"top":13,"right":258,"bottom":75.703125,"left":12}}]}
+{"elapsedMs":615324,"playMs":604060,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":615330,"playMs":604066,"action":"touchMove","touchPoints":[{"x":89,"y":734,"id":1}]}
+{"elapsedMs":615379,"playMs":604115,"action":"touchMove","touchPoints":[{"x":87,"y":722,"id":1}]}
+{"elapsedMs":615428,"playMs":604164,"action":"touchMove","touchPoints":[{"x":84,"y":710,"id":1}]}
+{"elapsedMs":615475,"playMs":604211,"action":"touchMove","touchPoints":[{"x":81,"y":698,"id":1}]}
+{"elapsedMs":617064,"playMs":605800,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":617083,"playMs":605819,"action":"command","command":"walk -11 -48 1550"}
+{"elapsedMs":617305,"playMs":606041,"action":"screen","file":"w9/141-screen.jpg","capturedMs":605962,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nClimb the west stairs to the market","rect":{"x":12,"y":13,"width":246,"height":62.703125,"top":13,"right":258,"bottom":75.703125,"left":12}}]}
+{"elapsedMs":617305,"playMs":606041,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":617316,"playMs":606052,"action":"touchMove","touchPoints":[{"x":314,"y":357,"id":1}]}
+{"elapsedMs":617358,"playMs":606094,"action":"touchMove","touchPoints":[{"x":333,"y":357,"id":1}]}
+{"elapsedMs":617396,"playMs":606132,"action":"touchMove","touchPoints":[{"x":352,"y":357,"id":1}]}
+{"elapsedMs":617440,"playMs":606176,"action":"touchMove","touchPoints":[{"x":371,"y":357,"id":1}]}
+{"elapsedMs":617509,"playMs":606245,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":617516,"playMs":606252,"action":"command","command":"look 76 0 30"}
+{"elapsedMs":617738,"playMs":606474,"action":"screen","file":"w9/142-screen.jpg","capturedMs":606395,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nClimb the west stairs to the market","rect":{"x":12,"y":13,"width":246,"height":62.703125,"top":13,"right":258,"bottom":75.703125,"left":12}}]}
+{"elapsedMs":617739,"playMs":606475,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":617751,"playMs":606487,"action":"touchMove","touchPoints":[{"x":92,"y":734,"id":1}]}
+{"elapsedMs":617796,"playMs":606532,"action":"touchMove","touchPoints":[{"x":92,"y":722,"id":1}]}
+{"elapsedMs":617844,"playMs":606580,"action":"touchMove","touchPoints":[{"x":92,"y":710,"id":1}]}
+{"elapsedMs":617896,"playMs":606632,"action":"touchMove","touchPoints":[{"x":92,"y":698,"id":1}]}
+{"elapsedMs":621345,"playMs":610081,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":621363,"playMs":610099,"action":"command","command":"walk 0 -48 3400"}
+{"elapsedMs":621586,"playMs":610322,"action":"screen","file":"w9/143-screen.jpg","capturedMs":610241,"hud":[]}
+{"elapsedMs":627495,"playMs":616232,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":627513,"playMs":616249,"action":"touchMove","touchPoints":[{"x":319,"y":357,"id":1}]}
+{"elapsedMs":627560,"playMs":616296,"action":"touchMove","touchPoints":[{"x":343,"y":357,"id":1}]}
+{"elapsedMs":627611,"playMs":616347,"action":"touchMove","touchPoints":[{"x":366,"y":357,"id":1}]}
+{"elapsedMs":627662,"playMs":616398,"action":"touchMove","touchPoints":[{"x":390,"y":357,"id":1}]}
+{"elapsedMs":627743,"playMs":616479,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":627760,"playMs":616496,"action":"command","command":"look 95 0 30"}
+{"elapsedMs":627985,"playMs":616721,"action":"screen","file":"w9/144-screen.jpg","capturedMs":616639,"hud":[]}
+{"elapsedMs":628203,"playMs":616939,"action":"screen","file":"w9/145-screen.jpg","capturedMs":616863,"hud":[]}
+{"elapsedMs":634154,"playMs":622890,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":634163,"playMs":622900,"action":"touchMove","touchPoints":[{"x":314,"y":357,"id":1}]}
+{"elapsedMs":634211,"playMs":622947,"action":"touchMove","touchPoints":[{"x":333,"y":357,"id":1}]}
+{"elapsedMs":634260,"playMs":622996,"action":"touchMove","touchPoints":[{"x":352,"y":357,"id":1}]}
+{"elapsedMs":634311,"playMs":623047,"action":"touchMove","touchPoints":[{"x":371,"y":357,"id":1}]}
+{"elapsedMs":634396,"playMs":623132,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":634413,"playMs":623149,"action":"command","command":"look 76 0 35"}
+{"elapsedMs":634598,"playMs":623334,"action":"screen","file":"w9/146-screen.jpg","capturedMs":623290,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nClimb the west stairs to the market","rect":{"x":12,"y":62,"width":246,"height":62.703125,"top":62,"right":258,"bottom":124.703125,"left":12}}]}
+{"elapsedMs":634598,"playMs":623334,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":634680,"playMs":623416,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":635030,"playMs":623766,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":635115,"playMs":623851,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":635463,"playMs":624200,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":635548,"playMs":624284,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":635896,"playMs":624632,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":635981,"playMs":624717,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":636330,"playMs":625066,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":636414,"playMs":625150,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":636763,"playMs":625499,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":636850,"playMs":625586,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":637196,"playMs":625932,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":637282,"playMs":626018,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":637631,"playMs":626367,"action":"touchStart","touchPoints":[{"x":347,"y":798,"id":1}]}
+{"elapsedMs":637717,"playMs":626453,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":638063,"playMs":626799,"action":"command","command":"repeat 347 798 8 330"}
+{"elapsedMs":638285,"playMs":627021,"action":"screen","file":"w9/147-screen.jpg","capturedMs":626940,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nClimb the west stairs to the market","rect":{"x":12,"y":62,"width":246,"height":62.703125,"top":62,"right":258,"bottom":124.703125,"left":12}}]}
+{"elapsedMs":644296,"playMs":633032,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":644314,"playMs":633050,"action":"touchMove","touchPoints":[{"x":305,"y":357,"id":1}]}
+{"elapsedMs":644362,"playMs":633098,"action":"touchMove","touchPoints":[{"x":314,"y":357,"id":1}]}
+{"elapsedMs":644407,"playMs":633143,"action":"touchMove","touchPoints":[{"x":324,"y":357,"id":1}]}
+{"elapsedMs":644442,"playMs":633178,"action":"touchMove","touchPoints":[{"x":333,"y":357,"id":1}]}
+{"elapsedMs":644528,"playMs":633264,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":644545,"playMs":633281,"action":"command","command":"look 38 0 30"}
+{"elapsedMs":644770,"playMs":633506,"action":"screen","file":"w9/148-screen.jpg","capturedMs":633422,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nClimb the west stairs to the market","rect":{"x":12,"y":62,"width":246,"height":62.703125,"top":62,"right":258,"bottom":124.703125,"left":12}}]}
+{"elapsedMs":644771,"playMs":633507,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":644785,"playMs":633521,"action":"touchMove","touchPoints":[{"x":92,"y":734,"id":1}]}
+{"elapsedMs":644828,"playMs":633564,"action":"touchMove","touchPoints":[{"x":92,"y":722,"id":1}]}
+{"elapsedMs":644877,"playMs":633613,"action":"touchMove","touchPoints":[{"x":92,"y":710,"id":1}]}
+{"elapsedMs":644926,"playMs":633662,"action":"touchMove","touchPoints":[{"x":92,"y":698,"id":1}]}
+{"elapsedMs":647877,"playMs":636613,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":647898,"playMs":636634,"action":"command","command":"walk 0 -48 2900"}
+{"elapsedMs":648117,"playMs":636853,"action":"screen","file":"w9/149-screen.jpg","capturedMs":636777,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nClimb the west stairs to the market","rect":{"x":12,"y":13,"width":246,"height":62.703125,"top":13,"right":258,"bottom":75.703125,"left":12}}]}
+{"elapsedMs":654425,"playMs":643161,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":654448,"playMs":643184,"action":"touchMove","touchPoints":[{"x":104,"y":746,"id":1}]}
+{"elapsedMs":654493,"playMs":643229,"action":"touchMove","touchPoints":[{"x":116,"y":746,"id":1}]}
+{"elapsedMs":654543,"playMs":643279,"action":"touchMove","touchPoints":[{"x":128,"y":746,"id":1}]}
+{"elapsedMs":654593,"playMs":643329,"action":"touchMove","touchPoints":[{"x":140,"y":746,"id":1}]}
+{"elapsedMs":656296,"playMs":645032,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":656314,"playMs":645050,"action":"command","command":"walk 48 0 1650"}
+{"elapsedMs":656540,"playMs":645276,"action":"screen","file":"w9/150-screen.jpg","capturedMs":645191,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nClimb the west stairs to the market","rect":{"x":12,"y":13,"width":246,"height":62.703125,"top":13,"right":258,"bottom":75.703125,"left":12}}]}
+{"elapsedMs":656541,"playMs":645277,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":656562,"playMs":645299,"action":"touchMove","touchPoints":[{"x":281,"y":357,"id":1}]}
+{"elapsedMs":656609,"playMs":645345,"action":"touchMove","touchPoints":[{"x":266,"y":357,"id":1}]}
+{"elapsedMs":656658,"playMs":645394,"action":"touchMove","touchPoints":[{"x":252,"y":357,"id":1}]}
+{"elapsedMs":656710,"playMs":645447,"action":"touchMove","touchPoints":[{"x":237,"y":357,"id":1}]}
+{"elapsedMs":656797,"playMs":645533,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":656814,"playMs":645550,"action":"command","command":"look -58 0 35"}
+{"elapsedMs":657031,"playMs":645767,"action":"screen","file":"w9/151-screen.jpg","capturedMs":645692,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nClimb the west stairs to the market","rect":{"x":12,"y":13,"width":246,"height":62.703125,"top":13,"right":258,"bottom":75.703125,"left":12}}]}
+{"elapsedMs":662848,"playMs":651584,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":662860,"playMs":651596,"action":"touchMove","touchPoints":[{"x":285,"y":357,"id":1}]}
+{"elapsedMs":662906,"playMs":651642,"action":"touchMove","touchPoints":[{"x":274,"y":357,"id":1}]}
+{"elapsedMs":662943,"playMs":651679,"action":"touchMove","touchPoints":[{"x":264,"y":357,"id":1}]}
+{"elapsedMs":662994,"playMs":651730,"action":"touchMove","touchPoints":[{"x":253,"y":357,"id":1}]}
+{"elapsedMs":663072,"playMs":651809,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":663094,"playMs":651830,"action":"command","command":"look -42 0 30"}
+{"elapsedMs":663320,"playMs":652056,"action":"screen","file":"w9/152-screen.jpg","capturedMs":651973,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nClimb the west stairs to the market","rect":{"x":12,"y":13,"width":246,"height":62.703125,"top":13,"right":258,"bottom":75.703125,"left":12}}]}
+{"elapsedMs":663320,"playMs":652056,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":663334,"playMs":652070,"action":"touchMove","touchPoints":[{"x":92,"y":734,"id":1}]}
+{"elapsedMs":663376,"playMs":652112,"action":"touchMove","touchPoints":[{"x":92,"y":722,"id":1}]}
+{"elapsedMs":663426,"playMs":652162,"action":"touchMove","touchPoints":[{"x":92,"y":710,"id":1}]}
+{"elapsedMs":663477,"playMs":652213,"action":"touchMove","touchPoints":[{"x":92,"y":698,"id":1}]}
+{"elapsedMs":666029,"playMs":654765,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":666046,"playMs":654782,"action":"command","command":"walk 0 -48 2500"}
+{"elapsedMs":666264,"playMs":655000,"action":"screen","file":"w9/153-screen.jpg","capturedMs":654924,"hud":[]}
+{"elapsedMs":672370,"playMs":661106,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":672378,"playMs":661114,"action":"touchMove","touchPoints":[{"x":271,"y":357,"id":1}]}
+{"elapsedMs":672428,"playMs":661164,"action":"touchMove","touchPoints":[{"x":248,"y":357,"id":1}]}
+{"elapsedMs":672474,"playMs":661210,"action":"touchMove","touchPoints":[{"x":224,"y":357,"id":1}]}
+{"elapsedMs":672527,"playMs":661263,"action":"touchMove","touchPoints":[{"x":200,"y":357,"id":1}]}
+{"elapsedMs":672607,"playMs":661343,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":672614,"playMs":661350,"action":"command","command":"look -95 0 30"}
+{"elapsedMs":672832,"playMs":661568,"action":"screen","file":"w9/154-screen.jpg","capturedMs":661492,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nClimb the west stairs to the market","rect":{"x":12,"y":62,"width":246,"height":62.703125,"top":62,"right":258,"bottom":124.703125,"left":12}}]}
+{"elapsedMs":673052,"playMs":661788,"action":"screen","file":"w9/155-screen.jpg","capturedMs":661710,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nClimb the west stairs to the market","rect":{"x":12,"y":62,"width":246,"height":62.703125,"top":62,"right":258,"bottom":124.703125,"left":12}}]}
+{"elapsedMs":679741,"playMs":668477,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":679764,"playMs":668500,"action":"touchMove","touchPoints":[{"x":281,"y":357,"id":1}]}
+{"elapsedMs":679810,"playMs":668546,"action":"touchMove","touchPoints":[{"x":266,"y":357,"id":1}]}
+{"elapsedMs":679855,"playMs":668591,"action":"touchMove","touchPoints":[{"x":252,"y":357,"id":1}]}
+{"elapsedMs":679892,"playMs":668628,"action":"touchMove","touchPoints":[{"x":237,"y":357,"id":1}]}
+{"elapsedMs":679975,"playMs":668711,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":680000,"playMs":668736,"action":"command","command":"look -58 0 30"}
+{"elapsedMs":680219,"playMs":668956,"action":"screen","file":"w9/156-screen.jpg","capturedMs":668877,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nClimb the west stairs to the market","rect":{"x":12,"y":62,"width":246,"height":62.703125,"top":62,"right":258,"bottom":124.703125,"left":12}}]}
+{"elapsedMs":680220,"playMs":668956,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":680229,"playMs":668965,"action":"touchMove","touchPoints":[{"x":92,"y":734,"id":1}]}
+{"elapsedMs":680274,"playMs":669010,"action":"touchMove","touchPoints":[{"x":92,"y":723,"id":1}]}
+{"elapsedMs":680327,"playMs":669063,"action":"touchMove","touchPoints":[{"x":92,"y":711,"id":1}]}
+{"elapsedMs":680375,"playMs":669111,"action":"touchMove","touchPoints":[{"x":92,"y":699,"id":1}]}
+{"elapsedMs":683029,"playMs":671765,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":683046,"playMs":671783,"action":"command","command":"walk 0 -47 2600"}
+{"elapsedMs":683261,"playMs":671998,"action":"screen","file":"w9/157-screen.jpg","capturedMs":671925,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nClimb the west stairs to the market","rect":{"x":12,"y":62,"width":246,"height":62.703125,"top":62,"right":258,"bottom":124.703125,"left":12}}]}
+{"elapsedMs":690309,"playMs":679045,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":690326,"playMs":679063,"action":"touchMove","touchPoints":[{"x":86,"y":757,"id":1}]}
+{"elapsedMs":690371,"playMs":679107,"action":"touchMove","touchPoints":[{"x":79,"y":768,"id":1}]}
+{"elapsedMs":690425,"playMs":679161,"action":"touchMove","touchPoints":[{"x":73,"y":779,"id":1}]}
+{"elapsedMs":690477,"playMs":679213,"action":"touchMove","touchPoints":[{"x":66,"y":790,"id":1}]}
+{"elapsedMs":692123,"playMs":680859,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":692148,"playMs":680884,"action":"command","command":"walk -26 44 1600"}
+{"elapsedMs":692361,"playMs":681097,"action":"screen","file":"w9/158-screen.jpg","capturedMs":681026,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nClimb the west stairs to the market","rect":{"x":12,"y":13,"width":246,"height":62.703125,"top":13,"right":258,"bottom":75.703125,"left":12}}]}
+{"elapsedMs":692586,"playMs":681322,"action":"screen","file":"w9/159-screen.jpg","capturedMs":681240,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nClimb the west stairs to the market","rect":{"x":12,"y":13,"width":246,"height":62.703125,"top":13,"right":258,"bottom":75.703125,"left":12}}]}
+{"elapsedMs":699307,"playMs":688043,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":699314,"playMs":688050,"action":"touchMove","touchPoints":[{"x":92,"y":758,"id":1}]}
+{"elapsedMs":699360,"playMs":688096,"action":"touchMove","touchPoints":[{"x":92,"y":770,"id":1}]}
+{"elapsedMs":699408,"playMs":688144,"action":"touchMove","touchPoints":[{"x":92,"y":781,"id":1}]}
+{"elapsedMs":699454,"playMs":688191,"action":"touchMove","touchPoints":[{"x":92,"y":793,"id":1}]}
+{"elapsedMs":700657,"playMs":689393,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":700674,"playMs":689410,"action":"command","command":"walk 0 47 1150"}
+{"elapsedMs":700877,"playMs":689613,"action":"screen","file":"w9/160-screen.jpg","capturedMs":689552,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nClimb the west stairs to the market","rect":{"x":12,"y":13,"width":246,"height":62.703125,"top":13,"right":258,"bottom":75.703125,"left":12}}]}
+{"elapsedMs":700877,"playMs":689613,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":700892,"playMs":689628,"action":"touchMove","touchPoints":[{"x":291,"y":357,"id":1}]}
+{"elapsedMs":700938,"playMs":689674,"action":"touchMove","touchPoints":[{"x":287,"y":357,"id":1}]}
+{"elapsedMs":700971,"playMs":689707,"action":"touchMove","touchPoints":[{"x":283,"y":357,"id":1}]}
+{"elapsedMs":701029,"playMs":689765,"action":"touchMove","touchPoints":[{"x":279,"y":357,"id":1}]}
+{"elapsedMs":701103,"playMs":689840,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":701125,"playMs":689861,"action":"command","command":"look -16 0 30"}
+{"elapsedMs":701351,"playMs":690088,"action":"screen","file":"w9/161-screen.jpg","capturedMs":690004,"hud":[{"class":"tracker flash","text":"Speak with Reeve Maren in Kitewick\n\nClimb the west stairs to the market","rect":{"x":12,"y":13,"width":246,"height":62.703125,"top":13,"right":258,"bottom":75.703125,"left":12}}]}
+{"elapsedMs":701352,"playMs":690088,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":701364,"playMs":690100,"action":"touchMove","touchPoints":[{"x":92,"y":734,"id":1}]}
+{"elapsedMs":701407,"playMs":690143,"action":"touchMove","touchPoints":[{"x":92,"y":723,"id":1}]}
+{"elapsedMs":701458,"playMs":690194,"action":"touchMove","touchPoints":[{"x":92,"y":711,"id":1}]}
+{"elapsedMs":701506,"playMs":690242,"action":"touchMove","touchPoints":[{"x":92,"y":699,"id":1}]}
+{"elapsedMs":705960,"playMs":694696,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":705978,"playMs":694714,"action":"command","command":"walk 0 -47 4400"}
+{"elapsedMs":706206,"playMs":694942,"action":"screen","file":"w9/162-screen.jpg","capturedMs":694856,"hud":[{"class":"tracker flash","text":"A Step Into Sky\n\nSpeak with Reeve Maren in Kitewick","rect":{"x":12,"y":13,"width":246,"height":60.40625,"top":13,"right":258,"bottom":73.40625,"left":12}}]}
+{"elapsedMs":711996,"playMs":700732,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":712008,"playMs":700744,"action":"touchMove","touchPoints":[{"x":90,"y":734,"id":1}]}
+{"elapsedMs":712054,"playMs":700791,"action":"touchMove","touchPoints":[{"x":87,"y":722,"id":1}]}
+{"elapsedMs":712105,"playMs":700841,"action":"touchMove","touchPoints":[{"x":85,"y":710,"id":1}]}
+{"elapsedMs":712159,"playMs":700895,"action":"touchMove","touchPoints":[{"x":82,"y":698,"id":1}]}
+{"elapsedMs":714109,"playMs":702845,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":714130,"playMs":702866,"action":"command","command":"walk -10 -48 1900"}
+{"elapsedMs":714342,"playMs":703078,"action":"screen","file":"w9/163-screen.jpg","capturedMs":703009,"hud":[{"class":"tracker flash","text":"A Step Into Sky\n\nSpeak with Reeve Maren in Kitewick","rect":{"x":12,"y":13,"width":246,"height":60.40625,"top":13,"right":258,"bottom":73.40625,"left":12}}]}
+{"elapsedMs":714559,"playMs":703295,"action":"screen","file":"w9/164-screen.jpg","capturedMs":703220,"hud":[{"class":"tracker flash","text":"A Step Into Sky\n\nSpeak with Reeve Maren in Kitewick","rect":{"x":12,"y":13,"width":246,"height":60.40625,"top":13,"right":258,"bottom":73.40625,"left":12}}]}
+{"elapsedMs":721298,"playMs":710034,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":721308,"playMs":710044,"action":"touchMove","touchPoints":[{"x":301,"y":357,"id":1}]}
+{"elapsedMs":721352,"playMs":710088,"action":"touchMove","touchPoints":[{"x":307,"y":357,"id":1}]}
+{"elapsedMs":721388,"playMs":710124,"action":"touchMove","touchPoints":[{"x":313,"y":357,"id":1}]}
+{"elapsedMs":721438,"playMs":710174,"action":"touchMove","touchPoints":[{"x":319,"y":357,"id":1}]}
+{"elapsedMs":721525,"playMs":710261,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":721542,"playMs":710279,"action":"command","command":"look 24 0 35"}
+{"elapsedMs":721763,"playMs":710499,"action":"screen","file":"w9/165-screen.jpg","capturedMs":710421,"hud":[{"class":"tracker flash","text":"A Step Into Sky\n\nSpeak with Reeve Maren in Kitewick","rect":{"x":12,"y":13,"width":246,"height":60.40625,"top":13,"right":258,"bottom":73.40625,"left":12}}]}
+{"elapsedMs":721764,"playMs":710500,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":721781,"playMs":710517,"action":"touchMove","touchPoints":[{"x":92,"y":735,"id":1}]}
+{"elapsedMs":721821,"playMs":710557,"action":"touchMove","touchPoints":[{"x":92,"y":724,"id":1}]}
+{"elapsedMs":721871,"playMs":710607,"action":"touchMove","touchPoints":[{"x":92,"y":712,"id":1}]}
+{"elapsedMs":721923,"playMs":710659,"action":"touchMove","touchPoints":[{"x":92,"y":701,"id":1}]}
+{"elapsedMs":725372,"playMs":714108,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":725395,"playMs":714131,"action":"command","command":"walk 0 -45 3400"}
+{"elapsedMs":725626,"playMs":714362,"action":"screen","file":"w9/166-screen.jpg","capturedMs":714274,"hud":[{"class":"tracker flash","text":"A Step Into Sky\n\nSpeak with Reeve Maren in Kitewick","rect":{"x":12,"y":13,"width":246,"height":60.40625,"top":13,"right":258,"bottom":73.40625,"left":12}}]}
+{"elapsedMs":732237,"playMs":720973,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":732262,"playMs":720998,"action":"touchMove","touchPoints":[{"x":94,"y":735,"id":1}]}
+{"elapsedMs":732308,"playMs":721044,"action":"touchMove","touchPoints":[{"x":96,"y":724,"id":1}]}
+{"elapsedMs":732355,"playMs":721091,"action":"touchMove","touchPoints":[{"x":98,"y":712,"id":1}]}
+{"elapsedMs":732407,"playMs":721143,"action":"touchMove","touchPoints":[{"x":100,"y":701,"id":1}]}
+{"elapsedMs":733309,"playMs":722045,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":733328,"playMs":722064,"action":"command","command":"walk 8 -45 850"}
+{"elapsedMs":733542,"playMs":722278,"action":"screen","file":"w9/167-screen.jpg","capturedMs":722206,"hud":[{"class":"tracker flash","text":"A Step Into Sky\n\nSpeak with Reeve Maren in Kitewick","rect":{"x":12,"y":13,"width":246,"height":60.40625,"top":13,"right":258,"bottom":73.40625,"left":12}}]}
+{"elapsedMs":733543,"playMs":722279,"action":"touchStart","touchPoints":[{"x":200,"y":554,"id":1}]}
+{"elapsedMs":733625,"playMs":722361,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":733643,"playMs":722380,"action":"command","command":"tap 200 554"}
+{"elapsedMs":733858,"playMs":722594,"action":"screen","file":"w9/168-screen.jpg","capturedMs":722522,"hud":[{"class":"tracker flash","text":"A Step Into Sky\n\nSpeak with Reeve Maren in Kitewick","rect":{"x":12,"y":13,"width":246,"height":60.40625,"top":13,"right":258,"bottom":73.40625,"left":12}}]}
+{"elapsedMs":737437,"playMs":726173,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":737458,"playMs":726194,"action":"touchMove","touchPoints":[{"x":93,"y":736,"id":1}]}
+{"elapsedMs":737505,"playMs":726241,"action":"touchMove","touchPoints":[{"x":94,"y":726,"id":1}]}
+{"elapsedMs":737557,"playMs":726293,"action":"touchMove","touchPoints":[{"x":95,"y":716,"id":1}]}
+{"elapsedMs":737605,"playMs":726341,"action":"touchMove","touchPoints":[{"x":96,"y":706,"id":1}]}
+{"elapsedMs":738225,"playMs":726962,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":738245,"playMs":726981,"action":"command","command":"walk 4 -40 570"}
+{"elapsedMs":738462,"playMs":727198,"action":"screen","file":"w9/169-screen.jpg","capturedMs":727123,"hud":[{"class":"tracker flash","text":"A Step Into Sky\n\nSpeak with Reeve Maren in Kitewick","rect":{"x":12,"y":13,"width":246,"height":60.40625,"top":13,"right":258,"bottom":73.40625,"left":12}},{"class":"prompt","text":"Talk Maren Tole","rect":{"x":118.953125,"y":530.84375,"width":164.09375,"height":46,"top":530.84375,"right":283.046875,"bottom":576.84375,"left":118.953125}}]}
+{"elapsedMs":741856,"playMs":730592,"action":"touchStart","touchPoints":[{"x":200,"y":554,"id":1}]}
+{"elapsedMs":741942,"playMs":730678,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":741960,"playMs":730697,"action":"command","command":"tap 200 554"}
+{"elapsedMs":742177,"playMs":730913,"action":"screen","file":"w9/170-screen.jpg","capturedMs":730839,"hud":[{"class":"dialog","text":"Maren Tole\nREEVE OF KITEWICK\n\nWelcome to Kitewick.","rect":{"x":12,"y":729.09375,"width":378,"height":130.90625,"top":729.09375,"right":390,"bottom":860,"left":12}}]}
+{"elapsedMs":743780,"playMs":732516,"action":"command","command":"wait 1600"}
+{"elapsedMs":744002,"playMs":732738,"action":"screen","file":"w9/171-screen.jpg","capturedMs":732658,"hud":[{"class":"dialog","text":"Maren Tole\nREEVE OF KITEWICK\n\nWelcome to Kitewick. I’d shake your hand, but I’m holding down this roof. The children use those brass rings for hopscotch.\n\n▼","rect":{"x":12,"y":729.09375,"width":378,"height":130.90625,"top":729.09375,"right":390,"bottom":860,"left":12}}]}
+{"elapsedMs":747430,"playMs":736166,"action":"touchStart","touchPoints":[{"x":360,"y":836,"id":1}]}
+{"elapsedMs":747508,"playMs":736245,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":748078,"playMs":736814,"action":"touchStart","touchPoints":[{"x":360,"y":836,"id":1}]}
+{"elapsedMs":748161,"playMs":736897,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":748734,"playMs":737470,"action":"touchStart","touchPoints":[{"x":360,"y":836,"id":1}]}
+{"elapsedMs":748807,"playMs":737543,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":749380,"playMs":738116,"action":"touchStart","touchPoints":[{"x":360,"y":836,"id":1}]}
+{"elapsedMs":749475,"playMs":738211,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":750064,"playMs":738800,"action":"touchStart","touchPoints":[{"x":360,"y":836,"id":1}]}
+{"elapsedMs":750162,"playMs":738898,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":750742,"playMs":739478,"action":"touchStart","touchPoints":[{"x":360,"y":836,"id":1}]}
+{"elapsedMs":750844,"playMs":739580,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":751427,"playMs":740163,"action":"touchStart","touchPoints":[{"x":360,"y":836,"id":1}]}
+{"elapsedMs":751525,"playMs":740261,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":752109,"playMs":740845,"action":"touchStart","touchPoints":[{"x":360,"y":836,"id":1}]}
+{"elapsedMs":752210,"playMs":740946,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":752795,"playMs":741531,"action":"touchStart","touchPoints":[{"x":360,"y":836,"id":1}]}
+{"elapsedMs":752895,"playMs":741631,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":753474,"playMs":742211,"action":"touchStart","touchPoints":[{"x":360,"y":836,"id":1}]}
+{"elapsedMs":753575,"playMs":742311,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":754160,"playMs":742896,"action":"command","command":"repeat 360 836 10 550"}
+{"elapsedMs":754382,"playMs":743118,"action":"screen","file":"w9/172-screen.jpg","capturedMs":743038,"hud":[{"class":"tracker flash","text":"A Board of Your Own\n\nShow Tam the spare board","rect":{"x":12,"y":62,"width":193.375,"height":45.171875,"top":62,"right":205.375,"bottom":107.171875,"left":12}},{"class":"note show","text":"QUEST BEGUN\nA Board of Your Own","rect":{"x":100.5,"y":186.33668518066406,"width":201,"height":85.12498474121094,"top":186.33668518066406,"right":301.5,"bottom":271.461669921875,"left":100.5}}]}
+{"elapsedMs":757857,"playMs":746593,"action":"touchStart","touchPoints":[{"x":373,"y":309,"id":1}]}
+{"elapsedMs":757941,"playMs":746677,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":757964,"playMs":746700,"action":"command","command":"tap 373 309"}
+{"elapsedMs":758169,"playMs":746905,"action":"screen","file":"w9/173-screen.jpg","capturedMs":746843,"hud":[]}
+{"elapsedMs":765062,"playMs":753798,"action":"touchStart","touchPoints":[{"x":200,"y":80,"id":1}]}
+{"elapsedMs":765140,"playMs":753876,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":765160,"playMs":753896,"action":"command","command":"tap 200 80"}
+{"elapsedMs":765381,"playMs":754118,"action":"screen","file":"w9/174-screen.jpg","capturedMs":754038,"hud":[]}
+{"elapsedMs":765382,"playMs":754118,"action":"touchStart","touchPoints":[{"x":326,"y":80,"id":1}]}
+{"elapsedMs":765458,"playMs":754194,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":765478,"playMs":754214,"action":"command","command":"tap 326 80"}
+{"elapsedMs":765691,"playMs":754427,"action":"screen","file":"w9/175-screen.jpg","capturedMs":754356,"hud":[]}
+{"elapsedMs":765692,"playMs":754428,"action":"touchStart","touchPoints":[{"x":368,"y":28,"id":1}]}
+{"elapsedMs":765774,"playMs":754510,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":765793,"playMs":754529,"action":"command","command":"tap 368 28"}
+{"elapsedMs":766013,"playMs":754749,"action":"screen","file":"w9/176-screen.jpg","capturedMs":754672,"hud":[{"class":"tracker flash","text":"A Board of Your Own\n\nShow Tam the spare board","rect":{"x":12,"y":62,"width":193.375,"height":45.171875,"top":62,"right":205.375,"bottom":107.171875,"left":12}}]}
+{"elapsedMs":766013,"playMs":754750,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":766025,"playMs":754761,"action":"touchMove","touchPoints":[{"x":309,"y":357,"id":1}]}
+{"elapsedMs":766071,"playMs":754807,"action":"touchMove","touchPoints":[{"x":323,"y":357,"id":1}]}
+{"elapsedMs":766122,"playMs":754858,"action":"touchMove","touchPoints":[{"x":336,"y":357,"id":1}]}
+{"elapsedMs":766172,"playMs":754908,"action":"touchMove","touchPoints":[{"x":350,"y":357,"id":1}]}
+{"elapsedMs":766253,"playMs":754989,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":766261,"playMs":754997,"action":"command","command":"look 55 0 30"}
+{"elapsedMs":766486,"playMs":755222,"action":"screen","file":"w9/177-screen.jpg","capturedMs":755138,"hud":[{"class":"tracker flash","text":"A Board of Your Own\n\nShow Tam the spare board","rect":{"x":12,"y":62,"width":193.375,"height":45.171875,"top":62,"right":205.375,"bottom":107.171875,"left":12}}]}
+{"elapsedMs":773944,"playMs":762680,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":773958,"playMs":762694,"action":"touchMove","touchPoints":[{"x":279,"y":357,"id":1}]}
+{"elapsedMs":774005,"playMs":762741,"action":"touchMove","touchPoints":[{"x":262,"y":357,"id":1}]}
+{"elapsedMs":774054,"playMs":762790,"action":"touchMove","touchPoints":[{"x":246,"y":357,"id":1}]}
+{"elapsedMs":774105,"playMs":762841,"action":"touchMove","touchPoints":[{"x":229,"y":357,"id":1}]}
+{"elapsedMs":774190,"playMs":762926,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":774208,"playMs":762944,"action":"command","command":"look -66 0 35"}
+{"elapsedMs":774424,"playMs":763160,"action":"screen","file":"w9/178-screen.jpg","capturedMs":763086,"hud":[{"class":"tracker flash","text":"A Board of Your Own\n\nShow Tam the spare board","rect":{"x":12,"y":13,"width":193.375,"height":45.171875,"top":13,"right":205.375,"bottom":58.171875,"left":12}}]}
+{"elapsedMs":774641,"playMs":763377,"action":"screen","file":"w9/179-screen.jpg","capturedMs":763301,"hud":[{"class":"tracker flash","text":"A Board of Your Own\n\nShow Tam the spare board","rect":{"x":12,"y":13,"width":193.375,"height":45.171875,"top":13,"right":205.375,"bottom":58.171875,"left":12}}]}
+{"elapsedMs":781264,"playMs":770000,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":781275,"playMs":770011,"action":"touchMove","touchPoints":[{"x":97,"y":735,"id":1}]}
+{"elapsedMs":781321,"playMs":770057,"action":"touchMove","touchPoints":[{"x":103,"y":724,"id":1}]}
+{"elapsedMs":781371,"playMs":770107,"action":"touchMove","touchPoints":[{"x":108,"y":713,"id":1}]}
+{"elapsedMs":781421,"playMs":770157,"action":"touchMove","touchPoints":[{"x":113,"y":702,"id":1}]}
+{"elapsedMs":782873,"playMs":771609,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":782911,"playMs":771647,"action":"command","command":"walk 21 -44 1400"}
+{"elapsedMs":783132,"playMs":771868,"action":"screen","file":"w9/180-screen.jpg","capturedMs":771789,"hud":[{"class":"tracker flash","text":"A Board of Your Own\n\nShow Tam the spare board","rect":{"x":12,"y":13,"width":193.375,"height":45.171875,"top":13,"right":205.375,"bottom":58.171875,"left":12}}]}
+{"elapsedMs":790370,"playMs":779106,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":790391,"playMs":779127,"action":"touchMove","touchPoints":[{"x":264,"y":357,"id":1}]}
+{"elapsedMs":790438,"playMs":779174,"action":"touchMove","touchPoints":[{"x":233,"y":357,"id":1}]}
+{"elapsedMs":790488,"playMs":779224,"action":"touchMove","touchPoints":[{"x":201,"y":357,"id":1}]}
+{"elapsedMs":790536,"playMs":779272,"action":"touchMove","touchPoints":[{"x":170,"y":357,"id":1}]}
+{"elapsedMs":790620,"playMs":779356,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":790641,"playMs":779377,"action":"command","command":"look -125 0 30"}
+{"elapsedMs":790879,"playMs":779615,"action":"screen","file":"w9/181-screen.jpg","capturedMs":779519,"hud":[{"class":"tracker flash","text":"A Board of Your Own\n\nShow Tam the spare board","rect":{"x":12,"y":13,"width":193.375,"height":45.171875,"top":13,"right":205.375,"bottom":58.171875,"left":12}}]}
+{"elapsedMs":791077,"playMs":779814,"action":"screen","file":"w9/182-screen.jpg","capturedMs":779758,"hud":[{"class":"tracker flash","text":"A Board of Your Own\n\nShow Tam the spare board","rect":{"x":12,"y":13,"width":193.375,"height":45.171875,"top":13,"right":205.375,"bottom":58.171875,"left":12}}]}
+{"elapsedMs":797930,"playMs":786666,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":797941,"playMs":786677,"action":"touchMove","touchPoints":[{"x":279,"y":357,"id":1}]}
+{"elapsedMs":797988,"playMs":786724,"action":"touchMove","touchPoints":[{"x":263,"y":357,"id":1}]}
+{"elapsedMs":798038,"playMs":786774,"action":"touchMove","touchPoints":[{"x":246,"y":357,"id":1}]}
+{"elapsedMs":798088,"playMs":786824,"action":"touchMove","touchPoints":[{"x":230,"y":357,"id":1}]}
+{"elapsedMs":798170,"playMs":786906,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":798191,"playMs":786927,"action":"command","command":"look -65 0 30"}
+{"elapsedMs":798409,"playMs":787145,"action":"screen","file":"w9/183-screen.jpg","capturedMs":787070,"hud":[{"class":"tracker flash","text":"A Board of Your Own\n\nShow Tam the spare board","rect":{"x":12,"y":13,"width":193.375,"height":45.171875,"top":13,"right":205.375,"bottom":58.171875,"left":12}}]}
+{"elapsedMs":798409,"playMs":787145,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":798425,"playMs":787161,"action":"touchMove","touchPoints":[{"x":92,"y":734,"id":1}]}
+{"elapsedMs":798471,"playMs":787207,"action":"touchMove","touchPoints":[{"x":92,"y":722,"id":1}]}
+{"elapsedMs":798519,"playMs":787255,"action":"touchMove","touchPoints":[{"x":92,"y":710,"id":1}]}
+{"elapsedMs":798571,"playMs":787307,"action":"touchMove","touchPoints":[{"x":92,"y":698,"id":1}]}
+{"elapsedMs":802923,"playMs":791659,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":802957,"playMs":791693,"action":"command","command":"walk 0 -48 4300"}
+{"elapsedMs":803191,"playMs":791927,"action":"screen","file":"w9/184-screen.jpg","capturedMs":791836,"hud":[{"class":"tracker flash","text":"A Board of Your Own\n\nShow Tam the spare board","rect":{"x":12,"y":13,"width":193.375,"height":45.171875,"top":13,"right":205.375,"bottom":58.171875,"left":12}}]}
+{"elapsedMs":810401,"playMs":799137,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":810409,"playMs":799145,"action":"touchMove","touchPoints":[{"x":86,"y":735,"id":1}]}
+{"elapsedMs":810454,"playMs":799191,"action":"touchMove","touchPoints":[{"x":80,"y":724,"id":1}]}
+{"elapsedMs":810505,"playMs":799241,"action":"touchMove","touchPoints":[{"x":74,"y":713,"id":1}]}
+{"elapsedMs":810560,"playMs":799296,"action":"touchMove","touchPoints":[{"x":68,"y":702,"id":1}]}
+{"elapsedMs":811510,"playMs":800246,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":811525,"playMs":800261,"action":"command","command":"walk -24 -44 900"}
+{"elapsedMs":811753,"playMs":800489,"action":"screen","file":"w9/185-screen.jpg","capturedMs":800403,"hud":[{"class":"tracker flash","text":"A Board of Your Own\n\nShow Tam the spare board","rect":{"x":12,"y":13,"width":193.375,"height":45.171875,"top":13,"right":205.375,"bottom":58.171875,"left":12}}]}
+{"elapsedMs":811985,"playMs":800721,"action":"screen","file":"w9/186-screen.jpg","capturedMs":800635,"hud":[{"class":"tracker flash","text":"A Board of Your Own\n\nShow Tam the spare board","rect":{"x":12,"y":13,"width":193.375,"height":45.171875,"top":13,"right":205.375,"bottom":58.171875,"left":12}}]}
+{"elapsedMs":818144,"playMs":806880,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":818158,"playMs":806894,"action":"touchMove","touchPoints":[{"x":317,"y":357,"id":1}]}
+{"elapsedMs":818204,"playMs":806940,"action":"touchMove","touchPoints":[{"x":339,"y":357,"id":1}]}
+{"elapsedMs":818253,"playMs":806989,"action":"touchMove","touchPoints":[{"x":360,"y":357,"id":1}]}
+{"elapsedMs":818304,"playMs":807041,"action":"touchMove","touchPoints":[{"x":382,"y":357,"id":1}]}
+{"elapsedMs":818387,"playMs":807123,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":818408,"playMs":807144,"action":"command","command":"look 87 0 30"}
+{"elapsedMs":818635,"playMs":807371,"action":"screen","file":"w9/187-screen.jpg","capturedMs":807286,"hud":[{"class":"tracker flash","text":"A Board of Your Own\n\nShow Tam the spare board","rect":{"x":12,"y":13,"width":193.375,"height":45.171875,"top":13,"right":205.375,"bottom":58.171875,"left":12}}]}
+{"elapsedMs":818841,"playMs":807577,"action":"screen","file":"w9/188-screen.jpg","capturedMs":807514,"hud":[{"class":"tracker flash","text":"A Board of Your Own\n\nShow Tam the spare board","rect":{"x":12,"y":13,"width":193.375,"height":45.171875,"top":13,"right":205.375,"bottom":58.171875,"left":12}}]}
+{"elapsedMs":825530,"playMs":814266,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":825541,"playMs":814277,"action":"touchMove","touchPoints":[{"x":92,"y":734,"id":1}]}
+{"elapsedMs":825588,"playMs":814324,"action":"touchMove","touchPoints":[{"x":92,"y":722,"id":1}]}
+{"elapsedMs":825632,"playMs":814368,"action":"touchMove","touchPoints":[{"x":92,"y":710,"id":1}]}
+{"elapsedMs":825682,"playMs":814418,"action":"touchMove","touchPoints":[{"x":92,"y":698,"id":1}]}
+{"elapsedMs":826519,"playMs":815255,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":826535,"playMs":815271,"action":"command","command":"walk 0 -48 800"}
+{"elapsedMs":826744,"playMs":815480,"action":"screen","file":"w9/189-screen.jpg","capturedMs":815414,"hud":[{"class":"tracker flash","text":"A Board of Your Own\n\nShow Tam the spare board","rect":{"x":12,"y":13,"width":193.375,"height":45.171875,"top":13,"right":205.375,"bottom":58.171875,"left":12}},{"class":"prompt","text":"Talk Tam Barrow","rect":{"x":116.390625,"y":530.84375,"width":169.21875,"height":46,"top":530.84375,"right":285.609375,"bottom":576.84375,"left":116.390625}}]}
+{"elapsedMs":826744,"playMs":815480,"action":"touchStart","touchPoints":[{"x":200,"y":554,"id":1}]}
+{"elapsedMs":826825,"playMs":815562,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":826843,"playMs":815579,"action":"command","command":"tap 200 554"}
+{"elapsedMs":827057,"playMs":815793,"action":"screen","file":"w9/190-screen.jpg","capturedMs":815722,"hud":[{"class":"dialog","text":"Tam Barrow\nBOARD-WRIGHT\n\nBrisa gave it away a","rect":{"x":12,"y":729.09375,"width":378,"height":130.90625,"top":729.09375,"right":390,"bottom":860,"left":12}}]}
+{"elapsedMs":828059,"playMs":816795,"action":"command","command":"wait 1000"}
+{"elapsedMs":828270,"playMs":817006,"action":"screen","file":"w9/191-screen.jpg","capturedMs":816936,"hud":[{"class":"dialog","text":"Tam Barrow\nBOARD-WRIGHT\n\nBrisa gave it away again? Keep it. Pick any patch. If you’ve road pay to spend, I can fit the plank for ti","rect":{"x":12,"y":729.09375,"width":378,"height":130.90625,"top":729.09375,"right":390,"bottom":860,"left":12}}]}
+{"elapsedMs":834837,"playMs":823573,"action":"touchStart","touchPoints":[{"x":360,"y":836,"id":1}]}
+{"elapsedMs":834921,"playMs":823657,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":834942,"playMs":823678,"action":"command","command":"tap 360 836"}
+{"elapsedMs":835159,"playMs":823895,"action":"screen","file":"w9/192-screen.jpg","capturedMs":823821,"hud":[{"class":"tracker flash","text":"A Board of Your Own\n\nTalk to Tam to choose a patch","rect":{"x":12,"y":62,"width":211.84375,"height":45.171875,"top":62,"right":223.84375,"bottom":107.171875,"left":12}},{"class":"prompt","text":"Talk Tam Barrow","rect":{"x":116.390625,"y":530.84375,"width":169.21875,"height":46,"top":530.84375,"right":285.609375,"bottom":576.84375,"left":116.390625}}]}
+{"elapsedMs":835376,"playMs":824112,"action":"screen","file":"w9/193-screen.jpg","capturedMs":824038,"hud":[{"class":"tracker flash","text":"A Board of Your Own\n\nTalk to Tam to choose a patch","rect":{"x":12,"y":62,"width":211.84375,"height":45.171875,"top":62,"right":223.84375,"bottom":107.171875,"left":12}},{"class":"prompt","text":"Talk Tam Barrow","rect":{"x":116.390625,"y":530.84375,"width":169.21875,"height":46,"top":530.84375,"right":285.609375,"bottom":576.84375,"left":116.390625}}]}
+{"elapsedMs":838948,"playMs":827684,"action":"touchStart","touchPoints":[{"x":200,"y":554,"id":1}]}
+{"elapsedMs":839041,"playMs":827777,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":839054,"playMs":827790,"action":"command","command":"tap 200 554"}
+{"elapsedMs":839276,"playMs":828012,"action":"screen","file":"w9/194-screen.jpg","capturedMs":827932,"hud":[{"class":"dialog","text":"Tam Barrow\nBOARD-WRIGHT\n\nWhich patch do you wa","rect":{"x":12,"y":751.59375,"width":378,"height":108.40625,"top":751.59375,"right":390,"bottom":860,"left":12}}]}
+{"elapsedMs":839978,"playMs":828714,"action":"command","command":"wait 700"}
+{"elapsedMs":840194,"playMs":828930,"action":"screen","file":"w9/195-screen.jpg","capturedMs":828856,"hud":[{"class":"dialog","text":"Tam Barrow\nBOARD-WRIGHT\n\nWhich patch do you want?\n\nOrchard green\nCourier red\nGull white\nBrowse boards & fittings\nChat\nLean into the turns!","rect":{"x":12,"y":436.59375,"width":378,"height":423.40625,"top":436.59375,"right":390,"bottom":860,"left":12}}]}
+{"elapsedMs":846743,"playMs":835479,"action":"touchStart","touchPoints":[{"x":208,"y":725,"id":1}]}
+{"elapsedMs":846824,"playMs":835560,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":846840,"playMs":835576,"action":"command","command":"tap 208 725"}
+{"elapsedMs":847045,"playMs":835781,"action":"screen","file":"w9/196-screen.jpg","capturedMs":835718,"hud":[]}
+{"elapsedMs":847250,"playMs":835986,"action":"screen","file":"w9/197-screen.jpg","capturedMs":835923,"hud":[]}
+{"elapsedMs":853645,"playMs":842381,"action":"touchStart","touchPoints":[{"x":180,"y":222,"id":1}]}
+{"elapsedMs":853722,"playMs":842458,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":853743,"playMs":842479,"action":"command","command":"tap 180 222"}
+{"elapsedMs":853957,"playMs":842693,"action":"screen","file":"w9/198-screen.jpg","capturedMs":842622,"hud":[]}
+{"elapsedMs":860731,"playMs":849467,"action":"touchStart","touchPoints":[{"x":202,"y":837,"id":1}]}
+{"elapsedMs":860807,"playMs":849543,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":860827,"playMs":849563,"action":"command","command":"tap 202 837"}
+{"elapsedMs":861037,"playMs":849773,"action":"screen","file":"w9/199-screen.jpg","capturedMs":849704,"hud":[{"class":"tracker flash","text":"A Board of Your Own\n\nTalk to Tam to choose a patch","rect":{"x":12,"y":62,"width":211.84375,"height":45.171875,"top":62,"right":223.84375,"bottom":107.171875,"left":12}},{"class":"prompt","text":"Talk Tam Barrow","rect":{"x":116.390625,"y":530.84375,"width":169.21875,"height":46,"top":530.84375,"right":285.609375,"bottom":576.84375,"left":116.390625}}]}
+{"elapsedMs":861037,"playMs":849774,"action":"touchStart","touchPoints":[{"x":304,"y":80,"id":1}]}
+{"elapsedMs":861120,"playMs":849856,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":861148,"playMs":849884,"action":"command","command":"tap 304 80"}
+{"elapsedMs":861354,"playMs":850090,"action":"screen","file":"w9/200-screen.jpg","capturedMs":850026,"hud":[]}
+{"elapsedMs":865246,"playMs":853982,"action":"screen","file":"w9/201-screen.jpg","capturedMs":853927,"hud":[]}
+{"elapsedMs":872604,"playMs":861340,"action":"touchStart","touchPoints":[{"x":368,"y":28,"id":1}]}
+{"elapsedMs":872688,"playMs":861424,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":872709,"playMs":861445,"action":"command","command":"tap 368 28"}
+{"elapsedMs":872930,"playMs":861666,"action":"screen","file":"w9/202-screen.jpg","capturedMs":861587,"hud":[{"class":"tracker flash","text":"A Board of Your Own\n\nTalk to Tam to choose a patch","rect":{"x":12,"y":62,"width":211.84375,"height":45.171875,"top":62,"right":223.84375,"bottom":107.171875,"left":12}},{"class":"prompt","text":"Talk Tam Barrow","rect":{"x":116.390625,"y":530.84375,"width":169.21875,"height":46,"top":530.84375,"right":285.609375,"bottom":576.84375,"left":116.390625}}]}
+{"elapsedMs":872930,"playMs":861666,"action":"touchStart","touchPoints":[{"x":200,"y":554,"id":1}]}
+{"elapsedMs":873005,"playMs":861742,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":873024,"playMs":861760,"action":"command","command":"tap 200 554"}
+{"elapsedMs":873237,"playMs":861974,"action":"screen","file":"w9/203-screen.jpg","capturedMs":861903,"hud":[{"class":"dialog","text":"Tam Barrow\nBOARD-WRIGHT\n\nWhich patch do you wa","rect":{"x":12,"y":751.59375,"width":378,"height":108.40625,"top":751.59375,"right":390,"bottom":860,"left":12}}]}
+{"elapsedMs":873690,"playMs":862426,"action":"command","command":"wait 450"}
+{"elapsedMs":873903,"playMs":862639,"action":"screen","file":"w9/204-screen.jpg","capturedMs":862567,"hud":[{"class":"dialog","text":"Tam Barrow\nBOARD-WRIGHT\n\nWhich patch do you want?\n\nOrchard green\nCourier red\nGull white\nBrowse boards & fittings\nChat\nLean into the turns!","rect":{"x":12,"y":436.59375,"width":378,"height":423.40625,"top":436.59375,"right":390,"bottom":860,"left":12}}]}
+{"elapsedMs":873904,"playMs":862640,"action":"touchStart","touchPoints":[{"x":200,"y":575,"id":1}]}
+{"elapsedMs":873987,"playMs":862723,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":874005,"playMs":862741,"action":"command","command":"tap 200 575"}
+{"elapsedMs":874220,"playMs":862956,"action":"screen","file":"w9/205-screen.jpg","capturedMs":862882,"hud":[{"class":"dialog","text":"Tam Barrow\nBOARD-WRIGHT\n\nGreen like Dell","rect":{"x":12,"y":751.59375,"width":378,"height":108.40625,"top":751.59375,"right":390,"bottom":860,"left":12}}]}
+{"elapsedMs":874443,"playMs":863179,"action":"screen","file":"w9/206-screen.jpg","capturedMs":863098,"hud":[{"class":"dialog","text":"Tam Barrow\nBOARD-WRIGHT\n\nGreen like Dell’s apple leaves","rect":{"x":12,"y":751.59375,"width":378,"height":108.40625,"top":751.59375,"right":390,"bottom":860,"left":12}}]}
+{"elapsedMs":879061,"playMs":867797,"action":"touchStart","touchPoints":[{"x":360,"y":836,"id":1}]}
+{"elapsedMs":879136,"playMs":867872,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":879775,"playMs":868512,"action":"touchStart","touchPoints":[{"x":360,"y":836,"id":1}]}
+{"elapsedMs":879856,"playMs":868592,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":880491,"playMs":869227,"action":"touchStart","touchPoints":[{"x":360,"y":836,"id":1}]}
+{"elapsedMs":880568,"playMs":869304,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":881208,"playMs":869945,"action":"command","command":"repeat 360 836 3 620"}
+{"elapsedMs":881422,"playMs":870158,"action":"screen","file":"w9/207-screen.jpg","capturedMs":870087,"hud":[{"class":"tracker flash","text":"Find slivers on broken lines or hunt Zephyrlings 0/5\n\nDescend the west stairs to the wharf","rect":{"x":12,"y":62,"width":246,"height":77.9375,"top":62,"right":258,"bottom":139.9375,"left":12}},{"class":"prompt","text":"Talk Tam Barrow","rect":{"x":116.390625,"y":530.84375,"width":169.21875,"height":46,"top":530.84375,"right":285.609375,"bottom":576.84375,"left":116.390625}}]}
+{"elapsedMs":881653,"playMs":870389,"action":"screen","file":"w9/208-screen.jpg","capturedMs":870300,"hud":[{"class":"tracker flash","text":"Find slivers on broken lines or hunt Zephyrlings 0/5\n\nDescend the west stairs to the wharf","rect":{"x":12,"y":62,"width":246,"height":77.9375,"top":62,"right":258,"bottom":139.9375,"left":12}},{"class":"prompt","text":"Talk Tam Barrow","rect":{"x":116.390625,"y":530.84375,"width":169.21875,"height":46,"top":530.84375,"right":285.609375,"bottom":576.84375,"left":116.390625}}]}
+{"elapsedMs":884760,"playMs":873496,"action":"touchStart","touchPoints":[{"x":373,"y":309,"id":1}]}
+{"elapsedMs":884836,"playMs":873572,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":884859,"playMs":873595,"action":"command","command":"tap 373 309"}
+{"elapsedMs":885062,"playMs":873798,"action":"screen","file":"w9/209-screen.jpg","capturedMs":873736,"hud":[]}
+{"elapsedMs":885267,"playMs":874003,"action":"screen","file":"w9/210-screen.jpg","capturedMs":873940,"hud":[]}
+{"elapsedMs":892105,"playMs":880841,"action":"touchStart","touchPoints":[{"x":368,"y":28,"id":1}]}
+{"elapsedMs":892186,"playMs":880922,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":892204,"playMs":880940,"action":"command","command":"tap 368 28"}
+{"elapsedMs":892418,"playMs":881154,"action":"screen","file":"w9/211-screen.jpg","capturedMs":881083,"hud":[{"class":"tracker flash","text":"Find slivers on broken lines or hunt Zephyrlings 0/5\n\nDescend the west stairs to the wharf","rect":{"x":12,"y":62,"width":246,"height":77.9375,"top":62,"right":258,"bottom":139.9375,"left":12}},{"class":"prompt","text":"Talk Tam Barrow","rect":{"x":116.390625,"y":530.84375,"width":169.21875,"height":46,"top":530.84375,"right":285.609375,"bottom":576.84375,"left":116.390625}}]}
+{"elapsedMs":892419,"playMs":881155,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":892434,"playMs":881170,"action":"touchMove","touchPoints":[{"x":286,"y":357,"id":1}]}
+{"elapsedMs":892482,"playMs":881218,"action":"touchMove","touchPoints":[{"x":277,"y":357,"id":1}]}
+{"elapsedMs":892534,"playMs":881270,"action":"touchMove","touchPoints":[{"x":267,"y":357,"id":1}]}
+{"elapsedMs":892582,"playMs":881318,"action":"touchMove","touchPoints":[{"x":258,"y":357,"id":1}]}
+{"elapsedMs":892664,"playMs":881400,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":892686,"playMs":881422,"action":"command","command":"look -37 0 30"}
+{"elapsedMs":892902,"playMs":881639,"action":"screen","file":"w9/212-screen.jpg","capturedMs":881564,"hud":[{"class":"tracker flash","text":"Find slivers on broken lines or hunt Zephyrlings 0/5\n\nDescend the west stairs to the wharf","rect":{"x":12,"y":62,"width":246,"height":77.9375,"top":62,"right":258,"bottom":139.9375,"left":12}},{"class":"prompt","text":"Talk Tam Barrow","rect":{"x":116.390625,"y":530.84375,"width":169.21875,"height":46,"top":530.84375,"right":285.609375,"bottom":576.84375,"left":116.390625}}]}
+{"elapsedMs":892903,"playMs":881639,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":892920,"playMs":881656,"action":"touchMove","touchPoints":[{"x":92,"y":734,"id":1}]}
+{"elapsedMs":892965,"playMs":881701,"action":"touchMove","touchPoints":[{"x":92,"y":723,"id":1}]}
+{"elapsedMs":893015,"playMs":881751,"action":"touchMove","touchPoints":[{"x":92,"y":711,"id":1}]}
+{"elapsedMs":893064,"playMs":881800,"action":"touchMove","touchPoints":[{"x":92,"y":699,"id":1}]}
+{"elapsedMs":897318,"playMs":886054,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":897334,"playMs":886071,"action":"command","command":"walk 0 -47 4200"}
+{"elapsedMs":897557,"playMs":886293,"action":"screen","file":"w9/213-screen.jpg","capturedMs":886213,"hud":[{"class":"tracker flash","text":"Find slivers on broken lines or hunt Zephyrlings 0/5\n\nDescend the west stairs to the wharf","rect":{"x":12,"y":13,"width":246,"height":77.9375,"top":13,"right":258,"bottom":90.9375,"left":12}},{"class":"prompt","text":"Talk Tam Barrow","rect":{"x":116.390625,"y":530.84375,"width":169.21875,"height":46,"top":530.84375,"right":285.609375,"bottom":576.84375,"left":116.390625}}]}
+{"elapsedMs":905009,"playMs":893745,"action":"touchStart","touchPoints":[{"x":295,"y":357,"id":1}]}
+{"elapsedMs":905020,"playMs":893756,"action":"touchMove","touchPoints":[{"x":278,"y":357,"id":1}]}
+{"elapsedMs":905065,"playMs":893801,"action":"touchMove","touchPoints":[{"x":260,"y":357,"id":1}]}
+{"elapsedMs":905113,"playMs":893849,"action":"touchMove","touchPoints":[{"x":243,"y":357,"id":1}]}
+{"elapsedMs":905167,"playMs":893903,"action":"touchMove","touchPoints":[{"x":225,"y":357,"id":1}]}
+{"elapsedMs":905248,"playMs":893984,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":905269,"playMs":894005,"action":"command","command":"look -70 0 30"}
+{"elapsedMs":905486,"playMs":894222,"action":"screen","file":"w9/214-screen.jpg","capturedMs":894147,"hud":[{"class":"tracker flash","text":"Find slivers on broken lines or hunt Zephyrlings 0/5\n\nDescend the west stairs to the wharf","rect":{"x":12,"y":13,"width":246,"height":77.9375,"top":13,"right":258,"bottom":90.9375,"left":12}},{"class":"prompt","text":"Talk Tam Barrow","rect":{"x":116.390625,"y":530.84375,"width":169.21875,"height":46,"top":530.84375,"right":285.609375,"bottom":576.84375,"left":116.390625}}]}
+{"elapsedMs":905487,"playMs":894223,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":905502,"playMs":894238,"action":"touchMove","touchPoints":[{"x":92,"y":734,"id":1}]}
+{"elapsedMs":905549,"playMs":894285,"action":"touchMove","touchPoints":[{"x":92,"y":722,"id":1}]}
+{"elapsedMs":905598,"playMs":894334,"action":"touchMove","touchPoints":[{"x":92,"y":710,"id":1}]}
+{"elapsedMs":905649,"playMs":894385,"action":"touchMove","touchPoints":[{"x":92,"y":698,"id":1}]}
+{"elapsedMs":907804,"playMs":896540,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":907820,"playMs":896556,"action":"command","command":"walk 0 -48 2100"}
+{"elapsedMs":908036,"playMs":896772,"action":"screen","file":"w9/215-screen.jpg","capturedMs":896699,"hud":[{"class":"tracker flash","text":"Find slivers on broken lines or hunt Zephyrlings 0/5\n\nDescend the west stairs to the wharf","rect":{"x":12,"y":13,"width":246,"height":77.9375,"top":13,"right":258,"bottom":90.9375,"left":12}}]}
+{"elapsedMs":911420,"playMs":900156,"action":"screen","file":"w9/216-screen.jpg","capturedMs":900112,"hud":[{"class":"tracker flash","text":"Find slivers on broken lines or hunt Zephyrlings 0/5\n\nDescend the west stairs to the wharf","rect":{"x":12,"y":13,"width":246,"height":77.9375,"top":13,"right":258,"bottom":90.9375,"left":12}}]}
+{"elapsedMs":918565,"playMs":907301,"action":"touchStart","touchPoints":[{"x":92,"y":746,"id":1}]}
+{"elapsedMs":918586,"playMs":907322,"action":"touchMove","touchPoints":[{"x":83,"y":755,"id":1}]}
+{"elapsedMs":918633,"playMs":907369,"action":"touchMove","touchPoints":[{"x":73,"y":764,"id":1}]}
+{"elapsedMs":918681,"playMs":907417,"action":"touchMove","touchPoints":[{"x":64,"y":772,"id":1}]}
+{"elapsedMs":918715,"playMs":907451,"action":"touchMove","touchPoints":[{"x":54,"y":781,"id":1}]}
+{"elapsedMs":919669,"playMs":908405,"action":"touchEnd","touchPoints":[]}
+{"elapsedMs":919689,"playMs":908425,"action":"command","command":"walk -38 35 900"}
+{"elapsedMs":919907,"playMs":908643,"action":"screen","file":"w9/217-screen.jpg","capturedMs":908567,"hud":[{"class":"tracker flash","text":"Find slivers on broken lines or hunt Zephyrlings 0/5\n\nDescend the west stairs to the wharf","rect":{"x":12,"y":13,"width":246,"height":77.9375,"top":13,"right":258,"bottom":90.9375,"left":12}}]}
+{"elapsedMs":920122,"playMs":908858,"action":"screen","file":"w9/218-screen.jpg","capturedMs":908786,"hud":[{"class":"tracker flash","text":"Find slivers on broken lines or hunt Zephyrlings 0/5\n\nDescend the west stairs to the wharf","rect":{"x":12,"y":13,"width":246,"height":77.9375,"top":13,"right":258,"bottom":90.9375,"left":12}}]}
+{"elapsedMs":921339,"playMs":910075,"action":"cutoff","file":"w9/219-cutoff.jpg","capturedMs":910002,"hud":[{"class":"tracker flash","text":"Find slivers on broken lines or hunt Zephyrlings 0/5\n\nDescend the west stairs to the wharf","rect":{"x":12,"y":13,"width":246,"height":77.9375,"top":13,"right":258,"bottom":90.9375,"left":12}}]}

@@ -1,0 +1,43 @@
+kind,mm:ss,frame,observation
+notice,0:03,003-screen.jpg,Westgate Rest arrival
+notice,0:10,004-screen.jpg,Oda's wind kite
+interaction,0:15,005-screen.jpg,Start dialogue with Oda
+notice,0:54,013-screen.jpg,Road rumble and first Cragram
+interaction,1:03,015-screen.jpg,Resolve road ram with fan
+notice,1:03,015-screen.jpg,Gustberry on the edge
+notice,1:11,017-screen.jpg,Underglow view during first dive
+interaction,1:16,019-screen.jpg,Catch on hoverboard
+set piece,1:11,017-screen.jpg,Dive into the layered islands and catch
+notice,1:46,025-screen.jpg,First partial view of Mossback
+notice,2:22,034-screen.jpg,Orchard Steps discovery
+interaction,2:22,034-screen.jpg,First rope bridge crossing
+notice,2:30,035-screen.jpg,Orchard waterwheel and wind ribbons
+interaction,2:49,038-screen.jpg,Second crossing toward Kitewick
+notice,2:52,039-screen.jpg,First Kitewick landing
+notice,3:06,043-screen.jpg,Westgate Shrine
+interaction,3:12,044-screen.jpg,Rest at Westgate Shrine
+notice,3:12,044-screen.jpg,Lantern Tide invitation
+interaction,3:15,046-screen.jpg,Ring for Lantern Tide
+notice,3:18,048-screen.jpg,Lantern procession and later carp
+interaction,3:26,050-screen.jpg,Steer through Lantern Tide
+set piece,3:18,048-screen.jpg,Lantern Tide through the islands
+notice,3:39,053-screen.jpg,Lanternwood landing and pendant
+interaction,4:05,059-screen.jpg,Open and inspect crossing map
+notice,4:31,066-screen.jpg,Gleamling pack
+interaction,4:31,066-screen.jpg,Engage Zephyrlings
+interaction,5:46,083-screen.jpg,Attempt Lanternwood glow-bridge approach
+interaction,6:40,094-screen.jpg,Select shrine and try fast travel
+notice,8:39,121-screen.jpg,Ride prompt at correctly lined-up glow bridge
+interaction,8:42,124-screen.jpg,Complete bridge crossing on board
+notice,9:21,134-screen.jpg,Sunken Belfry
+notice,9:57,140-screen.jpg,Elevated west market ramp and town stage
+interaction,11:34,162-screen.jpg,Ascend ramp onto market deck
+notice,11:43,164-screen.jpg,Market street and fountain
+notice,12:07,169-screen.jpg,Reeve Maren met
+interaction,12:07,169-screen.jpg,Start Maren turn-in
+notice,13:27,188-screen.jpg,Tam's workshop
+interaction,13:36,191-screen.jpg,Talk to Tam at workbench
+notice,13:55,197-screen.jpg,Quick-turn and long-glide fitting selection
+interaction,14:09,199-screen.jpg,Buy quick-turn fitting
+interaction,14:22,205-screen.jpg,Choose Orchard green patch
+notice,14:30,207-screen.jpg,New gathering-or-hunting objective

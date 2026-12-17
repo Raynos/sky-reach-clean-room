@@ -1,0 +1,20 @@
+Source inspection for audio coverage, fixed production revision. Audible playback quality unmeasured.
+33:  Partial<Pick<GameAudio, 'setDialogue' | 'setReachUnread' | 'setChimes' | 'setSoundPlace'>>;
+167:  on('enemyHit', (p) => {
+178:  on('enemyKilled', (p) => {
+292:  on('lootCollected', (p) => {
+305:  on('questStarted', ({ questId }) => {
+310:  on('questUpdated', () => {
+314:  on('questStepChanged', () => {
+318:  on('questCompleted', ({ questId }) => {
+334:  on('playerDied', () => {
+343:  on('shrineUnlocked', () => play('shrine_light'));
+370:  on('happeningStarted', ({ id }) => {
+375:  on('locationReached', ({ id }) => audio.setSoundPlace?.(id, true));
+376:  on('zoneLeft', ({ id }) => audio.setSoundPlace?.(id, false));
+391:  on('playerFell', () => play('cloud_catch'));
+415:const TIER_MOOD: Record<Tier, MusicMood> = { low: 'underglow', road: 'explore', high: 'heights', crown: 'crown' };
+418:export function musicMoodFor(ctx: MoodContext): MusicMood {
+426:  return TIER_MOOD[ctx.tier];
+448:    const want = musicMoodFor(ctx);
+309:  setSoundPlace(id: string, arrived: boolean): void {

@@ -1,0 +1,8 @@
+{"name":"loading","layout":[1440,900,1]}
+{"name":"title","ms":3654}
+{"name":"fresh"}
+{"name":"death-fixture","fps":60,"calls":767,"tris":3593711,"w":1440,"h":900,"tier":"high","pos":[-241.5,250.5,0],"mode":"dead","grounded":true,"hp":0,"level":1,"enemies":8,"cam":[1.5186696777492514,-0.1,null,false],"foes":[["Cragram",1,66,"wander",""]],"heap":536091340}
+{"name":"recovered-fixture","fps":60,"calls":207,"tris":1726554,"w":1440,"h":900,"tier":"high","pos":[-231.4,250.5,7.1],"mode":"foot","grounded":true,"hp":120,"level":1,"enemies":11,"cam":[-2.583185307179586,-0.1,null,false],"foes":[["Cragram",1,66,"idle",""]],"heap":564975479}
+{"name":"bounty-fixture"}
+{"name":"shop-fixture"}
+{"name":"zone-complete-fixture","fps":60,"calls":205,"tris":1680488,"w":1440,"h":900,"tier":"high","pos":[-231.4,250.5,7.1],"mode":"foot","grounded":true,"hp":411,"level":9,"enemies":10,"cam":[-2.583185307179586,-0.1,null,false],"foes":[["Cragram",1,66,"idle",""]],"heap":565534607}

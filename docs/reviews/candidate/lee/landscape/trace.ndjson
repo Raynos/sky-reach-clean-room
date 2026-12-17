@@ -1,0 +1,6 @@
+{"name":"loading","layout":[874,402,2]}
+{"name":"title","ms":3741}
+{"name":"fresh"}
+{"name":"control-rects","mini":[["mbtn","Bag","Bag",{"x":642,"y":10,"width":38,"height":38,"top":10,"right":680,"bottom":48,"left":642}],["mbtn","Quests","Quests",{"x":687,"y":10,"width":38,"height":38,"top":10,"right":725,"bottom":48,"left":687}],["mbtn","Equipment","Equipment",{"x":732,"y":10,"width":38,"height":38,"top":10,"right":770,"bottom":48,"left":732}],["mbtn","Settings","Settings",{"x":777,"y":10,"width":38,"height":38,"top":10,"right":815,"bottom":48,"left":777}],["mbtn reach-post","Calls and log","Calls and log",{"x":822,"y":10,"width":38,"height":38,"top":10,"right":860,"bottom":48,"left":822}]]}
+{"name":"map-fixture"}
+{"name":"character-fixture"}
