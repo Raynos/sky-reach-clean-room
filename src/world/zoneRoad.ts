@@ -19,7 +19,7 @@ import { millhouse } from './mill/house';
 import { installMillstone } from './mill';
 import { orchardWorks } from './kitewick/orchard';
 import { installKitewick } from './kitewickJourney';
-import { haloMesh } from './skyways';
+import { lamplighter } from './keepsakes/lamplighter';
 import { TAU, V, type Zone } from './zone';
 
 export function buildRoadTier(z: Zone): void {
@@ -140,8 +140,7 @@ export function buildRoadTier(z: Zone): void {
     z.put(id, 0, 0, 0.6, 5.5).cottage(rng, { roof: ROOFS[3], floors: 1, w: 5, d: 4.4, porch: true });
     z.npc('fenn', id, 2.2, 4.2, 0.8);
     z.shrine(id, -9, 8, 'lanternwood', 44, 1.0, 'Lanternwood Shrine');
-    const spots: [number, number][] = [[10, -14], [-16, -10], [18, 10], [-6, 22], [-24, 12]];
-    spots.forEach(([lx, lz], i) => lanternPost(z, id, lx, lz, `lantern_${i + 1}`));
+    lamplighter(z);
     // paper lamps strung through the trees near the hut
     const lk = z.kit(id).at(0, 0, 0, 0);
     const c = z.pt(id, 0, 0);
@@ -277,42 +276,6 @@ function glowGate(z: Zone, isl: string, at: Vector3, toward: Vector3): void {
 }
 
 /** A dark lamp that a quest lights; glows from then on. */
-function lanternPost(z: Zone, isl: string, lx: number, lz: number, id: string): void {
-  const k = z.put(isl, lx, lz, 0, 1.6);
-  k.b.cyl(0.08, 0.12, 3.4, 6, { color: [C.timberDark, C.timber], ao: [0.7, 1] });
-  k.b.cyl(0.22, 0.28, 0.4, 6, { color: C.stone, kind: 2 });
-  k.b.beam(V(0, 3.3, 0), V(0.6, 3.5, 0), 0.07, { color: C.timber });
-  k.b.cyl(0.2, 0.2, 0.05, 6, { color: C.iron }, 0.6, 3.25, 0).cone(0.24, 0.2, 6, { color: C.iron }, 0.6, 3.3, 0);
-  k.b.cyl(0.16, 0.19, 0.4, 6, { color: 0xb8a088 }, 0.6, 2.85, 0);
-  k.solid(0, 1.7, 0, 0.14, 1.7, 0.14);
-  const p = z.pt(isl, lx, lz);
-  const flame = z.piece((kk) => {
-    kk.b.cyl(0.17, 0.2, 0.42, 6, { color: C.glowWarm, kind: 4, emissive: 3.2 }, 0, 0, 0);
-  }, false);
-  flame.position.set(p.x + 0.6, p.y + 2.84, p.z);
-  const halo = haloMesh(z.h.scene, [{ pos: V(p.x + 0.6, p.y + 3.05, p.z), size: 2.6, color: C.glowWarm }]);
-  let lit = false;
-  const show = () => {
-    flame.visible = lit;
-    if (halo) halo.visible = lit;
-  };
-  show();
-  z.questObject(id, V(p.x, p.y + 1, p.z), 'Old Lamp', 'Light', {
-    onUse: () => {
-      z.ctx?.rpg.flagEvent(`lit:${id}`);
-      lit = true;
-      show();
-      z.ctx?.fx.burst(V(p.x + 0.6, p.y + 3, p.z), 16, [3, 2.2, 1.0], 3, 0.07, 0.6, -1);
-    },
-  });
-  z.ticks.push((_dt, { rpg }) => {
-    const next = rpg.flag(`lit:${id}`) > 0 || rpg.quests.isComplete('sq_lanterns');
-    if (next === lit) return;
-    lit = next;
-    show();
-  });
-}
-
 /** An edge gate: arch, a road off the edge barred a little way out. */
 function gate(z: Zone, id: string, dx: number, dz: number, color: number): void {
   const d = z.isl(id).def;

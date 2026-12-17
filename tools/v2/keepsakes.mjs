@@ -17,6 +17,10 @@ const prepare=()=>{
   const deck=z.kitewick.node,render=e.render;
   const shrine=s.get('mossback').anchor;
   const cameras={
+    first:[z.pt('lanternwood',-15,-11,.8),[-1.751,1.545,1.12],[2.28,2.17,-4.778],48],
+    road:[z.pt('lanternwood',-15,-11,.8),[-6,1.976,8.27],[2.64,1.473,-3.68],66],
+    lamps:[z.pt('lanternwood',-15,-11,.8),[-12,3.368,15.141],[-.741,2.938,2.871],55],
+    woven:[z.pt('lanternwood',-15,-11,.8),[-26,5.1,27.72],[-16,6.1,19],54],
     bill:[z.pt('crows_perch',0,0),[1.3,2.563,-.77],[4.17,2.837,.795],48],
     walk:[z.pt('crows_perch',0,0),[8,4.166,-4.2],[2.981,1.987,-1.733],55],
     signal:[z.pt('crows_perch',0,0),[0,2.417,0],[7.74,4.1,3.319],52],
@@ -50,6 +54,12 @@ const prepare=()=>{
     kite:[deck,[2.376,8.691,-4.006],[-3.459,7.028,3.209],44],
     launch:[deck,[0,6,0],[13.1,9.622,16.71],58],
   };
+  ;[[10,-14],[-18.31,-11.14],[18,10],[-6,22],[-24,12]].forEach(([x,y],i)=>{
+    const t=z.face(x,y,1.5,1.5)-1.149;
+    const base=z.pt('lanternwood',x,y);
+    const X=.977*Math.cos(t),Z=-.977*Math.sin(t);
+    cameras['lantern'+i]=[base,[X,2.785,Z],[X+Math.sin(t+.655)*2.712,2.59,Z+Math.cos(t+.655)*2.712],44];
+  });
   window.study=(name,flags)=>{
     const after=flags!=='before',all=flags==='all';
     const award=name.startsWith('badge-')?name.slice(6):'goat_rare';
