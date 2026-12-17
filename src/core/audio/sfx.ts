@@ -1106,6 +1106,34 @@ export const SFX: Record<SfxName, Recipe> = {
       v.noise({ kind: 'pink', ft: 'bandpass', f: f * 3.008, f2: f * 2.999, q: 11, a: .238, d: 1.19, g: .132 });
     },
   },
+  // Nine harp pitches, one per animal. The lead voice cups a low D,
+  // then slips up to the fifth and gives it back to the smaller rays.
+  bellwing_answer: {
+    vol: .728, vary: .002, rev: .468, dly: .106,
+    fn(v, p) {
+      const index = Math.round(p*8);
+      const f = mf([38, 52, 54, 57, 59, 62, 64, 66, 69][index]);
+      const c = index === 0 ? 1 : .606;
+      const rise = index === 0 ? 1.5 : 1.12246;
+      const breath = [c*.146, .46, c*.211, .16, c*.178, 1, c*.517, .69, c*.87, 0];
+      for(const [partial,gain] of [[1,.174],[2.001,.091],[3.006,.043],[5.003,.019]]){
+        const hz = f*partial;
+        v.tone({ f: hz*.946, f2: hz, glide: c*.178,
+          sweep: [c*.241,hz*.991,c*.35,hz*rise,c*.647,hz*rise*1.011,c*.447,hz*rise*.895],
+          vib: [4.97, 11], env:breath, g:gain });
+      }
+      v.noise({ kind:'pink', ft:'bandpass', f:3.77*f, f2:4.53*f, q:6.1, g:.26, env:breath });
+    },
+  },
+  bellwing_wash: {
+    vol:.65, vary:.039, rev:.302, cool:.34,
+    fn(v,p) {
+      const rate = .78+.64*p;
+      whoosh(v, 106*rate, 344*rate, 64*rate, .22, .658, .37, 1.16);
+      whoosh(v, 634*rate, 2306*rate, 423*rate, .127, .55, .184, 1.29, .124);
+      v.noise({kind:'brown',ft:'bandpass',f:72,f2:121,q:1.5,g:.203,a:.195,d:.404});
+    },
+  },
   ember_hush: {
     vol: .408, vary: .044, rev: .224, cool: .318,
     fn(v,p) {
