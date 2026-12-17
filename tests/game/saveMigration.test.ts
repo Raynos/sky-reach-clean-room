@@ -4,6 +4,7 @@ import { createCombat } from '../../src/game/combat';
 import type { Platform, PlayerMode } from '../../src/game/contracts';
 import { createDirector, hasDirectorSave } from '../../src/game/director';
 import { createJourneySaveAdapter } from '../../src/game/director/journeySave';
+import { ReachTravel } from '../../src/game/director/reachTravel';
 import { createRpg } from '../../src/game/rpg';
 import { DIRECTOR_KEY, memoryStorage, SAVE_KEY } from '../../src/game/rpg/save';
 import { SAVE_VERSION } from '../../src/game/rpg/state';
@@ -104,6 +105,53 @@ describe('Continue from production V2 save pairs', () => {
       expect(director.load()).toBe(true);
       expect(rpg.inventory.count('windglass')).toBe(0);
       expect(rpg.boardPatch).toBe('courier');
+    } finally { run.dispose(); }
+  });
+
+  it('resumes a woven route before the passenger arrives and keeps the lookout visit after a second Continue', () => {
+    const run = resume('full_bag_pending_glass');
+    const { rpg, director } = run;
+    const roads = world.zone.windRoads;
+    const travel = new ReachTravel(rpg, world.sites, world.physics, roads);
+    const lane = roads.definitions.get('practice')!.lanes[0];
+    const tick = (frames: number) => {
+      for (let i = 0; i < frames; i++) {
+        world.zone.update(1 / 60);
+        world.sites.update();
+        travel.update(1 / 60);
+      }
+    };
+    try {
+      rpg.dialog.open('tam');
+      rpg.dialog.choose('patch:courier');
+      rpg.dialog.close();
+      roads.restore([{ id: 'practice', mode: 'branch', lane: lane.id, points: lane.points.map((p) => p.toArray()) }]);
+      rpg.flagEvent('first_road_drawn');
+      const original = roads.send('practice')!;
+      tick(145);
+      expect(travel.ownsRide(original)).toBe(true);
+      expect(rpg.flag('first_road_passenger')).toBe(0);
+      expect(director.save()).toBe(true);
+      expect(director.load()).toBe(true);
+      expect(roads.get('practice')?.lane).toBe(lane.id);
+      expect(roads.rides).toEqual([]);
+      expect(rpg.flag('first_road_passenger')).toBe(0);
+
+      tick(200);
+      const resumed = roads.rides.find((ride) => ride.road.id === 'practice')!;
+      expect(resumed.serial).toBeGreaterThan(original.serial);
+      expect(travel.ownsRide(resumed)).toBe(true);
+      tick(1200);
+      expect(rpg.flag('first_road_passenger')).toBe(1);
+      expect(rpg.quests.isActive('mq03')).toBe(true);
+      const earned = rpg.xp;
+      const at = travel.pose('brisa')!.pos.clone();
+      expect(travel.pose('brisa')?.canTalk).toBe(true);
+      expect(director.save()).toBe(true);
+      expect(director.load()).toBe(true);
+      tick(1);
+      expect(travel.pose('brisa')?.pos.distanceTo(at)).toBeLessThan(0.01);
+      expect(rpg.xp).toBe(earned);
     } finally { run.dispose(); }
   });
 
