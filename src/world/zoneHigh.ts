@@ -3,6 +3,7 @@
  * shrines and the Gale Ring that carries you between them, the kite
  * pirates' camp and Crow's Perch.
  */
+import { fittings } from './heights/controls';
 import { heart } from './heights/heart';
 import { arcades } from './heights/arcades';
 import { terrace } from './heights/pavement';
@@ -78,6 +79,7 @@ function beacon(z: Zone, id: string, name: string, color: number, style: Temple)
   terrace(k, style);
   arcades(z, id, k, style, color);
   heart(z, id, k, name, color, style);
+  fittings(z, style);
   // pirate clutter: they have been camping on holy ground
   const cl = z.put(id, 15, 7, 0.4, 2);
   cl.crate(0.8).barrel(1, 0, 0.3).crate(0.6, -0.2, 0, 0.9, 0.5);
