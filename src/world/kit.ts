@@ -12,6 +12,7 @@ import { cargoCase, cask, cookFire, hayCart, lampPost, lantern, sack } from './k
 import { windShrine } from './kitewick/shrine';
 import { waymarks, type Waymark } from './kitewick/waymarks';
 import { archway, oldColumn } from './rootvault/stonework';
+import { pier } from './windfall/pier';
 import { lookout, type Lookout } from './windfall/lookout';
 import { gatehouse } from './kitewick/gatehouse';
 import type { Rng } from '../util/rng';
@@ -317,39 +318,7 @@ export class Kit {
    * long, `w` wide; deck top at local y = 0.
    */
   pier(len: number, w = 4, rails = true): this {
-    const b = this.b;
-    const n = Math.ceil(len / 0.5);
-    for (let i = 0; i < n; i++) {
-      const z = (i + 0.5) * (len / n);
-      b.box(w + (i % 3 === 0 ? 0.14 : 0), 0.12, len / n - 0.04, { color: C.plank, ao: 0.95, jitter: 0.08 }, 0, -0.06, z);
-    }
-    for (const s of [-1, 1]) b.box(0.22, 0.26, len, { color: C.timber }, s * (w / 2 - 0.2), -0.25, len / 2);
-    const posts = Math.max(2, Math.round(len / 4));
-    for (let i = 0; i <= posts; i++) {
-      const z = (i / posts) * len;
-      for (const s of [-1, 1]) {
-        b.cyl(0.16, 0.2, 5.4, 6, { color: [C.timberDark, C.timber], ao: [0.5, 1] }, s * (w / 2 - 0.1), -5.0, z);
-        if (rails) {
-          b.cyl(0.11, 0.11, 1.3, 6, { color: C.timber }, s * (w / 2 - 0.1), 0, z);
-          b.cyl(0.15, 0.15, 0.1, 6, { color: C.rope }, s * (w / 2 - 0.1), 1.0, z);
-        }
-      }
-      if (i > 0) b.beam(V(-w / 2 + 0.1, -3.6, z), V(w / 2 - 0.1, -1.0, z - len / posts), 0.1, { color: C.timberDark });
-    }
-    if (rails) {
-      for (const s of [-1, 1]) {
-        for (let i = 0; i < posts; i++) {
-          const z0 = (i / posts) * len;
-          const z1 = ((i + 1) / posts) * len;
-          const x = s * (w / 2 - 0.1);
-          const mid = V(x, 0.82, (z0 + z1) / 2);
-          b.beam(V(x, 1.05, z0), mid, 0.045, { color: C.rope });
-          b.beam(mid, V(x, 1.05, z1), 0.045, { color: C.rope });
-        }
-        this.solid(s * (w / 2 - 0.1), 0.6, len / 2, 0.08, 0.6, len / 2, 'wood');
-      }
-    }
-    this.solid(0, -0.2, len / 2, w / 2, 0.2, len / 2, 'wood');
+    pier(this, len, w, rails);
     return this;
   }
 
