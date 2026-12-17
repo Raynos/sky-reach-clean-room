@@ -40,12 +40,18 @@ varying float vShadow;
 varying float vGust;
 void main(){
   vec3 root = aPos.xyz;
+  #ifdef ROOTED_ON_MOVER
+    root = (modelMatrix * vec4(root, 1.)).xyz;
+  #endif
   float d = distance(root, cameraPosition);
   float fade = 1.0 - smoothstep(uFade.x, uFade.y, d);
   float sc = aPos.w * fade;
   float c = cos(aInfo.x), s = sin(aInfo.x);
   vec3 p = position;
   p.xz = mat2(c, -s, s, c) * p.xz;
+  #ifdef ROOTED_ON_MOVER
+    p = mat3(modelMatrix) * p;
+  #endif
   float t = position.y;
   p *= sc;
 
@@ -67,9 +73,12 @@ void main(){
   vec3 wp = root + p;
   vWpos = wp;
   vT = t;
-  vTint = aInfo.y + (vnoise(root.xz * 0.23) - 0.5) * 0.35;
+  vTint = aInfo.y + (vnoise(aPos.xz * 0.23) - 0.5) * 0.35;
   vGust = gust * gust;
   vN = normalize(vec3(aInfo.z, 1.0, aInfo.w));
+  #ifdef ROOTED_ON_MOVER
+    vN = mat3(modelMatrix) * vN;
+  #endif
   // one shadow sample per tuft root: soft enough and nearly free
   vec4 sc4 = uShadowMatrix * vec4(root + vec3(0.0, 0.25, 0.0), 1.0);
   vec2 e = abs(sc4.xy - 0.5) * 2.0;
@@ -150,11 +159,12 @@ const matCache = new Map<string, ShaderMaterial>();
 
 export const grassFade = { value: new Vector2(62, 88) };
 
-function grassMaterial(pal: BiomePalette): ShaderMaterial {
-  const key = `${pal.grass}:${pal.grass2}`;
+function grassMaterial(pal: BiomePalette, moving: boolean): ShaderMaterial {
+  const key = `${pal.grass}:${pal.grass2}:${moving}`;
   let m = matCache.get(key);
   if (!m) {
     m = new ShaderMaterial({
+      defines: moving ? { ROOTED_ON_MOVER: 1 } : {},
       vertexShader: GRASS_VERT,
       fragmentShader: GRASS_FRAG,
       uniforms: withShared({
@@ -201,7 +211,7 @@ const GRASS_PAD = 4;
  * distance are scaled to nothing by the shader anyway; cutting them into cells
  * lets whole cells drop out without drawing degenerate triangles.
  */
-export function buildGrass(tufts: GrassTuft[], pal: BiomePalette): Group | null {
+export function buildGrass(tufts: GrassTuft[], pal: BiomePalette, moving = false): Group | null {
   if (tufts.length === 0) return null;
   const cells = new Map<string, GrassTuft[]>();
   for (const t of tufts) {
@@ -222,12 +232,12 @@ export function buildGrass(tufts: GrassTuft[], pal: BiomePalette): Group | null 
       c[i] = c[j];
       c[j] = t;
     }
-    group.add(grassCell(c, pal));
+    group.add(grassCell(c, pal, moving));
   }
   return group;
 }
 
-function grassCell(tufts: GrassTuft[], pal: BiomePalette): Mesh {
+function grassCell(tufts: GrassTuft[], pal: BiomePalette, moving: boolean): Mesh {
   const geo = new InstancedBufferGeometry();
   geo.setAttribute('position', new BufferAttribute(TUFT.pos, 3));
   geo.setIndex(new BufferAttribute(TUFT.idx, 1));
@@ -253,7 +263,7 @@ function grassCell(tufts: GrassTuft[], pal: BiomePalette): Mesh {
   geo.instanceCount = tufts.length;
   geo.userData.tufts = tufts.length;
   geo.boundingSphere = new Sphere(lo.clone().add(hi).multiplyScalar(0.5), lo.distanceTo(hi) / 2 + GRASS_PAD);
-  const mesh = new Mesh(geo, grassMaterial(pal));
+  const mesh = new Mesh(geo, grassMaterial(pal, moving));
   mesh.matrixAutoUpdate = false;
   return mesh;
 }

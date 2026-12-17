@@ -246,8 +246,8 @@ function hollow(z: Zone): void {
   const id = 'smugglers_hollow';
   const rng = z.rng;
   z.shrine(id, -14, -6, 'smugglers_hollow', 34, 0.8, "Smugglers' Shrine");
-  z.put(id, -3, 2, 0.6, 4).tent(C.plum, 1.3);
-  z.put(id, 4, 6, -0.5, 4).tent(C.teal, 1.1);
+  z.put(id, -3, 2, 0.6, 4).tent('smuggler', 1.3);
+  z.put(id, 4, 6, -0.5, 4).tent('trader', 1.1);
   z.put(id, 1.5, -3, 0, 1.6).campfire();
   z.npc('jory', id, -0.5, -1.6, 0.8);
   const cc = z.put(id, -6.5, -2.5, 0.3, 2.4);

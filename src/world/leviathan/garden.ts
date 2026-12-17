@@ -4,15 +4,21 @@ import { KIND, type MeshBuilder } from '../../util/meshBuilder';
 import { noise2, smoothstep } from '../../util/noise';
 import { Rng } from '../../util/rng';
 import { detail } from '../artDistance';
+import type { Kit } from '../kit';
+import { roundTree, willowTree } from '../flora';
+import { clearing, spine } from './meadow';
 import { tuft } from '../crownGrowth';
 import { blade, stem, V, vertex } from '../growth';
 
 const tau=2*Math.PI;
-const spine=(z:number)=>.78*Math.sin((z-2)*.27);
 type Height=(x:number,z:number)=>number;
 
-function soil(b:MeshBuilder) {
-  const slices=92,layers=35;
+function mix(a: number, b: number, t: number): number {
+  const channel = (i: number) => Math.round(((a >> i) & 255) * (1 - t) + ((b >> i) & 255) * t);
+  return channel(16) << 16 | channel(8) << 8 | channel(0);
+}
+
+function soil(b: MeshBuilder, slices: number, layers: number) {
   const first=b.vertexCount;
   for(let i=0;i<=layers;i++)for(let j=0;j<slices;j++){
     const a=j*tau/slices;
@@ -22,17 +28,22 @@ function soil(b:MeshBuilder) {
     const acorn=noise2(x*.17,z*.17,33);
     const turf=noise2(x*.47,z*.51,9);
     const fine=noise2(x*1.31,z*1.31,11);
-    const path=Math.abs(x-spine(z));
+    const path=clearing(x,z);
     const earth=Math.cos(t);
-    const wear=1-smoothstep(.36,1.72,path+fine*.26);
+    const wear=1-smoothstep(-.62,.451,path+fine*.26);
     const bloom=smoothstep(-.78,.51,.72*acorn+.4*turf+.08*fine);
     const p=V(x,-5+5*earth+.044*turf-.028*wear,z);
     const n=V(x/(24*24),earth/5,(z+2)/(32*32)).normalize();
     const dark=.57+.44*smoothstep(-.16,.49,earth);
-    const green=acorn>.38?0x96a548:turf>.29?0x789139:0x678c42;
-    const tone=dark*(.78+.27*bloom+.1*fine);
-    vertex(b,p,n,earth<.08?0x48533a:wear>.45?0xb79664:green,
-      .68+.32*smoothstep(-.1,.54,earth),earth<.08?KIND.rock:wear>.45?KIND.path:KIND.grass,tone);
+    const green = mix(0x49713b, 0x96ac43, bloom);
+    const soil = mix(0x96734d, 0xc29b6d, smoothstep(-.399, .426, turf + fine * .39));
+    const sun = smoothstep(-.06, .27, earth);
+    const dye = mix(0x48533a, mix(green, soil, wear), sun);
+    const shade = smoothstep(-.193, 1.315, Math.min(
+      Math.hypot(x+9,z+5)-2.224, Math.hypot(x-7.5,z+9)-1.856, Math.hypot(x-2,z+8)-.792));
+    // Match the fine texture on the shell. Colour can be interpolated
+    // across a path, but mixing the surface IDs yields spurious water.
+    vertex(b,p,n,dye,(.68+.32*sun)*(.56+.44*shade),KIND.rock,dark*(.87+.13*bloom+.112*fine));
     if(!i)continue;
     const u=first+(i-1)*slices+j,w=first+(i-1)*slices+(j+1)%slices;
     b.rawTri(u,w,u+slices);b.rawTri(u+slices,w,w+slices);
@@ -86,13 +97,10 @@ function green(b:MeshBuilder,rng:Rng,surface:Height) {
   for(let j=0;j<2672;j++){
     const x=rng.range(-24,24),z=rng.range(-34,30);
     const r=(x/24)**2+((z+2)/32)**2;
-    if(r>.971||Math.abs(x-spine(z))<1.35||Math.hypot(x,z-4)<3.4||Math.hypot(x,z-17)<2.87)continue;
-    // The hearth is swept clean. Suli and her porters weave inside,
-    // so clip tufts growing through either bed or prayer mat.
-    if(Math.hypot(x+9,z+5)<2.96||Math.hypot(x-7.5,z+9)<2.774||Math.hypot(x-2,z+8)<1.226)continue;
+    if(r>.971||clearing(x,z)<.421)continue;
     const y=surface(x,z)-.096;
     const cloud=noise2(x*.29,z*.29,52);
-    const h=rng.range(.32,.83)*(.86+.58*cloud);
+    const h=rng.range(.29,.663)*(.88+.53*cloud);
     const colour=cloud>.3?0xb4bd51:cloud<-.21?0x739635:0x8bad44;
     for(let k=0;k<4;k++){
       const a=k*2.399+z+x;
@@ -120,7 +128,12 @@ function green(b:MeshBuilder,rng:Rng,surface:Height) {
 
 export function backGarden(b:MeshBuilder,surface:Height){
   const rng=new Rng(58035);
-  soil(b);
+  const close = detail(b, 'near');
+  soil(b, 167, 68);
+  close();
+  const far = detail(b, 'beyondNear');
+  soil(b, 74, 28);
+  far();
   shore(b,rng);
   green(b,rng,surface);
   // Worn flagstones take the slope of the meadow. Keep the blowhole clear.
@@ -137,5 +150,18 @@ export function backGarden(b:MeshBuilder,surface:Height){
         sign*rng.range(1.02,1.41),-.029,rng.range(-.36,.46));
     }
     b.pop();
+  }
+}
+
+export function backTrees(k: Kit, rng: Rng, backY: Height): void {
+  const b = k.b;
+  // trees that have never known ground
+  const trees: [number, number, number][] = [[-14, -12, 1.2], [15, -16, 1.0], [-17, 6, 0.9], [16, 9, 1.1], [-8, -24, 0.9], [9, -27, 0.8], [-12, 20, 0.8]];
+  for (const [x, zz, s] of trees) {
+    const y = backY(x, zz) - 0.2;
+    if (rng.chance(0.6)) roundTree(b, rng, x, y, zz, s, rng.chance(0.5) ? { lo: 0xd9768e, hi: 0xffd2d8 } : { lo: 0x5d9a38, hi: 0xc6dc58 });
+    else willowTree(b, rng, x, y, zz, s, { lo: 0x5a9644, hi: 0xc2da5c });
+    b.reset();
+    k.solid(x, y + 1.5, zz, 0.35, 1.8, 0.35);
   }
 }

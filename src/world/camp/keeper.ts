@@ -28,7 +28,7 @@ function petal(b: MeshBuilder, c: MeshBuilder, leaf: number, dye: number): void 
       Math.hypot(p.x, p.z) + .047 * t + .028 * t * sin(u * TAU * 3));
   };
   sew(c, 6, 2, eave, wine, .124, .79, true);
-  const mid = detail(c, 'throughMid');
+  const mid = detail(c, 'near');
   // Framed petals taper into points beneath a band of gilt.
   for (const [scale, tint, h] of [[1, wine, .022], [.806, honey, .049], [.634, rose, .067]]) {
     sew(c, 4, 4, (u, v) => {
@@ -39,7 +39,7 @@ function petal(b: MeshBuilder, c: MeshBuilder, leaf: number, dye: number): void 
   }
   sew(c, 6, 1, (u, v) => surface(u, .936 + .039 * v, .02), honey, .02, .93);
   mid();
-  const fix = detail(b, 'throughMid');
+  const fix = detail(b, 'near');
   for (let j = 0; j < 5; j++) b.pole(surface(0, j / 5), surface(0, (j + 1) / 5), .024, 4, cord);
   b.pole(hoop(leaf * step, 2.271, 1.74), surface(0, 1), .041, 5, oak);
   const knot = surface(0, 1);

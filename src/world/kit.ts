@@ -6,8 +6,7 @@
 import { Vector3 } from 'three';
 import { KIND, MeshBuilder, type Paint } from '../util/meshBuilder';
 import { buildCottage, type CottageOptions, type WindowStyle } from './kitewick/cottage';
-import { pavilion } from './kitewick/camp';
-import { keeper } from './camp/keeper';
+import { pavilion, type Tent } from './kitewick/camp';
 import { contracts } from './kitewick/contracts';
 import { cookFire } from './kitewick/kitchen';
 import { cargoCase, cask, hayCart, lampPost, lantern, sack } from './kitewick/fittings';
@@ -380,14 +379,9 @@ export class Kit {
   }
 
   /** A pirate / traveller tent. */
-  tent(color: number, s = 1): this {
-    if (color === C.rose) {
-      this.b.push().scale(s);
-      this.cloth.push().scale(s);
-      keeper(this, color, s);
-      this.b.pop();
-      this.cloth.pop();
-    } else pavilion(this, color, s);
+  tent(style: Tent, s = 1): this {
+    const color = { keeper: C.rose, porter: C.mustard, smuggler: C.plum, trader: C.teal, lookout: C.red };
+    pavilion(this, style, color[style], s);
     return this;
   }
 

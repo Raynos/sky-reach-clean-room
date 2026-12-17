@@ -221,8 +221,8 @@ export function buildRoadTier(z: Zone): void {
     z.put(id, 5, 24.5, Math.PI).lampPost(3.6);
     // a pirate picket camp on the north-east lawn
     const cp = z.put(id, 31, -11, 0.4, 7);
-    cp.tent(C.red, 1.1);
-    z.put(id, 36, -6, 1.6, 3).tent(C.plum, 0.9);
+    cp.tent('lookout', 1.1);
+    z.put(id, 36, -6, 1.6, 3).tent('smuggler', 0.9);
     z.put(id, 33, -6.5, 0, 1.4).campfire();
     const cc = z.put(id, 28.5, -6, 0.5, 1.4);
     cc.crate(0.8).barrel(1, 0, 0.2).crate(0.6, -0.3, 0, 0.9, 0.3);
@@ -251,7 +251,7 @@ export function buildRoadTier(z: Zone): void {
     z.put(id, -12, 0, 0).lampPost();
   }
   z.put('northgate', -4, 7, 0.4, 1.4).campfire();
-  z.put('northgate', 3, 8, 1, 4).tent(C.teal, 1);
+  z.put('northgate', 3, 8, 1, 4).tent('trader', 1);
   z.put('southgate', 5, -7, 2.4, 5).cottage(rng, { thatch: true, floors: 1 });
 
   // rope bridges that stitch the middle of the Reach

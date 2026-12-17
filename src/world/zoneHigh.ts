@@ -87,7 +87,7 @@ function beacon(z: Zone, id: string, name: string, color: number, style: Temple)
   cl.crate(0.8).barrel(1, 0, 0.3).crate(0.6, -0.2, 0, 0.9, 0.5);
   // The old western camp sat across the signal circuit and the
   // leeward Echo pipes. Keep the north pitch clear of the wardens.
-  z.put(id, .28, -16.22, -.27, 3.4).tent(C.red, 1.2);
+  z.put(id, .28, -16.22, -.27, 3.4).tent('lookout', 1.2);
   z.put(id, -1.48, -13.18, 0, 1.3).campfire();
 }
 
@@ -144,10 +144,10 @@ function kiteCamp(z: Zone): void {
     k.b.cone(0.3, 0.6, 6, { color: C.timber }, 0, h - 0.3, -1).cone(0.3, 0.6, 6, { color: C.timber }, 0, h - 0.3, 1);
     k.solid(0, 1.8, 0, 0.35, 2.2, 1.6);
   }
-  z.put(id, -4, -3, 0.5, 7).tent(C.red, 1.6);
-  z.put(id, 7, 6, -0.8, 5).tent(C.plum, 1.2);
-  z.put(id, -9, 8, 1.9, 5).tent(C.red, 1.1);
-  z.put(id, 5, -9, 2.6, 5).tent(C.mustard, 1.0);
+  z.put(id, -4, -3, 0.5, 7).tent('lookout', 1.6);
+  z.put(id, 7, 6, -0.8, 5).tent('smuggler', 1.2);
+  z.put(id, -9, 8, 1.9, 5).tent('lookout', 1.1);
+  z.put(id, 5, -9, 2.6, 5).tent('porter', 1.0);
   z.put(id, 1, 2, 0, 2).campfire();
   // kite racks: the raiders' wings drying on frames
   for (let i = 0; i < 3; i++) {
@@ -283,9 +283,9 @@ function highmeadow(z: Zone): void {
     k.solid(0, 0.6, 0.2, 0.8, 0.7, 1.3);
   }
   // the camp behind them
-  z.put(id, -2, 4, 0.6, 7).tent(C.red, 1.7);
-  z.put(id, 9, -2, -0.9, 5).tent(C.plum, 1.2);
-  z.put(id, -11, -4, 2.1, 5).tent(C.mustard, 1.2);
+  z.put(id, -2, 4, 0.6, 7).tent('lookout', 1.7);
+  z.put(id, 9, -2, -0.9, 5).tent('smuggler', 1.2);
+  z.put(id, -11, -4, 2.1, 5).tent('porter', 1.2);
   z.put(id, 3, -4, 0, 2.4).campfire();
   const mast = z.put(id, -4, -12, 0, 2);
   mast.b.cyl(0.14, 0.22, 11, 6, { color: [C.timberDark, C.timber] }, 0, -0.3, 0);
@@ -332,7 +332,7 @@ function skyfold(z: Zone): void {
   pw.lantern(2.9, 1.7, 2.2, 1.2, 0xff6a3a);
   pw.lantern(-2.9, 1.7, 2.2, 1.2, 0xff6a3a);
   pw.solid(0, 0.8, 0.2, 2.2, 0.9, 1.2);
-  z.put(id, 16, 2, 2.4, 4).tent(C.red, 1.2);
+  z.put(id, 16, 2, 2.4, 4).tent('lookout', 1.2);
   const mast = z.put(id, 14, 14, 0, 0);
   mast.b.cyl(0.12, 0.2, 9, 6, { color: [C.timberDark, C.timber] }, 0, -0.3, 0);
   mast.banner(1.1, 8.4, 0, 2.0, 2.5, C.red, 0x3a2a34);
@@ -364,7 +364,7 @@ function aerie(z: Zone): void {
     k.solid(0, h * 0.5 - 0.3, 0, 1.6, h * 0.5, 1.6, 'stone');
   }
   // the raiders' ladder camp under the great nest: they are stealing eggs
-  z.put(id, -6, 6, 0.8, 4).tent(C.plum, 1.1);
+  z.put(id, -6, 6, 0.8, 4).tent('smuggler', 1.1);
   z.put(id, -3, 9, 0, 2).campfire();
   const cg = z.put(id, -9, 2, 0.3, 2.4);
   cg.crate(0.9).crate(0.7, 1.0, 0, 0.2, 0.4);

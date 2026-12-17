@@ -1,130 +1,88 @@
-/** Gabled canvas, sewn in strips from the same sailcloth as the town.
- * A hidden lower skirt stays grounded at camps on sloping turf. */
-import type { Paint } from '../../util/meshBuilder';
+/** Facing +Z in each local frame. The keepers can step inside their
+ * pavilion. At the smaller pitches the cot or counter fills the door. */
 import { detail } from '../artDistance';
 import type { Kit } from '../kit';
-import { V } from '../growth';
-import { lantern } from './fittings';
+import { keeper } from '../camp/keeper';
+import { sleeper } from '../camp/sleeper';
+import { watch } from '../camp/watch';
+import { bone, honey, ink, oak, plain, wine } from '../camp/thread';
+import { PI, SIDES, TAU, V } from './craft';
 
-const oak:Paint={color:[0x43271d,0x875432],grain:true};
-const oxblood:Paint={color:0x662e23,finish:20};
-const brass:Paint={color:[0xa76027,0xf4ba5b],kind:7};
-const twine:Paint={color:0xdab284};
-const fabric=(color:number,sway=.024):Paint=>({color,sss:.3,finish:16,sway});
-const bone=0xf7e0b7;
-const ink=0x24384a;
-const gold=0xf2ad3d;
+export type Tent = 'keeper' | 'porter' | 'smuggler' | 'trader' | 'lookout';
 
-export function pavilion(k:Kit,color:number,s:number){
-  const b=k.b, c=k.cloth;
-  b.push().scale(s);c.push().scale(s);
-  const main=fabric(color);
-  const canvas=fabric(bone);
-  const binding=fabric(ink);
-  const rim=fabric(gold);
-  // Each hoop bows out to carry the weight of the ridge. The belt of
-  // darker canvas hangs down over the bedrolls at each side.
-  const sample=(side:number,u:number,t:number,raised=0)=>{
-    const along=Math.sin(Math.PI*t);
-    const turn=Math.sin(u*Math.PI);
-    const billow=Math.cos(t*Math.PI*6)*turn*.041;
-    const x=2.02*u+.37*turn+billow+.024*along+raised*.66;
-    const y=2.56-1.93*u-.166*along-.141*turn+billow+raised*.76;
-    return V(side*x,y,(t-.5)*(3.45+.15*u));
-  };
-  for(const side of [-1,1]){
-    const cloth=(u:number,v:number,t:number,t2:number,p:Paint,up=0)=>
-      c.quad(sample(side,u,t,up),sample(side,v,t,up),sample(side,v,t2,up),sample(side,u,t2,up),p);
-    for(let j=0;j<6;j++){
-      const t=j/6, end=(j+1)/6;
-      for(let i=0;i<4;i++) cloth(i/4,(i+1)/4,t,end,(j===1||j===4)?canvas:main);
-      const edge=sample(side,1,t),next=sample(side,1,end);
-      c.quad(edge,next,V(2.19*side,-.38,next.z),V(2.19*side,-.38,edge.z),binding);
-      const mid=detail(c,'throughMid');
-      cloth(.82,.904,t,end,binding,.038);
-      cloth(.902,.941,t,end,rim,.046);
-      const corner=edge.clone().add(V(.071*side,-.167,0));
-      const latch=next.clone().add(V(.071*side,-.167,0));
-      const low=corner.clone().lerp(latch,.5);low.y-=.174;
-      const panel=j%3===0?rim:main;
-      c.quad(edge,next,latch,corner,panel);
-      c.tri(corner,latch,low,panel);
-      mid();
-    }
-    for(const t of [0,1]){
-      const front=t===1;
-      const z=front?1.826:-1.826;
-      const edgeX=side*2.04;
-      const p=V(0,2.51,z);
-      c.tri(p,V(edgeX,.61,z),V(0,.61,z),front?binding:main);
-      c.quad(V(0,.612,z),V(edgeX,.612,z),V(edgeX,-.36,z),V(0,-.36,z),binding);
-      const start=V(.008*side,2.52,z*1.025);
-      const flap=V(.59*side,.91,z*1.101);
-      const end=V(.36*side,-.13,z*1.058);
-      c.quad(start,V(edgeX,.61,z*1.03),V(edgeX,-.28,z*1.027),flap,front?main:binding);
-      c.tri(flap,V(edgeX,-.28,z*1.027),end,front?main:binding);
-      if(front){
-        const sideStep=V(side*.088,0,.004);
-        c.quad(start,start.clone().add(sideStep),flap.clone().add(sideStep),flap,canvas);
-        c.quad(flap,flap.clone().add(sideStep),end.clone().add(sideStep),end,canvas);
-        b.pole(flap,V(side*1.12,.91,z*1.035),.037,5,brass);
-      }
-      // Front and rear seams have a raised bead, protecting the fabric
-      // where the stays pull against the eyelets.
-      for(let i=0;i<6;i++){
-        const u=i/6,v=(i+1)/6;
-        const a=sample(side,u,t,.023);a.z=z*1.03;
-        const b2=sample(side,v,t,.023);b2.z=z*1.03;
-        b.pole(a,b2,.056,6,twine);
-        c.quad(sample(side,u,t),sample(side,v,t),b2,a,canvas);
-      }
-      const peg=V(2.5*side,.09,z*1.28);
-      b.pole(V(2.41*side,-.34,z*1.28),peg,.061,5,oak);
-      b.pole(peg,sample(side,.81,t),.022,4,twine);
-    }
-    // Split diamond appliqué on the outer sails.
-    const mid=detail(c,'throughMid');
-    for(const [w,p,rise] of [[1,binding,.083],[.74,rim,.118],[.43,main,.138]] as const){
-      const u=.432,t=.5;
-      const top=sample(side,u-.212*w,t,rise);
-      const bot=sample(side,u+.212*w,t,rise);
-      const left=sample(side,u,t-.112*w,rise);
-      const right=sample(side,u,t+.112*w,rise);
-      const centre=sample(side,u,t,rise);
-      c.tri(top,left,centre,p);c.tri(centre,left,bot,p);
-      c.tri(top,centre,right,p);c.tri(centre,bot,right,p);
-    }
-    mid();
-    const close=detail(b,'near');
-    for(let j=1;j<6;j++){
-      for(let i=0;i<4;i++) b.pole(sample(side,i/4,j/6,.022),sample(side,(i+1)/4,j/6,.022),.014,4,twine);
-    }
-    close();
+export function pavilion(k: Kit, tent: Tent, color: number, s: number): void {
+  k.b.push().scale(s);
+  k.cloth.push().scale(s);
+  const fittings = detail(k.b, 'throughMid');
+  const silk = detail(k.cloth, 'throughMid');
+  switch (tent) {
+    case 'keeper': keeper(k, color, s); break;
+    case 'smuggler':
+    case 'porter': sleeper(k, color, s, tent === 'porter'); break;
+    case 'lookout':
+    case 'trader': watch(k, color, s, tent === 'trader'); break;
   }
-  b.pole(V(0,2.516,-2.11),V(0,2.516,2.41),.076,7,oak);
-  for(const d of [-1,1]){
-    const z=d*1.97;
-    b.pole(V(0,-.22,z),V(0,2.91,z),.071,7,oak,.052);
-    b.cyl(.088,.09,.14,8,brass,0,2.634,z);
-    b.blob(.094,.137,.094,1,brass,0,2.967,z);
-    b.box(.19,.36,.19,oxblood,0,.12,z);
-    const mid=detail(b,'throughMid');
-    for(const y of [.304,1.1,2.2,2.36,2.56])b.ring(.079,.018,4,8,twine,0,y,z);
-    mid();
+  silk();
+  fittings();
+  silhouette(k, tent, color);
+  k.b.pop();
+  k.cloth.pop();
+}
+
+/** Keep roofs, wall pattern and the dark of the door from the next
+ * island. This shares both draw calls with the close work. */
+function silhouette(k: Kit, tent: Tent, color: number): void {
+  const { b, cloth: c } = k;
+  const opaque = detail(b, 'far'), cloth = detail(c, 'far');
+  const dye = plain(color, 0);
+  switch (tent) {
+    case 'keeper': {
+      b.cyl(1.88, 1.93, 2.48, 10, plain(bone), 0, -.35, 0);
+      b.cyl(1.943, 1.948, .561, 10, plain(0x266168), 0, -.216, 0);
+      b.cyl(2.14, 2.225, .307, 10, plain(wine), 0, 1.942, 0);
+      for (let i = 0; i < 10; i++) {
+        const a = i * TAU / 10, t = a + TAU / 10;
+        c.tri(V(0, 3.69, 0), V(Math.sin(a) * 2.225, 2.25, Math.cos(a) * 2.225),
+          V(Math.sin(t) * 2.225, 2.25, Math.cos(t) * 2.225), i % 2 ? dye : plain(0xcd4560));
+      }
+      b.cyl(.061, .271, .679, 6, plain(honey), 0, 3.378, 0);
+      c.tri(V(0, 4.066, 0), V(0, 3.71, 0), V(1.122, 3.74, 0), dye);
+      break;
+    }
+    case 'smuggler':
+    case 'porter': {
+      const edge = (i: number, t: number) => {
+        const a = PI * 1.08 * (i / 10 - .5);
+        return V(1.681 * Math.sin(a), 2.313 * Math.cos(a), t);
+      };
+      for (let i = 0; i < 10; i++) {
+        for (const t of [-1.58, 1.529]) c.tri(V(0, -.343, t), edge(i, t), edge(i + 1, t), dye);
+        const cuts = [-1.768, -1.437, -.914, 1.059, 1.575, 1.974];
+        for (let j = 0; j < cuts.length - 1; j++) {
+          c.quad(edge(i, cuts[j]), edge(i + 1, cuts[j]), edge(i + 1, cuts[j + 1]), edge(i, cuts[j + 1]),
+            j % 2 ? plain(tent === 'porter' ? bone : honey) : dye);
+        }
+      }
+      break;
+    }
+    case 'lookout':
+    case 'trader': {
+      const trader = tent === 'trader';
+      const peak = trader ? 2.45 : 2.71;
+      const eave = trader ? 2.397 : 2.016;
+      b.box(3.051, 2.126, 3.15, dye, 0, .689, 0);
+      for (const d of SIDES) {
+        c.quad(V(0, peak, -1.794), V(0, peak, eave), V(1.889 * d, 1.58, eave), V(1.889 * d, 1.58, -1.794), dye);
+        c.tri(V(0, peak, d * 1.583), V(-1.735, 1.651, d * 1.583), V(1.735, 1.651, d * 1.583), plain(trader ? bone : wine));
+      }
+      if (!trader) {
+        b.cyl(.056, .069, 1.55, 5, oak, 0, 2.458, -.97);
+        c.tri(V(0, 4.04, -.97), V(0, 3.52, -.97), V(.14, 4.027, -2.862), dye);
+      }
+      break;
+    }
   }
-  // Roll of felt at the mouth and a little enamel cup.
-  const near=detail(b,'near');
-  b.pole(V(.61,.156,1.98),V(1.43,.156,1.98),.17,10,{color:0xc89c72,finish:16});
-  for(const x of [.738,1.29])b.pole(V(x,.156,1.98),V(x+.075,.156,1.98),.178,10,oxblood);
-  b.cyl(.085,.074,.131,8,{color:0x42818a,kind:7},-.94,.04,2.21);
-  b.ring(.082,.009,4,9,brass,-.94,.172,2.21);
-  near();
-  b.pole(V(0,2.53,2.31),V(0,2.226,2.31),.019,4,twine);
-  lantern(b,0,2.083,2.31,.63,0xffbd61);
-  k.light(0,2.083*s,2.31*s,.72*s,0xffbf6c);
-  // A folded wind sock lets a rider spot camp from the opposite bank.
-  const p=V(0,2.84,1.97);
-  c.tri(p,V(0,2.62,1.97),V(.39,2.74,1.08),fabric(color,.41));
-  b.pop();c.pop();
-  k.solid(0,1.1*s,0,1.32*s,1.1*s,1.6*s,'cloth');
+  c.quad(V(-.434, 1.719, 1.882), V(.434, 1.719, 1.882), V(.81, .018, 1.921), V(-.81, .018, 1.921), plain(ink));
+  cloth();
+  opaque();
 }
