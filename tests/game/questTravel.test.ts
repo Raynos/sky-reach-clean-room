@@ -799,6 +799,25 @@ function glide(exit: Vector3, dest: string, budget: number): WalkResult {
   return landOn(dest, Math.max(30, budget - (gameTime - t0)));
 }
 
+/** Board up on the marked pier, then clear the gap to Echo in one jump. */
+function jumpFromEchoPier(entry: Vector3, exit: Vector3, dest: string): WalkResult {
+  const start = new Vector3(), inward = new Vector3();
+  const approach = () => start.copy(entry).addScaledVector(inward.copy(entry).sub(exit).setY(0).normalize(), 1.1);
+  const walk = walkTo(approach, 0.55, 40);
+  if (!walk.ok) return walk;
+  look(exit);
+  rig.pitch = -0.18;
+  mount();
+  pad.stick(0, 1);
+  for (let t = 0; t < 0.3; t += DT) frame();
+  press('jump');
+  for (let t = 0; t < 4 && hdist(player.pos, exit) >= 4 && !fellAt; t += DT) frame();
+  pad.stick(0, 0);
+  dismount();
+  if (settle(3) && here() === dest) return { ok: true, why: '' };
+  return { ok: false, why: `did not land at ${dest} after the pier jump, at ${fmt(player.pos)}` };
+}
+
 /** Nothing over her head for 30 m: an open deck, not a hold or a gun deck. */
 function openSky(): boolean {
   return B.physics.cast(_c.copy(player.pos).setY(player.pos.y + 1.2), UP, 30, G.WORLD | G.PLATFORM) < 0;
@@ -848,6 +867,7 @@ function takeWay(wp: Waypoint, step: string): void {
       const localGoal = way!.from.place === way!.to.place ? wp.target?.clone() : undefined;
       r = rideUpdraft(way!, dest, budget, localGoal);
     }
+    else if (id === 'kitewick:echo') r = jumpFromEchoPier(entry, exit, dest);
     else if (kind === 'glide') r = glide(exit, dest, budget);
     else if (kind === 'skiff' && from === 'kitewick') {
       useIt('kitewick_skiff', step);
