@@ -269,10 +269,10 @@ export function bindAudio(audio: AudioSink, bus: Emitter<GameEvents> = defaultBu
     wantCoin = true;
     later();
   });
-  on('questStarted', () => {
+  on('questStarted', ({ questId }) => {
     sawQuestBeat = true;
     later();
-    play('quest_accept');
+    if (questId !== 'mq04') play('quest_accept');
   });
   on('questUpdated', () => {
     wantQuestUpdate = true;
@@ -282,9 +282,11 @@ export function bindAudio(audio: AudioSink, bus: Emitter<GameEvents> = defaultBu
     wantQuestUpdate = true;
     later();
   });
-  on('questCompleted', () => {
+  on('questCompleted', ({ questId }) => {
     sawQuestBeat = true;
     later();
+    // The Windfall handoff opens on the wind falling quiet around Pim.
+    if (questId === 'mq03') return;
     play('quest_complete');
     audio.sting('questComplete');
   });

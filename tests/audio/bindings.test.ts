@@ -220,6 +220,22 @@ describe('bindAudio: rpg + world', () => {
     expect(audio.stings).toEqual(['questComplete']);
   });
 
+  it('leaves the Windfall lookout handoff quiet while preserving later raid feedback', async () => {
+    const { bus, audio, tick } = rig();
+    bus.emit('questUpdated', { questId: 'mq03' });
+    bus.emit('questCompleted', { questId: 'mq03', title: 'The Wind Is a Road' });
+    bus.emit('questStarted', { questId: 'mq04', title: 'Teeth of the Gale-Thief' });
+    bus.emit('questStepChanged', { questId: 'mq04', stepIndex: 0, stepId: 'raid', title: 'Raid on the Windfall' });
+    await flush();
+    expect(audio.names()).toEqual([]);
+    expect(audio.stings).toEqual([]);
+
+    tick();
+    bus.emit('questUpdated', { questId: 'mq04' });
+    await flush();
+    expect(audio.names()).toEqual(['quest_update']);
+  });
+
   it('vitals, falls, collectibles, shrines, gear, consumables, dialog, happenings', () => {
     const { bus, audio, tick } = rig();
     const seq: [() => void, SfxName | null, StingKind | null][] = [
