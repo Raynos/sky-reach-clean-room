@@ -7,6 +7,8 @@ import { KIND, MeshBuilder } from '../util/meshBuilder';
 import type { Rng } from '../util/rng';
 import type { Biome, Island } from './island';
 import { broadTree, fir, season, tuft } from './crownGrowth';
+import { stem } from './growth';
+import { detail } from './artDistance';
 import { noise2 } from '../util/noise';
 
 export interface TrunkCollider {
@@ -47,7 +49,6 @@ const LEAF: Record<string, LeafPal> = {
   storm: { lo: 0x7c7a66, hi: 0xc0b684 },
 };
 const BARK = { lo: 0x5e3f34, hi: 0x9a6c4e };
-const BARK_PALE = { lo: 0x8a7468, hi: 0xd2bca4 };
 
 /** Orchard and road trees keep the scatter seed and old solid trunk
  * dimensions. Paint and secondary branching have their own spatial seed. */
@@ -148,13 +149,52 @@ export function bareTree(b: MeshBuilder, rng: Rng, x: number, y: number, z: numb
   const h = rng.range(3, 5) * s;
   b.reset();
   const top = V(x + rng.range(-0.5, 0.5), y + h, z + rng.range(-0.5, 0.5));
-  b.pole(V(x, y - 0.3, z), top, 0.24 * s, 6, { color: [BARK_PALE.lo, BARK_PALE.hi], ao: [0.6, 1] }, 0.08 * s);
+  // Stay on the same scatter sequence. The breaks are local to this
+  // particular tree and consume no more random numbers from the island.
+  const { sin, cos } = Math;
+  const axis = sin(.391 * x + .569 * z) * 4.17;
+  const bark = 0x8f5d46, heart = 0xdb9a5d, char = 0x4a3040;
+  const foot = V(x, y, z);
+  const trunk = (v: number) => {
+    const sway = sin(v * Math.PI) * cos(9.43 * v) * s;
+    return foot.clone().lerp(top, v).add(V(.155 * sway * cos(axis), 0, .177 * sway * sin(axis)));
+  };
+  const line = [V(x, y - .45, z), foot, trunk(.279), trunk(.494), trunk(.741), top];
+  stem(b, line, { r: .35 * s, end: .093 * s, sides: 6, colour: bark, tip: char, grain: 8, rib: .17, twist: .488 });
+  const close = detail(b, 'near');
+  for (let j = 0; j < 4; j++) {
+    const a = axis + j * 1.569;
+    const point = (r: number, height: number) => V(x + cos(a) * r * s, y + height * s, z + sin(a) * r * s);
+    stem(b, [point(.05, .83), point(.346, .124), point(.816, -.287)],
+      { r: .119 * s, end: .042 * s, sides: 4, colour: char, tip: bark, twist: .656, rib: .134 });
+  }
+  // A pale fresh splinter juts out of the hollow, blackened fork.
+  for (const sign of [-1, 1]) {
+    const shoulder = top.clone().add(V(.053 * s * sign, -.114 * s, 0));
+    const peak = top.clone().add(V(.178 * s * sign, (.327 + .139 * sign) * s, -.063 * s));
+    b.pole(shoulder, peak, .081 * s, 4, { color: [char, sign > 0 ? heart : bark] }, .008 * s);
+  }
+  close();
   for (let i = 0; i < 4; i++) {
     const t = rng.range(0.4, 0.9);
     const a = rng.range(0, Math.PI * 2);
-    const st = V(x, y, z).lerp(top, t);
     const len = rng.range(0.8, 1.8) * s;
-    b.pole(st, V(st.x + Math.cos(a) * len, st.y + len * 0.7, st.z + Math.sin(a) * len), 0.09 * s, 4, { color: BARK_PALE.hi, ao: 0.9 }, 0.03 * s);
+    const start = trunk(t);
+    const lift = .91 + .424 * sin(1.882 * i + axis);
+    const at = (u: number, v: number, offset: number) => start.clone()
+      .add(V(cos(a + offset) * len * u, len * v * lift, sin(a + offset) * len * u));
+    const crook = at(.383, .191, .17);
+    const elbow = at(.695, .531, -.092);
+    stem(b, [start, crook, elbow, at(1, .782, -.244)],
+      { r: .133 * s, end: .019 * s, sides: 4, colour: i % 2 ? bark : 0x855344, tip: char, grain: 8, twist: -.319 });
+    const mid = detail(b, 'throughMid');
+    stem(b, [elbow, at(.77, .941, .035), at(.907, 1.168, .039)],
+      { r: .048 * s, end: .009 * s, sides: 3, colour: char, tip: heart });
+    if (i % 2 === 1) {
+      stem(b, [crook, at(.573, .513, .484), at(.602, .92, .773)],
+        { r: .071 * s, end: .012 * s, sides: 3, colour: bark, tip: char });
+    }
+    mid();
   }
   return { x, y, z, r: 0.26 * s, h: h * 0.8 };
 }

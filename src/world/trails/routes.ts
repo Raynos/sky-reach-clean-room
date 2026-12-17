@@ -12,6 +12,16 @@ export interface Trail {
  * inside the lip and the hoisted town has two ramps to the old wharf.
  */
 export const roads: Partial<Record<string, Trail[]>> = {
+  kite_camp: [
+    // The boot track follows the same straight approach as a rider
+    // from the light bridge. It fans around the fire to the drying line.
+    { pts: [[26.21, 4.09], [20, 3.58], [12.25, 2.5], [6.7, 2.16], [2.32, 1.21]], w: 2.45 },
+    { pts: [[13, 2.63], [11.46, .38], [10.83, -1.87], [8.43, -5.77], [5.99, -7.06]], w: 1.33 },
+    { pts: [[5.88, 1.98], [3.18, 3.34], [-.14, 3.48], [-2.09, 1.71], [-2.31, .26]], w: 2.21 },
+    { pts: [[1.54, 1.37], [-.57, -.29], [-.34, -3.21], [-1.07, -8.97]], w: 1.66 },
+    { pts: [[3.34, -.24], [-.13, -6.66], [-1.71, -8.44], [-7.15, -9.12], [-12.56, -8.85]], w: 1.47 },
+    { pts: [[-1.49, 3.27], [-4.18, 6.55], [-7.13, 7.1]], w: 1.24 },
+  ],
   windfall: [
     lookoutClimb,
     { pts: [[-19.66, -7.25], [-25, 10], [-29, 17], [-33.5, 23], [-37.5, 33], [-39.08, 36.55]], w: 2.69 },

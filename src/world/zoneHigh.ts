@@ -3,6 +3,8 @@
  * shrines and the Gale Ring that carries you between them, the kite
  * pirates' camp and Crow's Perch.
  */
+import { kiteMast, rack, tentWing } from './heights/kites';
+import { stakes } from './heights/stockade';
 import { powderStore } from './heights/powder';
 import { foldWall } from './heights/stonefold';
 import { sheaf, trough, pastureBell } from './heights/fodder';
@@ -156,29 +158,18 @@ function kiteCamp(z: Zone): void {
   for (let i = 0; i < 22; i++) {
     const a = 0.7 + (i / 21) * (TAU - 1.4);
     const k = z.put(id, Math.cos(a) * 20, Math.sin(a) * 20, -a, 0);
-    const h = rng.range(3.2, 4.4);
-    k.b.cyl(0.26, 0.34, h, 6, { color: [C.timberDark, C.timber], ao: [0.6, 1] }, 0, -0.3, -1).cyl(0.26, 0.34, h * 0.9, 6, { color: [C.timberDark, C.timber], ao: [0.6, 1] }, 0, -0.3, 0).cyl(0.26, 0.34, h, 6, { color: [C.timberDark, C.timber], ao: [0.6, 1] }, 0, -0.3, 1);
-    k.b.cone(0.3, 0.6, 6, { color: C.timber }, 0, h - 0.3, -1).cone(0.3, 0.6, 6, { color: C.timber }, 0, h - 0.3, 1);
-    k.solid(0, 1.8, 0, 0.35, 2.2, 1.6);
+    stakes(k, i, rng.range(3.2, 4.4));
   }
   z.put(id, -4, -3, 0.5, 7).tent('lookout', 1.6);
-  z.put(id, 7, 6, -0.8, 5).tent('smuggler', 1.2);
+  const sleeper = z.put(id, 7, 6, -0.8, 5);
+  sleeper.tent('smuggler', 1.2);
+  tentWing(sleeper, 1.2);
   z.put(id, -9, 8, 1.9, 5).tent('lookout', 1.1);
   z.put(id, 5, -9, 2.6, 5).tent('porter', 1.0);
   z.put(id, 1, 2, 0, 2).campfire();
   // kite racks: the raiders' wings drying on frames
-  for (let i = 0; i < 3; i++) {
-    const k = z.put(id, -12 + i * 5, -11, 0.2, 2.4);
-    for (const s of [-1, 1]) k.b.cyl(0.07, 0.09, 3, 5, { color: C.timber }, s * 1.8, 0, 0);
-    k.b.box(3.8, 0.08, 0.08, { color: C.timber }, 0, 2.9, 0);
-    const col = [C.red, C.plum, C.mustard][i];
-    k.cloth.tri(V(-1.7, 2.85, 0), V(1.7, 2.85, 0), V(0, 0.5, 0.25), { color: [0x3a2a34, col], kind: 3, sway: 0.25, sss: 0.7, ao: 1 }, true);
-    k.solid(0, 1.4, 0, 1.9, 1.5, 0.2);
-  }
-  const mast = z.put(id, 12, -2, 0);
-  mast.b.cyl(0.14, 0.22, 12, 6, { color: [C.timberDark, C.timber] }, 0, -0.3, 0);
-  mast.banner(1.2, 11.4, 0, 2.2, 2.8, C.red, 0x3a2a34);
-  mast.solid(0, 3, 0, 0.25, 3.2, 0.25);
+  for (let i = 0; i < 3; i++) rack(z.put(id, -12 + i * 5, -11, 0.2, 2.4), i);
+  kiteMast(z.put(id, 12, -2));
   const cc = z.put(id, 9, 10, 0.3, 2.6);
   cc.crate(1).crate(0.8, 1.1, 0, 0.3, 0.4).barrel(-1.1, 0, 0.5).barrel(-1.2, 0, -0.5, 0.85).crate(0.7, 0.3, 1.0, 0.1, 0.2);
   // the way in: a glow bridge from Heights Dock, down across the gap

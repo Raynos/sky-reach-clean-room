@@ -448,3 +448,13 @@ The stills use the game’s Studio renderer on a fixed clock with the player at 
 The first board run also exposes the back of the plum sleeping tent. By (70.4, 345.9, 94.7) it fills much of the left side of the frame. Put a drying wing there, rigged to the actual tent, so the camp’s purpose is visible the moment the rider reaches it.
 
 The white sapling to the right of this bridge is a `bareTree`. Looking back at §5 and the earlier living trees, the unbroken pole and four crosspieces look more like a coat stand. Branch the storm-bitten wood, split the crown and darken the char, without changing its seed or collider. The before frame is the first bridge view above.
+
+A great hawk now hangs from the signal mast. Its narrower cousins dry above the spools and one is lashed to the back of the sleeping tent. The split crown of a dead tree stands right of the incoming light strip. The posts lean separately and the gate colours are bound to them, with a clear path between. Across the light bridge in the Heights workshop, both desktop and portrait boards repeated the original recorded positions from (172.8, 356.5, 103.5) to (61.7, 346.9, 94). The trunk seed, camp, road and bridge checks passed.
+
+| Same frames after | Desktop calls | Desktop triangles | Portrait calls | Portrait triangles |
+|---|---|---|---|---|
+| Light gate | 142 / 342 / 12 | 1,098,063 / 1,657,677 / 24 | 116 / 195 / 12 | 894,820 / 1,103,257 / 24 |
+| Sleeping tent | 72 / 428 / 12 | 717,524 / 1,774,491 / 24 | 57 / 286 / 12 | 631,726 / 1,399,576 / 24 |
+| Drying line | 76 / 337 / 12 | 801,142 / 1,689,505 / 24 | 62 / 268 / 12 | 639,552 / 1,391,169 / 24 |
+
+All three views remain above the portrait budget. The large rolloff in shadow calls in the last two rows is the separate caster culling in 0234786. No new draw was needed for the kites, timber, scorched wood or path.
