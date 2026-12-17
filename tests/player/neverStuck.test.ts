@@ -95,6 +95,50 @@ async function makeRig(o: { half?: number; respawn?: boolean } = {}): Promise<Ri
 
 const xz = (a: Vector3, b: Vector3) => Math.hypot(a.x - b.x, a.z - b.z);
 
+it('keeps a light uphill walk moving while still holding the slope at rest and on the descent', async () => {
+  const { physics, player, pad, frames, off } = await makeRig();
+  try {
+    const slopes = [0, 30, 38];
+    for (const [index, degrees] of slopes.entries()) {
+      const slope = Math.tan(degrees * Math.PI / 180);
+      const z = -12 + 12 * index;
+      const low = 15 - 10 * slope;
+      const high = 15 + 10 * slope;
+      physics.addTrimesh(new Float32Array([-10, low, z - 4, -10, low, z + 4, 10, high, z + 4, 10, high, z - 4]),
+        new Uint32Array([0, 1, 2, 0, 2, 3]));
+    }
+    const walk = (index: number, stick: number) => {
+      pad.move.y = 0;
+      rig.yaw = Math.PI / 2;
+      player.resetRide(new Vector3(0, 15.48, -12 + 12 * index), rig.yaw);
+      frames(0.7);
+      expect(player.grounded).toBe(true);
+      const from = player.pos.x;
+      let airFrames = 0;
+      pad.move.y = stick;
+      frames(1.8, () => { if (!player.grounded) airFrames++; });
+      expect(airFrames, `${slopes[index]}° at ${stick}`).toBe(0);
+      return player.pos.x - from;
+    };
+    const flat = walk(0, 0.37);
+    for (const index of [1, 2]) {
+      const height = slopes[index];
+      expect(walk(index, 0.37), `${height}° uphill`).toBeGreaterThan(flat * 0.5);
+      expect(walk(index, -0.37), `${height}° downhill`).toBeLessThan(-flat * 0.7);
+      pad.move.y = 0;
+      frames(0.3);
+      const stopped = player.pos.clone();
+      frames(1.3);
+      expect(player.pos.distanceTo(stopped), `${height}° stopped`).toBeLessThan(0.02);
+      expect(player.grounded).toBe(true);
+    }
+  } finally {
+    off();
+    player.dispose();
+    physics.dispose();
+  }
+});
+
 describe('carried into rock by a moving deck (the review: Mossback held her in island rock, 0.13 m moved in 32 s)', () => {
   let R: Rig;
   let node: Object3D;

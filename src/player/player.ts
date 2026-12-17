@@ -1109,6 +1109,20 @@ export class Player implements PlayerPort {
       this.airTime += dt;
     } else {
       this.vel.y = -3;
+      // On a climb, projecting the grounding push onto the slope can cancel
+      // a light stick. Keep a downward component for snap and leave normal
+      // support alone when the rider is standing, descending or fighting.
+      if (live && mag >= 0.12 && mag < 0.72 && !fp && !this.sprinting && !this.platform &&
+          this.dodgeT <= 0 && this.stagger <= 0 && !this.swing && !this.skillAnim) {
+        const normal = this.physics.result.groundNormal;
+        const uphill = -(normal.x * wx + normal.z * wz);
+        if (normal.y > Math.SQRT1_2 && uphill > 0.1) {
+          const speedSquared = wx * wx + wz * wz;
+          // Keep about half the requested speed after the slope projection.
+          const limit = (0.46 * speedSquared - uphill * uphill) / (uphill * normal.y);
+          this.vel.y = -lerp(3, clamp(limit, 0.18, 3), 1 - smoothstep(0.48, 0.72, mag));
+        }
+      }
       this.airTime = 0;
     }
 
