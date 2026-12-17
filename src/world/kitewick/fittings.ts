@@ -1,5 +1,6 @@
 import { hexRgb, KIND, type MeshBuilder, type Paint } from '../../util/meshBuilder';
 import { Rng } from '../../util/rng';
+import { hearth } from '../hearth';
 import { detail } from '../artDistance';
 import type { Kit } from '../kit';
 import { P, PI, SIDES, TAU, V, beam, brass, redwood, hemp } from './craft';
@@ -151,7 +152,7 @@ export function cookFire(k: Kit): void {
     b.blob(0.238, rng.range(0.144, 0.225), 0.194, 0, { color: [P.soot, 0xb49380], kind: KIND.rock, ao: [0.61, 0.92] }, 0, 0.107, 0.641);
     b.pop();
   }
-  flame(b, 0, 0.184, 0, 0.846, 0.19, 1.329);
+  hearth(k, 0, .153, 0, .362, 1.03);
   const far = detail(b, 'throughMid');
   for (let i = 0; i < 5; i++) {
     const a = (i + 0.5) * TAU / 5;
@@ -159,7 +160,6 @@ export function cookFire(k: Kit): void {
     b.pole(V(0, 0.17, 0.566), V(0.038, 0.36, -0.134), 0.097, 7, { color: [0x4f302d, P.soot], grain: true }, 0.063);
     b.pole(V(0, 0.169, 0.575), V(0.015, 0.191, 0.535), 0.082, 7, honey);
     b.pole(V(0.022, 0.299, 0.052), V(0.041, 0.356, -0.122), 0.068, 7, { color: P.red, kind: KIND.glow, emissive: 1.65 });
-    flame(b, 0.164, 0.105, 0.175, rng.range(0.385, 0.687), rng.range(0.059, 0.136), i * 1.74);
     b.pop();
   }
   far();

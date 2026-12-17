@@ -302,3 +302,7 @@ The first trial read clearly from the rope but covered her head when she called 
 ## Following a fold from the market into the sky
 
 Returned to §§2.10, 4.9, 5.9, 6.4 and 11. The small scallops and ropes change shape, but the broad linen looks flat in the air. Detail needs to stay on the bolt as the knots move out of the square. Compare folded seams, the awning rising, the shoulder carrying the green patch and the shape against the clouds. Beneath the folded market from (−5.8, 1.96, 1.8) toward (−5.6, 4.25, 5.5) desktop 58° gives 115 / 195 / 12 calls and 1,073,011 / 1,848,361 / 24 triangles. In portrait 72°, 94 / 171 / 12 and 898,369 / 1,651,397 / 24.
+
+## The camp in motion
+
+I returned to §§2.10–2.11, 5.9, 6.1–6.4 and 11. From beneath a willow at the back-shrine you can see through the empty tents. The fire has a white centre but few coals, the cooking ring is too regular and nearby grass looks sparse. Start with Westgate at (2.2, 1.14, 3.84) toward (.5, .5, 5.5), 52° desktop and 66° portrait. The original fire measured 42 / 184 / 12 and 327,966 / 1,432,371 / 24 on desktop, 31 / 172 / 12 and 250,458 / 1,385,242 / 24 in portrait. Check the side and entrance of the moving tents too. Keep Suli, the shrine path, the defenders and the way to Heights Dock clear.
