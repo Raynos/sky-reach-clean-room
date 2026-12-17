@@ -264,7 +264,7 @@ it('guides a fall past the sealed galleries back to the first vent by the real r
     };
     guideDoor();
     controls.move.y = .58;
-    run(8, guideDoor);
+    run(4.5, guideDoor);
     controls.move.y = 0;
     expect(director.prompt?.id, String(rider.pos.toArray())).toBe('rootvault_lift');
     interact = true;

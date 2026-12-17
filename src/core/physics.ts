@@ -31,6 +31,7 @@ const JAM_HITS = 12;
 const _ray = { origin: { x: 0, y: 0, z: 0 }, dir: { x: 0, y: -1, z: 0 } };
 const _q = new Quaternion();
 const _v = new Vector3();
+const _slide = new Vector3();
 const _s = new Vector3();
 const _euler = new Euler(0, 0, 0, 'YXZ');
 const _occlusionEdge = new Vector3();
@@ -298,6 +299,21 @@ export class Physics implements WorldQuery {
     if (opts.snap === false) this.kcc.disableSnapToGround();
     else this.kcc.enableSnapToGround(0.35);
     let mv = this.playerMovement(feet.x, feet.y + half, feet.z, delta, filter);
+    let slidDownWall = false;
+    if (delta.y < -0.001 && mv.y > delta.y * 0.1 && !this.kcc.computedGrounded() &&
+        this.kcc.numComputedCollisions() >= JAM_HITS) {
+      const c = this.kcc.computedCollision(0);
+      if (c && c.toi < 0.001 && Math.abs(c.normal1.y) < 0.001) {
+        // Repeated hits at the skin of a vertical wall can consume a fall. Keep
+        // gravity and slide along the wall with a millimetre of outward motion.
+        const n = c.normal1;
+        const outward = 0.001 - Math.min(delta.x * n.x + delta.z * n.z, 0);
+        _slide.set(delta.x + n.x * outward, delta.y, delta.z + n.z * outward);
+        const trial = this.playerMovement(feet.x, feet.y + half, feet.z, _slide, filter);
+        slidDownWall = trial.y < mv.y - 0.001;
+        mv = slidDownWall ? trial : this.playerMovement(feet.x, feet.y + half, feet.z, delta, filter);
+      }
+    }
     // A support contact can consume the entire move without reporting a wall.
     // A skin-width lift gives the slide another starting point. Apply it only if it frees
     // meaningful movement in the requested direction, so leaning into a wall cannot climb it.
@@ -305,17 +321,26 @@ export class Physics implements WorldQuery {
     if (want > 1e-3 && delta.y <= 0 && Math.hypot(mv.x, mv.z) < want * 0.1) {
       const count = this.kcc.numComputedCollisions();
       const c = count > 0 ? this.kcc.computedCollision(0) : null;
+      const needed = want * want * 0.15;
+      if (c && c.toi < 0.001 && c.normal1.y > 0.999 && delta.y < 0 && this.kcc.computedGrounded()) {
+        // On flat ground a downward grounding push can erase the tangent move.
+        // Try from the same feet with only the tangent and keep real support.
+        _slide.set(delta.x, 0, delta.z);
+        const trial = this.playerMovement(feet.x, feet.y + half, feet.z, _slide, filter);
+        mv = trial.y <= 0 && this.kcc.computedGrounded() && trial.x * delta.x + trial.z * delta.z >= needed
+          ? trial : this.playerMovement(feet.x, feet.y + half, feet.z, delta, filter);
+      }
       const floorJam = c?.collider && c.toi < 0.001 && (
         this.platforms.has(c.collider.handle) || (c.normal1.y > 0.999 && this.floorRecovery.has(c.collider.handle))
       );
-      if (c && c.normal1.y >= OPEN_SLOPE && (count >= JAM_HITS || floorJam)) {
+      if (c && c.normal1.y >= OPEN_SLOPE && (count >= JAM_HITS || floorJam) &&
+          mv.x * delta.x + mv.z * delta.z < needed) {
         const deck = floorJam && count >= JAM_HITS && c.normal1.y > 0.999 && c.collider
           ? this.platforms.get(c.collider.handle) : null;
         const x = feet.x + c.normal1.x * SKIN;
         let y = feet.y + c.normal1.y * SKIN;
         const z = feet.z + c.normal1.z * SKIN;
         let trial = this.playerMovement(x, y + half, z, delta, filter);
-        const needed = want * want * 0.15;
         // At Kitewick’s east fairlead the controller can exhaust all 20 contacts
         // on the same horizontal plane at both 0 and exactly one skin of clearance.
         // Only on a stationary deck, try inside that gap with the same progress test.
@@ -351,7 +376,7 @@ export class Physics implements WorldQuery {
       feet.y += 0.9 - sunk.timeOfImpact;
       r.grounded = true;
     }
-    r.hitWall = false;
+    r.hitWall = slidDownWall;
     r.hitCeiling = false;
     const n = this.kcc.numComputedCollisions();
     for (let i = 0; i < n; i++) {
