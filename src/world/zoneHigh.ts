@@ -265,7 +265,7 @@ function galespine(z: Zone): void {
   windHarp(z, harp(hp, z), tips);
   stormRoost(z.put(id, 0, -9, 0, 2.66));
   z.put(id, -6, 9, 1.2, 2).pillar(rng, 3.4, true);
-  z.put(id, 12, 7, 2.2, 2).campfire();
+  z.put(id, -13, 6, 2.2, 2).campfire();
 }
 
 /** Highmeadow: the raiders' forward battery, guns trained on the road below. */
