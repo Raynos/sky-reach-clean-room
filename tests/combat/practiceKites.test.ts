@@ -92,13 +92,42 @@ describe('Corwin’s practice kites', () => {
     expect(kite.impact?.kind).toBe('hawk');
   });
 
-  it('gives a normal enemy dive priority over the aimed kite', () => {
+  it('keeps an explicitly aimed kite against an off-axis roaming enemy', () => {
     w = harness({ R: 50 });
+    const kite = target(33);
+    w.combat.spawnOne('sentinel', v(10, 100, 10), 3);
+    w.combat.setPracticeKites([kite], 0);
+    w.combat.playerShoot({ kind: 'hawk', origin: v(0, 104, 0), dir: east, charge: 1 });
+    w.run(4.5);
+    expect(kite.impact?.kind).toBe('hawk');
+    expect(w.of('projectileHit').filter((hit) => hit.enemy)).toHaveLength(0);
+  });
+
+  it('keeps the normal dive when the launch points at an enemy in front of the kite', () => {
+    w = harness({ R: 50 });
+    const kite = target(33);
+    const enemy = w.combat.spawnOne('sentinel', v(10, 100, 0), 3);
+    const origin = v(0, enemy.pos.y + enemy.height * 0.65, 0);
+    kite.base.y = origin.y;
+    w.combat.setPracticeKites([kite], 0);
+    w.combat.playerShoot({ kind: 'hawk', origin, dir: east, charge: 1 });
+    w.run(4.5);
+    expect(kite.alive).toBe(true);
+    expect(w.of('projectileHit').some((hit) => hit.enemy === enemy && hit.p.kind === 'hawk')).toBe(true);
+  });
+
+  it('finds a normal enemy when the orbit loses a clear line to the aimed kite', () => {
+    const world = discWorld(50);
+    let closed = false;
+    world.lineOfSight = (_from, to) => !closed || to.x < 25;
+    w = harness({ world });
     const kite = target(33);
     const enemy = w.combat.spawnOne('sentinel', v(10, 100, 10), 3);
     w.combat.setPracticeKites([kite], 0);
     w.combat.playerShoot({ kind: 'hawk', origin: v(0, 104, 0), dir: east, charge: 1 });
-    w.run(4.5);
+    w.run(1.5);
+    closed = true;
+    w.run(3);
     expect(kite.alive).toBe(true);
     expect(w.of('projectileHit').some((hit) => hit.enemy === enemy && hit.p.kind === 'hawk')).toBe(true);
   });

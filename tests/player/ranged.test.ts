@@ -5,6 +5,7 @@ import type { Input } from '../../src/core/input';
 import { Physics } from '../../src/core/physics';
 import { createCombat } from '../../src/game/combat';
 import type { PlayerShot } from '../../src/game/contracts';
+import { ITEMS } from '../../src/game/data/items';
 import { createRpg } from '../../src/game/rpg';
 import { memoryStorage } from '../../src/game/rpg/save';
 import { CameraRig } from '../../src/player/camera';
@@ -32,7 +33,7 @@ async function range(hz: number, wall = false, itemId = 'xbow_reed') {
     held(action: string) { return this.attack && action === 'attack'; },
   };
   const rpg = createRpg({ storage: memoryStorage(), autoload: false });
-  rpg.dev.setLevel(6);
+  rpg.dev.setLevel(Math.max(6, ITEMS[itemId].level));
   rpg.dev.give(itemId);
   expect(rpg.equipped.ranged?.itemId).toBe(itemId);
   const player = new Player(physics, pad as unknown as Input, rig, rpg);
@@ -66,7 +67,7 @@ async function range(hz: number, wall = false, itemId = 'xbow_reed') {
     }
   }
   run(5);
-  return { player, pad, rig, shots, wallHits, run };
+  return { player, pad, rig, combat, shots, wallHits, run };
 }
 
 it.each([30, 60])('keeps a deliberate trigger press during the draw at %s Hz', async (hz) => {
@@ -107,6 +108,31 @@ it.each([30, 60])('fires a tapped flintlock during the draw and repeats on a hol
   pad.attack = true;
   run(Math.ceil(0.65 * hz), 'attack');
   expect(shots.filter((shot) => shot.kind === 'spark').length).toBeGreaterThan(2);
+});
+
+it.each([
+  { hz: 30, itemId: 'hawk_paper', cap: 3 },
+  { hz: 60, itemId: 'hawk_gilded', cap: 4 },
+])('keeps $cap Hawks circling at $hz Hz and sends the earliest out on the next launch', async ({ hz, itemId, cap }) => {
+  const { combat, shots, run } = await range(hz, false, itemId);
+  run(1, 'swap');
+  run(1, 'attack');
+  expect(shots).toHaveLength(0);
+  run(Math.ceil(0.25 * hz));
+  expect(shots.map(({ kind }) => kind)).toEqual(['hawk']);
+  for (let i = 1; i < cap; i++) {
+    run(Math.ceil(0.56 * hz));
+    run(1, 'attack');
+  }
+  const circling = () => combat.projectiles.filter((p) => p.kind === 'hawk' && p.fx.phase === 0);
+  expect(circling()).toHaveLength(cap);
+  const first = circling()[0];
+  run(Math.ceil(0.56 * hz));
+  expect(first.fx.phase).toBe(0);
+  run(1, 'attack');
+  expect(shots).toHaveLength(cap + 1);
+  expect(first.fx.phase).toBe(1);
+  expect(circling()).toHaveLength(cap);
 });
 
 it('uses the look movement on the same update as release', async () => {

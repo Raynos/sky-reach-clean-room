@@ -51,7 +51,6 @@ export class Proj implements Projectile {
   heavy = false;
   airOk = true;
   poise = 0;
-  seq = 0;
   diveAt = 0;
 }
 
@@ -74,7 +73,6 @@ export class ProjectileSystem {
   readonly active: Proj[] = [];
   private pool: Proj[] = [];
   private nextId = 1;
-  private seq = 0;
   private liveCount = 0;
   private practiceKites: readonly PracticeKite[] = [];
   private kiteTime = 0;
@@ -131,7 +129,6 @@ export class ProjectileSystem {
     p.heavy = false;
     p.airOk = true;
     p.poise = 0;
-    p.seq = this.seq++;
     p.diveAt = 0;
     this.active.push(p);
     return p;
@@ -161,15 +158,10 @@ export class ProjectileSystem {
     if (tmpDir.lengthSq() < 1e-8) tmpDir.set(0, 0, 1);
     tmpDir.normalize();
     if (shot.kind === 'hawk') {
-      // keep at most 3 circling: the oldest dives now
-      let circling = 0;
-      let oldest: Proj | null = null;
-      for (const q of this.active) {
-        if (!q.alive || q.kind !== 'hawk' || q.fx.phase !== 0) continue;
-        circling++;
-        if (!oldest || q.seq < oldest.seq) oldest = q;
-      }
-      if (circling >= 3 && oldest) this.dive(oldest, true);
+      // Active projectiles retain launch order when compacted.
+      const circling = this.active.filter((q) => q.alive && q.kind === 'hawk' && q.fx.phase === 0);
+      const cap = Math.max(1, Math.floor(st.hawkCount || 3));
+      for (let i = 0; i < circling.length + 1 - cap; i++) this.dive(circling[i], true);
     }
     const p = this.spawn(shot.kind, true, null, shot.origin);
     p.charge = c;
@@ -276,14 +268,17 @@ export class ProjectileSystem {
       aimed = kite;
       first = at;
     }
+    if (!aimed) return null;
+    const reach = first * PRACTICE_KITE_RANGE;
+    if (this.sim.world.raycast(origin, dir, reach) >= 0 || this.sim.rayEnemies(origin, dir, reach, 0)) return null;
     return aimed;
   }
 
   private dive(p: Proj, forced: boolean): boolean {
-    const t = this.sim.nearest(p.pos, 40);
     const kite = p.practiceKite;
-    const canDiveAtKite = !t && !!kite?.alive &&
+    const canDiveAtKite = !!kite?.alive &&
       this.sim.world.lineOfSight(p.pos, practiceKitePosition(kite, this.kiteTime, kiteStart));
+    const t = canDiveAtKite ? null : this.sim.nearest(p.pos, 40);
     if (!t && !canDiveAtKite && !forced) return false;
     p.fx.phase = 1;
     p.diveAt = p.age;
@@ -411,7 +406,8 @@ export class ProjectileSystem {
         return;
       }
       let t = p.target;
-      if (t && !sim.targetable(t)) {
+      if ((t && !sim.targetable(t)) || (p.practiceKite && !p.practiceKite.alive)) {
+        p.practiceKite = null;
         t = p.target = sim.nearest(p.pos, 25);
       }
       const kite = p.practiceKite;

@@ -163,6 +163,8 @@ export interface PlayerCombatStats {
   defense: number;
   /** Multiplier on knockback dealt. */
   knockPower: number;
+  /** Equipped launcher’s simultaneous circling Hawks. */
+  hawkCount?: number;
 }
 
 /** A melee sweep performed by the player at the hit frame of a swing. */
