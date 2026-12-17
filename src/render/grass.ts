@@ -32,7 +32,9 @@ attribute vec4 aInfo;  // x rotation, y tint, z nx, w nz
 uniform vec2 uFade;
 varying vec3 vWpos;
 varying vec3 vN;
-varying float vT;
+// On a subpixel blade the pixel centre may sit far past its tip.
+// Read height inside the covered samples before squaring it for sheen.
+centroid varying float vT;
 varying float vTint;
 varying float vShadow;
 varying float vGust;
@@ -92,7 +94,7 @@ uniform vec3 uGrass;
 uniform vec3 uGrass2;
 varying vec3 vWpos;
 varying vec3 vN;
-varying float vT;
+centroid varying float vT;
 varying float vTint;
 varying float vShadow;
 varying float vGust;
