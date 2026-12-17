@@ -3,6 +3,7 @@
  * Windfall, Anchorhold's ruins, the three far gates, and the first sky
  * roads between them (glow bridges, the Kite Run, gust vents).
  */
+import { homeward, unmarked, windCup } from './windfall/shore';
 import { raiderSail } from './windfall/raiders';
 import { moor } from './windfall/skiff';
 import { lake } from './windfall/water';
@@ -179,6 +180,8 @@ export function buildRoadTier(z: Zone): void {
     const up = z.pt(id, 15, -5);
     z.updraft('windfall_updraft', up.x, up.z, up.y - 1, up.y + 17, 4.6, 15, true, { from: 'windfall', to: 'windfall' });
     z.site('hint_updraft_ridden', up, 0);
+    windCup(z,15,-5);
+    homeward(z);
     // a fisher's jetty and a rowboat on the lake
     const jy = z.pt(id, 9, 12);
     const facing = z.face(9,12,-4,2);
@@ -188,11 +191,7 @@ export function buildRoadTier(z: Zone): void {
     jk.pier(7, 1.8, false);
     moor(z,jk,facing);
     // Quill's unmarked crate, tucked behind rocks on the far shore
-    const qc = z.pt(id, -30, 20);
-    const qk = z.put(id, -30, 20, 0.7, 1.5);
-    qk.crate(0.9).crate(0.6, 0.9, 0, 0.3, 0.4);
-    qk.b.box(0.5, 0.3, 0.02, { color: C.plum }, 0, 0.5, 0.46);
-    z.questObject('quill_crate', V(qc.x, qc.y + 0.6, qc.z), "Quill's Crate", 'Take');
+    unmarked(z);
     // a broken glow-road gate of the old builders, pointing at the Heights
     z.put(id, -8, -30, 0.4, 3).ruinArch(rng, 6, 4, true);
     z.put(id, -14, -27, 1.1, 1.5).pillar(rng, 3.6);
