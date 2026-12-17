@@ -17,7 +17,7 @@ import {
 import { GLSL_FOG, GLSL_NOISE, GLSL_UNIFORMS, withShared } from '../render/shared';
 import { approach, type BridgeFit } from './trails/landings';
 import { trestle } from './trails/trestle';
-import { crossing } from './trails/crossing';
+import { crossing, handrail } from './trails/crossing';
 import type { Kit } from './kit';
 
 const V = (x: number, y: number, z: number) => new Vector3(x, y, z);
@@ -41,7 +41,9 @@ export interface BridgeSpan {
  */
 export function ropeBridge(kit: Kit, a: Vector3, b: Vector3, o: { width?: number; sag?: number; lanterns?: boolean; banks?: BridgeFit['banks']; aprons?: BridgeFit['aprons'] } = {}): BridgeSpan {
   kit.at(0, 0, 0, 0);
-  const w = o.width ?? 2.0;
+  const opening = o.banks?.[0].def.id === 'westgate' && o.banks[1].def.id === 'orchard1';
+  // Keep the over-shoulder camera clear of the handrope from the new-game heading.
+  const w = o.width ?? (opening ? 2.68 : 2);
   const len = a.distanceTo(b);
   const sag = o.sag ?? Math.min(1.6, len * 0.055);
   const dir = b.clone().sub(a);
@@ -82,6 +84,19 @@ export function ropeBridge(kit: Kit, a: Vector3, b: Vector3, o: { width?: number
       const hy = count === 1 ? .9 + sag * .5 : .68 + rise * .5;
       const hz = count === 1 ? len / 2 : run / (2 * count);
       rails.push({ x: mid.x, y: mid.y + .6 + sag * .3 / count, z: mid.z, hx: .06, hy, hz, yaw });
+    }
+  }
+  if (opening && o.banks) {
+    // Join the first rail boxes just inside the span. A skew approach
+    // meets a length of rope instead of the end face of a post.
+    for (const s of [-1, 1]) {
+      const p = a.clone().addScaledVector(side, (w / 2 + .045) * s).addScaledVector(flat, .16);
+      const q = a.clone().addScaledVector(side, 2.793 * s).addScaledVector(flat, -5.526);
+      const mid = p.clone().lerp(q, .5);
+      const angle = Math.atan2(q.x - p.x, q.z - p.z);
+      rails.push({ x: mid.x, y: a.y + .547, z: mid.z, hx: .089, hy: .746, hz: p.distanceTo(q) / 2, yaw: angle });
+      q.y = o.banks[0].topY(q.x, q.z) ?? a.y;
+      handrail(kit, p.lerp(q, .064), q, angle, s);
     }
   }
   return { a, b, vertices: new Float32Array(verts), indices: new Uint32Array(idx), rails, length: len };

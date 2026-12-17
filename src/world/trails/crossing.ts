@@ -171,3 +171,65 @@ export function crossing(k: Kit, at: Arc, width: number, len: number, yaw: numbe
     }
   }
 }
+
+/** Handrails start on splayed anchors on the grassy bank. Keep the
+ * ropes above the knee so that the last few metres of cliff stay visible. */
+export function handrail(k: Kit, start: Vector3, end: Vector3, yaw: number, sign: number) {
+  const b = k.b;
+  const color: Paint = { color: 0xb9352b, grain: 'y' };
+  const ropeAt = (u: number, h: number) => {
+    const p = start.clone().lerp(end, u);
+    p.y += h - 0.113 * Math.sin(PI * (u < 0.48 ? u / 0.48 : (u - 0.48) / 0.52));
+    return p;
+  };
+  const post = (t: number, scale: number) => {
+    const p = start.clone().lerp(end, t);
+    b.push().translate(p.x, p.y, p.z).rotateY(yaw).scale(scale, 1, scale);
+    b.cyl(0.193, 0.245, 0.685, 7, { color: [0x754a44, 0xbb8460], kind: KIND.rock }, 0, -0.489);
+    b.cyl(0.129, 0.16, 1.149, 8, redwood, 0, 0.18);
+    b.cyl(0.163, 0.177, 0.237, 8, color, 0, 0.321);
+    b.cyl(0.17, 0.173, 0.154, 8, rope, 0, 1.067);
+    b.cyl(0.154, 0.191, 0.081, 8, copper, 0, 1.236);
+    b.cone(0.185, 0.156, 8, brass, 0, 1.308);
+    const near = detail(b, 'near');
+    b.cyl(0.196, 0.207, 0.049, 8, brass, 0, 0.203);
+    b.cyl(0.178, 0.182, 0.031, 8, cream, 0, 0.496);
+    b.cyl(0.161, 0.158, 0.052, 8, copper, 0, 0.679);
+    for (const y of [1.056, 1.149]) b.ring(0.163, 0.025, 4, 8, hemp, 0, y, 0);
+    b.push()
+      .translate(-sign * 0.154, 0.418, 0)
+      .rotateX(0.785);
+    b.box(0.043, 0.125, 0.125, cream);
+    b.box(0.048, 0.073, 0.073, brass).pop();
+    b.pole(V(0, 0.797, 0.05), V(sign * 0.429, -0.233, 0.121), 0.081, 5, beam);
+    near();
+    b.pop();
+  };
+  post(0.48, 0.81);
+  post(1, 1.12);
+  const near = detail(b, 'near');
+  for (const [a, d] of [
+    [0, 0.48],
+    [0.48, 1],
+  ]) {
+    for (let i = 0; i < 6; i++) {
+      const p = a + ((d - a) * i) / 6,
+        q = a + ((d - a) * (i + 1)) / 6;
+      b.pole(ropeAt(p, 1.126), ropeAt(q, 1.126), 0.054, 6, rail);
+      b.pole(ropeAt(p, 0.567), ropeAt(q, 0.567), 0.032, 5, rope);
+      if (i % 2 === 1) {
+        b.pole(ropeAt(p, 1.149), ropeAt(p, 0.527), 0.021, 4, hemp);
+        const knot = ropeAt(p, 1.119);
+        b.cyl(0.069, 0.073, 0.121, 6, i === 3 ? color : rope, knot.x, knot.y - 0.064, knot.z);
+      }
+    }
+  }
+  near();
+  const away = detail(b, 'beyondNear');
+  for (const [a, d] of [
+    [0, 0.48],
+    [0.48, 1],
+  ])
+    b.beam(ropeAt(a, 1.144), ropeAt(d, 1.144), 0.08, rail);
+  away();
+}

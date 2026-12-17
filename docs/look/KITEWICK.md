@@ -465,9 +465,18 @@ I returned to §§2.10, 5.9, 5.11 and 11 for the first twenty seconds after pres
 
 | Before the new handrope, facing the Orchard landing | Desktop calls | Desktop triangles | Portrait calls | Portrait triangles |
 |---|---|---|---|---|
-| New game, 103 frames after Begin | 165 / 582 / 13 | 1,318,074 / 2,518,188 / 26 | 134 / 437 / 13 | 1,119,127 / 2,010,976 / 26 |
+| New game, 104 frames after Begin | 165 / 582 / 13 | 1,318,074 / 2,518,188 / 26 | 134 / 437 / 13 | 1,119,127 / 2,010,976 / 26 |
 | Passing Oda | 173 / 572 / 13 | 1,406,410 / 2,591,836 / 26 | 142 / 440 / 13 | 1,203,019 / 2,122,150 / 26 |
 | Approaching the bridge | 175 / 546 / 13 | 1,480,303 / 2,625,802 / 26 | 137 / 422 / 13 | 1,221,751 / 2,078,064 / 26 |
 | Call Board | 175 / 501 / 13 | 1,633,526 / 2,493,926 / 26 | 150 / 386 / 13 | 1,376,543 / 1,822,030 / 26 |
 
-The pin uses desktop and portrait movement from the real opening camera at 30 Hz, sampled 49, 123 and 228 frames into a full forward press. The view already exceeds both triangle budgets at full distance. The gatehouse stands on the left. Its edge and the spare cart could carry more signs of work. The blue shrine on the right needs a clearer profile through the nearest lamp. The foremost trees and path have room for smaller scale, better contact and wear underfoot. Keep the centre free for Oda and the kite.
+The pin uses desktop and portrait movement from the real opening camera at 30 Hz, sampled 49, 123 and 269 frames into a full forward press. The view already exceeds both triangle budgets at full distance. The gatehouse stands on the left. Its edge and the spare cart could carry more signs of work. The blue shrine on the right needs a clearer profile through the nearest lamp. The foremost trees and path have room for smaller scale, better contact and wear underfoot. Keep the centre free for Oda and the kite.
+
+| Same timing, facing Westgate’s near bank | Desktop calls | Desktop triangles | Portrait calls | Portrait triangles |
+|---|---|---|---|---|
+| New game | 165 / 583 / 13 | 1,321,370 / 2,523,922 / 26 | 134 / 438 / 13 | 1,112,895 / 2,014,214 / 26 |
+| Passing Oda | 174 / 571 / 13 | 1,410,210 / 2,585,994 / 26 | 142 / 436 / 13 | 1,204,979 / 2,117,866 / 26 |
+| Approaching the bridge | 175 / 551 / 13 | 1,483,599 / 2,631,222 / 26 | 143 / 420 / 13 | 1,244,441 / 2,053,781 / 26 |
+| Call Board | 175 / 507 / 13 | 1,636,822 / 2,577,777 / 26 | 151 / 388 / 13 | 1,399,211 / 1,905,268 / 26 |
+
+The final heading differs by 2.99° from due east. The 2.68 m bridge and curved rope returns keep the over-shoulder camera clear. On the straight run, the minimum horizontal distance from the hero between X −219 and −190 went from 0.57 to 5.54 m on desktop, and stayed above 5.40 m on portrait. The real controller crosses both ways at 30 and 60 Hz. I tested through Oda’s opening with a fresh title on both layouts. Entering the talk changes the hero’s facing by almost a quarter turn. Releasing into that facing had sent a steady forward press over the northern cliff. Retaining the player’s initial road view here carried me to Orchard Step in both runs.

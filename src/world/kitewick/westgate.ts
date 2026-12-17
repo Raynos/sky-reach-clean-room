@@ -27,7 +27,9 @@ export function buildWestgate(z: Zone): void {
   z.put(id, 13, 5.5, 0).lampPost();
   z.h.world.addClearing(id, z.isl(id).def.x - 2.5, z.isl(id).def.z - 1.45, 1.89);
   z.npc('oda', id, -2.5, -1.45, 0.5);
-  // where a new warden first stands: just inside the arch, looking east
+  // Face the near end of the first rope. Due east missed its centre
+  // by almost two metres, so a steady forward press went over the lip.
   z.start.copy(z.pt(id, -14.5, 0, 0.05));
-  z.startYaw = Math.PI / 2;
+  const landing = z.pt(id, 20, 1.8);
+  z.startYaw = Math.atan2(landing.x - z.start.x, landing.z - z.start.z);
 }

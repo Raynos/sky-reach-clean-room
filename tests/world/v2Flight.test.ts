@@ -1,4 +1,4 @@
-import { Vector3 } from 'three';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { audio } from '../../src/core/audio';
 import { bus } from '../../src/core/events';
@@ -9,7 +9,8 @@ import { MAIN_QUEST_IDS } from '../../src/game/data/quests';
 import { createDirector } from '../../src/game/director';
 import { createRpg, type Rpg } from '../../src/game/rpg';
 import { memoryStorage } from '../../src/game/rpg/save';
-import type { CameraRig } from '../../src/player/camera';
+import type { Engine } from '../../src/render/engine';
+import { CameraRig } from '../../src/player/camera';
 import { Player } from '../../src/player/player';
 import { HARP } from '../../src/world/heights/approach';
 import { RUN_TO_PIER } from '../../src/world/kitewickJourney';
@@ -73,11 +74,48 @@ it('finds Oda’s talk prompt by walking straight along the opening road', async
       return director.prompt?.id === 'oda';
     });
     expect(director.prompt?.id).toBe('oda');
-    expect(Math.abs(player.pos.z - zone.start.z)).toBeLessThan(0.2);
+    // Measure the same straight line in the new game heading.
+    const step = player.pos.clone().sub(zone.start);
+    expect(Math.abs(step.x * Math.cos(zone.startYaw) - step.z * Math.sin(zone.startYaw))).toBeLessThan(0.2);
   } finally {
     director.dispose();
   }
 });
+
+it.each([30, 60])('can leave the Westgate arch on foot, cross the first rope and come back at %i Hz', async (hz) => {
+  const { physics, zone, player, pad, run } = await flightWorld(1 / hz);
+  const camera = new PerspectiveCamera(56, 1.6, .01, 700);
+  const lens = new CameraRig({ camera, baseFov: 56, applyFov() {} } as unknown as Engine, physics);
+  const crossing = zone.ways.ways.find(w => w.id === 'rope:westgate-orchard1')!;
+  for (const [yaw, stick] of [[zone.startYaw, 1], [zone.startYaw, .48], [Math.PI / 2, .82], [zone.startYaw - .046, .48]]) {
+    player.resetRide(zone.start, yaw);
+    pad.move.y = stick;
+    let low = Infinity, distance = Infinity;
+    lens.snapBehind(yaw, -.1);
+    run(11 / stick, () => {
+      low = Math.min(low, player.pos.y);
+      if (yaw === zone.startYaw) {
+        lens.update(1 / hz, { pos: player.pos, vel: player.vel, yaw: player.yaw, eye: 1.64 }, stick);
+        if (player.pos.x >= crossing.from.pos.x - 6) {
+          distance = Math.min(distance, Math.hypot(camera.position.x - player.pos.x, camera.position.z - player.pos.z));
+        }
+      }
+      return player.pos.x > crossing.to.pos.x + 1.3 || low < 248;
+    });
+    if (yaw === zone.startYaw) expect(distance, 'the handrope should not close the camera').toBeGreaterThan(4.4);
+    expect(low, 'a straight run should not need a rescue').toBeGreaterThan(249);
+    expect(player.pos.x).toBeGreaterThan(crossing.to.pos.x + 1.3);
+    expect(player.mode).toBe('foot');
+  }
+  const back = crossing.from.pos.clone().sub(crossing.to.pos).setY(0).normalize();
+  const p = crossing.to.pos.clone().addScaledVector(back, -2);
+  p.y = zone.isl('orchard1').topY(p.x, p.z)! + .05;
+  player.resetRide(p, Math.atan2(back.x, back.z));
+  pad.move.y = .66;
+  run(8, () => player.pos.x < crossing.from.pos.x - 6);
+  expect(player.pos.x).toBeLessThan(crossing.from.pos.x - 6);
+  expect(player.pos.y).toBeGreaterThan(249);
+}, WORLD_TEST_TIMEOUT);
 
 it('walks each new outer bridge from either bank at a light stick position', async () => {
   const { physics, player, pad, zone } = await flightWorld();
