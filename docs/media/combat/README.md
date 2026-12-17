@@ -1,11 +1,12 @@
 # Combat
 
-Every enemy family where it lives, the elites and the bosses, and each weapon class in use. Foes are placed with the game's own spawner (combat.spawnOne) at their home ground; the hero cannot die during a shot (god mode in tools/media/adapter.js) and takes no part in the result.
+Every enemy family where it lives, the elites and the bosses, and each weapon class in use, from the ram on the Westgate shoulder to Captain Vane Harrow on the Storm Crown. Foes are placed with the game's own spawner (combat.spawnOne) at their home ground, or are the game's own quest spawns where the caption says so; the hero cannot die during a shot (god mode in tools/media/adapter.js).
 
 Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions live in `tools/media/shots.js`; regenerate this file with `node tools/media/readme.mjs`.
 
 ## Contents
 
+- [The ram on the shoulder](#the-ram-on-the-shoulder)
 - [Cragrams on Goatfell](#cragrams-on-goatfell)
 - [Zephyrlings in the orchards](#zephyrlings-in-the-orchards)
 - [Kite raiders over the Windfall](#kite-raiders-over-the-windfall)
@@ -38,6 +39,16 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 - [The hawk launcher](#the-hawk-launcher)
 - [A flintlock shot](#a-flintlock-shot)
 
+## The ram on the shoulder
+
+<a href="the-ram-p.jpg"><img src="the-ram-p.jpg" height="180" alt="The ram on the shoulder, portrait 402x874"></a> <a href="the-ram-l.jpg"><img src="the-ram-l.jpg" height="180" alt="The ram on the shoulder, landscape 874x402"></a> <a href="the-ram-d.jpg"><img src="the-ram-d.jpg" height="180" alt="The ram on the shoulder, desktop 1440x900"></a>
+
+(portrait 402x874; landscape 874x402; desktop 1440x900)
+
+- **What:** The ram on the shoulder: a road ram, a Cragram, charging the hero at the head of the rope bridge to Kitewick, a red and gold kite on its line beside them, Kitewick's sign and stairs behind.
+- **Where:** The Westgate shoulder (-153, 252, 9), a new game at "A ram on the shoulder".
+- **Why:** V2's first fight: "Turn a road ram with your fan or defeat it" (mq01; westgate_duel in src/game/data/spawns.ts).
+
 ## Cragrams on Goatfell
 
 <a href="cragrams-p.jpg"><img src="cragrams-p.jpg" height="180" alt="Cragrams on Goatfell, portrait 402x874"></a> <a href="cragrams-l.jpg"><img src="cragrams-l.jpg" height="180" alt="Cragrams on Goatfell, landscape 874x402"></a> <a href="cragrams-d.jpg"><img src="cragrams-d.jpg" height="180" alt="Cragrams on Goatfell, desktop 1440x900"></a>
@@ -46,7 +57,7 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 - **What:** The hero swinging her fan at a herd of Cragrams, the stocky horned sky goats, name plates and levels over them, a swing arc in the air.
 - **Where:** Goatfell Meadows (-166, 265, -80).
-- **Why:** The first foes of the zone: the goat family (normal('goat', 'Cragram', ...) in src/game/data/enemies.ts), hunted in "A Board of Your Own" (mq02).
+- **Why:** The first foes of the zone: the goat family (src/game/data/enemies.ts), hunted for the windglass in "A Board of Your Own" (mq02).
 
 ## Zephyrlings in the orchards
 
@@ -56,7 +67,7 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 - **What:** Zephyrlings, little wind wisps, bobbing round the hero under the orchard trees as she swings.
 - **Where:** Orchard Steps (-188, 251, 3).
-- **Why:** The wisp family (Zephyrling, rare Gleamling) puffing through the orchards (the Cull: Zephyrlings bounty, src/game/data/quests.ts).
+- **Why:** The wisp family (Zephyrling, rare Gleamling) puffing through the orchards (Cull: Zephyrlings, src/game/data/quests.ts).
 
 ## Kite raiders over the Windfall
 
@@ -66,7 +77,7 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 - **What:** Two Kite Raiders, pirates hanging from red kites, swooping at the hero on the Windfall's slope, a damage number over one.
 - **Where:** The Windfall (14, 270, -62).
-- **Why:** The Gale-Thief's kite raiders (kite_raider in src/game/data/enemies.ts); they come in force in "Teeth of the Gale-Thief" (mq04) and the Kite Raid happening.
+- **Why:** Raiders peel off the passing ship in mq04: defend the landing or turn their own sail against them ("Raid on the Windfall"; kite_raider in src/game/data/enemies.ts).
 
 ## The Gull's crew on her main deck
 
@@ -74,9 +85,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Aboard the Cinder Gull: Gull Deckhands and a Gull Gunner lined up across the main deck with their plates, the hero among them, a mast's timbers in the foreground.
+- **What:** Aboard the Cinder Gull: Gull Deckhands, Gunners and a Brute on the main deck with their plates, the hero turning on them by the mast, cannon on the rail.
 - **Where:** The Gull's main deck, main quest at "The main deck"; the crew are the game's own deck spawns.
-- **Why:** "A pirate sky ship you board and fight through, deck by deck" (ZONE-DESCRIPTION.md); the crew families deckhand, gunner, bombardier (src/game/data/enemies.ts).
+- **Why:** "Break a deck blockade, silence the gun deck and descend to Grask" (mq09; gull_deck in src/game/data/spawns.ts).
 
 ## A Gull Brute
 
@@ -94,9 +105,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Driftrays, gliding sky mantas, sweeping over Highmeadow by its blue-roofed pavilion while the hero turns to meet them.
-- **Where:** Highmeadow (-14, 322, -24), the Gale Heights.
-- **Why:** The skyray family of the high isles (src/game/data/enemies.ts).
+- **What:** Two Driftrays, gliding sky mantas, hovering over Highmeadow by its tower and a red tent, their plates over them, the hero below turning to meet them. Weak: the rays are small in the frame.
+- **Where:** Highmeadow (-14, 322, -24), the Gale Heights; spawned unengaged so they hold off long enough to frame.
+- **Why:** The skyray family that swoops the ferry lanes (Cull: Driftrays; skyray in src/game/data/enemies.ts).
 
 ## Gloomwings at the Sunken Belfry
 
@@ -106,7 +117,7 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 - **What:** Gloomwings, pink moth-winged creatures, swarming the hero among the Sunken Belfry's ruined pillars.
 - **Where:** The Sunken Belfry (100, 96, 100), the Underglow.
-- **Why:** The Underglow's moths (gloomwing in src/game/data/enemies.ts), cleared in "Into the Underglow" (mq06).
+- **Why:** The Underglow's moths (gloomwing in src/game/data/enemies.ts); in mq06 you draw the flock past the swinging bells.
 
 ## Rootlings on the Mushroom Terraces
 
@@ -146,7 +157,7 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 - **What:** Old Butterhorn, the elite Cragram, a big pale ram with a lavender plate, squaring up to the hero past a standing stone as she swings. Weak: he is small behind the stone, and at the right edge in portrait.
 - **Where:** Goatfell Meadows (-166, 265, -80).
-- **Why:** An elite with its own bounty (elite('elite_butterhorn', ...) in src/game/data/enemies.ts; b_butterhorn in src/game/data/quests.ts).
+- **Why:** An elite with its own bounty (elite_butterhorn in src/game/data/enemies.ts; b_butterhorn in src/game/data/quests.ts).
 
 ## Whistling Meg
 
@@ -166,7 +177,7 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 - **What:** Red Jory on his kite, the smugglers' elite, diving at the hero past a signpost in Smugglers' Hollow.
 - **Where:** Smugglers' Hollow (146, 150, -84), the Underglow.
-- **Why:** The elite of the side quest A Quiet Word in the Hollow (elite_jory in src/game/data/enemies.ts).
+- **Why:** Kite raider elite, "wanted for forty-one counts of rudeness and two of piracy" (b_jory in src/game/data/quests.ts).
 
 ## The Tollkeeper
 
@@ -256,7 +267,7 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 - **What:** The Keelwarden, a mossy stone golem with crystal spikes and a glowing core, facing the hero as her gust skill bursts round her; its boss bar under the hero's bars.
 - **Where:** Heart of the Keel (30, 136, 46).
-- **Why:** The first boss (boss_keelwarden, level 6, in src/game/data/enemies.ts; mq05); the gust is the fan's skill, unlocked in mq04.
+- **Why:** The first boss (boss_keelwarden, level 6); in V2 he braces into the incoming wind and you turn the vane to expose his side (mq05).
 
 ## Bosun Grask Ironlung
 
@@ -264,9 +275,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The Gull's lantern-lit hold, crates stacked and the grated floor glowing, the hero's swing flaring gold with a damage number; Bosun Grask Ironlung's boss bar is up and the tracker reads "Defeat Bosun Grask Ironlung". Weak: Grask himself is lost behind the swing's flash.
+- **What:** The Gull's lantern-lit hold, crates stacked and the grated floor glowing, the hero's swing flaring gold with a damage number; Bosun Grask Ironlung's boss bar is up and the tracker reads "Defeat Bosun Grask Ironlung".
 - **Where:** The Cinder Gull's hold, main quest at "The bosun"; the game spawns him when the hero boards.
-- **Why:** The second boss, at the bottom of the flying dungeon (boss_grask in src/game/data/enemies.ts; mq09).
+- **Why:** The second boss, at the bottom of the flying dungeon: make his anchor catch a ring and haul open the hold's louvers (mq09; boss_grask in src/game/data/enemies.ts).
 
 ## Captain Vane Harrow
 
@@ -274,9 +285,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Captain Vane Harrow, the Gale-Thief, in his purple coat with batwing cape, closing on the hero across the Storm Crown's rune floor, his boss bar across the top.
+- **What:** Captain Vane Harrow, the Gale-Thief, in red coat and plumed hat with violet batwing sails, squaring up to the hero across the Storm Crown's rune floor, her boss bar across the top, the chained pylons behind. Weak: in portrait both are small.
 - **Where:** The Storm Crown arena (-8, 463, -22).
-- **Why:** The final boss (boss_vane, level 12, in src/game/data/enemies.ts; mq10).
+- **Why:** The final boss: "Harrow owns the rim" (boss_vane, level 12; docs/V2-FULL-REMAKE-PLAN.md, The final exam).
 
 ## Zephra, the Chained Gale
 
@@ -284,9 +295,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** Zephra, the Chained Gale, a pale ghost of wind streaming over the Storm Crown, chains running down to the pylons, the hero below. Weak: Zephra reads as a wash of light more than a shape.
+- **What:** Zephra, the Chained Gale, a long pale wind creature streaming over the Storm Crown, chains running down to the pylons, the hero below.
 - **Where:** The Storm Crown arena (-8, 463, -22).
-- **Why:** The stolen wind itself, who joins the final fight at Vane's half health (boss_zephra in src/game/data/enemies.ts).
+- **Why:** The stolen wind itself; freeing her is required: shoot the exposed collars one at a time and each release restores a note (mq10; boss_zephra in src/game/data/enemies.ts).
 
 ## The gust: the fan's skill
 
@@ -296,7 +307,7 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 - **What:** The gust: the hero's fan skill throwing a ring of wind into the Cragrams round her.
 - **Where:** Goatfell Meadows (-166, 265, -80).
-- **Why:** The fan's skill (Player.skillName 'gust' in src/player/player.ts), unlocked in "Teeth of the Gale-Thief" (mq04).
+- **Why:** The fan's skill (Player.skillName in src/player/player.ts); Ilse teaches the stronger Gust in mq04.
 
 ## A glaive's whirl
 
@@ -306,7 +317,7 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 - **What:** The Keelstone Glaive's whirl: a cyan spinning burst round the hero among the Rootlings on the Mushroom Terraces.
 - **Where:** The Mushroom Terraces (-60, 162, -100).
-- **Why:** Glaives spin (MELEE.glaive skill 'whirl' in src/player/player.ts; glaive_keel in src/game/data/items.ts).
+- **Why:** Glaives spin (MELEE.glaive in src/player/player.ts; glaive_keel in src/game/data/items.ts).
 
 ## A maul's slam
 
@@ -316,7 +327,7 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 - **What:** The Anchor Maul: the hero swinging the heavy maul among the Cragrams, a goat in front of her.
 - **Where:** Goatfell Meadows (-166, 265, -80).
-- **Why:** Mauls slam (MELEE.maul skill 'slam' in src/player/player.ts; maul_anchor in src/game/data/items.ts).
+- **Why:** Mauls slam (MELEE.maul in src/player/player.ts; maul_anchor in src/game/data/items.ts).
 
 ## A crossbow bolt
 
@@ -324,9 +335,9 @@ Re-shoot: `node tools/media/shoot.mjs combat/` (see `../README.md`). Captions li
 
 (portrait 402x874; landscape 874x402; desktop 1440x900)
 
-- **What:** The crossbow fired, first person: the Bellows Crossbow's sight in the frame, a Kite Raider diving in at the top.
+- **What:** The crossbow fired, first person: the Bellows Crossbow's brass gauge and sight in the frame, a Kite Raider diving in at the top.
 - **Where:** The Windfall (14, 270, -62).
-- **Why:** Ranged weapons go first person (makeCrossbow in src/entities/weapons.ts).
+- **Why:** Ranged weapons go first person (makeCrossbow in src/entities/weapons.ts); Corwin's dock practice teaches moving targets (mq04).
 
 ## The hawk launcher
 
