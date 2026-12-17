@@ -215,6 +215,8 @@ export function openStudio(game: Game, params: URLSearchParams) {
     crown.leave();
     boards.leave();
     game.newGame();
+    // Standalone board trials always finish on the market street.
+    zone.orchardRun.setOpeningArrival(stage==='world');
     game.time=game.engine.time=0;
     game.timeScale=1;
     player.boardHandling=tune;
