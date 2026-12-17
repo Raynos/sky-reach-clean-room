@@ -72,18 +72,29 @@ void main(){
   vec3 col;
   if (uMode < 0.5) {
     // a crescent: the head races along the arc, the blade thins out behind it
-    float head = uT * 1.65;
+    // Damage is live this frame. Let the edge cross the centre on
+    // contact and shed two finer, less luminous threads behind it.
+    float head = .557 + uT * 1.186;
     float behind = head - vUv.x;
     float k = clamp(behind / 0.8, 0.0, 1.0);
     float thick = smoothstep(0.0, 0.035, behind) * pow(1.0 - k, 0.75);
     float inner = 1.0 - thick * 0.9;
-    float body = smoothstep(inner, inner + 0.3 * thick + 0.02, vUv.y) * smoothstep(1.0, 0.95, vUv.y);
-    float core = smoothstep(0.72, 0.93, vUv.y) * smoothstep(1.0, 0.955, vUv.y);
+    float outer = 1.0 - smoothstep(.945, 1.0, vUv.y);
+    float body = smoothstep(inner, inner + .32 * thick + .023, vUv.y) * outer;
+    float cut = 1.-thick*(1.-vUv.y);
+    float split = .143*thick*sin(behind*6.11);
+    float crest = vUv.y - .896 + .032*sin(vUv.x*8.6+uT*5.);
+    float pix = max(.004, fwidth(crest));
+    float comb = abs(crest + split + .204*thick);
+    float thread = 1. - smoothstep(.006, .012+pix, comb);
+    thread += .54*(1.-smoothstep(.008,.012+pix,abs(crest+split+.396*thick)));
+    float core = smoothstep(.742, .939, cut) * outer * smoothstep(.35,.86,vUv.y);
+    core += .53*(1.-smoothstep(.009,.034+pix,abs(crest)));
     float streak = 0.72 + 0.28 * vnoise(vec2(vUv.y * 13.0, vUv.x * 2.0 + 3.0));
     float ends = smoothstep(0.0, 0.05, vUv.x);
     float fade = 1.0 - smoothstep(0.55, 1.0, uT);
-    a = (body * 0.5 * streak + core * 1.25) * thick * ends * fade;
-    col = mix(uColor2, uColor, core);
+    a = (body * .422 * streak + core * .976 + thread * .746) * thick * ends * fade;
+    col = mix(uColor2, uColor, min(1., core));
   } else {
     float band = smoothstep(0.0, 0.6, vUv.y) * smoothstep(1.0, 0.9, vUv.y);
     float edge = smoothstep(0.78, 0.93, vUv.y) * smoothstep(1.0, 0.94, vUv.y);

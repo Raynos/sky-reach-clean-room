@@ -50,32 +50,29 @@ export class GameFx {
     const fx = (this.fx = new Fx(scene, maxParticles, floor));
 
     // ── the player's own moves ──
-    bus.on('playerSwing', (e) => {
-      const delay = Math.max(0, e.dur * e.hit - 0.075);
-      this.after(delay, () => {
-        const p = this.player;
-        _v.set(p.pos.x, p.pos.y + 1.05, p.pos.z);
-        const yaw = p.yaw;
-        const hot: Rgb = e.weapon === 'maul' ? COL.ember : COL.white;
-        const cool: Rgb = e.weapon === 'maul' ? COL.gold : COL.cyan;
-        const a = e.anim;
-        if (a === 'fan1' || a === 'glaive1') fx.slash(_v, yaw, e.range + 0.5, e.arc, 1, hot, { tilt: 0.14, color2: cool, dur: 0.22 });
-        else if (a === 'fan2' || a === 'glaive2') fx.slash(_v, yaw, e.range + 0.5, e.arc, -1, hot, { tilt: -0.14, color2: cool, dur: 0.22 });
-        else if (a === 'fan3') fx.slash(_v, yaw, e.range + 0.6, 150, 1, hot, { tilt: Math.PI / 2, color2: cool, dur: 0.22 });
-        else if (a === 'fan4') {
-          fx.slash(_v, yaw, e.range + 0.7, 360, 1, hot, { color2: cool, dur: 0.34, inner: 0.3 });
-          this.after(0.06, () => fx.ring(_v2.set(p.pos.x, p.pos.y + 0.2, p.pos.z), 0.6, e.range + 1.2, 0.4, COL.cyan, 0.35));
-        } else if (a === 'glaive3' || a === 'maul1') fx.slash(_v, yaw, e.range + 0.6, 170, -1, hot, { tilt: Math.PI / 2, color2: cool, dur: 0.24 });
-        else fx.slash(_v, yaw, e.range + 0.6, e.arc, 1, hot, { tilt: 0.3, color2: cool, dur: 0.28 });
-      });
-    });
+    // Anticipation belongs to the rig. Make the stroke only when the
+    // simulation commits the sweep. Dodge can interrupt up to that frame.
     bus.on('playerSwingHit', (e) => {
-      if (e.tag === 'maul' && e.final) {
-        _v.copy(e.origin).setY(e.origin.y - 0.9);
-        fx.ring(_v, 0.5, e.range + 1, 0.45, COL.ember, 0.5);
+      if (e.tag === 'gust') return; // the gust already carries the picture
+      const yaw = Math.atan2(e.dir.x, e.dir.z);
+      const reverse = e.anim === 'fan2' || e.anim === 'glaive2' || e.anim === 'maul1';
+      const plunge = e.anim === 'fan3' || e.anim === 'glaive3' || e.anim === 'maul1';
+      const hammer = e.tag === 'maul', spin = e.arcDeg >= 360;
+      const hot = hammer ? COL.ember : COL.white;
+      const cool = hammer ? COL.gold : COL.cyan;
+      fx.slash(e.origin, yaw, e.range, e.arcDeg, reverse ? -1 : 1, hot, {
+        tilt: spin ? 0 : (reverse ? -1 : 1) * (plunge ? .278 : .108),
+        pitch: plunge ? (e.tag === 'fan' ? -.147 : .165) : 0,
+        color2: cool, dur: e.anim === 'fan4' ? .32 : hammer ? .262 : .219,
+        inner: spin ? .32 : .438,
+      });
+      if (hammer && e.final) {
+        _v.copy(e.origin).setY(e.origin.y - .9);
+        if (spin) fx.ring(_v, .54, e.range, .43, COL.ember, .452);
         fx.dust(_v, 16, 2.2);
-      } else if (e.tag === 'glaive' && e.arcDeg >= 360) {
-        fx.slash(e.origin, this.player.yaw + Math.random() * 6, e.range + 0.4, 300, 1, COL.white, { color2: COL.cyan, dur: 0.2 });
+      } else if (e.anim === 'fan4') {
+        const foot = e.origin.clone().setY(e.origin.y - .85);
+        this.after(.06, () => fx.ring(foot, .6, e.range, .382, COL.cyan, .315));
       }
     });
     bus.on('playerGust', (e) => {
