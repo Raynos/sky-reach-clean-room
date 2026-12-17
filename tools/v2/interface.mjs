@@ -32,14 +32,30 @@ const prep=()=>{
       r.core.inventory.add(item,1,{required:true,silent:true,equip:['fan_heights','board_swift','xbow_bellows'].includes(item)});
     }
   };
+  window.visit=async(place,chapter=0)=>{
+    g.menus.close();
+    const {rpg,zone,player}=g;
+    g.holdCombat=true;
+    for(let i=1;i<=chapter;i++)rpg.dev.completeQuest('mq'+String(i).padStart(2,'0'));
+    if(chapter>0)rpg.core.unlock('board');
+    const ground=zone.ways.place(place)?.pos;
+    if(!ground)throw Error(place);
+    player.resetRide(ground.clone().addScalar(.33),1.57);
+    await snapTick(29);
+  };
+  window.discover=()=>{
+    for(const i of g.world.islands)g.director.discovered.add(i.def.id);
+  };
   window.measure=()=>{
     const issues=[];
     for(const el of document.querySelectorAll('#hud button, #hud .tt-btn, .tt-name, .tt-foot, .tt-kick, .tt-tag, .tt h2,.tt summary, .mn button, .mn [role=button]')){
-      if(!el.offsetWidth)continue;
+      if(!el.offsetWidth||el.closest('#hud.portrait .mn-split:not(.show) .mn-detail'))continue;
       const r=el.getBoundingClientRect();
       if(r.left<-.5||r.right>innerWidth+.5||r.top<-.5||r.bottom>innerHeight+.5)issues.push([el.className,el.textContent.slice(0,26)]);
     }
-    return {layout:g.hud.layout,pos:g.player.pos.toArray(),eye:g.engine.camera.position.toArray(),yaw:g.rig.yaw,menu:g.menus.cur,issues};
+    const route=g.director.chartRoute?.();
+    return {layout:g.hud.layout,pos:g.player.pos.toArray(),eye:g.engine.camera.position.toArray(),yaw:g.rig.yaw,
+      menu:g.menus.cur,issues,mark:route?.label,crossings:route?.legs.map(l=>[l.id,l.kind,l.entry[1],l.exit[1]])};
   };
 };
 try{
@@ -64,6 +80,24 @@ try{
         n=44;
       }
       else if(action==='items'){await p.eval('progress()');continue}
+      else if(action==='known'){await p.eval('discover()');continue}
+      else if(action.startsWith('at-')){
+        const [,id,chapter]=action.split('-');
+        await p.eval('visit('+JSON.stringify(id)+','+Number(chapter||0)+')');continue;
+      }
+      else if(action.startsWith('open-')){await p.eval('__dbg.game.menus.open("map")');delay=390}
+      else if(action.startsWith('click-')){
+        const [,key,suffix]=action.split('-');
+        const button={rose:'.chart-rose',low:'.chip[data-id=low]',road:'.chip[data-id=road]',high:'.chip[data-id=high]',
+          all:'.chip[data-id=all]',plus:'.map-zoom .plus',minus:'.map-zoom .minus',locate:'.map-zoom .locate',next:'.chart-key',
+          first:'.course-leg',list:'.map-zoom .list',back:'.mn-back',shrine:'.shrow'}[key];
+        if(!button)throw Error(action);
+        await p.eval('document.querySelectorAll('+JSON.stringify(button)+')['+Number(suffix||0)+'].click()');
+        // Allow the real menu requestAnimationFrame queue (zoom, pan,
+        // filters and responsive redraws) to commit before freezing again.
+        await p.eval('new Promise(ok=>{__media.post=()=>{__media.freeze();__media.post=null;ok(1)};__media.thaw()})');
+        delay=400;
+      }
       else if(action==='begin'||action==='release'){
         await p.eval("document.querySelector('.tt-btn.gold').click()");
         n=action==='begin'?30:1;delay=801;

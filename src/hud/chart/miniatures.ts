@@ -195,3 +195,45 @@ export function windRose(c:Ink,x:number,y:number,r:number){
   bead(c,0,0,5,ink);bead(c,0,0,3.9,gold);bead(c,-.6,-.6,2,light);c.restore();
 }
 
+
+/** The three roving places have their own stamps, pinned to live sites.
+ * Keep the silhouette on one side of the tie point to leave room for the
+ * rider and a shrine on the deck. */
+export function vessel(c:Ink,id:string,x:number,y:number,unit:number) {
+  c.save();c.translate(x,y);c.scale(unit,unit);
+  c.lineCap='round';c.lineJoin='round';
+  etch(c,'M-26 5Q-8 15 22 7M-16 12Q-3 16 14 12',null,'#fffecc',3);
+  etch(c,'M-26 5Q-8 15 22 7M-16 12Q-3 16 14 12',null,'#568889',.76);
+  if(id==='mossback'){
+    etch(c,'M-30-2Q-27-10-14-10C-1-11 10-5 23-3Q23-10 32-13L28-6Q37-5 38 1Q31-2 26 1C19 8 0 11-19 8Q-33 5-30-2Z','#456378',ink,1.65);
+    etch(c,'M-26 3C-8 8 10 4 22 1Q9 9-15 8Q-26 7-26 3Z',light,ink,.63);
+    etch(c,'M-6 2Q1 9 14 12Q13 5 5 2','#577483',ink,1.12);
+    etch(c,'M-24-7Q-16-13-10-12Q2-14 12-6L8-4Q-15-4-24-7Z','#7d9d48');
+    bead(c,-20,-1.8,2.53,ink);bead(c,-20,-1.8,1.65,gold);bead(c,-20.4,-2,.72,light);
+    etch(c,'M-21-4C-19-15-28-17-30-16M-21-5Q-19-14-14-16',null,'#edf9dd',1.8);
+    c.save();c.translate(-4,-7);c.scale(.5,.5);gate(c);c.restore();
+  }else{
+    etch(c,'M-29-3L-17 8 12 9 27 0 25-5Z','#954433',ink,1.7);
+    etch(c,'M-26 0L15 2 27-3M-18 6L10 7',null,gold,1.6);
+    for(let i=0;i<6;i++){bead(c,-15+i*5.6,4,1.6,ink);bead(c,-15+i*5.6,4,.78,light)}
+    if(id==='cinder_gull'){
+      etch(c,'M-14-3V-21M0-3V-33M16-5V-26',null,ink,1.97);
+      for(const [u,v,k] of [[-14,-20,.57],[0,-30,.87],[16,-24,.76]]){
+        c.save();c.translate(u,v);c.scale(k,k);
+        etch(c,'M-10 0H10Q14 8 11 21Q1 16-10 22Q-6 9-10 0Z','#a52e38',ink,1.25);
+        etch(c,'M-7 10L0 4 8 10 0 8-2 15Z',gold);
+        etch(c,'M-12 0H12',null,ink,2);
+        c.restore();
+      }
+      c.save();c.translate(0,-32);flag(c);c.restore();
+    }else{
+      etch(c,'M-31-3L-27-7 21-10 26-5 20-2Z','#c5c46b');
+      c.save();c.translate(0,-5);c.scale(.53,.53);spire(c);c.restore();
+      c.save();c.translate(13,-4);c.scale(.55,.55);cottage(c);c.restore();
+      c.save();c.translate(-15,-3);c.scale(.65,.65);cottage(c,true);c.restore();
+      etch(c,'M-27-4L-34-25-28-27-17-5M19-5L26-28 33-23 26-4','#f49855',ink,1.2);
+      etch(c,'M-30-21L-25-12M29-21L25-12',null,light,2);
+    }
+  }
+  c.restore();
+}

@@ -598,15 +598,6 @@
   height: 100%;
   display: block;
 }
-#hud .map::after {
-  content: 'N';
-  position: absolute;
-  left: 50%;
-  top: 1px;
-  transform: translateX(-50%);
-  font: 700 9px/1 var(--serif);
-  color: var(--gold);
-}
 #hud .menus {
   position: absolute;
   right: calc(12px + var(--sar));

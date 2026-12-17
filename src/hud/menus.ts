@@ -12,11 +12,12 @@
 import './menus.css';
 import './chart/chart.css';
 import { ChartPaint, rim, skyChart } from './chart/terrain';
-import { windRose } from './chart/miniatures';
+import { vessel, windRose } from './chart/miniatures';
 import { bearingText, bridges, itinerary, legText, routeState, section } from './chart/course';
 import type { Way } from '../world/ways';
 import type { IslandDef } from '../world/island';
 import type { ChartRoute } from '../game/director/chart';
+import { KITEWICK_HOME } from '../world/kitewickRoutes';
 import { Inspection } from './inspection';
 import { Vector3, type WebGLRenderer } from 'three';
 import type { Rpg, InvSlotView, QuestLogEntry, BountyView, ShopItemView } from '../game/rpg';
@@ -1290,11 +1291,18 @@ class MenuSystem implements Menus {
         const why = !sh.unlocked ? 'Not attuned' : here ? 'You are here' : '';
         sp.acts.append(btn('gold cool', `${ICON.gust}${why || 'Ride the wind here'}`, () => this.travel(sh.id), !!why));
       }
+    } else if (pick?.kind === 'vessel') {
+      const berth=m.vessels.find(ship=>ship.id===pick.id);
+      if(berth){
+        const y=Math.round(berth.pos.y-p.y);
+        const height=Math.abs(y)<4?'at your height':Math.abs(y)+' m '+(y>0?'above':'below')+' you';
+        s.append(h('div','map-card',`<div class="mc-ic">${ICON.gust}</div><div><div class="q-kicker">Moving dock</div><h3 class="q-title">${esc(berth.name)}</h3><p class="q-sum">${Math.round(berth.pos.distanceTo(p))} m away · ${height}. ${esc(berth.hint)}</p></div>`));
+      }
     } else if (pick?.kind === 'island') {
       const isl = this.d.world.islands.find((i) => i.def.id === pick.id);
       if (isl) {
         const known = m.isDiscovered(isl.def.id);
-        const name = known ? (PLACE_NAMES[isl.def.id]?.name ?? isl.def.name ?? 'A nameless isle') : 'Uncharted isle';
+        const name = known ? (m.landName(isl.def.id) ?? isl.def.name ?? 'A nameless isle') : 'Uncharted isle';
         const tier = TIER_INFO[tierGroup(isl.def.tier)];
         const dist = Math.hypot(isl.def.x - p.x, isl.def.z - p.z);
         s.append(h('div', `map-card${known ? '' : ' locked'}`, `<div class="mc-ic" style="--sw:${TIER_SWATCH[isl.def.tier] ?? TIER_SWATCH.road}"><i class="sw"></i></div><div><div class="q-kicker">${isl.def.tier === 'crown' ? 'The Storm Crown' : tier.name}</div><h3 class="q-title">${esc(name)}</h3><p class="q-sum">${known ? `About ${Math.round(isl.def.y)} m up · ${Math.round(dist)} m from you.` : `Somewhere around ${Math.round(isl.def.y)} m. Nobody has charted it yet.`}</p></div>`));
@@ -1320,6 +1328,18 @@ class MenuSystem implements Menus {
         s.append(step);
       }
       if(route.recovery==='landing')s.append(h('p','q-sum','Land here first. Check the route again once your feet touch down.'));
+    }
+    if(m.vessels.length){
+      s.append(this.secHead('Moving docks'));
+      for(const ship of m.vessels){
+        const item=h('button','course-leg',`<i>${ICON.gust}</i><div><b>${esc(ship.name)}</b><small>${Math.round(ship.pos.y)} m up · ${Math.round(ship.pos.distanceTo(p))} m away</small></div>`);
+        item.addEventListener('click',()=>{
+          m.select({kind:'vessel',id:ship.id},true);
+          this.renderMapSide();
+          if(this.layout()==='portrait')this.hideDetail();
+        });
+        s.append(item);
+      }
     }
     s.append(this.secHead('Wind shrines', `${shrines.filter((x) => x.unlocked).length} attuned`));
     if (!shrines.length) s.append(h('p', 'mn-none', 'No wind shrines attuned yet.'));
@@ -1819,7 +1839,7 @@ const CONTROLS: Record<Scheme, [string, string][]> = {
 
 // ───────────────────────── world map ─────────────────────────
 
-type MapPick = { kind: 'shrine' | 'island'; id: string };
+type MapPick = { kind: 'shrine' | 'island' | 'vessel'; id: string };
 type TierFilter = 'all' | 'low' | 'road' | 'high';
 
 const TIER_INFO: Record<'low' | 'road' | 'high', { name: string; range: string }> = {
@@ -1845,6 +1865,7 @@ class MapView {
   private dpr = 1;
   private placed = false;
   route: ChartRoute | null = null;
+  readonly vessels: {id:string;name:string;pos:Vector3;hint:string}[]=[];
   private chosen = 0;
   private paints = new ChartPaint();
   private readonly overlook: HTMLElement;
@@ -1883,7 +1904,7 @@ class MapView {
       const command=btn('ghost sq '+id,mark,action);
       command.setAttribute('aria-label',title); command.title=title; zoom.append(command);
     }
-    this.overlook=btn('chart-key','',()=>this.focusLeg(0));
+    this.overlook=btn('chart-key','',()=>this.focusLeg(this.chosen));
     this.overlook.title='Show the next crossing';
     const compass=btn('chart-rose','<b>N</b>',()=>{
       this.v={cx:0,cz:0,s:mapFit(this.w,this.h)};
@@ -1918,6 +1939,7 @@ class MapView {
     this.changeFilter(this.homeBand());
     this.chosen=0;
     this.route=this.d.director.chartRoute?.()??null;
+    this.findVessels();
     this.updateKey();
     this.resize();
     this.draw();
@@ -1946,7 +1968,7 @@ class MapView {
     if (p && center) {
       const pos = this.pickPos(p);
       if (pos) {
-        const height = p.kind==='shrine'?this.shrineList().find(s=>s.id===p.id)?.pos.y:this.order.find(i=>i.def.id===p.id)?.def.y;
+        const height = p.kind==='island'?this.order.find(i=>i.def.id===p.id)?.def.y : (pos as Vector3).y;
         if(height!==undefined)this.changeFilter(this.homeBand(height));
         this.v.cx = pos.x;
         this.v.cz = pos.z;
@@ -1957,6 +1979,7 @@ class MapView {
   }
 
   private pickPos(p: MapPick): { x: number; z: number } | null {
+    if (p.kind==='vessel')return this.vessels.find(ship=>ship.id===p.id)?.pos??null;
     if (p.kind === 'island') {
       const i = this.d.world.islands.find((x) => x.def.id === p.id);
       return i ? { x: i.def.x, z: i.def.z } : null;
@@ -2041,6 +2064,26 @@ class MapView {
       e.classList.toggle('on',on);e.setAttribute('aria-pressed',String(on));
     }
     this.redraw();
+  }
+
+  private findVessels() {
+    this.vessels.length=0;
+    const {player,sites,rpg,director}=this.d;
+    const town=sites.get('kitewick_deck')?.pos;
+    if(town&&town.distanceToSquared(KITEWICK_HOME)>13*13)
+      this.vessels.push({id:'kitewick_deck',name:'Kitewick',pos:town,hint:'Look for the gold sails and the boarding stage.'});
+    const whale=sites.get('mossback')?.pos;
+    if(whale&&(rpg.unlocked('great_updraft')||director.discovered.has('mossback')||
+      whale.distanceToSquared(player.pos)<125*125||this.route?.legs.some(l=>l.toPlace==='mossback')))
+      this.vessels.push({id:'mossback',name:'Old Mossback',pos:whale,hint:'Land on the meadow behind his eyes.'});
+    const gull=sites.get('cinder_gull')?.pos;
+    if(gull&&rpg.unlocked('cinder_gull'))
+      this.vessels.push({id:'cinder_gull',name:'The Cinder Gull',pos:gull,hint:'Meet the rigging above the guns.'});
+  }
+
+  landName(id:string){
+    if(id==='kitewick'&&this.vessels.some(s=>s.id==='kitewick_deck'))return 'Kitewick Cradle';
+    return PLACE_NAMES[id]?.name;
   }
 
   private homeBand(y=this.d.player.pos.y):TierFilter{
@@ -2194,6 +2237,11 @@ class MapView {
     // shrines first (generous radius), then the topmost island under the finger
     let best: MapPick | null = null;
     let bd = 26 * 26;
+    for(const v of this.vessels){
+      if(!this.visible(this.homeBand(v.pos.y)))continue;
+      const d2=(this.sx(v.pos.x)-x)**2+(this.sy(v.pos.z)-13-y)**2;
+      if(d2<bd){bd=d2;best={kind:'vessel',id:v.id}}
+    }
     for (const s of this.shrineList()) {
       if(!this.visible(this.homeBand(s.pos.y)))continue;
       const dx = this.sx(s.pos.x) - x;
@@ -2226,6 +2274,7 @@ class MapView {
   private draw(): void {
     const g=this.g, w=this.w, h=this.h, s=this.v.s;
     if(w<2 || h<2)return;
+    this.el.classList.toggle('full-chart',s<=mapFit(w,h)*1.08 && h<w);
     const X=(x:number)=>this.sx(x),Y=(z:number)=>this.sy(z);
     g.setTransform(this.dpr,0,0,this.dpr,0,0);
     skyChart(g,w,h,X(0),Y(0),s);
@@ -2247,6 +2296,11 @@ class MapView {
     }
     g.globalAlpha=1;
     bridges(g,this.d.ways??[],X,Y,s,y=>this.visible(this.homeBand(y)));
+    for(const ship of this.vessels){
+      if(!this.visible(this.homeBand(ship.pos.y)))continue;
+      const x=X(ship.pos.x),y=Y(ship.pos.z);
+      vessel(g,ship.id,x,y-8,clamp(s*.49,.63,1.54));
+    }
     if(this.route)itinerary(g,this.route,X,Y,this.chosen);
     this.drawLabels();
     this.drawMarks();
@@ -2270,9 +2324,25 @@ class MapView {
     placed.push([0,0,Math.min(this.w,355),57],[this.w-68,0,this.w,69],
       [this.w-61,this.h-(this.d.layout()==='portrait'?220:165),this.w,this.h],
       [0,this.h-this.overlook.offsetHeight-20,this.overlook.offsetWidth+15,this.h]);
+    for(const ship of this.vessels){
+      if(!this.visible(this.homeBand(ship.pos.y)))continue;
+      const x=this.sx(ship.pos.x),y=this.sy(ship.pos.z);
+      placed.push([x-27,y-44,x+28,y+5]);
+      const chosen=this.selected?.kind==='vessel'&&this.selected.id===ship.id;
+      if(!chosen&&this.v.s<1.3)continue;
+      const name=ship.name;
+      g.font=`700 ${size}px ${SERIF}`;
+      const half=g.measureText(name).width/2+4;
+      const sx=clamp(x,half+4,this.w-half-4);
+      const yy=y-20-clamp(this.v.s*.49,.63,1.54)*29;
+      if(y<0||y>this.h||x<0||x>this.w||yy<18)continue;
+      placed.push([sx-half,yy-size*.62,sx+half,yy+size*.62]);
+      g.strokeStyle='#4a263c';g.lineWidth=4.2;g.strokeText(name,sx,yy);
+      g.fillStyle='#fff1bf';g.fillText(name,sx,yy);
+    }
     const list=this.order.filter(i=>this.disc.has(i.def.id)&&this.visible(i.def.tier)).sort((a,b)=>b.def.r-a.def.r);
     for(const {def:d} of list){
-      const name=PLACE_NAMES[d.id]?.name??d.name;
+      const name=this.landName(d.id)??d.name;
       if(!name||seen.has(name))continue;
       const big=d.r>=28;
       g.font=`${big?700:600} ${big?size:size-1}px ${SERIF}`;

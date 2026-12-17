@@ -222,8 +222,8 @@ function illustrate(isle:MenuIsland,p:Path2D,line:Float32Array):Painting {
   return {sheet,half};
 }
 
-/** Never keep the full world at maximum zoom in memory. Crop before a
- * painting is made. Panning round the world recycles the oldest sheets. */
+/** Make each painting once at a bounded resolution as it comes into view.
+ * Discard a large atlas when the player folds up the map. */
 export class ChartPaint {
   private painted=new Map<string,Painting>();
   private area=0;

@@ -6,6 +6,7 @@
 import { Vector3 } from 'three';
 import './hud.css';
 import './story.css';
+import { dial, wish } from './chart/dial';
 import { DangerWings } from './danger';
 import { bus } from '../core/events';
 import type { Input } from '../core/input';
@@ -1093,51 +1094,16 @@ export class Hud {
     const yaw = d.rig.yaw;
     const sy = Math.sin(yaw);
     const cy = Math.cos(yaw);
-    const range = this.layout === 'desk' ? 150 : 110;
+    const soaring=d.player.mode!=='foot';
+    const range=this.layout==='desk'?(soaring?117:75):(soaring?86:58);
     const k = S / 2 / range;
     const tx = (wx: number, wz: number): [number, number] => {
       const dx = wx - p.x;
       const dz = wz - p.z;
       return [S / 2 + (-dx * cy + dz * sy) * k, S / 2 - (dx * sy + dz * cy) * k];
     };
-    c.clearRect(0, 0, S, S);
-    const g = c.createRadialGradient(S / 2, S / 2, S * 0.1, S / 2, S / 2, S / 2);
-    g.addColorStop(0, 'rgba(255,214,170,0.5)');
-    g.addColorStop(1, 'rgba(120,72,120,0.55)');
-    c.fillStyle = g;
-    c.fillRect(0, 0, S, S);
-    // islands: below first (dim), then level, then above (outlined)
-    const isl = d.world.islands;
-    for (let pass = 0; pass < 3; pass++) {
-      for (let i = 0; i < isl.length; i++) {
-        const def = isl[i].def;
-        const dy = def.y - p.y;
-        const band = dy < -30 ? 0 : dy > 30 ? 2 : 1;
-        if (band !== pass) continue;
-        const ddx = def.x - p.x;
-        const ddz = def.z - p.z;
-        if (ddx * ddx + ddz * ddz > (range + def.r) * (range + def.r)) continue;
-        const [x, y] = tx(def.x, def.z);
-        c.beginPath();
-        c.arc(x, y, def.r * k * 0.96, 0, 6.283);
-        if (band === 0) {
-          c.fillStyle = 'rgba(96,60,104,0.5)';
-          c.fill();
-        } else if (band === 1) {
-          c.fillStyle = 'rgba(214,232,150,0.92)';
-          c.fill();
-          c.lineWidth = Math.max(1, S * 0.012);
-          c.strokeStyle = 'rgba(120,92,96,0.8)';
-          c.stroke();
-        } else {
-          c.lineWidth = Math.max(1, S * 0.014);
-          c.strokeStyle = 'rgba(255,244,222,0.75)';
-          c.setLineDash([S * 0.03, S * 0.03]);
-          c.stroke();
-          c.setLineDash([]);
-        }
-      }
-    }
+    const wp = this.director?.waypoint;
+    dial(c,S,p,yaw,range,d.world.islands,d.ways??[],wp?.wayId);
     const dot = (wx: number, wz: number, r: number, fill: string, clamp = false): void => {
       let [x, y] = tx(wx, wz);
       const ox = x - S / 2;
@@ -1161,25 +1127,9 @@ export class Hud {
     for (let i = 0; i < en.length; i++) if (en[i].alive && en[i].engaged) dot(en[i].pos.x, en[i].pos.z, S * 0.022, '#ff6a4a');
     const marks = this.director?.questMarkers();
     if (marks) for (const m of marks) dot(m.pos.x, m.pos.z, S * 0.032, m.kind === 'questTurnIn' ? '#86f2ff' : '#f8d27e');
-    const wp = this.director?.waypoint;
-    if (wp) {
-      const [x0, y0] = tx(wp.pos.x, wp.pos.z);
-      const ox = x0 - S / 2;
-      const oy = y0 - S / 2;
-      const dd = Math.hypot(ox, oy);
-      const lim = S / 2 - S * 0.07;
-      const x = dd > lim ? S / 2 + (ox / dd) * lim : x0;
-      const y = dd > lim ? S / 2 + (oy / dd) * lim : y0;
-      const r = S * 0.05;
-      c.save();
-      c.translate(x, y);
-      c.rotate(Math.PI / 4);
-      c.fillStyle = '#f8d27e';
-      c.strokeStyle = '#fff8ea';
-      c.lineWidth = 2;
-      c.fillRect(-r / 2, -r / 2, r, r);
-      c.strokeRect(-r / 2, -r / 2, r, r);
-      c.restore();
+    if(wp){
+      const [x,y]=tx(wp.pos.x,wp.pos.z);
+      wish(c,S,x,y,wp.pos.y-p.y);
     }
     // the player: an arrow pointing the way they face
     const a = d.player.yaw - yaw;

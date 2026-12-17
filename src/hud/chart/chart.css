@@ -94,3 +94,12 @@
 @media(max-width:370px) {
   #hud .map-stage .map-chips .chip { font-size:11px; padding:0 6px; }
 }
+
+#hud .mapsplit .course-leg i svg { width:16px; height:16px; }
+#hud .map-stage.full-chart .chart-key {
+  width:max-content; max-width:calc(100% - 100px); padding:10px 12px;
+}
+#hud .map-stage.full-chart .chart-key :is(strong,.chart-section,.chart-rise) { display:none; }
+#hud .map-stage.full-chart .chart-key:has(strong:first-child) strong { display:block; }
+#hud .map-stage.full-chart .chart-line small { display:none; }
+
