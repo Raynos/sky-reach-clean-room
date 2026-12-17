@@ -234,6 +234,7 @@ function belfry(z: Zone): void {
     onUse: () => {
       const ctx = z.ctx;
       if (!ctx) return;
+      z.previewWind('great_updraft');
       const p = V(c.x, c.y + 3, c.z);
       for (let i = 0; i < 4; i++) ctx.fx.ring(p, 1 + i * 2, 14 + i * 10, 1.2 + i * 0.4, [0.6, 2.4, 2.8], 0.6);
       ctx.fx.pillar(p, [0.6, 2.4, 2.8], 40, 90);
