@@ -72,3 +72,32 @@ The time across separately queried groups was 0.81–1.98 times the result from 
 At `d53410b`, individual draw traces found 141–253 adjacent phone-tier submissions sharing a material, attributes and identity transform. A static shadow prototype saved 93–100 phone-tier calls and 105–123 desktop calls. At a fixed Westgate pose its shadow pass submitted 618 fewer triangles and added 84.47 MiB of backing storage. The measured CPU frame delta ranged from 0.2 ms faster to 0.3 ms slower. The shipped renderer keeps the existing passes. A shared-buffer implementation would need the existing per-source culling and live index ranges in both passes. Runtime extension detection matters even where broad compatibility is reported. [MDN WebGL multi-draw reference](https://developer.mozilla.org/en-US/docs/Web/API/WEBGL_multi_draw)
 
 Raw frame and pass timings, boot profiles, and paired screenshots are under `/tmp/skyreach-v2/engine-perf`. `samples-v1-current.json` holds all 36 baseline shots, with per-pass counts and frame timings. `boot-pairs-kit-terrain.json`, `equivalence-transforms-storage.json`, and `passes-{terrain,transforms}.json` hold the controlled comparisons. The draw trace and scratch comparison are `draw-groups-head.json` and `samples-unbatched-batched.json`.
+
+## Live V2 with the HUD
+
+The two fresh openings used `6c80159`, the ordinary title and 300 wall-clock seconds each after Begin. The runs used keyboard and mouse at 1440×900 DPR 1 and emulated portrait touch at 402×874 DPR 2. Both reached the Rootvault with live inputs. The driver read the world to choose its inputs. The desktop run spent the last 61.6 seconds in a menu opened after the driver released pointer lock. The desktop row uses its active frames. The route driver's terrain search accounted for the longest opening gaps, 136 ms on desktop and 134 ms in portrait. The raw logs retain them. A nearby photo capture and short test ran from 03:25:34 to 03:25:48 UTC during the portrait run.
+
+Moored Kitewick, the live departure and Harrow's final gale were staged in the ordinary game at `228ec8c`. The actual bridle, controls, moving residents, boss hazards and HUD ran. The desktop rider led the town and landed on the moving dock. The portrait rider stayed on deck as a passenger. The governor stayed at tier zero across these captures on Chromium’s Apple M5 Pro Metal backend. GPU queries sampled every seventeenth staged frame. The figures are local measurements for these scenes and input layouts. Handset performance is open.
+
+| Scene | Layout | Frame interval median / p95 | Game CPU median / p95 | GPU median / p95 | Peak submitted triangles |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Opening | Desktop | 16.7 / 21.8 ms | 2.5 / 3.1 ms | — | 4.89 M |
+| Opening | Portrait | 16.7 / 22.2 ms | 2.6 / 3.2 ms | — | 4.14 M |
+| Moored Kitewick | Desktop | 16.7 / 21.2 ms | 2.7 / 3.6 ms | 6.45 / 15.90 ms | 4.05 M |
+| Moored Kitewick | Portrait | 16.7 / 20.9 ms | 2.6 / 3.4 ms | 8.48 / 15.87 ms | 3.51 M |
+| Kitewick departure | Desktop | 16.7 / 22.7 ms | 2.8 / 3.5 ms | 7.46 / 19.75 ms | 4.64 M |
+| Kitewick departure | Portrait | 16.6 / 22.7 ms | 2.9 / 3.3 ms | 8.44 / 18.51 ms | 3.97 M |
+| Harrow’s final gale | Desktop | 16.7 / 22.7 ms | 2.0 / 2.6 ms | 6.18 / 16.64 ms | 1.32 M |
+| Harrow’s final gale | Portrait | 16.6 / 22.7 ms | 1.9 / 3.0 ms | 6.93 / 17.90 ms | 1.28 M |
+
+The first live title rendered 2.87 s after navigation on desktop and 3.17 s on portrait. The local script arrived by 30 and 34 ms respectively. After Begin, the title yielded to play in 790 and 872 ms. The first fight added two shader programs on a frame that spent 15.6 ms in desktop rendering submission and 15.3 ms in portrait. First construction of the Galewing Fan took 5.9 and 6.8 ms. A first crossbow bolt took up to 0.2 ms in its projectile view. The opening game script was 6.62 MB uncompressed. Periodic samples showed 113.6–158.5 MiB of live JS heap on desktop and 115.5–163.3 MiB on portrait. The backing storage samples reached 356.3 and 344.3 MiB respectively.
+
+Separate CPU samples on cold `228ec8c` starts put 2.53 s of desktop and 2.41 s of portrait time under world construction. The authored zone and landscape dressing each took roughly one second inclusive. Mesh assembly accounted for 0.39–0.40 s across those stages. Early render work accounted for 0.21 s across the sampled boot. The profiler captures and source-mapped stacks are `boot-{desktop,portrait}.cpuprofile` and `boot-stacks.log`.
+
+The scratch vertex-bookkeeping experiment saved a median 13 ms on desktop and 34 ms on portrait across five alternating cold pairs per layout. The desktop attribute comparison matched all 2,069 geometries. The portrait snapshot included live particle and deck activity. The existing build path ships. The pair data is in `skin-pairs-{desktop,portrait}.json`.
+
+`7b4ad91` releases meshes and materials owned by the retired weapon. Over 24 visible equipment swaps in the paired desktop session, tracked WebGL geometries previously grew from 680 to 734. With release they finished at 679. The forced-GC backing storage grew 4.85 MiB before the change and 2.91 MiB afterward. Both runs used the same world stamp, ordinary first-person rendering and the same equipment sequence. Tam’s board parts share a separate resource cache.
+
+`eb862bd` measures the rim of a static glide when a caller reads its entry. The position is then reused. A paired `228ec8c` desktop launch with full HUD put the first airborne route search at 38.4 ms before and 2.7 ms afterward. Peak complete-frame CPU work fell from 42.0 to 14.7 ms. The two runs used the same board, took the line in flight and landed near x 21 m, z 0.8 m on the moving Heights deck. The graph evaluates the original route costs and reads moving landings at their live positions. The paired fixes passed 58 focused tests, including all four physical campaign routes, low landings, ranged input, board handling and save migration.
+
+Raw runs, Chromium heap samples, stage stills, route logs and the analysis script are in `/tmp/skyreach-live-perf`. The opening frame series are `opening-{desktop,portrait}/frames.json`. The staged series are `stages-228ec8c-{desktop,portrait}/{launch,fight}.json`. The waypoint pair is `stages-228ec8c-route-{before,after}-desktop/launch.json`.
