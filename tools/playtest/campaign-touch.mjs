@@ -165,6 +165,13 @@ const SAMPLE = `(() => {
     (!emberDefense && g.combat.groupAlive(place + '_warden') === 0));
   const galeDanger = place === 'shrine_gale' && !shrineClear ? g.combat.offscreenDangers(() => false)[0] : null;
   const incoming = galeDanger ? { pos: galeDanger.pos.toArray(), eta: galeDanger.eta, attack: galeDanger.attackId } : null;
+  const mossbackTow = q?.id === 'mq07' && beat === 'land' ? g.flows.river('great_updraft') : null;
+  const mossbackLanding = mossbackTow ? (() => {
+    const flow = { strength: 0, vel: new p.pos.constructor(), center: new p.pos.constructor() };
+    g.flows.sample(p.pos, flow, p.currentRiver);
+    return { active: mossbackTow.active, inWake: flow.id === 'great_updraft' && flow.kind === 'river',
+      mouth: mossbackTow.pts[0].toArray(), meadow: get('hint_mossback_landed') };
+  })() : null;
   const echoDeck = route?.wayId === 'kitewick:echo' ? g.zone.kitewick?.node : null;
   const echoAligned = !!echoDeck && !!g.flows.river('kitewick_echo_return')?.alignedEntry;
   const echoRail = echoAligned && routeWay
@@ -249,7 +256,7 @@ const SAMPLE = `(() => {
     floor: g.physics.groundY(p.pos.x, p.pos.z, p.pos.y + 0.6, 3),
     level: g.rpg.level, marks: g.rpg.marks, board: g.rpg.equipped.board?.itemId ?? '', melee: g.rpg.equipped.melee?.itemId ?? '', gear,
     beat, diversion: diversion ? { id: diversion, pos: get(diversion) } : null, aimTargets, arenaVane, keelCenter, collar: collar ? collar.toArray() : null,
-    launch, gale, galeVane, echoRail, echoAway, echoAligned, echoReturn, heskRoad, gullExit, crownEntry, homeRoad, oda, beforeEmberTow, shrineCenter, shrineClear, incoming,
+    launch, gale, galeVane, mossbackLanding, echoRail, echoAway, echoAligned, echoReturn, heskRoad, gullExit, crownEntry, homeRoad, oda, beforeEmberTow, shrineCenter, shrineClear, incoming,
     firstPerson: p.firstPerson, eye: g.engine.camera.position.toArray(), aimBlend: g.rig.fp,
     step: q ? q.id + '/' + q.stepIndex : '', objective: visible('.tracker'), hint: visible('.hint.show'), dialog: g.rpg.dialog.current?.npcId ?? null,
     prompt: real ? { id: real.id, kind: real.kind, name: real.name, pos: real.pos.toArray() } : null,
@@ -484,6 +491,7 @@ let lastHop = -60;
 let lastDodge = -60;
 let mountedRibbon = null;
 let glidingToHesk = false;
+let ridingMossbackWake = false;
 let heightsRunupReady = false;
 let echoRunupReady = false;
 let lastGearCheck = -60;
@@ -708,6 +716,36 @@ async function move(state) {
   }
   if (state.mode !== 'board') mountedRibbon = null;
   const prompt = state.prompt;
+  if (state.step.startsWith('mq07/') && state.support === 'mossback' && route) {
+    const walkShell = route.name === 'Walk up Mossback’s tail gangway';
+    const jumpShell = route.name === 'Jump from Mossback’s nose onto the meadow';
+    if (walkShell || jumpShell) {
+      if (state.mode === 'board') await tap('.actions .b-board');
+      else {
+        if (jumpShell && !state.airborne && state.time - lastHop > 0.64 && await tap('.actions .b-jump')) lastHop = state.time;
+        await stick(state, route.pos, clamp(horizontal(state.position, route.pos) * 115, 105, 460), 0.78);
+      }
+      return jumpShell ? 'move:jump-onto-mossback-meadow' : 'move:walk-mossback-tail-gangway';
+    }
+  }
+  if (!state.mossbackLanding || state.mode !== 'board') ridingMossbackWake = false;
+  if (state.mossbackLanding && state.mode === 'board' && !state.support) {
+    const { active, inWake, mouth, meadow } = state.mossbackLanding;
+    if (inWake) ridingMossbackWake = true;
+    if (inWake || (ridingMossbackWake && state.position[1] > meadow[1] - 1 && horizontal(state.position, meadow) < 25)) {
+      await wait(320);
+      return 'ride-mossback-wake';
+    }
+    if (state.river === 'great_updraft') {
+      if (active && state.position[1] > mouth[1] - 4.5) await stick(state, mouth, 330, 0.86);
+      else await wait(335);
+      return 'approach-mossback-wake';
+    }
+    if (active && state.position[1] > meadow[1] + 0.65 && horizontal(state.position, meadow) < 38) {
+      await stick(state, meadow, 240, 0.76);
+      return 'board-toward-mossback-meadow';
+    }
+  }
   if (state.step.startsWith('mq03/') && state.lookoutLift && route && !prompt &&
       (state.place === 'windfall' || state.river === 'windfall_updraft' || leavingLookoutLift)) {
     const goal = route.goal;

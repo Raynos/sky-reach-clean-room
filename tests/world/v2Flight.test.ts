@@ -1366,6 +1366,48 @@ it('travels the lower isles and returns to Fisher’s Cove before the Great Updr
   }
 });
 
+it.each([30, 60])('walks from Mossback’s lower tail to Suli with a real meadow landing at %i Hz', async (hz) => {
+  const dt = 1 / hz;
+  const { world, physics, zone, sites, combat, player, pad, rig, run } = await flightWorld(dt);
+  const director = createDirector({
+    rpg: rpg!, combat, player, sites, islands: world.byId, world: physics, ways: zone.ways,
+    input: { pressed: () => false },
+  }, { storage: memoryStorage(), ambient: [], happenings: false });
+  try {
+    for (const id of MAIN_QUEST_IDS.slice(0, 6)) rpg!.dev.completeQuest(id);
+    rpg!.flagEvent('mossback_called');
+    const mossback = sites.get('mossback')!;
+    const deck = mossback.anchor!;
+    player.resetRide(zone.start, 0);
+    run(38);
+    const tail = deck.localToWorld(new Vector3(1.4, -9.98, -65.55));
+    player.resetRide(tail, deck.rotation.y);
+    run(0.25, () => { director.update(dt); });
+    expect(player.platform).toBe(mossback.platform);
+    expect(rpg!.flag('mossback_landed')).toBe(0);
+    expect(director.waypoint?.label).toBe('Walk up Mossback’s tail gangway');
+
+    let usedGangway = false;
+    run(30, () => {
+      director.update(dt);
+      if (director.prompt?.id === 'suli') return true;
+      const marker = director.waypoint;
+      if (!marker) return;
+      const dx = marker.pos.x - player.pos.x, dz = marker.pos.z - player.pos.z;
+      rig.yaw = Math.atan2(dx, dz);
+      pad.move.y = Math.min(0.8, Math.hypot(dx, dz));
+      const place = deck.worldToLocal(player.pos.clone());
+      if (place.z > -34 && place.z < -31 && place.y > -4.6 && player.platform === mossback.platform) usedGangway = true;
+    });
+    const place = deck.worldToLocal(player.pos.clone());
+    expect(usedGangway, place.toArray().join(', ')).toBe(true);
+    expect(rpg!.flag('mossback_landed')).toBeGreaterThan(0);
+    expect(director.prompt?.id, place.toArray().join(', ')).toBe('suli');
+  } finally {
+    director.dispose();
+  }
+}, WORLD_TEST_TIMEOUT);
+
 it('leaves the Great Updraft, parks a neutral board on Mossback and lets the rider steer away', async () => {
   const { rig, player, pad, run, zone, sites, flows } = await flightWorld();
   const { x, z } = GREAT_UPDRAFT;

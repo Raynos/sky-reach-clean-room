@@ -5,7 +5,9 @@
 import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
 import { breathe, buildBlowhole } from './leviathan/blowhole';
 import { backGarden, backTrees } from './leviathan/garden';
+import { MOSSBACK_BACK as BACK, MOSSBACK_TAIL_WALK, MOSSBACK_TAIL_WALK_WIDTH, mossbackBackY as backY, onMossbackMeadow } from './leviathan/back';
 import { plantMeadow } from './leviathan/meadow';
+import { tailWalk } from './leviathan/tailWalk';
 import { letHimSee } from './leviathan/gaze';
 import { growSkin } from './leviathan/skin';
 import { heightsBerth } from './heights/berth';
@@ -66,13 +68,6 @@ export function swimPath(u: number, out: Vector3): Vector3 {
   leviathanPath(w, out);
   out.y += SWIM_LIFT * smooth(LIFT_UP[0], LIFT_UP[1], w) * (1 - smooth(LIFT_DOWN[0], LIFT_DOWN[1], w));
   return out;
-}
-
-/** The back-island is an ellipsoid cap; the collider is the same shape. */
-const BACK = { rx: 24, ry: 5, rz: 32, cy: -5, cz: -2 };
-function backY(x: number, zz: number): number {
-  const u = 1 - (x / BACK.rx) ** 2 - ((zz - BACK.cz) / BACK.rz) ** 2;
-  return BACK.cy + BACK.ry * Math.sqrt(Math.max(u, 0));
 }
 
 /** Mossback's outline, nose (s=0) to tail stock (s=1): half-width, height above and below the midline, midline height. */
@@ -142,6 +137,17 @@ function mossback(z: Zone): void {
     backGarden(b, backY);
     k.walk.reset().blob(BACK.rx, BACK.ry, BACK.rz, 3, { color: 0 }, 0, BACK.cy, BACK.cz);
     k.walk.reset().add(bodyLoft(16, 12), { color: 0 });
+    const halfThickness = 0.12;
+    for (let i = 1; i < MOSSBACK_TAIL_WALK.length; i++) {
+      const [z0, y0] = MOSSBACK_TAIL_WALK[i - 1];
+      const [z1, y1] = MOSSBACK_TAIL_WALK[i];
+      const dz = z1 - z0, dy = y1 - y0;
+      const pitch = -Math.atan2(dy, dz);
+      k.walk.push().translate(0, (y0 + y1) / 2 - Math.cos(pitch) * halfThickness, (z0 + z1) / 2 - Math.sin(pitch) * halfThickness)
+        .rotateX(pitch).box(MOSSBACK_TAIL_WALK_WIDTH, halfThickness * 2, Math.hypot(dz, dy) + 0.14, { color: 0 });
+      k.walk.pop();
+    }
+    tailWalk(k);
     backTrees(k, rng, backY);
 
     // ── the back-shrine and the Kite-mother's camp ──
@@ -213,7 +219,7 @@ function mossback(z: Zone): void {
   }
   z.h.sites.addInteractable({ id: 'windshrine_mossback_shrine', kind: 'shrine', pos: V(0, backY(0, 4) + 1, 4), name: "Mossback's Shrine", verb: 'Attune', radius: 3.6, markerY: 2.2, anchor: node });
   // the waypoint for "catch him" rides on the back of his island, the end nearest the Great Updraft
-  z.h.sites.set('hint_mossback_landed', V(-4, backY(-4, -16) + 1, -16), { anchor: node, platform: plat });
+  z.h.sites.set('hint_mossback_landed', V(-4, backY(-4, -11) + 0.25, -11), { anchor: node, platform: plat });
 
   // As he settles by the column, his wake rolls over the gap to the back meadow.
   // The bend starts outside the neutral spiral so it is an exit the rider chooses.
@@ -222,6 +228,7 @@ function mossback(z: Zone): void {
   const yaw = Math.atan2(forward.x, forward.z);
   const g = GREAT_UPDRAFT;
   const mouth = V(g.x - 11.6, g.y1 - 2.7, g.z + 9.2);
+  z.h.sites.set('mossback_tow_mouth', mouth);
   const meadow = V(-4, backY(-4, -11) + 2.1, -11).applyAxisAngle(V(0, 1, 0), yaw).add(rest);
   const wakeLine = [
     mouth, mouth.clone().lerp(meadow, 0.35).add(V(0, 2, 3)),
@@ -398,20 +405,9 @@ function mossback(z: Zone): void {
     eyes(dt, z.time, player.pos);
     plat.sync(Math.max(dt, 1e-3));
 
-    // first landing
     const on = player.platform === plat;
-    // he can swim over someone hanging in the air (a rider in the Great Updraft) and take her inside his hull:
-    // found standing in his belly, she is set on his back
-    if (on) {
-      node.worldToLocal(_q.copy(player.pos));
-      if (_q.y < -22) {
-        const k = Math.min(1, 0.7 / Math.max(1e-3, Math.hypot(_q.x / BACK.rx, (_q.z - BACK.cz) / BACK.rz)));
-        const lx = _q.x * k;
-        const lz = BACK.cz + (_q.z - BACK.cz) * k;
-        player.teleport(node.localToWorld(_q.set(lx, backY(lx, lz) + 0.3, lz)).clone(), player.yaw);
-      }
-    }
-    if (on && !landed) {
+    // Grazing the shell leaves enough room to miss the meadow. Keep him at the updraft until that landing is earned.
+    if (on && !landed && onMossbackMeadow(node.worldToLocal(_q.copy(player.pos)), 0.94)) {
       landed = true;
       parkArrival = holdUp && player.mode === 'board';
       if (!everLanded) bus.emit('questFlag', { flag: 'mossback_landed' });

@@ -16,6 +16,7 @@ import { bus as globalBus, type Emitter, type GameEvents } from '../../core/even
 import type { Enemy } from '../contracts';
 import { zephraLockPos } from '../combat/bosses';
 import type { Interactable, Site } from '../../world/sites';
+import { mossbackShellApproach } from '../../world/leviathan/back';
 import { GLOW_APPROACH_DISTANCE, glowBridgeApproach, type Leg } from '../../world/ways';
 import '../../world/worldEvents';
 import '../combat/events';
@@ -1033,7 +1034,11 @@ export class Director {
     if (found) {
       const openingCrossing = tq.id === 'mq01' && (step.id === 'goats' || step.id === 'bridges');
       this.routeWaypoint(wp, `${tq.id}#${tq.stepIndex}`, openingCrossing);
-      if (!wp.kind && tq.id === 'mq07' && step.id === 'suli') this.guideSuliApproach(wp, p);
+      if (tq.id === 'mq07' && (step.id === 'land' || step.id === 'suli' || step.id === 'gifts')) {
+        const shell = this.guideMossbackShell(wp, p, step.id === 'land');
+        if (!shell && step.id === 'land') this.guideMossbackWake(wp, p);
+        if (!shell && !wp.kind && step.id !== 'land') this.guideSuliApproach(wp, p);
+      }
       this.stairsUp(wp);
     }
     this.waypoint = found ? wp : null;
@@ -1095,6 +1100,47 @@ export class Director {
     deck.worldToLocal(this.suliMarkerLocal.copy(wp.pos));
     wp.near = 1.1;
     wp.label = 'Walk around the shrine to Suli';
+  }
+
+  private guideMossbackWake(wp: Required<Waypoint>, player: Vector3): void {
+    const { sites, player: rider } = this.host;
+    const mouth = sites.pos('mossback_tow_mouth');
+    if (!mouth || rider.currentRiver !== 'great_updraft') return;
+    wp.kind = 'updraft';
+    wp.wayId = 'great_updraft';
+    wp.onWay = false;
+    wp.exit.copy(wp.target);
+    const low = player.y < mouth.y - 4;
+    const ahead = _v.copy(wp.target).sub(mouth).setY(0).normalize();
+    const inWake = ahead.dot(_w.copy(player).sub(mouth)) > 1.5;
+    wp.pos.copy(inWake && !low ? wp.target : mouth);
+    wp.label = low ? 'Ride the updraft to the wake' : 'Follow the wake onto Mossback’s meadow';
+    wp.instruction = wp.label;
+  }
+
+  private guideMossbackShell(wp: Required<Waypoint>, pos: Vector3, landing: boolean): boolean {
+    const { player, sites } = this.host;
+    const deck = sites.get('mossback')?.anchor;
+    if (player.platform?.id !== 'mossback' || !deck) return false;
+    const from = deck.worldToLocal(_v.copy(pos));
+    const approach = mossbackShellApproach(from, _w);
+    if (!approach) return false;
+    if (approach === 'wedged') wp.pos.copy(pos);
+    else deck.localToWorld(wp.pos.copy(_w));
+    wp.kind = null;
+    wp.wayId = null;
+    wp.legs = 0;
+    wp.onWay = false;
+    wp.near = 1.1;
+    wp.label = approach === 'wedged' ? 'Use Unstuck in Settings to leave the shell'
+      : approach === 'jump' ? 'Jump from Mossback’s nose onto the meadow'
+      : 'Walk up Mossback’s tail gangway';
+    wp.instruction = wp.label;
+    if (!landing) {
+      deck.worldToLocal(this.suliMarkerLocal.copy(wp.pos));
+      this.followSuliOnDeck = true;
+    }
+    return true;
   }
 
   private moveSuliWaypoint(): void {
