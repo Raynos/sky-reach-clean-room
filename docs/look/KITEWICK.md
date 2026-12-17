@@ -340,3 +340,17 @@ I tested both faces of the drying cloth, the projecting eave trim and the custom
 I returned to §§2.10, 4.4, 5.9 and 6.4, the real Low Road entrance, the northern rescue net and the postgame parcel. From (−122.322, 127.143, 82.72) toward (−116.12, 126.474, 67.93) the rack is six unconnected rectangles beside a hut. From the current's start, the trusses of a floating pier and an undressed hanging ball obscure the route. The village view measures 224 / 137 / 13 draws and 1,255,297 / 1,325,178 / 26 triangles desktop at 57°, 152 / 105 / 12 and 972,437 / 1,198,438 / 24 at 71° portrait.
 
 Seat the pier on real ground, bring the line tackle around to the side and dress the drying racks in the colours of Nan's rescue corks. Preserve the launch, return fall, recovered net and the mail approach. Compare the line of sight through the current from land and from the deck.
+
+### Flying the High Road
+
+The first fishing run passed all four campaign checks including delivery and Continue. The Low Road apron also took six walking lines and six board approaches at two speeds in the exploratory test. A normal follow-camera ride gave a better view of the next problem.
+
+I returned to §§5.4–5.8 and 6.2. On the run to Crow's Perch I can count out a line of near-identical brown cups. The same shape recurs on either side of Ember's upper approach and behind the roofs on the Low Road. Record the boarded view with the usual rear camera at the mouths, free flight at 30 Hz with neutral controls after placement, then compare the shelf and the canyons from the same angles. A separate close camera here is one radius down from the stone centre, then offset 4.25 radii horizontally at yaw 1 and another .63 radii down, 49° desktop, 65° portrait. The measurements use the game counters in shadow, scene and post order.
+
+| View | Desktop calls | Desktop triangles | Portrait calls | Portrait triangles |
+|---|---|---|---|---|
+| Ember approach at 100 ticks, eye near (168, 386, 21) | 164 / 400 / 12 | 1,105,749 / 1,386,580 / 24 | 140 / 274 / 12 | 1,035,583 / 1,078,842 / 24 |
+| Galespine at 70 ticks, eye near (134, 402, −131) | 175 / 62 / 13 | 1,313,789 / 366,797 / 26 | 153 / 60 / 13 | 1,206,092 / 332,624 / 26 |
+| Perch stone 417 at (−145.719, 403.280, 218.549) | 58 / 64 / 12 | 406,222 / 252,364 / 24 | 51 / 52 / 12 | 296,854 / 219,454 / 24 |
+
+Keep each of the 537 little landing surfaces and the real flight corridors. Follow the strata through broken fingers, riven pendants and broad thin shelves. Let the exposed stone and what grows there tell the heights apart. The current merge of the tiny stones draws both variants of each turf rim at once. Recover that cost before adding small detail. On named isles carry a strong silhouette across the horizon so the rider can pick a landing while moving.
