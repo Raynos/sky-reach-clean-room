@@ -68,6 +68,7 @@ export interface Combat {
   useArenaAction(action: ArenaAction, point: Vector3): boolean;
   pulseBelfryBell(point: Vector3): number;
   setRamFence(point: Vector3 | null): void;
+  setShoulderApple(point: Vector3 | null): void;
   setGraskAnchorRing(point: Vector3 | null): void;
   groupAlive(id: string): number;
   spawnOne(
@@ -240,6 +241,9 @@ export class Mob implements Enemy {
   committed = false;
   chargeDistance = 0;
   ramRedirectUntil = 0;
+  shoulderRested = false;
+  shoulderRestUntil = 0;
+  shoulderApple: Vector3 | null = null;
   edgeBlocked = false;
   wallHit = false;
   hasFiringPosition = true;

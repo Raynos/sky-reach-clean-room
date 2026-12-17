@@ -53,6 +53,7 @@ export class Sim {
   readonly threats = new Set<Mob>();
   private readonly ready = new Set<Mob>();
   ramFence: Vector3 | null = null;
+  shoulderApple: Vector3 | null = null;
   graskRing: Vector3 | null = null;
   lastCombatAt = -1e9;
   private nextId = 1;
@@ -319,6 +320,21 @@ export class Sim {
     m.committed = false;
   }
 
+  restShoulderRam(m: Mob): void {
+    if (m.shoulderRested) return;
+    m.shoulderRested = true;
+    this.disengage(m);
+    m.shoulderRestUntil = this.time + Math.max(0, m.stateDur - m.stateTime) + 10;
+    m.shoulderApple = null;
+    m.fx.shoulderRest = 1;
+  }
+
+  endShoulderRest(m: Mob): void {
+    m.shoulderRestUntil = 0;
+    m.shoulderApple = null;
+    m.fx.shoulderRest = 0;
+  }
+
   // ───────────────────────── damage ─────────────────────────
 
   /** Apply a hit to an enemy. Returns true if it died from it. */
@@ -330,6 +346,7 @@ export class Sim {
     this.lastCombatAt = this.time;
     if (hs.fromPlayer) {
       m.lastPlayerHit = this.time;
+      if (m.shoulderRestUntil > 0) this.endShoulderRest(m);
       if (!m.engaged) this.engage(m);
     }
     // shove
@@ -448,6 +465,7 @@ export class Sim {
   kill(m: Mob, knockedOff: boolean, byPlayer: boolean): void {
     if (!m.alive) return;
     m.alive = false;
+    if (m.shoulderRestUntil > 0) this.endShoulderRest(m);
     m.hp = 0;
     m.atk = null;
     m.kinematic = false;

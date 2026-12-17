@@ -62,6 +62,7 @@ export class Meadow {
     this.opponent=undefined;
     g.holdCombat=false;
     g.combat.removeSpawnGroup(GROUP);
+    if(this.take==='apple')g.combat.resetGroup(ORCHARD);
     for(const rec of g.director.spawner.ambient)if(normalHerd.includes(rec.g.id))g.director.spawner.add(rec);
     g.rig.focus=null;
     g.rig.focusWeight=0;
@@ -98,7 +99,10 @@ export class Meadow {
     combat.update(1/60);
     // The Orchard has a real story group. Take the existing sheep, including
     // its quest identity, so the kite comes off the horn on the real event.
-    if(!apple)combat.addSpawnGroup({id:GROUP,defId,level,center,count:1,radius:0,leash:22,respawn:0,rareChance:0,dormant:true,hold:22});
+    if(apple){
+      const orchard=g.director.spawner.siteAmbient.find(rec=>rec.g.id===ORCHARD);
+      if(orchard)g.director.spawner.add(orchard);
+    }else combat.addSpawnGroup({id:GROUP,defId,level,center,count:1,radius:0,leash:22,respawn:0,rareChance:0,dormant:true,hold:22});
     combat.activateGroup(this.group);
     const e=this.opponent=combat.enemies.find(n=>n.spawnId===this.group&&n.alive)!;
     e.yaw=yaw-Math.PI;

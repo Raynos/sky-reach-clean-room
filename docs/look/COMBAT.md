@@ -18,6 +18,8 @@ The Warden faces up to one committed enemy at levels 1–3 and two from level 4.
 
 A Cragram scrapes for 0.8 seconds. Its direction is fixed when it plants a hoof. The line shown by `aoeTelegraph` matches the body's path. A sidestep leaves it skidding a few metres beyond the original target into one second of recovery. A light fan swipe can turn the shoulder in the back half of the tell or before the charging body connects. The contact uses `fan_reversal` and gives the new shove direction. The Westgate duel records the reversal immediately.
 
+After the first nonlethal reversal, the shoulder ram finishes its skid and rests for ten seconds. It approaches a clear, settled apple 1.3–4 m away. Another hit starts the rematch immediately. `shoulderRest` is `1` during the skid and approach and `2` at the apple. `appleX/Y/Z` give the fruit’s position. A cold Apple trial was started by touch, switched to Puff and back, then reversed with a timed fan press. The ram reached the fallen fruit and the rider held full health through the meal. Restart restored a single fresh ram.
+
 Old Butterhorn braces against ordinary interruption. Its 1.05-second tell, faster commitment and 1.6-second recovery give the rider time to bait it toward the cracked Goatfell rail. A fan turning the shoulder carries its momentum into the skid. A charge or redirected skid must physically meet the fence to release the cache. `ramFenceBroken` gives the enemy and rail location. Direct the dust and slats along the actual slide and keep the broken opening apparent on a return visit.
 
 ## Dungeon controls

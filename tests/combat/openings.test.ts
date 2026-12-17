@@ -139,6 +139,43 @@ it('a shoulder ram completes its tell, then returns home instead of pursuing int
   expect(player.hits).toHaveLength(0);
 });
 
+it('lets the first shoulder ram finish its skid, nuzzle a nearby apple and take a deliberate rematch', () => {
+  h = harness({ R: 35, level: 1 });
+  const { combat, player } = h;
+  const goat = combat.spawnOne('goat', v(4.4, ISLAND_Y, 0), 1, { spawnId: 'westgate_duel', engaged: true });
+  let reversed = false;
+  h.run(1.5, () => {
+    if (reversed || goat.state !== 'windup' || goat.stateTime < goat.stateDur * 0.55) return;
+    const origin = player.pos.clone().add(v(0, 1.05, 0));
+    const impact = goat.pos.clone();
+    reversed = combat.playerMelee(reedFan(origin, impact)) > 0;
+    expect(goat.fx.shoulderRest).toBe(1);
+    expect(goat.engaged).toBe(false);
+    expect(goat.state).toBe('stagger');
+  });
+  expect(reversed).toBe(true);
+  h.run(1.4);
+  expect(goat.engaged).toBe(false);
+  const apple = goat.pos.clone().add(v(2.35, 0.1, -0.3));
+  combat.setShoulderApple(apple);
+  h.run(5.0);
+  expect(goat.fx.shoulderRest).toBe(2);
+  expect(goat.fx.appleX).toBe(apple.x);
+  expect(goat.fx.appleZ).toBe(apple.z);
+  expect(goat.pos.distanceTo(apple)).toBeLessThan(1);
+  expect(goat.engaged).toBe(false);
+  expect(player.hits).toHaveLength(0);
+  expect(h.of('enemyAttack').filter(({ enemy, phase }) => enemy === goat && phase === 'windup')).toHaveLength(1);
+
+  player.pos.copy(goat.pos).add(v(-2, 0, 0));
+  const origin = player.pos.clone().add(v(0, 1.05, 0));
+  expect(combat.playerMelee(reedFan(origin, goat.pos))).toBe(1);
+  expect(goat.fx.shoulderRest).toBe(0);
+  expect(goat.engaged).toBe(true);
+  h.run(3);
+  expect(h.of('enemyAttack').filter(({ enemy, phase }) => enemy === goat && phase === 'windup')).toHaveLength(2);
+});
+
 describe('keg fuse', () => {
   it('warns at the keg’s actual resting point for a full fuse and cannot damage before then', () => {
     h = harness({ R: 30, level: 8 });

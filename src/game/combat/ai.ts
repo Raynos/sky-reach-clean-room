@@ -109,6 +109,7 @@ function spawnStep(sim: Sim, m: Mob): void {
 // ───────────────────────── idle / wander ─────────────────────────
 
 function idleStep(sim: Sim, m: Mob, dt: number): void {
+  if (m.shoulderRestUntil > 0 && shoulderRest(sim, m, dt)) return;
   if (sim.time >= m.nextThink) {
     m.nextThink = sim.time + 0.25 + sim.rng() * 0.1;
     if (sim.held(m) || canAggro(sim, m)) {
@@ -139,6 +140,37 @@ function idleStep(sim: Sim, m: Mob, dt: number): void {
   }
   if (m.flying) flyToward(m, m.lock.x, centre.y + m.def.hover, m.lock.z, m.def.walkSpeed);
   else moveToward(m, dx / d, dz / d, m.def.walkSpeed, dt);
+}
+
+function shoulderRest(sim: Sim, m: Mob, dt: number): boolean {
+  if (sim.time >= m.shoulderRestUntil || m.pos.distanceToSquared(sim.player.pos) > 19 ** 2) {
+    sim.endShoulderRest(m);
+    return false;
+  }
+  const offered = sim.shoulderApple;
+  if (!m.shoulderApple && offered) {
+    const distance = Math.hypot(offered.x - m.pos.x, offered.z - m.pos.z);
+    if (distance >= 1.3 && distance <= 4 && Math.abs(offered.y - m.pos.y) < 1.2) {
+      tmpEye.copy(m.pos).y += 0.85;
+      tmpTgt.copy(offered).y += 0.72;
+      if (sim.world.lineOfSight(tmpEye, tmpTgt)) m.shoulderApple = offered.clone();
+    }
+  }
+  const apple = m.shoulderApple;
+  if (!apple || !m.grounded) return true;
+  const dx = apple.x - m.pos.x, dz = apple.z - m.pos.z;
+  const distance = Math.hypot(dx, dz);
+  if (distance > 0.9) {
+    moveToward(m, dx / distance, dz / distance, Math.min(m.def.walkSpeed, (distance - 0.78) * 4), dt);
+    m.fx.shoulderRest = 1;
+  } else {
+    m.yaw = turnToward(m.yaw, yawOf(dx, dz), m.def.turnRate * dt);
+    m.fx.appleX = apple.x;
+    m.fx.appleY = apple.y;
+    m.fx.appleZ = apple.z;
+    m.fx.shoulderRest = 2;
+  }
+  return true;
 }
 
 function canAggro(sim: Sim, m: Mob): boolean {

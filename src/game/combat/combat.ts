@@ -542,6 +542,7 @@ export function createCombat(deps: CombatDeps): Combat {
       hs.pz = m.pos.z - nz * m.radius;
       const killed = sim.damageEnemy(m, hs);
       if (reversingGale && !killed) sim.arenaOpening(m, 'harrow_reversal', 3.8);
+      if (reversingRam && !killed && m.spawnId === 'westgate_duel') sim.restShoulderRam(m);
       if (reversingRam && m.spawnId.startsWith('westgate_')) bus.emit('questFlag', { flag: 'starter_ram_reversal' });
       count++;
     }
@@ -630,6 +631,9 @@ export function createCombat(deps: CombatDeps): Combat {
     pulseBelfryBell,
     setRamFence(point) {
       sim.ramFence = point ? (sim.ramFence ?? new Vector3()).copy(point) : null;
+    },
+    setShoulderApple(point) {
+      sim.shoulderApple = point ? (sim.shoulderApple ?? new Vector3()).copy(point) : null;
     },
     setGraskAnchorRing(point) {
       sim.graskRing = point ? (sim.graskRing ?? new Vector3()).copy(point) : null;
