@@ -13,8 +13,9 @@
       #app { position: fixed; inset: 0; }
       #gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
       #arrival{position:fixed;inset:0;z-index:99;background:#fbcc8e;color:#fff3d1;display:grid;justify-items:center;touch-action:none;user-select:none;overflow:hidden}
-      #arrival svg{position:absolute;width:100%;height:100%;top:0;left:0}
-      #arrival h1{font:500 clamp(38px,7.6vw,92px)/1.08 Georgia,'Times New Roman',serif;letter-spacing:-.05em;position:absolute;top:58%;margin:0;text-shadow:0 2px 25px #351b3d96}
+      #arrival > svg{position:absolute;width:100%;height:100%;top:0;left:0}
+      #arrival h1{font:500 clamp(38px,7.6vw,92px)/1.08 Georgia,'Times New Roman',serif;letter-spacing:-.05em;position:absolute;top:59%;margin:0;text-shadow:0 2px 25px #351b3d96}
+      #arrival h1 svg{display:block;width:min(61vh,75vw,635px);height:auto;filter:drop-shadow(0 8px 14px #331d337f)}
       #arrival p{position:absolute;bottom:11%;font:italic clamp(14px,2vw,22px) Georgia,serif;text-align:center;margin:0 1rem}
       #arrival-step{position:absolute;bottom:max(3.6%,env(safe-area-inset-bottom));font:600 11px/1.3 system-ui;text-align:center;letter-spacing:.13em;text-transform:uppercase;color:#f6ce96}
       #arrival button{position:absolute;top:40%;border:none;padding:1em 2em;border-radius:2em;font-weight:bold;background:#2c2336;color:white}

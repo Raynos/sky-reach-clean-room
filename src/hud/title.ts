@@ -1,17 +1,22 @@
 /**
  * Title overlay over the live world, and the victory card after the final boss.
  *
- *   const t = showTitle(hudRoot, { hasSave, onContinue, onNew });
+ *   const t = showTitle(hudRoot, { hasSave, level, chapter, onTug, onContinue, onNew });
  *   showEnding(hudRoot, { stats: endingStats(rpg, director.discovered.size), onClose });
  *
  * Both append to `#hud` (call after the Hud is built) and remove themselves.
  */
 import './menus.css';
+import './windTitle.css';
+import { windMark } from './windMark';
 import type { Rpg } from '../game/rpg';
 import { ICON } from './icons';
 
 export interface TitleOptions {
   hasSave: boolean;
+  level: number;
+  chapter: string;
+  onTug(x: number, y: number, held: boolean): void;
   onContinue(): void;
   /** A fresh journey was chosen (after a confirm when a save exists): reset, then play. */
   onNew(): void;
@@ -43,8 +48,8 @@ function el(tag: string, cls: string, html = ''): HTMLElement {
 }
 
 function button(cls: string, html: string, fn: () => void): HTMLElement {
-  const b = el('div', `tt-btn ${cls}`, html);
-  b.setAttribute('role', 'button');
+  const b = el('button', `tt-btn ${cls}`, html);
+  b.setAttribute('type', 'button');
   b.addEventListener('click', fn);
   return b;
 }
@@ -70,23 +75,35 @@ function fadeOut(root: HTMLElement, node: HTMLElement, ms = 620): void {
 
 /** The title screen: name, tagline, Continue / New Journey. */
 export function showTitle(root: HTMLElement, opts: TitleOptions): OverlayHandle {
-  const t = el('div', 'tt');
+  const t = el('div', 'tt wind-title');
   t.setAttribute('data-ui', '');
   const top = el('div', 'tt-top', `
-    <div class="tt-kick">A tale of the Reach</div>
-    <h1 class="tt-name">Sky Reach</h1>
-    ${FLOURISH}
+    <div class="tt-kick"><i></i>Wildshard<i></i></div>
+    <h1 class="tt-name"><span>Sky Reach</span>${windMark}</h1>
     <p class="tt-tag">The wind has been stolen. Ride out and bring it home.</p>`);
   const bottom = el('div', 'tt-bottom');
   const btns = el('div', 'tt-btns');
   const confirm = el('div', 'tt-confirm hidden', '<p><b>Begin a new journey?</b><span>Your current journey will be lost.</span></p>');
   const row = el('div', 'tt-btns');
   confirm.append(row);
-  const foot = el('div', 'tt-foot', '<kbd>Enter</kbd> to begin');
+  const foot = el('div', 'tt-foot', '<kbd>Enter</kbd> to '+(opts.hasSave?'continue':'begin'));
+  if (opts.hasSave) bottom.append(el('div', 'tt-post', `<b>Level ${opts.level}</b> ${esc(opts.chapter)}`));
   bottom.append(btns, confirm, foot);
-  t.append(top, bottom);
+  t.append(top, bottom, el('div','tt-kite','Drag to fly the kite'));
 
   let done = false;
+  let pointer: number | undefined;
+  const tug = (e:PointerEvent, held:boolean) => opts.onTug(e.clientX/innerWidth,e.clientY/innerHeight,held);
+  t.addEventListener('pointerdown', e => {
+    if(done || pointer !== undefined || e.button !== 0 || (e.target as Element).closest('.tt-bottom'))return;
+    t.classList.add('tugged');
+    t.setPointerCapture(pointer=e.pointerId);
+    tug(e,true);
+  });
+  t.addEventListener('pointermove', e => { if(pointer===e.pointerId)tug(e,true); });
+  t.addEventListener('lostpointercapture', e => {
+    if(pointer===e.pointerId){pointer=undefined;tug(e,false)}
+  });
   const finish = (fn: () => void) => {
     if (done) return;
     done = true;
@@ -98,6 +115,14 @@ export function showTitle(root: HTMLElement, opts: TitleOptions): OverlayHandle 
     if (!opts.hasSave) return finish(opts.onNew);
     btns.classList.add('hidden');
     confirm.classList.remove('hidden');
+    t.classList.add('confirming');
+    row.querySelector('button')?.focus();
+  };
+  const keep = () => {
+    confirm.classList.add('hidden');
+    btns.classList.remove('hidden');
+    t.classList.remove('confirming');
+    btns.querySelector<HTMLButtonElement>('.ghost')?.focus();
   };
   if (opts.hasSave) {
     btns.append(
@@ -108,13 +133,12 @@ export function showTitle(root: HTMLElement, opts: TitleOptions): OverlayHandle 
     btns.append(button('gold', '<span>Begin your journey</span>', () => finish(opts.onNew)));
   }
   row.append(
-    button('ghost', '<span>Keep my journey</span>', () => {
-      confirm.classList.add('hidden');
-      btns.classList.remove('hidden');
-    }),
+    button('ghost', '<span>Keep my journey</span>', keep),
     button('danger', '<span>Start anew</span>', () => finish(opts.onNew)),
   );
   const onKey = (e: KeyboardEvent) => {
+    if (e.code==='Escape' && t.classList.contains('confirming')) return keep();
+    if (e.target instanceof HTMLButtonElement && t.contains(e.target)) return;
     if (e.code !== 'Enter' && e.code !== 'NumpadEnter') return;
     e.preventDefault();
     if (!confirm.classList.contains('hidden')) return;
@@ -124,6 +148,12 @@ export function showTitle(root: HTMLElement, opts: TitleOptions): OverlayHandle 
   addEventListener('keydown', onKey);
   root.classList.add('tt-covered');
   root.append(t);
+  const splash = document.getElementById('arrival');
+  const carry = Number(splash?.dataset.tug);
+  if (Number.isFinite(carry) && splash?.hasPointerCapture(carry)) {
+    t.classList.add('tugged');
+    t.setPointerCapture(pointer=carry);
+  }
   return {
     close: () => {
       if (done) return;
@@ -134,15 +164,15 @@ export function showTitle(root: HTMLElement, opts: TitleOptions): OverlayHandle 
   };
 }
 
-/** The victory card after Captain Vane Harrow falls. */
+/** The victory card after the return to Westgate and Oda's first ride. */
 export function showEnding(root: HTMLElement, opts: EndingOptions): OverlayHandle {
   const t = el('div', 'tt end');
   t.setAttribute('data-ui', '');
   const card = el('div', 'end-card', `
-    <div class="tt-kick">Victory</div>
+    <div class="tt-kick">Sky Reach</div>
     <h2 class="end-name">The winds return</h2>
     ${FLOURISH}
-    <p class="end-txt">Vane Harrow is lost to the clouds, Zephra flies free, and the Windheart rings out across the Reach again. Kites rise over Kitewick. Old Mossback sings.</p>`);
+    <p class="end-txt">Below the bridges, Old Mossback sings. Above them, Zephra flies free. You look back at the turn by the apple trees. Oda’s already lining up for another go.</p>`);
   if (opts.stats.length) {
     const grid = el('div', 'end-stats');
     for (const s of opts.stats) grid.append(el('div', 'end-stat', `<b>${esc(String(s.value))}</b><span>${esc(s.label)}</span>`));
@@ -155,10 +185,12 @@ export function showEnding(root: HTMLElement, opts: EndingOptions): OverlayHandl
     fadeOut(root, t);
     opts.onClose();
   };
-  card.append(button('gold', `${ICON.gust}<span>Keep exploring</span>`, finish));
+  const explore = button('gold', `${ICON.gust}<span>Keep exploring</span>`, finish);
+  card.append(explore);
   t.append(card);
   root.classList.add('tt-covered');
   root.append(t);
+  explore.focus({ preventScroll: true });
   return {
     close: () => {
       if (done) return;

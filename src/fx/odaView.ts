@@ -1,7 +1,7 @@
 /** Westgate and the last ride share a kite, a piece of thread, and the people
  * holding it. The dynamic endpoint is the actual palm after the arms solve. */
 import {
-  DoubleSide, DynamicDrawUsage, Group, Mesh, Quaternion, Sphere, Vector3, type BufferAttribute,
+  DoubleSide, DynamicDrawUsage, Group, Mesh, Quaternion, Sphere, Vector3, type PerspectiveCamera, type BufferAttribute,
 } from 'three';
 import { makeBoard, turnBoard } from '../entities/board';
 import type { EnemyViews } from '../entities/enemyViews';
@@ -16,6 +16,7 @@ import { audio } from '../core/audio';
 import { setOdaKiteAway } from '../world/kitewick/odaKite';
 import type { Zone } from '../world/zone';
 import { COL, type Fx } from './fx';
+import type { FirstWind } from './firstWind';
 import { RamKite } from './ramKite';
 
 const ropeSteps=28,ropeSides=5;
@@ -23,7 +24,7 @@ const {sin,cos,PI}=Math;
 const point=v(),side=v(),up=v(),a=v(),along=v();
 const rotation=new Quaternion(),xAxis=v(1),zAxis=v(0,0,1);
 
-function line(){
+function kiteLine(){
   const b=new MeshBuilder();
   sweep(b,Array.from({length:ropeSteps+1},(_,i)=>v(0,0,i/ropeSteps)),.009,cloth(0xffe3a6,.41),ropeSides);
   const g=b.build();
@@ -99,11 +100,12 @@ function flick(r:Rig,t:number){
 export class OdaView {
   private tackle=new Group();
   private grip=reel();
-  private string=line();
+  private string=kiteLine();
   private snag:RamKite;
   private board=makeBoard();
   private weight=0;
   private beat='';
+  private gustStart=0;
   private hand='';
   private offer=0;
   private readonly giver=v();
@@ -120,6 +122,21 @@ export class OdaView {
     this.board.name='Brisa • the spare';
     zone.h.scene.add(this.board,this.tackle);
   }
+  /** Use the original kite throughout the title. The journey retakes
+   * the pose on the first input or as the camera reaches the road. */
+  opening(flight: FirstWind, camera: PerspectiveCamera, dt: number, live: boolean) {
+    const z=this.zone;
+    if (!live && !z.odaJourney?.state.kite.visible) return;
+    const wing=setOdaKiteAway(z,true);
+    if(!wing)return;
+    const at=flight.draw(camera,dt,live,wing,this.string.cord.position,z.ctx?.rpg.boardPatch??null);
+    if (!at) return;
+    if (live) this.gustStart=flight.gustClock-z.time;
+    this.tackle.visible=true;
+    this.grip.visible=!live;
+    this.string.aim(at,wing.node.position,z.time,.64,1.04);
+  }
+
   update(dt:number){
     const z=this.zone,state=z.odaJourney?.state;
     if(!state)return;
@@ -225,6 +242,6 @@ export class OdaView {
     wing.node.position.copy(this.knot);
     // The bridle looks into the line. The paper leans back from the holder.
     wing.node.rotation.set(.46+.06*cos(3.27*t),yaw+PI+.134*sin(t*1.64),.236*sin(t*2.41)-.17*state.wobble,'YXZ');
-    wing.pose(t,.56+.71*kite.tension,z.ctx?.rpg.boardPatch??null);
+    wing.pose(t+this.gustStart,.56+.71*kite.tension,z.ctx?.rpg.boardPatch??null);
   }
 }

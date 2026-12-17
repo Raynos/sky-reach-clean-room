@@ -71,13 +71,16 @@ export async function boot(step: (label: string) => void) {
     game.titleCam = true;
     showTitle(hudRoot, {
       hasSave,
+      chapter: hasSave ? (game.rpg.trackedQuest?.title ?? 'Free flight') : '',
+      level: game.rpg.level,
+      onTug: (x, y, down) => game.tugKite(x, y, down),
       onContinue: () => {
-        game.titleCam = false;
+        game.enterWorld(true);
         overlay(false);
       },
       onNew: () => {
         game.newGame();
-        game.titleCam = false;
+        game.enterWorld(false);
         overlay(false);
       },
     });

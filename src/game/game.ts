@@ -2,6 +2,7 @@
  * The game: owns every system and runs the frame.
  */
 import { Vector3 } from 'three';
+import { FirstWind } from '../fx/firstWind';
 import { bus } from '../core/events';
 import { Input } from '../core/input';
 import { Physics } from '../core/physics';
@@ -93,7 +94,8 @@ export class Game {
   private watchingRaid = false;
   private talkSide = 1;
   private talkAt = new Vector3();
-  private titleT = 0;
+  private firstWind?: FirstWind;
+  private readonly odaView: OdaView;
   private titleWasOpen = false;
   private titleHandoff = false;
   readonly menus: ReturnType<typeof createMenus>;
@@ -183,8 +185,8 @@ export class Game {
     this.onLate.push(departureWork(this.zone), boardingView(this.zone, this.director));
     const watch = new FerryWatchView(this.zone,this.director);
     this.onLate.push(dt => watch.update(dt));
-    const odaView = new OdaView(this.zone, this.player, this.fx.fx, this.enemyViews);
-    this.onLate.push(dt => odaView.update(dt));
+    this.odaView = new OdaView(this.zone, this.player, this.fx.fx, this.enemyViews);
+    this.onLate.push(dt => this.odaView.update(dt));
     bus.on('enemyHit', ({ enemy, tag }) => {
       if(tag==='fan_reversal' && enemy.spawnId==='westgate_duel') this.orchardGuest=enemy;
     });
@@ -287,7 +289,9 @@ export class Game {
     this.fps += (1 / Math.max(real, 1e-3) - this.fps) * 0.05;
     this.engine.resize();
     let dt = real;
-    if (this.paused) dt = 0;
+    // Keep the saved party, schedule and encounter clock exactly where
+    // the player left them until the title choice has been made.
+    if (this.paused || this.overlay || this.titleCam) dt = 0;
     // hit-stop freezes the world for a few frames; slow-mo stretches a moment
     if (this.hitStop > 0) {
       this.hitStop -= real;
@@ -321,13 +325,8 @@ export class Game {
     this.rig.mode = p.mode === 'board' ? 'board' : p.mode === 'dive' ? 'dive' : p.mode === 'vehicle' ? 'vehicle' : 'follow';
     if (this.titleCam) {
       this.titleWasOpen = true;
-      // a slow crane from over the gate up to a view of the whole sky, sun ahead; it eases down behind the hero on Begin
-      const u = 0.5 - 0.5 * Math.cos(this.titleT * 0.09);
-      this.rig.cinePos.set(p.pos.x - 42 - 15 * u, p.pos.y + 21.5 + 28 * u, p.pos.z - 30 + 70 * u);
-      this.rig.cineLook.set(p.pos.x + 123 + 60 * u, p.pos.y + 11.5 + 34 * u, p.pos.z + 20 - 40 * u);
-      this.rig.cineTarget = 1;
-      if (this.titleT === 0) this.rig.cine = 1;
-      this.titleT += real;
+      this.firstWind ??= new FirstWind(this.zone.start);
+      this.firstWind.view(this.rig, real);
     }
     // talking: the view comes round over the hero's shoulder onto whoever is speaking, and the hero turns to them
     this.vigil.update(dt);
@@ -439,6 +438,10 @@ export class Game {
     this.happenView.update(dt);
     this.fx.update(dt, real, !!this.talkingTo || this.director.windfallStillness>.001);
     for (const f of this.onLate) f(dt);
+    if (this.firstWind) {
+      if (this.titleCam || this.titleHandoff) this.odaView.opening(this.firstWind, this.engine.camera, real, this.titleCam);
+      else this.firstWind = undefined;
+    }
     this.hud.update(real);
     this.menus.update(real);
 
@@ -482,12 +485,25 @@ export class Game {
     this.engine.render(real);
   }
 
+  tugKite(x: number, y: number, held: boolean): void {
+    this.firstWind?.tug(x, y, held);
+  }
+
+  enterWorld(resuming: boolean): void {
+    this.titleCam = false;
+    // A saved rider can be deep underground or on a moving deck.
+    // Cut directly to their camera instead of sweeping through the world.
+    if (resuming || this.rig.motionScale === 0 || this.firstWind?.reducedMotion) {
+      this.rig.cine = this.rig.cineTarget = 0;
+      this.titleWasOpen = this.titleHandoff = false;
+    }
+  }
+
   private updateTitleHandoff(): void {
     if (this.titleWasOpen) {
       this.titleWasOpen = false;
       this.titleHandoff = true;
-      this.titleT = 0;
-      this.rig.cineRate = 1.5;
+      this.rig.cineRate = 1.91;
       this.rig.cineTarget = 0;
     }
     const { move, look } = this.input;

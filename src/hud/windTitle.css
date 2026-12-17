@@ -1,0 +1,201 @@
+/* Westgate. The letters and the real kite share the same air.
+ * Leave the middle of tall displays open for the silk. */
+#hud .tt.wind-title {
+  --cover: min(45vw, 92vh, 850px);
+  --gutter: max(5vw, var(--sal));
+  align-items: flex-start;
+  justify-content: center;
+  gap: clamp(28px, 8vh, 90px);
+  padding: var(--sat) 0 calc(6vh + var(--sab)) var(--gutter);
+  touch-action: none;
+  cursor: grab;
+  background:
+    radial-gradient(ellipse 56% 85% at 18% 55%, #24122caa 0%, #28132d65 58%, transparent 94%),
+    linear-gradient(103deg, #1c122c96, transparent 64%),
+    linear-gradient(#341b2b30, transparent 50%, #24122859);
+}
+#hud .tt.wind-title:active { cursor: grabbing; }
+#hud .tt.wind-title .tt-top, #hud .tt.wind-title .tt-bottom { width: var(--cover); }
+#hud .wind-title .tt-kick {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.4em;
+  margin: 0 0 1.1em;
+  color: #fff5d0;
+  font: 600 clamp(10px,.97vw,18px)/1.1 system-ui,sans-serif;
+  letter-spacing: .56em;
+  text-shadow: 0 2px 3px #2b132e, 0 0 16px #2b132e;
+}
+#hud .wind-title .tt-kick i {
+  position: relative;
+  display: block;
+  width: calc(var(--cover)*.15);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #ffddb3);
+}
+#hud .wind-title .tt-kick i:last-child { transform: scaleX(-1); margin-left: -.56em; }
+#hud .wind-title .tt-kick i::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: -2px;
+  width: 5px;
+  height: 5px;
+  background: #ffe8a8;
+  transform: rotate(45deg);
+}
+#hud .tt.wind-title .tt-name { width: 100%; margin: 0; font-size: 0; line-height: 0; filter: none; background: none; }
+.wind-name {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 3px 3px #311d2a66) drop-shadow(0 12px 16px #35182890);
+}
+#hud .tt.wind-title .tt-tag {
+  margin: .72em auto 0;
+  color: #fff6dd;
+  font: italic 500 clamp(15px,1.58vw,25px)/1.34 var(--serif);
+  text-shadow: 0 1px 3px #261020, 0 1px 8px #301429, 0 2px 18px #301429;
+}
+#hud .tt.wind-title .tt-bottom { gap: clamp(9px,1.8vh,21px); animation-delay: .23s; }
+#hud .tt.wind-title .tt-btns {
+  width: min(96%, max(330px, 71%));
+  margin: 0 auto;
+  gap: 8px;
+  grid-auto-flow: row;
+}
+#hud .tt.wind-title .tt-btn {
+  position: relative;
+  min-height: clamp(48px, 6.8vh, 68px);
+  border: none;
+  border-radius: 0;
+  padding: 0 18px;
+  background: linear-gradient(90deg, transparent, #271329be 18%, #271329ca 82%, transparent);
+  color: #fff1d8;
+  font: 600 clamp(18px, 1.54vw, 26px)/1.1 var(--serif);
+  letter-spacing: .045em;
+  box-shadow: none;
+  text-shadow: 0 1px 4px #311326;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+#hud .wind-title .tt-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: solid #ffe3b896;
+  border-width: 1px 0;
+  mask-image: linear-gradient(to right, transparent, black 22%, black 78%, transparent);
+}
+#hud .tt.wind-title .tt-btn.gold {
+  color: #471c2d;
+  background:
+    linear-gradient(0deg,#f0943e69,transparent 56%,#fff8def5),
+    linear-gradient(90deg, #e7842c, #ffda86 28%, #ffeca9, #ffda86 72%, #e7842c);
+  mask-image: linear-gradient(90deg, transparent, black 18%, black 82%, transparent);
+  text-shadow: 0 1px 0 #fff6cb;
+}
+#hud .wind-title .tt-btn.gold::after {
+  border-color: #fff9d8;
+  border-width: 2px 0;
+  box-shadow: inset 0 2px 1px #a96233, inset 0 -2px 1px #ad6734;
+}
+#hud .wind-title .tt-btn.gold span { display: flex; align-items: center; gap: 1.1em; }
+#hud .wind-title .tt-btn.gold span::before,
+#hud .wind-title .tt-btn.gold span::after {
+  content: '';
+  width: .48em;
+  height: .48em;
+  transform: rotate(45deg);
+  border: 1px solid #8c3c28;
+  background: #973d20;
+  box-shadow: inset 0 0 0 2px #ffe69b;
+}
+#hud .tt.wind-title .tt-btn:hover, #hud .tt.wind-title .tt-btn:focus-visible {
+  filter: brightness(1.13);
+  color: #fff6df;
+  background-color: #44263a98;
+  outline: none;
+  transform: scale(1.04);
+}
+#hud .tt.wind-title .tt-btn:focus-visible::after { border: 3px solid #fff; }
+#hud .tt.wind-title .tt-btn.gold:is(:hover,:focus-visible){ color: #6d2128; }
+#hud .tt.wind-title .tt-btn:active { transform: scale(.965); }
+#hud .wind-title .tt-post {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .84em;
+  color: #fff4da;
+  font: 600 clamp(15px,1.3vw,21px)/1.21 var(--serif);
+  text-shadow: 0 2px 3px #2d1325, 0 0 12px #341024;
+}
+#hud .wind-title .tt-post b {
+  color: #ffe295;
+  font: 700 .7em/1.15 system-ui,sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .11em;
+  border-right: 1px solid #ffdfb3ab;
+  padding-right: 1em;
+  white-space: nowrap;
+}
+#hud .wind-title .tt-foot { color: #fff2d8; text-shadow: 0 1px 3px #340e29, 0 0 7px #340e29; }
+#hud .wind-title.confirming :is(.tt-post,.tt-foot) {display:none}
+#hud .tt.wind-title .tt-confirm { border-radius: 7px; margin: auto; max-width: 420px; width: 100%; }
+#hud .tt.wind-title .tt-confirm .tt-btns { width: 100%; gap: 6px; }
+#hud .tt.wind-title .tt-confirm .tt-btn { padding: 0 6px; font-size: 16px; border-radius: 4px; }
+#hud .tt.wind-title .tt-confirm .tt-btn.ghost {background: #59324c}
+#hud .tt.wind-title .tt-confirm .tt-btn.danger {background: #963631}
+#hud .wind-title .tt-confirm .tt-btn span { margin: 0; color: inherit; font: inherit; }
+#hud .wind-title .tt-kite {
+  position: absolute;
+  right: calc(5vw + var(--sar));
+  bottom: calc(5vh + var(--sab));
+  color: #fff3d7;
+  font: italic 500 clamp(15px,1.3vw,21px)/1.32 var(--serif);
+  text-shadow: 0 1px 3px #240d29,0 3px 9px #2b0b24,0 1px 16px #301129;
+  animation: fly-paper 9s ease-in-out both;
+}
+#hud .wind-title.tugged .tt-kite { display: none; }
+@keyframes fly-paper { 0%, 10%, 100% { opacity: 0; } 25%, 87% { opacity: .99; } }
+
+@media (max-aspect-ratio: 1/1) {
+  #hud .tt.wind-title {
+    --cover: min(90vw, 57vh);
+    align-items: center;
+    justify-content: space-between;
+    gap: 0;
+    padding: calc(9vh + var(--sat)*.5) 0 calc(8vh + var(--sab)*.6);
+    background: linear-gradient(#24152eb0, #2a112d85 20%, transparent 42%, transparent 56%, #28132794 77%, #1f0a23cc);
+  }
+  #hud .tt.wind-title .tt-tag { max-width: 17em; font-size: clamp(16px,4.45vw,22px); }
+  #hud .wind-title .tt-kite { right: 0; width: 100%; bottom: 32%; }
+  #hud .wind-title .tt-kick { font-size: clamp(10px,2.38vw,15px); }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 605px) {
+  #hud .tt.wind-title {
+    --cover: min(49vw, 91vh);
+    --gutter: max(4vw,var(--sal));
+    gap: clamp(14px,6vh,33px);
+    padding-bottom: var(--sab);
+  }
+  #hud .wind-title .tt-kick { margin-bottom: .52em; font-size: 9px; }
+  #hud .tt.wind-title .tt-tag { font-size: clamp(13px, 1.81vw, 17px); margin-top: .38em; }
+  #hud .tt.wind-title .tt-btn { min-height: 44px; font-size: 17px; }
+  #hud .tt.wind-title .tt-btns { gap: 4px; }
+  #hud .tt.wind-title .tt-bottom { gap: 7px; }
+  #hud .tt.wind-title .tt-confirm { gap: 8px; padding: 10px; }
+  #hud .tt.wind-title .tt-confirm .tt-btn { font-size: 14px; }
+  #hud .tt.wind-title .tt-foot { display: none; }
+}
+@media (max-height: 340px) {
+  #hud .tt.wind-title .tt-tag { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #hud .tt.wind-title, #hud .tt.wind-title * { animation: none; transition: none; }
+  #hud .tt.wind-title.out { opacity: 0; }
+}
+

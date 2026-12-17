@@ -1,6 +1,11 @@
 // This is the only synchronous entry. The player can tug the paper kite
 // while the rest of the game downloads, even before WebGL is available.
+import { windMark } from './hud/windMark';
 const splash = document.querySelector<HTMLElement>('#arrival')!;
+const wordmark = splash.querySelector('h1')!;
+wordmark.setAttribute('aria-label','Sky Reach');
+// The two views overlap for one frame. Each needs its own paint IDs.
+wordmark.innerHTML = windMark.replaceAll('reach-', 'splash-').replaceAll('sail-rune', 'splash-star');
 const kite = document.querySelector<SVGGElement>('#paper-kite')!;
 const thread = document.querySelector<SVGPathElement>('#kite-thread')!;
 const tail = document.querySelector<SVGPathElement>('#kite-tail')!;
@@ -13,9 +18,15 @@ const tug = (ev:PointerEvent) => {
   tx=500+(ev.clientX-w/2)/k;
   ty=Math.min(334,Math.max(68,310+(ev.clientY-h*.5)/k));
 };
-splash.onpointerdown = ev=>{holding=true;tug(ev)};
-splash.onpointermove = ev=>{if(holding)tug(ev)};
-splash.onpointerup=splash.onpointercancel=()=>{holding=false};
+splash.onpointerdown = ev=>{
+  if(!ev.isPrimary || ev.button!==0 || (ev.target as Element).closest('button'))return;
+  holding=true;
+  splash.dataset.tug=String(ev.pointerId);
+  splash.setPointerCapture(ev.pointerId);
+  tug(ev);
+};
+splash.onpointermove = ev=>{if(holding && ev.isPrimary)tug(ev)};
+splash.onlostpointercapture=()=>{holding=false;delete splash.dataset.tug};
 const tick=(t:number)=>{
   if(!live)return;
   const dt = Math.min(.05,Math.max(0,(t-last)/1000));
