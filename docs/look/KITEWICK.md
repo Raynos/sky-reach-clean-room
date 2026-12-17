@@ -510,9 +510,20 @@ I compared both versions in the same browser frame, under one clock and camera. 
 
 On the wharf approach, taking the largest absolute RGB channel difference at each pixel gave an average of 0.052 on desktop and 0.079 on portrait, both out of 255. The paired images still showed individual differences on thin wires and tiny fittings. Reducing the distant leaf cards in an earlier trial shifted the title foliage more visibly, so I kept the fuller canopy. In the headless world without grass, the additional prop indices occupied 2,055,348 bytes. This remains above the original mobile triangle budget.
 
+In a second check, I switched between the original and reduced prop indices on a fixed frame in Chrome. The query covers an entire render, including shadows and post effects. Each pose used an alternating four-frame sequence, 76 frames, discarding the first 8. These are median GPU milliseconds from 34 samples per variant. Another browser was travelling through the campaign on the same machine. Both layouts ran on the desktop GPU.
+
+| Frozen view | Desktop before → after | Portrait before → after |
+|---|---|---|
+| First road | 6.25 → 5.96 | 7.31 → 7.07 |
+| Bridge | 8.05 → 7.70 | 8.78 → 8.51 |
+| Wharf | 7.68 → 7.07 | 9.23 → 8.77 |
+| Town rising | 9.91 → 9.80 | 7.63 → 9.39 |
+
+The first three scenes point to a saving on the road. The portrait launch was noisy. Repeating it with 88 samples per variant reversed the result to 9.53 → 8.91 ms. I can’t draw a speed conclusion for that shot. These timings isolate the skyline change on an earlier build and do not measure sustained phone performance.
+
 ### Coming in low beneath Kitewick
 
-After fresh Begin, walking forward past Oda without touching anything else takes the low recovery current and mounts the board. On that line the west stair is on the right. Holding forward passes beneath the four cradles. At eye (−123.85, 256.47, 13.38), and again at (−102.10, 256.69, 12.74), the red leeboards fill much of the frame. The gripper and long diagonal under the hull hide part of the rider as the camera follows through. I returned to §§2.10 and 5.9 to stage an actual stowed position, retain the opening air sequence and check the approach from the ground. The ride needs a reason to turn and see the boarding ramp on the right. The unlit bare planks and four simple stone supports currently do little to explain where to go.
+On the first build I checked, walking forward from Begin, past Oda without pressing another button, took the low recovery current and mounted the board. On that line the west stair is on the right. Holding forward passes beneath the four cradles. At eye (−123.85, 256.47, 13.38), and again at (−102.10, 256.69, 12.74), the red leeboards fill much of the frame. The gripper and long diagonal under the hull hide part of the rider as the camera follows through. I returned to §§2.10 and 5.9 to stage an actual stowed position, retain the opening air sequence and check the approach from the ground. At that point the rider needed a reason to turn toward the boarding ramp. The unlit bare planks and four stone supports did little to explain where to go.
 
 | Before | Desktop calls | Desktop triangles | Portrait calls | Portrait triangles |
 |---|---|---|---|---|
@@ -524,4 +535,26 @@ After fresh Begin, walking forward past Oda without touching anything else takes
 
 The home berth now packs four red fins into three alternating folds apiece. Each batten, hem and normal travels with its own panel. Motion starts on real vertical separation from the grippers. The folded reach stays under 6.11 m either side, opens beyond 6.8 m and folds back on approach. Under the home deck, the third-person eye follows the clearance for the length of the boom. Input, aim, first person, the deck view and the launch handoff keep their original coordinates.
 
-The private west-arrival-a and west-arrival-b captures show the original live low ride before and after, on desktop and portrait. The underDeck test casts to the rider’s chest through 644 positions, eastbound and westbound, against the actual deck lattice, rig and fins. All rays clear. The keel test covers 33 positions through lift and landing. Those checks and the lens and ranged combat cases passed together, 16 tests. The original Orchard approach is being revised independently.
+The private west-arrival-a and west-arrival-b captures show the original live low ride before and after, on desktop and portrait. The underDeck test casts to the rider’s chest through 644 positions, eastbound and westbound, against the actual deck lattice, rig and fins. All rays clear. The keel test covers 33 positions through lift and landing. Those checks and the lens and ranged combat cases passed together, 16 tests. The later shoulder landing adds an optional stop before the wharf.
+
+A separate 60 Hz walk used the real controller across the east and west ramps in both directions, on five lines between ±1.98 m at 43% and full speed. One of 40 crossings originally stopped beside the east fairlead. At that foot position, the controller hit the flat deck 20 times in a single step. Its usual 3 cm lift repeated the jam. A second attempt inside the existing gap, restricted to a stationary horizontal platform, frees the step. All 40 walks then passed. The small permanent regression places the same step first in the open and then against a blocking wall.
+
+I repeated the whole sweep on b338f26 at both 30 and 60 Hz. One initial 30 Hz exit started at the generic deck height at (−131.55, 258.06, 18.02), which put the player inside the low end of the sloping roof stair. I changed the harness to query the real support height on both banks before placing the player. The same footprints and sticks then passed all 80 crossings. This last sweep used a temporary test in a private copy.
+
+### The old wharf in service
+
+Both ramps have a working departure board on the first handrope post. Facing uphill, the painted arrow changes to a red cross and AWAY as soon as the village physically pulls clear. The whole assembly stands over the edge of the ramp. After a live low ride I moved the frame about a metre toward the post to clear the approaching camera. Oak stringers carry each plank joint, and the post feet follow the actual ground. A red kite, gilded sun, gulls and foam fill the dark west wall beneath Tam’s stair. The free ends of its three uprights now tie into a common beam under the stair.
+
+Below, Kitewick rests on four stone bearings with working spring bolts, an amber lamp under each brake hood and iron handwheels facing inward. The bolts withdraw together before lift and reset on return. I watched the same fittings through a staged passenger ride to the Heights and back. At 1.65 seconds into unfurling the pins were already 0.395 m down, with the blind still facing KITEWICK. In flight and at the distant berth, the boards read AWAY. On landing the bolts and signs returned to their original positions. Neither the new shore works nor the painted stair adds any support colliders.
+
+| After | Desktop calls | Desktop triangles | Portrait calls | Portrait triangles |
+|---|---|---|---|---|
+| West stair | 161 / 451 / 13 | 1,406,831 / 2,055,286 / 26 | 109 / 314 / 13 | 1,210,769 / 1,586,774 / 26 |
+| Cradle | 131 / 175 / 12 | 1,357,546 / 1,372,272 / 24 | 109 / 115 / 12 | 1,210,853 / 1,004,663 / 24 |
+| Hinges | 130 / 351 / 13 | 1,388,849 / 2,017,910 / 26 | 96 / 248 / 12 | 1,126,768 / 1,416,043 / 24 |
+
+These are frozen comparison poses on the same base as the earlier table, with all the home-berth changes applied. The three counts in each cell include the whole world, in shadow, scene and post order. At the west stair, +13,584 shadow triangles and +15,064 scene triangles in either layout, with three extra scene calls for the two moving boards and one shared set of bolts. Smaller stamped heads and simplified handropes saved about 4,300 triangles per pass from the first version. Camera-facing and shadow culling can change the totals, as in the portrait cradle view. The wharf is still over the original mobile scene budget.
+
+On b338f26, I started again from Begin at 30 Hz, once on desktop and once with portrait touch. Moving straight on past Oda showed her talk prompt and took the low current. Both layouts displayed “Let go to land by the ram” at (−167.82, 253.36, 13.90). Releasing forward there parked the rider at (−158.64, 251.63, 13.66), at rest with 120/120 health and the fan prompt. Portrait framed the ram, and desktop also showed Tam’s mural. A closer lamp post obscured the first letter on the board from that stopped desktop view. With forward held, both runs passed the new mural on the way beneath the town.
+
+The 23 selected controller cases passed, including the first ride, the two-stage departure, pilot and passenger paths, Brisa and Corwin, Oda’s opening and the Echo return. The departure regression checks both blind angles, the lead time on the spring bolts and their reset alongside the player’s moving-deck contacts.
