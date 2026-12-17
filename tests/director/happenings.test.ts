@@ -134,6 +134,22 @@ describe('happenings', () => {
     expect(r.rpg.happenings.isActive('starfall')).toBe(true);
   });
 
+  it('keeps Bartleby and optional raids off the first Kite Run, even if the player takes their time', () => {
+    r = makeRig({ happenings: true });
+    r.npc('merchant_balloon', 10, 0, 'object');
+    advanceTo(r, 'mq02', 'mount');
+    r.rpg.flagEvent('board_patch');
+    r.player.teleport(new Vector3(0, 250, 0));
+    r.run(340);
+    expect(r.rpg.happenings.active).toEqual([]);
+    expect(r.rpg.ferry.status).not.toBe('at_risk');
+    expect(r.rpg.reach.calls.some(c => c.id === 'merchant_balloon')).toBe(false);
+    r.rpg.flagEvent('first_road_drawn');
+    r.rpg.flagEvent('first_road_passenger');
+    r.run(31);
+    expect(r.rpg.happenings.active.length > 0 || r.rpg.ferry.status === 'at_risk').toBe(true);
+  });
+
   it('leaves the first meeting with Tam free of scheduled balloon visits', () => {
     r = makeRig({ happenings: true });
     r.rpg.dev.setLevel(2);

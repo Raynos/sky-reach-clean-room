@@ -1616,6 +1616,9 @@ export class Director {
     if (rpg.ferry.status === 'at_risk' || this.campaign.ferryWatch.pending) return;
     if (this.resp.active || rpg.dead || rpg.inCombat || rpg.dialog.current || this.campaign.windfallStillness > 0 ||
       rpg.level < 2 || !rpg.flag('board_patch')) return;
+    // Keep the one-shot board lesson and Brisa's first crossing audible.
+    // Defer optional visitors without disabling their voluntary starts.
+    if (rpg.quests.isActive('mq02') && !rpg.flag('first_road_passenger')) return;
     const y = this.host.player.pos.y;
     const tier = y < 212 ? 'low' : y < 292 ? 'road' : 'high';
     const c = this.candidates;
