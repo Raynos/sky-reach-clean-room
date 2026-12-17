@@ -704,6 +704,34 @@ async function move(state) {
     else await stick(state, state.diversion.pos, 510);
     return `divert:${state.diversion.id}`;
   }
+  if (route?.id === 'rootvault_return_lift' && state.support === 'rootvault_lift_car' &&
+      state.position[1] < route.exit[1] - .05) {
+    if (prompt?.id === 'rootvault_lift') await tap('.prompt:not(.hidden)');
+    await wait(340);
+    return 'ride-return-lift';
+  }
+  if (route?.id === 'rootvault_return_lift' && state.place === 'rootvault_heart' && state.mode === 'foot') {
+    const door = approachPoint(route.entry, route.exit, 3.85);
+    const dx = (door[0] - route.entry[0]) / 3.85, dz = (door[2] - route.entry[2]) / 3.85;
+    const u = state.position[0] - route.entry[0], v = state.position[2] - route.entry[2];
+    const rail = u * dz - v * dx;
+    const corner = [door[0] + Math.sign(rail) * 2.47 * dz, door[1], door[2] - Math.sign(rail) * 2.47 * dx];
+    const target = Math.abs(rail) < .47 ? route.entry :
+      (u * dx + v * dz < 2.6 && Math.abs(rail) > 1 ? corner : door);
+    await stick(state, target, clamp(horizontal(state.position, target) * 113, 80, 480), .72);
+    return 'enter-lift-through-open-end';
+  }
+  if (route?.kind === 'glow' && state.mode === 'foot' &&
+      (prompt?.id.startsWith('ride:' + route.id) || prompt?.id.startsWith('recover:' + route.id))) {
+    if (await tap('.prompt:not(.hidden)')) {
+      if (prompt.id.startsWith('ride:')) {
+        currentLeg = route.id;
+        mountedRibbon = route;
+        await wait(Math.min(9000, 670 + horizontal(route.entry, route.exit) * 75));
+      } else await wait(1180);
+      return 'use:' + prompt.id;
+    }
+  }
   const nearTask = prompt && (!route || horizontal(prompt.pos, route.goal) < 8 || horizontal(prompt.pos, route.pos) < 5);
   const welcome = prompt && ['oda', 'maren', 'tam', 'pim', 'corwin', 'ilse', 'nan', 'suli', 'hesk'].includes(prompt.id);
   const arenaPrompt = prompt && ['rootvault_turn_wind', 'gull_louvers', 'crown_gale_vane', 'belfry_lure_bell_1', 'belfry_lure_bell_2'].includes(prompt.id);
@@ -1116,6 +1144,10 @@ async function move(state) {
   if (airWay && (!glow || readyToMount) && distance < mountRadius && state.mode === 'foot' && state.time - boardedAt > 1.1) {
     const faced = await face(state, route.ribbonAim ?? route.exit);
     if (glow && Math.abs(angle(bearing(faced, route.ribbonAim ?? route.exit) - faced.yaw)) > 0.33) return 'align-glow-mouth';
+    // Older builds mount along the last walking tangent, even after a free look.
+    if (glow && horizontal(state.position, route.entry) > 4) {
+      await stick(faced, route.entry, 270, 0.84);
+    }
     if (await tap('.actions .b-board')) {
       boardedAt = state.time;
       currentLeg = route.id;
