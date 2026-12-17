@@ -38,6 +38,7 @@ interface StandIn {
   invulnerable: boolean;
   frozen: boolean;
   launched: boolean;
+  currentRiver?: string;
   readonly alive: boolean;
   applyHit(h: IncomingHit): boolean;
   teleport(p: Vector3, yaw?: number): void;
@@ -440,6 +441,24 @@ describe('the ways across (real world, headless)', () => {
           expect(director.waypoint!.wayId).toBeNull();
           expect(director.waypoint!.pos.distanceTo(B.sites.pos('rootvault_entrance')!)).toBeLessThan(0.1);
           player.mode = 'foot';
+        } else if (key === 'mq08/report') {
+          standOn('shrine_gale');
+          run(0.3);
+          expect(director.waypoint!.wayId).toBe('gale_ring_3');
+          // The live board reaches the north rim while its incoming river is still pulling.
+          const arrival = new Vector3(-71.1, 422.7, 78.3);
+          expect(W.placeOf(arrival)).toBe('shrine_echo');
+          player.teleport(arrival);
+          player.mode = 'board';
+          player.currentRiver = 'gale_ring_3';
+          run(0.3);
+          expect(director.waypoint!.wayId).toBe('gale_ring_3');
+          expect(director.waypoint!.onWay).toBe(true);
+          player.currentRiver = '';
+          player.mode = 'foot';
+          run(0.3);
+          expect(director.waypoint!.wayId).toBe('kitewick_echo_return');
+          rpg.dev.completeStep(id);
         } else if (key === 'mq05/galleries') {
           for (const [gallery, next] of [['rootvault_g1', 'rootvault_g2'], ['rootvault_g2', 'rootvault_g3'], ['rootvault_g3', 'rootvault_heart']]) {
             const vent = W.ways.find((way) => way.id === `vent:${gallery}-${next}`)!;

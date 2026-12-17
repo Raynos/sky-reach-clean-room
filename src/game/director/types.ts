@@ -22,6 +22,8 @@ export interface DirectorPlayer {
   readonly grounded?: boolean;
   /** Thrown by a gust vent, mid-arc. */
   readonly launched?: boolean;
+  /** The river currently carrying the player board. */
+  readonly currentRiver?: string;
   /** Input freeze (dialog, respawn fade). */
   frozen: boolean;
   teleport(p: Vector3, yaw?: number): void;

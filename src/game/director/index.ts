@@ -947,16 +947,20 @@ export class Director {
     const pl = this.host.player;
     const p = pl.pos;
     const span = { mode: pl.mode, launched: pl.launched };
+    const movingWithRiver = this.leg?.kind === 'river' && this.leg.way.open() &&
+      pl.currentRiver === this.leg.way.id && (pl.mode === 'board' || pl.mode === 'dive');
     if (key !== this.legKey) {
       const divider = key.indexOf('#');
       const sameQuest = divider > 0 && this.legKey.startsWith(key.slice(0, divider + 1));
       const current = this.leg;
       const bridge = current && (current.kind === 'rope' || current.kind === 'glow');
       // A reach objective can count while the rider is still over the gap.
-      if (!sameQuest || !bridge || !ways.onSpan(current, p, span)) this.leg = null;
+      if (!sameQuest || !(movingWithRiver || (bridge && ways.onSpan(current, p, span)))) this.leg = null;
       this.legKey = key;
     }
-    let here = ways.placeOf(p, pl.platform?.id ?? null);
+    // A river can reach a place's footprint before the board has finished the transfer.
+    const finishRiver = movingWithRiver && this.leg !== null && !pl.platform;
+    let here = finishRiver ? null : ways.placeOf(p, pl.platform?.id ?? null);
     // standing on a pier, a rim or a deck by an island counts as on it, unless she stands on the way itself (a bridge's planks)
     const standing = pl.mode === 'foot' && (pl.grounded ?? Math.abs(pl.vel.y) < 0.5);
     if (!here && standing && !(this.leg && ways.onSpan(this.leg, p, span))) here = ways.nearestPlace(p, false);
@@ -985,7 +989,7 @@ export class Director {
         shrines: this.host.rpg.shrines,
         inCombat: this.host.rpg.inCombat,
       })?.[0] : null;
-      if (next && next.kind !== 'glide' && ways.onSpan(next, p, span)) {
+      if (!finishRiver && next && next.kind !== 'glide' && ways.onSpan(next, p, span)) {
         leg = next;
         this.leg = next;
         this.legRode = true;
@@ -1031,7 +1035,7 @@ export class Director {
     this.airTick = 0;
     if (!leg) return;
     // out on the way (or carried on from it, not yet set down anywhere): show where it comes out
-    if (!here && ways.onSpan(leg, p, span)) this.legRode = true;
+    if (!here && (finishRiver || ways.onSpan(leg, p, span))) this.legRode = true;
     const on = !here && this.legRode;
     // lifted to the top of an updraft and held there: the wind has done its part, the marker goes on to the objective itself
     // (and stays there while she glides down to it; sunk well below it, she needs the wind again)
