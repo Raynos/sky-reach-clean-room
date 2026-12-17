@@ -1,7 +1,10 @@
 import type { Group } from 'three';
+import { FAN_STYLES, type FanStyle } from '../../entities/weapons';
+import { caption } from './lettering';
 import type { MeshBuilder } from '../../util/meshBuilder';
 import { Kit } from '../kit';
 import { detail } from '../artDistance';
+import { stockCounter } from './goods';
 import { pestleGrip, shearsGrip } from './tools';
 import { PI, P, SIDES, V, brass, beam, redwood, hemp, stay, bell, bake, ease, type Pose, type RigPose } from './craft';
 
@@ -74,18 +77,28 @@ export function tower(parent: Group, k: Kit): RigPose {
   };
 }
 
-function fan(b: MeshBuilder, color: number): void {
-  const p = (u: number, r: number) => {
-    const a = 0.28 + u * (PI - 0.56);
-    return V(r * Math.cos(a), r * Math.sin(a), u * 12 % 2 > 0.5 ? -0.07 : 0);
+/** Ilse's samples use the actual weapon dyes. Flat sections along a
+ * fan rib must agree across the fold or the gold edging comes apart. */
+function fan(b: MeshBuilder, style: FanStyle): void {
+  const p = (i: number, r: number) => {
+    const a = .28 + i * (PI - .56) / 12;
+    return V(r * Math.cos(a), r * Math.sin(a), i % 2 ? -.076 * r : 0);
   };
+  const stripe = [.277, .386, .416, .642, .691, .753, .784];
+  const bands = [style.cloth[0], P.gold, 0, style.cloth[1], style.cloth[0], style.edge];
+  const radius = (i: number, j: number) => stripe[j] + (j === 3 ? .072 * (i % 2) : 0);
   for (let i = 0; i < 12; i++) {
-    const u = i / 12, v = (i + 1) / 12;
-    b.quad(p(u, 0.31), p(u, 0.77), p(v, 0.77), p(v, 0.31), { color: i % 2 ? color : P.chalk, sss: 0.65 }, true);
-    b.beam(p(u, 0.018), p(u, 0.79), 0.023, brass);
+    for (let j = 0; j < bands.length; j++) {
+      b.quad(p(i, radius(i, j)), p(i, radius(i, j + 1)),
+        p(i + 1, radius(i + 1, j + 1)), p(i + 1, radius(i + 1, j)),
+        { color: bands[j] || style.cloth[i % 2], sss: .65, finish: 16,
+          emissive: j === 5 ? .442 * style.glow : 0 }, true);
+    }
+    b.beam(p(i, .018), p(i, .782), .021, { color: style.rib });
   }
-  b.beam(p(1, 0.02), p(1, 0.79), 0.023, brass);
-  b.torus(0.081, 0.03, 4, 7, brass);
+  b.beam(p(12, .02), p(12, .782), .023, { color: style.rib });
+  b.torus(.081, .023, 4, 9, brass);
+  b.blob(.049, .049, .058, 0, brass);
 }
 
 export function fanwright(k: Kit): void {
@@ -98,17 +111,33 @@ export function fanwright(k: Kit): void {
   }
   b.box(3.66, 0.114, 0.11, beam, 0, 2.83, 0.45);
   stay(b, V(-1.61, 2.8, 0.45), V(1.61, 2.8, 0.45), 0.21, 0.023);
-  b.push().translate(0.31, 1.38, 0.26).rotateX(-1.4).scale(0.78);
-  fan(b, P.plum);
+  b.push().translate(.735, 1.293, .251).rotateX(-1.568).scale(.659);
+  fan(b, FAN_STYLES.fan_paper);
   b.pop();
   for (let i = 0; i < 3; i++) {
-    b.push().translate(1.12 * (i - 1), i === 1 ? 2.07 : 2.21, 0.44).scale(0.69);
-    fan(b, [P.red, P.plum, P.amber][i]);
+    const x = 1.105 * (i - 1);
+    const y = i === 1 ? 2.061 : 2.171;
+    for (const side of SIDES) {
+      b.beam(V(x, y, .442), V(x + side * .239, 2.838, .442), .017, hemp);
+    }
+    b.push().translate(x, y, .481).scale(i === 1 ? .797 : .664);
+    fan(b, [FAN_STYLES.fan_mossleaf, FAN_STYLES.fan_lantern, FAN_STYLES.fan_hornrib][i]);
     b.pop();
   }
   for (let i = 0; i < 4; i++) {
-    b.box(1.12, 0.077, 0.69, { color: [P.sail, P.cedar, P.plum, P.ivory][i] }, 0.74, 0.99 + 0.078 * i, 0);
+    b.box(1.12, .077, .69, { color: [P.sail, P.cedar, P.plum, P.ivory][i], finish: 16 }, .74, .979 + .078 * i, 0);
+    b.box(1.07, .011, .699, beam, .74, .985 + .078 * i, 0);
+    b.push().translate(-1.37, .953, -.28 + .173 * i).rotateZ(-.081 * i);
+    b.cyl(.07, .068, .168 + .03 * i, 7, { color: [P.plum, P.red, P.gold, P.green][i], finish: 16 });
+    b.cyl(.082, .081, .032, 7, hemp, 0, .159 + .03 * i, 0);
+    b.pop();
   }
+  b.box(2.51, .49, .097, beam, 0, .51, .434);
+  b.box(2.39, .381, .088, { color: P.plum }, 0, .507, .462);
+  b.push().translate(0, .514, .516);
+  caption(b, 'FENNICK FANS', .201, 2.024);
+  b.pop();
+  b.box(3.42, .064, .089, brass, 0, .841, .493);
   k.solid(0, 0.49, 0, 1.68, 0.5, 0.5);
 }
 
@@ -139,35 +168,7 @@ export function stalls(k: Kit): void {
     b.box(4.2, 0.17, 1.07, redwood, 0, 0.85, -0.02);
     b.box(4.16, 0.7, 0.9, beam, 0, 0.44, -0.04);
     k.solid(0, 0.47, 0, 2.1, 0.47, 0.53);
-    const color = s === 1 ? P.plum : d === 1 ? P.red : P.amber;
-    const goods = detail(b, 'near');
-    for (let j = 0; j < 12; j++) {
-      b.box(0.333, 0.66, 0.09, { color: j % 4 ? color : P.sail, ao: [0.79, 1] }, (j - 5.5) * 0.346, 0.52, 0.43);
-    }
-    if (s > 0) {
-      for (let j = 0; j < 8; j++) {
-        const x = (j - 3.5) * 0.47;
-        b.push().translate(x, 1.02, 0.04).rotateX(-0.29);
-        b.cyl(0.18, 0.19, 0.54 + j % 3 * 0.18, 9, { color: [P.ivory, P.red, P.plum, P.amber][j % 4], ao: [0.62, 1] });
-        b.cyl(0.199, 0.2, 0.094, 9, hemp, 0, 0.14, 0);
-        b.pop();
-      }
-    } else if (d < 0) {
-      for (let j = 0; j < 3; j++) {
-        const x = (j - 1) * 1.31;
-        b.box(1.19, 0.22, 0.89, redwood, x, 1.02, 0);
-        for (let i = 0; i < 15; i++) b.blob(0.14, 0.18, 0.14, 0, { color: [P.red, P.amber, P.green][j], ao: [0.61, 1] },
-          x + (i % 5 - 2) * 0.22, 1.15 + 0.12 * Math.sin(i * PI / 15), (Math.floor(i / 5) - 1) * 0.23);
-      }
-    } else {
-      for (let j = 0; j < 10; j++) {
-        const x = (j - 4.5) * 0.39;
-        if (j === 3 || j === 2) continue;
-        b.lathe([[0.12, 0], [0.14, 0.21], [0.072, 0.29], [0.065, 0.41]], 7, { color: [P.red, P.amber, P.plum][j % 3], ao: [0.65, 1], emissive: 0.23 }, x, 0.93, 0.14);
-        b.cyl(0.08, 0.066, 0.091, 7, hemp, x, 1.33, 0.14);
-      }
-    }
-    goods();
+    stockCounter(b, s, d);
   }
 }
 
