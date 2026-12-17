@@ -357,6 +357,7 @@ export class Zone {
     const lights: { pos: Vector3; size: number; color: number }[] = [];
     for (const [id, k] of this.kits) {
       kindle(k, this.h.scene);
+      growLeaves(k.b, this.h.scene, this.h.world);
       if (!k.b.isEmpty()) {
         const m = new Mesh(k.b.build(), propMaterial());
         stageIslandArt(this.h.world, id, k.b, m.geometry);

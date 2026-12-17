@@ -3,6 +3,7 @@
  * shrines and the Gale Ring that carries you between them, the kite
  * pirates' camp and Crow's Perch.
  */
+import { cliffNests, highCradle } from './heights/rookery';
 import { homeSignal } from './heights/perch';
 import { hearth } from './hearth';
 import { fittings } from './heights/controls';
@@ -347,22 +348,9 @@ function aerie(z: Zone): void {
     const rad = i === 0 ? 0 : 13;
     const h = i === 0 ? 11 : rng.range(4.5, 8);
     const k = z.put(id, Math.cos(a) * rad + 2, Math.sin(a) * rad - 2, rng.range(0, 6), 3);
-    k.b.cyl(1.5, 2.3, h, 7, { color: [0x8a7c98, 0xe0d0c0], kind: 2, ao: [0.5, 1], jitter: 0.08, lump: [0.12, 1] }, 0, -0.5, 0);
-    // the nest: a rough wreath of branches, feather-lined
-    k.b.ring(2.0, 0.6, 6, 14, { color: [0x5a4034, 0x9a7858], ao: [0.6, 1], jitter: 0.2 }, 0, h - 0.35, 0);
-    k.b.ring(2.25, 0.4, 5, 14, { color: [0x6a4a38, 0xb08a60], ao: [0.6, 1], jitter: 0.25 }, 0, h + 0.05, 0);
-    k.b.cyl(1.7, 1.5, 0.3, 10, { color: [0xd8c8e8, 0xfff0f8] }, 0, h - 0.5, 0);
-    for (let e = 0; e < 3; e++) {
-      const ea = e * 2.1 + i;
-      k.b.blob(0.34, 0.46, 0.34, 1, { color: [0x9ae0f0, 0xf0ffff], kind: 4, emissive: 0.9 }, Math.cos(ea) * 0.6, h + 0.1, Math.sin(ea) * 0.6);
-    }
-    k.light(0, h + 0.3, 0, 2.6, C.glowCyan);
-    for (let s = 0; s < 6; s++) {
-      const sa = s * 1.05 + i;
-      k.b.beam(V(Math.cos(sa) * 1.6, h - 0.6, Math.sin(sa) * 1.6), V(Math.cos(sa) * 3.0, h - 0.1 + (s % 2) * 0.5, Math.sin(sa) * 3.0), 0.08, { color: [0x5a4034, 0x8a6848] });
-    }
-    k.solid(0, h * 0.5 - 0.3, 0, 1.6, h * 0.5, 1.6, 'stone');
+    highCradle(k, i, h);
   }
+  cliffNests(z);
   // the raiders' ladder camp under the great nest: they are stealing eggs
   z.put(id, -6, 6, 0.8, 4).tent('smuggler', 1.1);
   z.put(id, -3, 9, 0, 2).campfire();
