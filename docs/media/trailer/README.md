@@ -2,13 +2,15 @@
 
 Two cuts, 30 s and 15 s, each in landscape (1920x1080) and portrait
 (1080x1920), H.264 at 30 fps with sound. Every shot is the game itself
-with the HUD off, at the game's high quality tier, recorded frame by
-frame on the fixed clock; the edit is cut to a 104 bpm grid (the
+(V2) with the HUD off, at the game's high quality tier, recorded frame
+by frame on the fixed clock; the edit is cut to a 104 bpm grid (the
 game's flight theme), and the sound is the game's own score, stingers
 and effects rendered offline through its own mix
 (`tools/media/trailer/audio.ts`). The last three seconds are the title
 card. Staging is the same as the stills: the story is stepped to the
 right quest, foes are spawned, the hero cannot die, lenses are held.
+The first frame of each cut is its cover: the cut opens straight on the
+whole Reach, with no fade from black.
 
 | File                                                       | Length |
 |------------------------------------------------------------|--------|
@@ -21,23 +23,31 @@ right quest, foes are spawned, the hero cannot die, lenses are held.
 
 ![Poster, 30 s](sky-reach-30s-poster.jpg)
 
-The whole Reach from outside the cube, Kitewick from the sky, the
-board down the Kite Run, a gust vent throwing the hero to Goatfell, a
-dive and a board catch, Old Mossback swimming past with his island,
-the fan and its gust among Cragrams, the Keelwarden, the Cinder Gull
-under sail, Bosun Grask in her hold, the Gale Road, Captain Vane
-Harrow on the Storm Crown, and the Crown itself; then the card. The
-score moves title, flight, combat, boss, victory, with the game's own
-wind, catch, whale song, gust and roar effects on the cuts.
+The whole Reach from outside the cube, Kitewick flying under its kite
+sail, the board down the Kite Run, a gust vent throwing the hero to
+Goatfell, a dive and a board catch, Old Mossback swimming past with his
+island, the fan and its gust among Cragrams, the Keelwarden, Kitewick
+alongside the Cinder Gull, Bosun Grask in her hold, the Gale Road,
+Captain Vane Harrow on the Storm Crown, and the Crown itself; then the
+card ("Sky Reach", "Bring the wind home"). The score moves title,
+flight, combat, boss, victory, with the game's own wind, catch, whale
+song, gust and roar effects on the cuts.
 
 - What: the zone from the bottom of its story to the top of the cube,
-  in the order a player climbs it.
+  in the order a player climbs it, with the town that flies in the
+  middle of it.
 - Where: every shot is a scene in `tools/media/trailer/shots.js` with
-  its place; the edit is `tools/media/trailer/cuts.json`.
-- Why: islands over the clouds, the wind as the road, and a stolen
-  wind to bring home (ZONE-DESCRIPTION.md; README.md).
-- Weak: the fight shot opens with a vista spyglass in the foreground,
-  and in portrait Old Mossback is mostly hidden behind a near slope.
+  its place; the edit is `tools/media/trailer/cuts.json`. The two
+  Kitewick shots set the town aloft through the game's own journey
+  save (`zone.kitewick.restore`): at its high berth, then broadside to
+  the Gull.
+- Why: "You learn to fly a paper kite. Then you use the same move to
+  fly your hometown" (`docs/V2-FULL-REMAKE-PLAN.md`, Bring the wind
+  home); islands over the clouds and a stolen wind to bring home
+  (`ZONE-DESCRIPTION.md`).
+- Weak: the edit, lengths and music are V1's, re-staged on V2's
+  subjects; the cast-off itself (the town lifting off its stone
+  island) is a clip, not a trailer shot.
 
 ![Poster, 30 s portrait](sky-reach-30s-portrait-poster.jpg)
 
@@ -45,8 +55,9 @@ wind, catch, whale song, gust and roar effects on the cuts.
 
 ![Poster, 15 s](sky-reach-15s-poster.jpg)
 
-The Reach, the Kite Run, the dive, Old Mossback, the fight, the
-Cinder Gull, Vane Harrow and the Storm Crown, then the card.
+The Reach, the Kite Run, the dive, Old Mossback, the fight, Kitewick
+alongside the Cinder Gull, Vane Harrow and the Storm Crown, then the
+card.
 
 ![Poster, 15 s portrait](sky-reach-15s-portrait-poster.jpg)
 
