@@ -76,6 +76,15 @@ declare module '../../core/events' {
     ramFenceBroken: { enemy: Enemy; point: Vector3 };
     graskAnchorCaught: { enemy: Enemy; point: Vector3 };
     galeSignal: { point: Vector3; stage: 'vane' | 'wing' };
+    /** The Crown wheel throws Harrow; the punish window starts on real slate contact. */
+    crownGaleCounter: {
+      enemy: Enemy;
+      phase: 'release' | 'land';
+      vane: Vector3;
+      from: Vector3;
+      landing: Vector3;
+      duration: number;
+    };
     arenaMechanismOpened: { action: Exclude<ArenaAction, 'gull_louvers'>; enemy: Enemy; point: Vector3 };
   }
 }

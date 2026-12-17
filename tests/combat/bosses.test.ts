@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Enemy, MeleeSweep } from '../../src/game/contracts';
 import { zephraLockPos, zephraSegmentPos } from '../../src/game/combat';
-import { harness, ISLAND_Y, v, type Harness } from './helpers';
+import { discWorld, harness, ISLAND_Y, v, type Harness } from './helpers';
 
 let h: Harness | null = null;
 afterEach(() => {
@@ -231,20 +231,76 @@ describe('the Crown’s punish windows', () => {
     expect(h.of('enemyThreatEnded').some((event) => event.enemy === harrow && event.attackId === 'dash')).toBe(true);
   });
 
-  it('lets the vane turn the first final gale before it launches', () => {
-    h = harness({ R: 40, level: 12, pz: 8 });
+  it('turns the final gale into a real landing and a stronger player punish', () => {
+    h = harness({ R: 40, level: 12, px: -13, pz: 9 });
     h.combat.setCrownCheckpoint({ phase: 'final', broken: 7, galeTurned: false });
     const harrow = boss(h, 'storm_crown', 'boss_vane', 12, 28);
     const vane = v(-13, ISLAND_Y, 9);
-    h.run(0.35);
     expect(harrow.attackId).toBe('gale_sweep');
+    const hp = harrow.hp;
     expect(h.combat.useArenaAction('crown_gale_vane', vane)).toBe(true);
-    expect(harrow.state).toBe('stagger');
+    expect(harrow.state).toBe('airborne');
     expect(harrow.attackId).toBe('crown_gale_vane');
-    expect(harrow.stateDur).toBe(6);
-    h.run(3);
+    expect(h.combat.useArenaAction('crown_gale_vane', vane)).toBe(false);
+    h.run(0.45);
+    expect(harrow.pos.y).toBeGreaterThan(ISLAND_Y + 1);
+    expect(h.of('crownGaleCounter').map(e => e.phase)).toEqual(['release']);
+    h.run(1);
+    expect(harrow.grounded).toBe(true);
+    expect(harrow.state).toBe('stagger');
+    expect(harrow.stateDur).toBe(8);
+    const [release, land] = h.of('crownGaleCounter');
+    expect(land).toMatchObject({ phase: 'land', duration: 8, enemy: harrow });
+    expect(land.landing.distanceTo(release.landing)).toBeLessThan(0.4);
+    expect(land.landing.distanceTo(vane)).toBeLessThan(5.5);
+    expect(release.from.distanceTo(land.landing)).toBeGreaterThan(6);
+    expect(harrow.hp).toBe(hp);
+
+    h.player.pos.copy(harrow.pos).z += 2;
+    expect(smash(h, 100)).toBe(1);
+    expect(hp - harrow.hp).toBe(200);
+    h.run(7.8);
+    expect(harrow.state).not.toBe('stagger');
     expect(h.of('enemyAttack').some((event) => event.attackId === 'gale_sweep' && event.phase === 'active')).toBe(false);
     expect(h.player.hits).toHaveLength(0);
+  });
+
+  it('cancels a launched wave and lets a rider who already earned the story flag use the wheel after a lost attempt', () => {
+    h = harness({ R: 40, level: 12, px: -13, pz: 9 });
+    h.combat.setCrownCheckpoint({ phase: 'final', broken: 7, galeTurned: true });
+    const harrow = boss(h, 'storm_crown', 'boss_vane', 12, 28);
+    const vane = v(-13, ISLAND_Y, 9);
+    let caught = false;
+    h.run(2, () => {
+      if (caught || !h!.combat.hazards.some(wave => wave.sourceId === harrow.id && wave.alive)) return;
+      caught = h!.combat.useArenaAction('crown_gale_vane', vane);
+      expect(h!.combat.hazards.some(wave => wave.sourceId === harrow.id && wave.alive)).toBe(false);
+    });
+    expect(caught).toBe(true);
+    expect(h.player.hits).toHaveLength(0);
+    expect(h.combat.useArenaAction('crown_gale_vane', vane)).toBe(false);
+    h.player.alive = false;
+    h.run(4.2);
+    expect(harrow.fx.phase).toBe(0);
+    h.player.alive = true;
+    h.run(0.5);
+    expect(harrow.fx.phase).toBe(3);
+    expect(h.combat.useArenaAction('crown_gale_vane', vane)).toBe(true);
+    expect(h.of('crownGaleCounter').filter(e => e.phase === 'release')).toHaveLength(2);
+  });
+
+  it('keeps Harrow on the original footing if every inward lane is blocked', () => {
+    const world = { ...discWorld(40), lineOfSight: () => false };
+    h = harness({ world, level: 12, px: -13, pz: 9 });
+    h.combat.setCrownCheckpoint({ phase: 'final', broken: 7, galeTurned: false });
+    const harrow = boss(h, 'storm_crown', 'boss_vane', 12, 28);
+    const at = harrow.pos.clone();
+    expect(h.combat.useArenaAction('crown_gale_vane', h.player.pos)).toBe(true);
+    h.run(1.1);
+    expect(harrow.grounded).toBe(true);
+    expect(harrow.state).toBe('stagger');
+    expect(harrow.pos.toArray()).toEqual(at.toArray());
+    expect(h.of('crownGaleCounter').map(e => e.landing.toArray())).toEqual([at.toArray(), at.toArray()]);
   });
 
   it('lets the ordinary reed fan reverse the final gale at close range', () => {

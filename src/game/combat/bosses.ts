@@ -14,6 +14,7 @@ import { bus } from '../../core/events';
 import type { Enemy } from '../contracts';
 import { findAttack } from '../data/enemies';
 import { activeStep, facePlayer, windupStep } from './attacks';
+import { CROWN_COUNTER } from './crownCounter';
 import { yawOf } from './math';
 import type { Sim } from './sim';
 import type { BossRt, HitSpec, Mob } from './types';
@@ -143,7 +144,6 @@ function engageBoss(sim: Sim, m: Mob): void {
     }
     if (m.kind === 'vane' && checkpoint.phase === 'final') {
       m.hp = m.maxHp * 0.5;
-      m.fx.galeTurned = checkpoint.galeTurned ? 1 : 0;
       enterVaneFinal(sim, m);
       return;
     }
@@ -155,12 +155,13 @@ function engageBoss(sim: Sim, m: Mob): void {
 
 // ───────────────────────── damage hooks ─────────────────────────
 
-export function bossBeforeDamage(sim: Sim, m: Mob, amount: number): number {
+export function bossBeforeDamage(sim: Sim, m: Mob, amount: number, fromPlayer: boolean): number {
   const b = m.boss!;
   if (!m.engaged || b.phase === 0) engageBoss(sim, m);
   if (m.untargetable) return 0;
   if (m.state === 'stagger') {
-    if (m.attackId === 'rootvault_turn_wind' || m.attackId === 'gull_louvers' || m.attackId === 'crown_gale_vane') amount *= 1.35;
+    if (m.attackId === 'rootvault_turn_wind' || m.attackId === 'gull_louvers') amount *= 1.35;
+    if (m.attackId === CROWN_COUNTER && fromPlayer) amount *= 2;
   }
   if (m.kind === 'vane' && m.state === 'recover' && (m.attackId === 'dash' || m.attackId === 'gale_sweep')) amount *= 1.2;
   if (m.kind === 'vane' && b.phase === 1) {
@@ -399,6 +400,12 @@ function resetBoss(sim: Sim, m: Mob): void {
   m.fx.beam = 0;
   m.fx.anchorCaught = 0;
   m.fx.reach = 0;
+  if (m.kind === 'vane') {
+    m.fx.galeTurned = 0;
+    m.landingOpening = 0;
+    m.vel.set(0, 0, 0);
+    m.kv.set(0, 0, 0);
+  }
   m.pos.copy(m.home);
   m.grounded = true;
   sim.setState(m, 'idle');

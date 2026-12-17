@@ -18,6 +18,7 @@ import type {
 import { getEnemyDef } from '../data/enemies';
 import { think } from './ai';
 import { beginWindup } from './attacks';
+import { CROWN_COUNTER, startCrownCounter } from './crownCounter';
 import { DangerReader } from './dangers';
 import { clamp, GRAVITY } from './math';
 import { integrate } from './physics';
@@ -582,9 +583,9 @@ export function createCombat(deps: CombatDeps): Combat {
   function useArenaAction(action: ArenaAction, point: Vector3): boolean {
     const m = arenaActor(action, point);
     if (!m) return false;
-    if (action === 'crown_gale_vane') m.fx.galeTurned = 1;
-    if (action !== 'gull_louvers') {
-      sim.arenaOpening(m, action, action === 'crown_gale_vane' ? 6 : 4);
+    if (action === CROWN_COUNTER) startCrownCounter(sim, m, point);
+    else if (action !== 'gull_louvers') {
+      sim.arenaOpening(m, action, 4);
       bus.emit('arenaMechanismOpened', { action, enemy: m, point: point.clone() });
     }
     return true;

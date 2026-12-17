@@ -4,6 +4,7 @@
  * kills, and simple flyer steering. Allocation-free.
  */
 import { Vector3 } from 'three';
+import { CROWN_COUNTER, landCrownCounter } from './crownCounter';
 import { GRAVITY } from './math';
 import type { Sim } from './sim';
 import type { Mob } from './types';
@@ -224,6 +225,10 @@ function land(sim: Sim, m: Mob, g: number): void {
   if (m.landingOpening > 0) {
     const duration = m.landingOpening;
     m.landingOpening = 0;
+    if (m.kind === 'vane' && m.attackId === CROWN_COUNTER) {
+      landCrownCounter(sim, m, duration);
+      return;
+    }
     m.groundOpeningUntil = sim.time + duration;
     m.fx.groundedOpening = 1;
     sim.setState(m, m.state === 'recover' ? 'recover' : 'stagger', duration, m.attackId);

@@ -5,6 +5,8 @@ import type { Input } from '../../src/core/input';
 import { createCombat } from '../../src/game/combat';
 import type { Enemy } from '../../src/game/contracts';
 import { AMBIENT_SPAWNS } from '../../src/game/data/spawns';
+import { MAIN_QUEST_IDS } from '../../src/game/data/quests';
+import { createDirector } from '../../src/game/director';
 import { islandPoint } from '../../src/game/director/spawner';
 import { createRpg, type Rpg } from '../../src/game/rpg';
 import { memoryStorage } from '../../src/game/rpg/save';
@@ -52,6 +54,91 @@ function footPlayer(level: number, fan: string, seed: number) {
 }
 
 describe('scripted player inputs on the real Crown floor', () => {
+  it('runs to the Crown wheel under pursuit and turns the gale into a reachable live punish', () => {
+    const { player, pad, rig, combat, kit, step } = footPlayer(12, 'fan_gale', 17);
+    const center = world.sites.get('storm_crown_arena')!.pos;
+    const vane = world.sites.interactable('crown_gale_vane')!;
+    const start = vane.pos.clone().sub(center).setY(0).normalize().multiplyScalar(7.4).add(vane.pos);
+    start.y = world.physics.groundY(start.x, start.z, center.y + 5, 8)! + 0.04;
+    const toward = (pos: Vector3) => Math.atan2(pos.x - player.pos.x, pos.z - player.pos.z);
+    player.resetRide(start, Math.atan2(vane.pos.x - start.x, vane.pos.z - start.z));
+    kit.core.state.quests.active = [];
+    kit.core.state.quests.completed = MAIN_QUEST_IDS.slice(0, -1);
+    kit.quests.checkAutoStart();
+    kit.dev.completeStep('mq10');
+    kit.dev.completeStep('mq10');
+    kit.core.setFlag('crown_phase', 3);
+    kit.core.setFlag('crown_locks', 7);
+    kit.core.setFlag('zephra_freed');
+    // A previous attempt used the wheel. The lasting flag must not spend this attempt's counter.
+    kit.core.setFlag('crown_gale_turned', 1);
+    const director = createDirector({
+      rpg: kit, combat, player, sites: world.sites, islands: world.world.byId, world: world.physics,
+      ways: world.zone.ways, input: pad,
+    }, { storage: memoryStorage(), ambient: [], happenings: false });
+    const tick = () => {
+      step();
+      world.sites.update();
+      director.update(DT);
+    };
+    try {
+      const counter: { time: number; beat: 'release' | 'land'; pos: Vector3 }[] = [];
+      let time = 0;
+      const off = bus.on('crownGaleCounter', e => counter.push({ time, beat: e.phase, pos: e.landing }));
+      try {
+        pad.move.y = 1;
+        let tracked: Enemy | undefined;
+        let beforeMove: Vector3 | undefined;
+        for (; time < 2 && counter.length === 0; time += DT) {
+          tracked ??= combat.enemies.find(enemy => enemy.defId === 'boss_vane');
+          beforeMove ??= tracked?.pos.clone();
+          rig.yaw = toward(vane.pos);
+          pad.move.y = player.pos.distanceTo(vane.pos) > 1.6 ? 1 : 0;
+          pad.press = director.prompt?.id === vane.id ? 'interact' : '';
+          tick();
+        }
+        expect(counter.map(e => e.beat)).toEqual(['release']);
+        const harrow = tracked!;
+        expect(harrow.pos.distanceTo(beforeMove!)).toBeGreaterThan(1);
+        expect(kit.flag('crown_gale_turned')).toBe(1);
+        const hp = harrow.hp;
+        pad.press = '';
+        pad.move.y = 0;
+        while (counter.length < 2 && time < 3.3) {
+          time += DT;
+          tick();
+        }
+        expect(counter.map(e => e.beat)).toEqual(['release', 'land']);
+        expect(harrow.hp).toBe(hp);
+        expect(harrow.pos.distanceTo(vane.pos)).toBeLessThan(5.5);
+        expect(harrow.grounded).toBe(true);
+        const afterTouchdown = time;
+        let nextSwing = 0;
+        while (time < afterTouchdown + 4) {
+          time += DT;
+          rig.yaw = toward(harrow.pos);
+          const gap = player.pos.distanceTo(harrow.pos);
+          pad.move.y = gap > 2.15 ? 1 : 0;
+          pad.press = '';
+          if (gap <= 2.9 && time >= nextSwing) {
+            pad.press = 'attack';
+            nextSwing = time + 0.3;
+          }
+          tick();
+        }
+        if (PRINT) printOut(`Crown counter ${JSON.stringify({ time, counter, damage: hp - harrow.hp, hp: kit.hp })}`);
+        expect(hp - harrow.hp).toBeGreaterThan(350);
+        expect(harrow.state).toBe('stagger');
+        expect(kit.hp).toBe(kit.maxHp);
+        expect(harrow.alive).toBe(true);
+      } finally {
+        off();
+      }
+    } finally {
+      director.dispose();
+    }
+  }, 20_000);
+
   it.each([
     { level: 11, act: 'first' },
     { level: 12, act: 'first' },

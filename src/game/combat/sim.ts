@@ -344,7 +344,7 @@ export class Sim {
   damageEnemy(m: Mob, hs: HitSpec): boolean {
     if (!m.alive || m.untargetable || m.removed || m.kind === 'zephra') return false;
     let amount = hs.amount;
-    if (m.boss) amount = bossBeforeDamage(this, m, amount);
+    if (m.boss) amount = bossBeforeDamage(this, m, amount, hs.fromPlayer);
     m.hp -= amount;
     this.lastCombatAt = this.time;
     if (hs.fromPlayer) {

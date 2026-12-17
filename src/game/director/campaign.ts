@@ -269,7 +269,7 @@ export class Campaign {
       case 'gull_yard': return this.step('mq09', 'rigging') && !rpg.flag(id);
       case 'gull_louvers': return !rpg.flag(id) && (!!rpg.flag('boss_defeated:grask') || combat.canUseArenaAction(id, it.pos));
       case 'chime_gale': return !sites.interactable('gull_louvers') || rpg.flag('gull_louvers') > 0;
-      case 'crown_gale_vane': return !rpg.flag('crown_gale_turned') && combat.canUseArenaAction(id, it.pos);
+      case 'crown_gale_vane': return combat.canUseArenaAction(id, it.pos);
       case 'crown_practice': return this.step('mq10', 'vane') && !rpg.equipped.ranged;
       case 'oda_ride_start': return this.onFoot() && (this.step('mq10', 'last_ride') || rpg.quests.isComplete('mq10'));
       case 'ferry_cargo': return rpg.ferry.engaged && this.ferryDefense > 14 && this.ferryAtLanding();
@@ -335,7 +335,10 @@ export class Campaign {
       case 'shrine_echo_false': rpg.core.toast('The call repeats before yours can reach it. Try the pipe downwind.', 'info'); break;
       case 'shrine_echo_answer': rpg.flagEvent('shrine_echo_ready'); break;
       case 'crown_gale_vane':
-        if (combat.useArenaAction(it.id, it.pos)) rpg.flagEvent('crown_gale_turned');
+        if (combat.useArenaAction(it.id, it.pos)) {
+          if (!rpg.flag('crown_gale_turned')) rpg.flagEvent('crown_gale_turned');
+          rpg.core.toast('The gale turns. Strike when Harrow lands!', 'quest');
+        }
         break;
       case 'crown_practice': rpg.ensureCrownTool(); break;
       case 'ferry_cargo':
