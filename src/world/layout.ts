@@ -50,6 +50,8 @@ const HAND: Hand[] = [
     id: 'windfall', name: 'The Windfall', x: 22, y: 270, z: -72, r: 47, biome: 'lake', hill: 4, rough: 0.6, elong: 1.2, rot: -0.4, depth: 70,
     ponds: [{ x: -4, z: 2, r: 17, depth: 3.4 }],
     mounds: [{ x: 26, z: -16, r: 14, h: 9 }],
+    // From the shrine round the west shore, outside the raiders' tents.
+    paths: [{ pts: [[-19.66, -7.25], [-25, 10], [-29, 17], [-33.5, 23], [-37.5, 33], [-39.08, 36.55]], w: 2.69 }],
   },
   {
     id: 'anchorhold', name: 'Anchorhold', x: 30, y: 250, z: 46, r: 56, biome: 'ruin', hill: 3.6, rough: 0.5, elong: 1.1, hole: 19, depth: 132, cliff: 14,
