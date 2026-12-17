@@ -5,7 +5,7 @@
 import { Mesh, Object3D, Vector3, type Scene } from 'three';
 import type { ReachTravel, ReachActorPose } from '../game/director/reachTravel';
 import type { SailclothPose } from '../game/director/shipmentWork';
-import { BOARD_STYLES, makeBoard } from '../entities/weapons';
+import { BOARD_STYLES, turnBoard, makeBoard } from '../entities/weapons';
 import { clothBolt } from './kitewick/shipment';
 import { Humanoid, type HumanLook } from '../entities/humanoid';
 import { bellStaff } from '../entities/people/trade';
@@ -137,7 +137,8 @@ export class NpcActors {
       a.node.position.copy(pose.pos);
       if(parent&&parent!==this.scene)parent.worldToLocal(a.node.position);
       if(pose.motion==='board'&&!a.board){
-        a.board=makeBoard(BOARD_STYLES.board_swift);
+        a.board=a.id==='oda'?makeBoard(BOARD_STYLES.board_kite,'gull','long_glide'):
+          makeBoard(BOARD_STYLES.board_swift,'courier','quick_turn');
         a.board.position.y=-.06;
         a.node.add(a.board);
       }
@@ -257,7 +258,14 @@ export class NpcActors {
       anim.vy=cheering?CHEER_HEIGHT*4*(1-2*rise)/CHEER_SECONDS:clamp(velocity?.y??0,-15,15);
       anim.pitch=damp(anim.pitch,riding&&velocity?clamp(anim.vy/12,-.82,.82):0,6,dt);
       anim.lean=damp(anim.lean,riding?clamp(-twist*1.75,-.76,.76):0,7,dt);
-      if(a.board&&riding)a.board.rotation.z=anim.lean*.18;
+      if(a.board){
+        if(riding){
+          a.board.rotation.set(-anim.pitch*.34,0,anim.lean*.34,'YXZ');
+          a.board.position.set(0,-.06,0).applyQuaternion(a.board.quaternion);
+          m.root.quaternion.copy(a.board.quaternion);
+          turnBoard(a.board,dt,anim.speed/28);
+        }else m.root.rotation.set(0,0,0);
+      }
       if(a.staff){
         a.stride+=dt*8.576;
         const lift=walking?Math.max(0,Math.sin(a.stride)):0;

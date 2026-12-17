@@ -10,8 +10,9 @@ import type { IncomingHit, MeleeSweep, PlayerMode, PlayerPort, PlayerShot, Weapo
 import type { Combat } from '../game/combat';
 import type { Rpg } from '../game/rpg';
 import { audio } from '../core/audio';
+import { DECK_TOP } from '../entities/board/stance';
 import { Humanoid, HERO_LOOK } from '../entities/humanoid';
-import { BOARD_STYLES, FAN_STYLES, makeBoard, makeCrossbow, makeFan, makeFlintlock, makeGlaive, makeHawkLauncher, makeMaul, type RangedModel } from '../entities/weapons';
+import { BOARD_STYLES, FAN_STYLES, turnBoard, makeBoard, makeCrossbow, makeFan, makeFlintlock, makeGlaive, makeHawkLauncher, makeMaul, type RangedModel } from '../entities/weapons';
 import { HERO_AT, NEAR_FADE } from '../render/materials';
 import { LAYER_SHADOW } from '../render/engine';
 import { angleDelta, clamp, damp, dampAngle, lerp, smoothstep } from '../util/noise';
@@ -301,6 +302,9 @@ export class Player implements PlayerPort {
     this.viewmodel.visible = false;
     this.refreshGear();
     bus.on('equipmentChanged', () => this.refreshGear());
+    bus.on('flagChanged', ({flag}) => {
+      if(flag==='board_patch'||flag==='board_fitting'||flag==='outfit')this.refreshGear();
+    });
     bus.on('itemUsed', (e) => {
       if (e.effect === 'stamina') this.stamina = this.maxStamina;
     });
@@ -375,11 +379,12 @@ export class Player implements PlayerPort {
       this.ammo = this.rpg.combatStats().magazine || 6;
     }
     const bid = this.rpg.equipped.board?.itemId ?? 'board_plank';
-    if (bid !== this.boardId) {
-      this.boardId = bid;
+    const key = [bid, this.rpg.boardPatch, this.rpg.boardFitting].join(':');
+    if (key !== this.boardId) {
+      this.boardId = key;
       const vis = this.boardMesh.visible;
       this.boardMesh.removeFromParent();
-      this.boardMesh = makeBoard(BOARD_STYLES[bid] ?? BOARD_STYLES.board_plank);
+      this.boardMesh = makeBoard(BOARD_STYLES[bid] ?? BOARD_STYLES.board_plank, this.rpg.boardPatch, this.rpg.boardFitting);
       this.boardMesh.visible = vis;
       this.root.add(this.boardMesh);
     }
@@ -1989,8 +1994,10 @@ export class Player implements PlayerPort {
       roll = -this.boardLean * 0.5;
       pitch = -this.boardPitch * 0.45;
       lift = Math.sin(this.hoverBob * 2.4) * 0.03;
-      this.boardMesh.position.set(0, lift - 0.06, 0);
       this.boardMesh.rotation.set(pitch, 0, roll, 'YXZ');
+      this.boardMesh.position.set(0, -DECK_TOP, 0).applyQuaternion(this.boardMesh.quaternion);
+      this.boardMesh.position.y += lift;
+      turnBoard(this.boardMesh,dt,this.speed01,this.boostT>0);
     } else if (this.mode === 'dive') {
       const sy = Math.sin(this.rig.yaw);
       const cy = Math.cos(this.rig.yaw);
@@ -2010,8 +2017,9 @@ export class Player implements PlayerPort {
     this.bodyRoll = damp(this.bodyRoll, roll, 9, dt);
     this.root.position.copy(this.pos);
     this.root.rotation.set(0, this.yaw, 0);
-    this.bodyTilt.position.set(0, this.mode === 'dive' ? lift : lift, 0);
-    this.bodyTilt.rotation.set(this.bodyPitch, 0, this.bodyRoll, 'YXZ');
+    this.bodyTilt.position.set(0, lift, 0);
+    if (this.mode === 'board') this.bodyTilt.rotation.copy(this.boardMesh.rotation);
+    else this.bodyTilt.rotation.set(this.bodyPitch, 0, this.bodyRoll, 'YXZ');
     this.placeMelee();
     if (this.meleeMesh && this.meleeClass === 'fan') {
       // the fan snaps open for a swing

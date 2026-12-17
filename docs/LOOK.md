@@ -128,3 +128,16 @@ The [dragon study](https://wildshard-sky-reach-v2.raynos.chatgpt.site/#dragon) u
 
 For a repeatable art check use `node tools/v2/crown.mjs http://127.0.0.1:5287 /tmp/sky-crown face,whole,player,seal,iron,port p` with the studio build on a disposable origin. Use `orbit,breathe,release d` for the staged film. The full encounter at the art check drew 144,790 triangles across seven meshes, plus one breath surface when active. This describes the creature and restraints alone. The film uses staged phases, a stripped HUD and the earlier arena floor. Gameplay checks are separate. The three Chimes play on acquisition, at the matching broken shackle and together after victory. Loading a partly cleared checkpoint silences the earlier break.
 
+
+## The wheel and the hollow
+
+§§6.4, 8 and 11. A moving chain of buckets and the pieced sunwheel wrap two real routes. Both lead to playable landings. The loft lifts freight past the grain floor. The hollow cuts through the wheel, serves post and lets the rider beat the returning basket. The net and its two gusts remain clear of the turn. The timber aprons follow the collision triangles. Dell and the kid in his lap are rigged riders. Follow the passenger, sign for the load at the counter and ride back. He can also travel on the first post road.
+
+[Millstone](https://wildshard-sky-reach-v2.raynos.chatgpt.site/#millstone) combines two native keyboard runs in 21.2 s with stereo game sound. In a local copy of the hosted build the signatures went from 0/0 to 1/0 to 1/1 on keyboard, portrait touch and landscape touch. These phone layouts used browser emulation. Board dust stayed too high during the last flare. Moving the spray beneath the tail kept the rider visible. A landing in Windfall shallows now throws water and plays a wet step. [Storm Crown](https://wildshard-sky-reach-v2.raynos.chatgpt.site/play/?studio=crown) now has separate fight starts. Leave the challenge idle and the dragon remains attached to the irons. Starting on the controls and opening three collars took about 22 s on both keyboard and portrait touch. That is the opening of this encounter.
+
+## At the boardwright's
+
+§§2, 6 and 11. A board needs its own silhouette when the rider is turning away. Look for the split amber tail on Tam's spare, blue rails on Swiftwing, the battened silk bow on Kitewing and the layered china feathers on Galeheart. All have a shared outline for the pad positions. See [board](../src/entities/board/) for the separate veneer, stitched welts, repair swatch, fittings, glowglass and rotor. The tail picks up the flag set by the story and the shop changes a real fitting. Each part has a geometry cache by cut. The windmill belongs to its rider.
+
+In a posed turn the old rear sole went 17 cm below the board origin. After solving the two legs, a full bank holds the heel within 2 mm of each pad. Test both ways with the Warden, Brisa and Oda. The four local equipment examples in `node tools/v2/sailboards.mjs http://127.0.0.1:5287 /tmp/boards plank,swift,kite,gale deck,sole,ride,carve,tail d` take 18,898 to 25,382 triangles and three or four meshes each. Staging uses the inventory equipment path on a disposable level-ten character. The Quick Turn tabs sit under the heel. The Long Glide foils sit farther aft on Kitewing to clear its existing bow sail.
+

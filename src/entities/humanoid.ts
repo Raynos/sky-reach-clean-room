@@ -4,6 +4,7 @@
  */
 import { Object3D, Vector3 } from 'three';
 import { tailoredBody, skinSeams } from './people/body';
+import { plantBoots } from './board/stance';
 import { perform } from './people/expressions';
 import { Pose, Rig, kf, type BoneSpec } from './rig';
 import { clamp, damp, lerp, smoothstep } from '../util/noise';
@@ -523,24 +524,31 @@ export class Humanoid {
     const bw = this.modeBlend.board;
     if (bw > 0.001) {
       const q = this.act.clear();
-      const crouch = 0.18 + Math.max(0, -a.pitch) * 0.1 + Math.abs(a.lean) * 0.08;
-      const bob = Math.sin(t * 2.3) * 0.015;
+      const bank = clamp(a.lean,-1,1);
+      const speed = smoothstep(.38,1.5,a.wind);
+      const crouch = .115+.052*speed+.046*Math.max(0,-a.pitch)+.085*Math.abs(bank);
+      const bob = Math.sin(t * 2.3) * .010;
       q.set(B.ROOT, 0, -1.15, 0);
-      q.set(B.HIPS, 0, 0, a.lean * 0.28);
-      q.set(B.SPINE, 0.12 + a.pitch * 0.18, 0.5, a.lean * 0.2);
-      q.set(B.CHEST, 0.08, 0.45, a.lean * 0.14);
-      q.set(B.HEAD, -0.12, 0.3, -a.lean * 0.25);
-      q.set(B.LEGL, -0.75 - crouch, 0, 0.34);
-      q.set(B.SHINL, 1.05 + crouch * 1.8, 0, 0);
-      q.set(B.FOOTL, -0.3, 0, -0.2);
-      q.set(B.LEGR, -0.35 - crouch * 0.6, 0, -0.36);
-      q.set(B.SHINR, 0.75 + crouch * 1.5, 0, 0);
-      q.set(B.FOOTR, -0.4, 0, 0.2);
-      q.set(B.ARML, -0.3, 0, 1.25 + a.lean * 0.5 + bob);
-      q.set(B.ARMR, 0.25, 0, -1.05 + a.lean * 0.5 - bob);
-      q.set(B.FOREL, -0.35, 0, 0);
-      q.set(B.FORER, -0.5, 0, 0);
-      q.off.set(0, -0.2 - crouch * 0.45 + bob, 0);
+      q.set(B.HIPS, .048*speed,-.055*bank, .11*bank);
+      q.set(B.SPINE, .09 + a.pitch*.13+.08*speed, .39-.13*bank, bank*.21-.085);
+      q.set(B.CHEST, .039+.084*speed,.34-.071*bank, bank*.08+.05);
+      q.set(B.HEAD,-.09-.185*speed,.443+.29*bank,-bank*.22);
+      // The feet use the ordinary mounting animation until weight comes
+      // onto the deck, then the two legs reach their respective pads.
+      q.set(B.LEGL, -.64 - crouch, 0, .34);
+      q.set(B.SHINL, .94 + crouch * 1.8, 0, 0);
+      q.set(B.FOOTL, -.3, 0, -.2);
+      q.set(B.LEGR, -.35 - crouch * .6, 0, -.36);
+      q.set(B.SHINR, .75 + crouch * 1.5, 0, 0);
+      q.set(B.FOOTR, -.4, 0, .2);
+      const reach=Math.sin(t*2.1)*.044;
+      q.set(B.ARML, -.27-.13*speed-.21*bank, -.13, .73+.11*speed+.52*bank+reach);
+      q.set(B.ARMR, .15+.45*speed+.36*bank, .08, -.59-.33*speed+.44*bank-reach);
+      q.set(B.FOREL, -.39-.26*speed+.17*bank, .11, -.09);
+      q.set(B.FORER, -.46+.24*speed-.21*bank, -.19, -.16);
+      q.set(B.HANDL, .14,-.31,.17);
+      q.set(B.HANDR, -.12,.26,-.22);
+      q.off.set(.042*speed+.032*bank, -crouch+bob, .075*bank);
       p.blend(q, bw);
     }
 
@@ -714,6 +722,7 @@ export class Humanoid {
     p.set(B.HAIR, fl1 * 0.4 - clamp(wind, 0, 1) * 0.3, fl2 * 0.5, 0);
 
     p.apply(this.rig, B.HIPS);
+    if (bw > .14) plantBoots(this.rig,bw,this.scale);
     if (this.close) perform(this.rig, a, t);
   }
 }

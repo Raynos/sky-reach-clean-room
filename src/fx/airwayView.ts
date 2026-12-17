@@ -8,7 +8,7 @@ import {
   ShaderMaterial, Vector3, type Scene,
 } from 'three';
 import { Humanoid } from '../entities/humanoid';
-import { BOARD_STYLES, makeBoard } from '../entities/weapons';
+import { BOARD_STYLES, turnBoard, makeBoard } from '../entities/weapons';
 import type { ReachTravel } from '../game/director/reachTravel';
 import type { Player } from '../player/player';
 import { LAYER_SHADOW } from '../render/engine';
@@ -227,7 +227,8 @@ class Courier {
       });
       this.rider.anim.mode='board';
       this.rider.anim.wind=1;
-      this.board=makeBoard(BOARD_STYLES.board_swift);
+      this.board=makeBoard(BOARD_STYLES.board_swift,'courier');
+      this.board.position.y=-.06;
       this.group.add(this.rider.root,this.board);
     }
     this.basket.hull.visible=kind==='freight';
@@ -250,6 +251,7 @@ class Courier {
       this.rider.anim.action=ride.arrived?'wave':'';
       this.rider.anim.actionT=ride.arrived?t%1:0;
       this.rider.update(dt);
+      turnBoard(this.board!,dt,.54);
     }
     this.group.visible=true;
   }

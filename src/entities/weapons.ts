@@ -255,59 +255,7 @@ export function makeFlintlock(): RangedModel {
   return { root, pump, charge, muzzle: new Vector3(0, 0.03, 0.4), kind: 'flintlock' };
 }
 
-export interface BoardStyle {
-  deck: [number, number];
-  trim: number;
-  glow: number;
-  sail: number;
-}
-export const BOARD_STYLES: Record<string, BoardStyle> = {
-  board_plank: { deck: [0x9a6a44, 0xd9a868], trim: 0xe7b84c, glow: 0x7ff4ff, sail: 0xf2e6c8 },
-  board_swift: { deck: [0x3f7f8c, 0x9fd8d0], trim: 0xf2c75c, glow: 0x9ffaff, sail: 0xe8503c },
-  board_gale: { deck: [0x4a3f8c, 0xc0b0f6], trim: 0xffe9a0, glow: 0xb8fbff, sail: 0xfff0b8 },
-};
-
-/** Hoverboard: length along Z, rider stands at the origin. */
-export function makeBoard(style: BoardStyle = BOARD_STYLES.board_plank): Group {
-  const g = new Group();
-  const b = new MeshBuilder();
-  const L = 0.86;
-  const W = 0.23;
-  const N = 9;
-  // deck: a leaf with an upswept nose and a kicked tail
-  const prof = (t: number): [number, number, number] => {
-    const z = -L + t * 2 * L;
-    const w = W * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, 0.06 + t * 0.9))), 0.55);
-    const y = Math.pow(Math.max(0, t - 0.72) / 0.28, 2) * 0.17 + Math.pow(Math.max(0, 0.16 - t) / 0.16, 2) * 0.07;
-    return [z, w, y];
-  };
-  for (let i = 0; i < N; i++) {
-    const [z0, w0, y0] = prof(i / N);
-    const [z1, w1, y1] = prof((i + 1) / N);
-    b.quad(V(-w0, y0 + 0.03, z0), V(w0, y0 + 0.03, z0), V(w1, y1 + 0.03, z1), V(-w1, y1 + 0.03, z1), { color: style.deck, jitter: 0.03 }, true);
-    b.quad(V(-w1 * 0.92, y1 - 0.02, z1), V(w1 * 0.92, y1 - 0.02, z1), V(w0 * 0.92, y0 - 0.02, z0), V(-w0 * 0.92, y0 - 0.02, z0), { color: style.deck[0] });
-    for (const s of [-1, 1]) {
-      b.quad(V(s * w0, y0 + 0.03, z0), V(s * w0 * 0.92, y0 - 0.02, z0), V(s * w1 * 0.92, y1 - 0.02, z1), V(s * w1, y1 + 0.03, z1), { color: style.trim, kind: KIND.metal }, true);
-    }
-  }
-  // foot pads
-  b.box(0.2, 0.012, 0.16, { color: 0x5a3a2c }, 0, 0.04, 0.3);
-  b.box(0.2, 0.012, 0.16, { color: 0x5a3a2c }, 0, 0.04, -0.32);
-  // wind crystal housing under the deck
-  b.push().translate(0, -0.06, -0.05).rotateX(Math.PI / 2);
-  b.cyl(0.07, 0.07, 0.5, 8, { color: style.trim, kind: KIND.metal }, 0, -0.25, 0);
-  b.pop();
-  // tail fin
-  b.tri(V(0, 0.03, -0.5), V(0, 0.03, -0.86), V(0, 0.3, -0.92), { color: style.sail, sss: 0.7, sway: 0.04 }, true);
-  g.add(finish(b));
-  const gb = new MeshBuilder();
-  gb.push().translate(0, -0.075, -0.05).rotateX(Math.PI / 2);
-  gb.cyl(0.05, 0.05, 0.44, 8, { color: style.glow, kind: KIND.glow, emissive: 4 }, 0, -0.22, 0);
-  gb.pop();
-  gb.box(0.2, 0.012, 1.1, { color: style.glow, kind: KIND.glow, emissive: 2.4 }, 0, -0.03, 0);
-  g.add(finish(gb, false));
-  return g;
-}
+export { BOARD_STYLES, makeBoard, turnBoard, type BoardStyle } from './board';
 
 /** Pirate glider kite: a bar to hang from under a patched delta wing. */
 export function makeKite(color = 0xc8443c): Mesh {
