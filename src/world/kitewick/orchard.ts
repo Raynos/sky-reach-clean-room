@@ -1,6 +1,7 @@
 import { type Vector3 } from 'three';
 import { aqueduct, millRace, scoop } from './millRace';
 import { detail } from '../artDistance';
+import { orchardLaunchPost } from './primer';
 import { verge } from './verge';
 import { orchardEdge } from './orchardEdge';
 import type { Kit } from '../kit';
@@ -200,6 +201,7 @@ export function orchardWorks(z: Zone): void {
       stay(k.b, toe, anchor, 0.62, 0.085);
     }
   }
+  orchardLaunchPost(z);
   orchardWheel(z);
   orchardEdge(z);
   verge(z);
