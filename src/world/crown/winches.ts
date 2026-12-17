@@ -81,12 +81,12 @@ export function crownGuides(z: Zone, k: Kit, center: Vector3): void {
     if (!fresh && center.distanceToSquared(player.pos) > 164 ** 2) return;
     previous = state;
     const broken = rpg.crownCheckpoint.broken;
-    winches.forEach((w,i) => {
+    for (const [i,w] of winches.entries()) {
       const released = (broken & 1<<i) !== 0;
       w.travel = released ? fresh ? 1 : Math.min(1,w.travel+dt*0.762) : 0;
       const t = w.travel;
       w.node.rotation.y = w.yaw + 4.598*t*(2-t);
       w.node.position.y = w.baseY - 0.276*t**4;
-    });
+    }
   });
 }

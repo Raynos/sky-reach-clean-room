@@ -6,6 +6,9 @@
 import { AdditiveBlending, CylinderGeometry, DoubleSide, Mesh, ShaderMaterial, Vector3 } from 'three';
 import { GLSL_NOISE, GLSL_UNIFORMS, withShared } from '../render/shared';
 import { C } from './kit';
+import { tower, type ChainEyes } from './crown/towers';
+import { spanCrown } from './crown/chains';
+import { windheart } from './crown/windheart';
 import { paveCrown } from './crown/pavement';
 import { crownGuides } from './crown/winches';
 import { installGullGear } from './gull/machinery';
@@ -209,55 +212,23 @@ function stormCrown(z: Zone): void {
   paveCrown(b);
   crownGuides(z, k, c);
   k.walk.cyl(30, 30.6, 0.5, 24, { color: 0 }, 0, -0.34, 0);
-  const tops: Vector3[] = [];
+  const eyes: ChainEyes[] = [];
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * TAU + 0.16;
     const x = Math.cos(a) * 31.5;
     const zz = Math.sin(a) * 31.5;
     const h = i % 3 === 1 ? rng.range(5, 8) : rng.range(11, 16);
     b.push().translate(x, -0.4, zz).rotateY(-a).rotateZ(rng.range(-0.06, 0.06));
-    b.cyl(1.5, 2.3, h, 7, { color: [0x6a5c80, 0xb8a8c0], kind: 2, ao: [0.5, 1], jitter: 0.06 });
-    b.box(0.2, h * 0.5, 1.5, { color: 0x6ae8ff, kind: 4, emissive: 1.4 }, -1.75, h * 0.5, 0);
-    if (h > 10) b.cyl(2.5, 1.7, 1.1, 7, { color: [0x6a5c80, 0xb8a8c0], kind: 2 }, 0, h, 0);
-    b.sphere(0.7, 8, 6, { color: [0x6ae8ff, 0xffffff], kind: 4, emissive: 2.6 }, 0, h + (h > 10 ? 2 : 0.8), 0);
+    eyes.push(tower(b, h, i));
     b.pop();
     k.solid(x, 4, zz, 1.9, 4.5, 1.9, 'stone');
     z.pools.push({ pos: V(c.x + x * 0.9, c.y + 0.3, c.z + zz * 0.9), r: 7, color: 0x6ae8ff, power: 0.3 });
     z.shafts.push({ top: V(c.x + x, c.y + 60, c.z + zz), height: 60 - h, rTop: 0.5, rBot: 1.1, color: 0x6ae8ff, power: 0.5 });
-    tops.push(V(c.x + x, c.y + h - 0.6, c.z + zz));
   }
-  for (let i = 0; i < 10; i++) {
-    // chains sag between the pillars
-    const p0 = tops[i];
-    const p1 = tops[(i + 1) % 10];
-    let prev = p0;
-    for (let j = 1; j <= 8; j++) {
-      const t = j / 8;
-      const p = p0.clone().lerp(p1, t);
-      p.y -= Math.sin(t * Math.PI) * 3.2;
-      z.kit(id).at(0, 0, 0, 0).b.beam(prev, p, 0.2, { color: [0x8a7a70, 0xc8b098], kind: 7 });
-      prev = p;
-    }
-  }
-  // the Windheart: a great bronze bell-heart in a broken cage, on the north dais
-  const wk = z.put(id, 0, -33, 0, 0);
-  const wb = wk.b;
-  wb.cyl(5.4, 6, 1.0, 16, { color: [0x5a4c72, 0x8a7c9c], kind: 2, ao: [0.6, 1] }, 0, -0.3, 0);
-  wb.cyl(3.6, 4, 0.6, 14, { color: [0x6a5c84, 0x9c8eae], kind: 2 }, 0, 0.7, 0);
-  wk.walk.cyl(5.4, 6, 1.0, 12, { color: 0 }, 0, -0.3, 0).cyl(3.6, 4, 0.6, 10, { color: 0 }, 0, 0.7, 0);
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * TAU + 0.3;
-    wb.push().translate(Math.cos(a) * 3.2, 1.2, Math.sin(a) * 3.2).rotateY(-a).rotateZ(-0.16);
-    wb.cyl(0.2, 0.34, i === 3 ? 4 : 8.5, 6, { color: [0xc8862f, 0xffd878], kind: 7 });
-    wb.pop();
-  }
-  wb.ring(2.5, 0.22, 6, 20, { color: [0xc8862f, 0xffd878], kind: 7 }, 0, 8.6, 0);
-  wb.lathe([[0.01, 2.2], [1.6, 0.4], [1.9, 0.4], [1.5, 1.8], [1.2, 3.4], [0.6, 4.2], [0.01, 4.2]], 14, { color: [0xc8862f, 0xffe090], kind: 7 }, 0, 3.4, 0);
-  wb.ring(1.85, 0.12, 6, 24, { color: 0x6ae8ff, kind: 4, emissive: 2.2 }, 0, 3.85, 0);
-  wb.sphere(0.5, 8, 6, { color: [0x6ae8ff, 0xffffff], kind: 4, emissive: 3 }, 0, 4.4, 0);
-  wk.solid(0, 2.2, 0, 1.6, 1.6, 1.6, 'stone');
-  wk.light(0, 5, 0, 5, C.glowCyan);
   const wp = z.pt(id, 0, -33);
+  spanCrown(k.at(0, 0, 0).b, eyes, V(wp.x, wp.y + 8.981, wp.z - 3.211));
+  // the Windheart: a great bronze bell-heart in a broken cage, on the north dais
+  windheart(z, z.put(id, 0, -33, 0, 0), wp);
   z.questObject('windheart', V(wp.x, wp.y + 1.4, wp.z + 3.2), 'The Windheart', 'Set the Chimes', {
     radius: 4.2,
     onUse: () => {
