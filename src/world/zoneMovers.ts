@@ -3,6 +3,7 @@
  * leviathan with an island on his back, and (below) the ferries.
  */
 import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
+import { buildBlowhole } from './leviathan/blowhole';
 import { backGarden, backTrees } from './leviathan/garden';
 import { plantMeadow } from './leviathan/meadow';
 import { letHimSee } from './leviathan/gaze';
@@ -131,8 +132,6 @@ function bodyLoft(rings: number, seg: number): BufferGeometry {
   return g;
 }
 
-const MARK = { color: [0x7ae8ff, 0xd8fbff] as [number, number], kind: 4 as const, emissive: 1.6 };
-
 function mossback(z: Zone): void {
   const rng = new Rng(4477);
   const blow = V(0, backY(0, 17), 17);
@@ -174,12 +173,7 @@ function mossback(z: Zone): void {
     }
     // the blowhole: a ring of old stone round a well of light
     k.at(blow.x, blow.y, blow.z, 0);
-    for (let i = 0; i < 9; i++) {
-      const a = (i / 9) * TAU;
-      k.b.blob(0.6, 0.45, 0.6, 1, { color: [0x9a8088, 0xdcc4b4], kind: 2, lump: [0.12, 1] }, Math.cos(a) * 2.2, 0.1, Math.sin(a) * 2.2);
-    }
-    k.b.cyl(1.8, 1.8, 0.08, 16, { color: [0x4ad8f0, 0xd0fbff], kind: 4, emissive: 1.4 }, 0, 0.02, 0);
-    k.b.ring(1.9, 0.12, 5, 20, MARK, 0, 0.1, 0);
+    buildBlowhole(k);
   }, 'grass');
   plantMeadow(z.h.world, node, backY);
   node.rotation.order = 'YXZ';
