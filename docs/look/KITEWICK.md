@@ -408,3 +408,17 @@ The cross-world views over both pastures still exceed the triangle target. In po
 ### Aerie hatch
 
 I returned to the nest, the stormcrow rig and the references for eyes, lighting, motion and skinned bodies in §§2, 7 and 8. I also checked the game’s positional crow call. A visitor arriving by the hauling basket looks straight through the middle of a three-egg clutch on both layouts. From (4.663, 13.832, −1.766) towards (2.04, 12.549, −1.311) at 52° the desktop counters gave 74 / 312 / 12 and 499,282 / 1,349,013 / 24, portrait 66° gave 58 / 169 / 12 and 446,916 / 721,683 / 24. At (2.15, 17.418, −1.93) looking down on the eggs at 53° the desktop counters gave 74 / 161 / 12 and 499,158 / 779,233 / 24, portrait 67° gave 58 / 142 / 12 and 446,792 / 666,138 / 24. Fit a single late egg by the left side of the approach. Use the actual basket and visiting rider to wake it. Give the chick a warm eye, down, first unsteady flaps, a call and time to settle.
+
+The finished chick shares the older bird’s feather geometry and bone layout. The two poses, eye movements, calls and visits are independent. A saved-game restoration resets the cup and cap as well as the hoist. Paired tests use 30 and 60 Hz for the rise, the first visible pose, the three openings of the bill, the turn toward a visitor and the return to sleep. The same two off-centre approaches still reach the shell on foot and go back down in the waiting basket. With the chick awake, the closer shot gave 77 / 314 / 12 and 525,892 / 1,374,555 / 24 on desktop, 61 / 172 / 12 and 473,526 / 748,293 / 24 on portrait. The higher shot gave 77 / 164 / 12 and 525,768 / 805,843 / 24 on desktop, 61 / 145 / 12 and 473,402 / 692,748 / 24 on portrait. The small bird costs one extra visible mesh and 10,958 triangles, culled at 55 m.
+
+### The Gull’s battery
+
+I returned to §§4.1, 4.9, 5.9 and the Highmeadow field piece. At deck height the raised pair near the bow has wagon parts inside the gunwale, the trucks on the lower deck lie on their faces and the sealed muzzles point into windows. The round shot rests on other balls without a stop. Aim for a recognisable family resemblance to the hill guns, but an entirely different short bed, with low trucks and a breeching rope. Fit the lower pieces behind closed port lids and revise the position of the forward pair where the rail curves. Preserve both ways onto the ship, the routes to the hold and Grask’s field of action.
+
+| Ship frame before, eye to target | Desktop calls | Desktop triangles | Portrait calls | Portrait triangles |
+|---|---|---|---|---|
+| (6.113, 1.358, 11.651) to (7.879, .749, 14.121), 52° | 77 / 42 / 12 | 549,085 / 377,421 / 24 | 68 / 43 / 12 | 493,189 / 383,622 / 24 |
+| (3.112, −3.87, −17.414) to (7.599, −4.812, −17.45), 62° | 77 / 28 / 12 | 575,671 / 253,784 / 24 | 67 / 26 / 12 | 517,891 / 306,572 / 24 |
+| (6.012, 2.05, 36.831) to (7.65, .721, 35.951), 47° | 77 / 57 / 12 | 550,881 / 403,682 / 24 | 68 / 46 / 12 | 521,031 / 489,450 / 24 |
+
+The portrait camera adds 14°. These views already exceed the phone triangle target. Keep the 15 ship draws. Make use of the existing distance switch.
