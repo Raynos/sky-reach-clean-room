@@ -173,53 +173,51 @@ void main(){
   }
 
   float ao = vTint.a;
-  if(uPaint>.5) {
-    float dst=distance(vWpos,cameraPosition);
-    float ground=(1.-smoothstep(22.,65.,dst))*smoothstep(.63,.89,N.y)*smoothstep(.52,.80,fN.y);
-    // Unmown grass is olive at the tips, cool bottle green between the stems.
-    vec4 wash=texture2D(uDetailPlate,vWpos.xz*.022);
-    float till=smoothstep(.31,.72,wash.r+.24*n2-.11);
-    vec3 meadow=mix(vec3(.40,.71,.57),vec3(1.02,.83,.46),till);
-    albedo*=mix(meadow,vec3(1.),max(rockM,pathM));
-    if(ground>0.) {
-      vec2 uv=vWpos.xz/8.;
-      vec4 grain=texture2D(uDetailPlate,uv);
-      vec4 grit=texture2D(uDetailPlate,uv*2.96+vec2(.14,.32));
-      float chip=grain.b-.5, loose=grit.b-.5;
-      float body=abs(chip)+abs(loose)*.6;
-      float lit=abs(texture2D(uDetailPlate,uv+uSunDir.xz*.0048).b-.5);
-      float pebble=1.+chip*.93+loose*.55+.84*(abs(chip)-lit);
-      float mud=smoothstep(.29,.71,grain.r*.8+wash.r*.28);
-      float height=body*.74+.2*grain.g+.11*grit.g;
-      float stones=mix(0.6,1.,pathM)*ground;
-      vec3 earth=mix(vec3(.56,.45,.41),vec3(1.15,1.09,.98),mud);
-      albedo*=mix(vec3(1.),earth,pathM*ground*.67);
-      albedo*=mix(1.,pebble+.26*(grain.g-.5)+.19*(grit.g-.5),stones);
-      if(uWheelUV.z>0.) {
-        // Silt gathers where the wheels have pressed out the loose gravel.
-        vec2 coords=(vWpos.xz-uWheelUV.xy+(grit.rg-.5)*.067)*uWheelUV.zw;
-        float rut=texture2D(uWheelMarks,coords).r*pathM*ground;
-        rut*=smoothstep(.12,.67,1.-body)*(.846+.33*grain.g);
-        albedo*=1.-rut*vec3(.42,.52,.55);
-        height-=1.96*rut;
-      }
-      N=bumped(N,vWpos,height,.009*stones);
+  float dst=distance(vWpos,cameraPosition);
+  float ground=(1.-smoothstep(22.,65.,dst))*smoothstep(.63,.89,N.y)*smoothstep(.52,.80,fN.y);
+  // Unmown grass is olive at the tips, cool bottle green between the stems.
+  vec4 wash=texture2D(uDetailPlate,vWpos.xz*.022);
+  float till=smoothstep(.31,.72,wash.r+.24*n2-.11);
+  vec3 meadow=mix(vec3(.40,.71,.57),vec3(1.02,.83,.46),till);
+  albedo*=mix(meadow,vec3(1.),max(rockM,pathM));
+  if(ground>0.) {
+    vec2 uv=vWpos.xz/8.;
+    vec4 grain=texture2D(uDetailPlate,uv);
+    vec4 grit=texture2D(uDetailPlate,uv*2.96+vec2(.14,.32));
+    float chip=grain.b-.5, loose=grit.b-.5;
+    float body=abs(chip)+abs(loose)*.6;
+    float lit=abs(texture2D(uDetailPlate,uv+uSunDir.xz*.0048).b-.5);
+    float pebble=1.+chip*.93+loose*.55+.84*(abs(chip)-lit);
+    float mud=smoothstep(.29,.71,grain.r*.8+wash.r*.28);
+    float height=body*.74+.2*grain.g+.11*grit.g;
+    float stones=mix(0.6,1.,pathM)*ground;
+    vec3 earth=mix(vec3(.56,.45,.41),vec3(1.15,1.09,.98),mud);
+    albedo*=mix(vec3(1.),earth,pathM*ground*.67);
+    albedo*=mix(1.,pebble+.26*(grain.g-.5)+.19*(grit.g-.5),stones);
+    if(uWheelUV.z>0.) {
+      // Silt gathers where the wheels have pressed out the loose gravel.
+      vec2 coords=(vWpos.xz-uWheelUV.xy+(grit.rg-.5)*.067)*uWheelUV.zw;
+      float rut=texture2D(uWheelMarks,coords).r*pathM*ground;
+      rut*=smoothstep(.12,.67,1.-body)*(.846+.33*grain.g);
+      albedo*=1.-rut*vec3(.42,.52,.55);
+      height-=1.96*rut;
     }
-    if(rockM>.05){
-      float wall=stoneField(vWpos*.075,normalize(vNormal));
-      float shards=stoneField(vWpos*.29,normalize(vNormal));
-      float fade=1.-smoothstep(8.,72.,dst);
-      float notch=pow(max(0.,.5-wall)*2.,2.);
-      float bedrock=wall*.64+shards*.36;
-      albedo*=mix(vec3(1.),mix(vec3(.56,.52,.51),vec3(1.15,1.09,1.05),smoothstep(.26,.77,bedrock)),rockM);
-      ao*=1.-.26*notch*rockM;
-      vec3 smoothed=normalize(mix(fN,vNormal,.62+.24*smoothstep(.28,.95,N.y)));
-      // Differentiate across the actual facet before carrying that
-      // relief onto the averaged rock. On a chipped edge the averaged
-      // normal can be almost tangent to its own triangle.
-      vec3 reliefN=bumped(fN,vWpos,bedrock-.77*groove,.008*fade);
-      N=normalize(mix(N,smoothed+reliefN-fN,rockM));
-    }
+    N=bumped(N,vWpos,height,.009*stones);
+  }
+  if(rockM>.05){
+    float wall=stoneField(vWpos*.075,normalize(vNormal));
+    float shards=stoneField(vWpos*.29,normalize(vNormal));
+    float fade=1.-smoothstep(8.,72.,dst);
+    float notch=pow(max(0.,.5-wall)*2.,2.);
+    float bedrock=wall*.64+shards*.36;
+    albedo*=mix(vec3(1.),mix(vec3(.56,.52,.51),vec3(1.15,1.09,1.05),smoothstep(.26,.77,bedrock)),rockM);
+    ao*=1.-.26*notch*rockM;
+    vec3 smoothed=normalize(mix(fN,vNormal,.62+.24*smoothstep(.28,.95,N.y)));
+    // Differentiate across the actual facet before carrying that
+    // relief onto the averaged rock. On a chipped edge the averaged
+    // normal can be almost tangent to its own triangle.
+    vec3 reliefN=bumped(fN,vWpos,bedrock-.77*groove,.008*fade);
+    N=normalize(mix(N,smoothed+reliefN-fN,rockM));
   }
   // Use the actual stone face for shadow bias. A smoothed or
   // bump-mapped normal can offset a sample inside a folded ledge.
@@ -443,7 +441,7 @@ void main(){
   #ifdef KITEWICK_SAIL
     detailed=detailed || vBolt.z>.5;
   #endif
-  if (uPaint>.5 && detailed) {
+  if (detailed) {
     vec3 ln = abs(normalize(vRestNormal));
     vec3 p = vRest;
     #ifdef HELD_TOOL
@@ -637,7 +635,7 @@ void main(){
     stained = clothLight(street, N);
   }
   vec3 col = shadeToon(albedo, N, vWpos, ao, sss, emissive, shadow);
-  if (uPaint > 0.5 && (nearFade > 0. || metal>.5)){
+  if (nearFade > 0. || metal>.5){
     vec3 V = normalize(cameraPosition-vWpos);
     col *= 1.-.53*metal;
     col += finishSurface(N,V,albedo,shadow,ao,metal,rough,gloss)*max(nearFade,metal);

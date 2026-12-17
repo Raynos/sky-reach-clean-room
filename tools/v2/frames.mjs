@@ -4,8 +4,9 @@
 import { connect, browserUrlAsync, closeSession } from '../media/cdp.mjs';
 import fs from 'node:fs';
 import { join } from 'node:path';
-const [url, dest, look = 'old', views = 'dpl', names=''] = process.argv.slice(2);
+const [url, dest, look = 'plum', views = 'dpl', names=''] = process.argv.slice(2);
 if (!url || !dest || !['localhost','127.0.0.1','[::1]'].includes(new URL(url).hostname)) throw Error('Supply a local game URL and output directory');
+if (!['plum','paper','tide'].includes(look)) throw Error('Choose plum, paper or tide for the lighting');
 const source = name => fs.readFileSync(new URL('../media/'+name+'.js', import.meta.url), 'utf8');
 const session = 'sky-painter-'+process.pid;
 const viewport = {p:[402,874,2], l:[874,402,2], d:[1440,900,1]};
@@ -31,7 +32,6 @@ try {
       const q='?media&fresh&nogov&tier='+(phone?'phone':'desktop')+'&look='+look;
       await p.open(url.replace(/\/$/,'')+'/'+q);
       await p.eval(inject);
-      // A V1 capture uses the archived renderer. Keep its tier fixed too.
       const status=await p.eval(`MEDIA.start(${JSON.stringify(id)},'${view}',{fast:true,real:3}),MEDIA.done`,45000);
       if(status!=='done'||errors.length)throw Error(stem+' '+status+' '+await p.eval('MEDIA.error')+' '+errors.join('; ').slice(-800));
       const data=await p.eval(`(()=>{const g=__dbg.game,e=g.engine;return {...__dbg.stats(),tier:e.quality.name,passes:e.passes,player:g.player.pos.toArray(),lens:e.camera.position.toArray(),fov:e.camera.fov,clock:g.time}})()`);

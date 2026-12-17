@@ -1,4 +1,10 @@
-# Sky Reach
+# Sky Reach V2
+
+Run `pnpm install --frozen-lockfile` once, then `pnpm run preview` to build and play [Sky Reach V2](http://localhost:5274/).
+Every preview rebuilds from this checkout. For live editing, run `pnpm dev`.
+See [the handoff](NEXT.md) for controls and the comparison workshop.
+
+## Original zone brief
 
 Make an absolutely amazing single-player game that feels like an MMO
 zone and plays like a AAA PS5 MMORPG. `ZONE-DESCRIPTION.md` describes

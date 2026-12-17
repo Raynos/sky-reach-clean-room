@@ -7,7 +7,7 @@
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "preview": "vite preview --host --port 5274",
+    "preview": "pnpm run build && vite preview --host --port 5274",
     "test": "vitest run"
   },
   "dependencies": {

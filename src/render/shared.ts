@@ -3,30 +3,20 @@
  * world material reads, and the GLSL chunks (noise, light, shadow, fog)
  * that keep everything in one painting.
  */
-import { Color, Matrix4, Vector2, Vector3, Vector4, type IUniform, type Texture } from 'three';
+import { Matrix4, Vector2, Vector3, Vector4, type IUniform, type Texture } from 'three';
 
 /** Direction *to* the sun: low in the east, a little north. Never moves. */
 export const SUN_DIR = new Vector3(1, 0.25, -0.185).normalize();
 
-const lin = (hex: number, mul = 1) => {
-  const c = new Color(hex); // Color() converts sRGB hex -> linear working space
-  return new Vector3(c.r * mul, c.g * mul, c.b * mul);
-};
-
-export const PAL = {
-  sun: lin(0xffd29c, 2.5),
-  ambSky: lin(0xa9a0d8, 0.6),
-  ambGround: lin(0xf0b4b0, 0.46),
-  ambSide: lin(0xe894a0, 0.2),
-  fogSun: lin(0xffb968, 0.92),
-  fogAway: lin(0xe29a98, 0.72),
-  fogLow: lin(0xffc79a, 0.86),
-  skyZenith: lin(0x4f6fc8, 0.7),
-  skyMid: lin(0xf0958a, 0.8),
-  cloudLit: lin(0xffe6c0, 1.2),
-  cloudShade: lin(0xc692ae, 0.74),
-  cloudDeep: lin(0x9a76a6, 0.62),
-  cyan: lin(0x5ff2ff, 1.0),
+export const PLUM = {
+  sun: new Vector3(3.23, 2.04, .99),
+  ambSky: new Vector3(.244, .263, .456),
+  ambGround: new Vector3(.296, .161, .239),
+  ambSide: new Vector3(.091, .052, .095),
+  fogSun: new Vector3(1.05, .51, .275),
+  fogAway: new Vector3(.382, .302, .57),
+  fogLow: new Vector3(.93, .406, .418),
+  fogParams: new Vector4(.0045, .0095, 12, .00086),
 };
 
 export interface SharedUniforms {
@@ -63,15 +53,15 @@ export interface SharedUniforms {
 export const shared: SharedUniforms = {
   uTime: { value: 0 },
   uSunDir: { value: SUN_DIR.clone() },
-  uSunColor: { value: PAL.sun.clone() },
-  uAmbSky: { value: PAL.ambSky.clone() },
-  uAmbGround: { value: PAL.ambGround.clone() },
-  uAmbSide: { value: PAL.ambSide.clone() },
-  uFogSun: { value: PAL.fogSun.clone() },
-  uFogAway: { value: PAL.fogAway.clone() },
-  uFogLow: { value: PAL.fogLow.clone() },
+  uSunColor: { value: PLUM.sun.clone() },
+  uAmbSky: { value: PLUM.ambSky.clone() },
+  uAmbGround: { value: PLUM.ambGround.clone() },
+  uAmbSide: { value: PLUM.ambSide.clone() },
+  uFogSun: { value: PLUM.fogSun.clone() },
+  uFogAway: { value: PLUM.fogAway.clone() },
+  uFogLow: { value: PLUM.fogLow.clone() },
   // x: height-fog density, y: height falloff, z: base height (cloud top), w: uniform haze density
-  uFogParams: { value: new Vector4(0.0042, 0.011, 12, 0.00042) },
+  uFogParams: { value: PLUM.fogParams.clone() },
   uShadowMap: { value: null },
   uShadowMatrix: { value: new Matrix4() },
   // x: texel size, y: normal bias (m), z: half extent (m), w: strength
@@ -81,8 +71,8 @@ export const shared: SharedUniforms = {
   uPlayerPos: { value: new Vector3() },
   uCloudY: { value: 12 },
   uResolution: { value: new Vector2(1, 1) },
-  // 0 = archived light, 1 = linen, 2 = plum. Change the light without moving the camera.
-  uPaint: { value: 0 },
+  // 1 = paper, 2 = plum (also the base for Lantern Tide).
+  uPaint: { value: 2 },
   uTide: { value: new Vector2(0, -.18) },
   // The wharf and its shadow continue outside the local shadow map.
   uTownLocal: { value: new Matrix4() },
@@ -157,22 +147,18 @@ vec3 applyFog(vec3 col, vec3 wpos){
   float e1 = exp(-k * max(h1, -40.0));
   float od = uFogParams.x * d * (abs(dh) > 0.05 ? (e0 - e1) / (k * dh) : e0);
   od += uFogParams.w * d;
-  if (uPaint > 0.5) {
-    od *= smoothstep(0.0, 26.0, d) * (1.0 - smoothstep(320.0, 520.0, wpos.y) * 0.25);
-  }
-  float f = min(uPaint > 0.5 ? 0.86 : 1.0, 1.0 - exp(-od));
+  od *= smoothstep(0.0, 26.0, d) * (1.0 - smoothstep(320.0, 520.0, wpos.y) * 0.25);
+  float f = min(0.86, 1.0 - exp(-od));
   vec3 fc = skyHaze(dir);
   // the lower the fragment, the more it takes the cloud sea's own glow
   fc = mix(fc, uFogLow, (1.0 - smoothstep(0.0, 140.0, h1)) * 0.55);
   // sun glare inside the haze
   float glare = pow(max(dot(dir, uSunDir), 0.0), 24.0);
   fc += uSunColor * glare * 0.12 * f;
-  if (uPaint > 0.5) {
-    // Hold a cool band just behind the player. Silhouettes read against
-    // the next island before the distant ridges disappear into the gold.
-    float k = smoothstep(14.0, 95.0, d) * (1.0 - smoothstep(120.0, 290.0, d));
-    fc = mix(fc, mix(vec3(0.44,0.37,0.59),vec3(.147,.126,.305),uTide.x), k * mix(0.32, 0.72, uPaint-1.0));
-  }
+  // Hold a cool band just behind the player. Silhouettes read against
+  // the next island before the distant ridges disappear into the gold.
+  float coolBand = smoothstep(14.0, 95.0, d) * (1.0 - smoothstep(120.0, 290.0, d));
+  fc = mix(fc, mix(vec3(0.44,0.37,0.59),vec3(.147,.126,.305),uTide.x), coolBand * mix(0.32, 0.72, uPaint-1.0));
   return mix(col, fc, f);
 }
 `;
@@ -248,32 +234,24 @@ vec3 shadeToon(vec3 albedo, vec3 N, vec3 wpos, float ao, float sss, float emissi
   float ndl = dot(N, uSunDir);
   float soft = smoothstep(-0.22, 0.6, ndl);
   float band = smoothstep(0.02, 0.14, ndl) * 0.55 + smoothstep(0.42, 0.6, ndl) * 0.45;
-  float lit = mix(soft, band, 0.45) * shadow;
-  if(uPaint>.5){
-    // Keep a painterly terminator but carry the surface normal through
-    // it. The old ramp lit a 14-degree slope as brightly as a wall.
-    float lambert = max(ndl,0.);
-    lit = mix(lambert, .12*soft+.76*band, .32)*shadow;
-  }
+  // Keep a painterly terminator while preserving the slope of the surface.
+  float lambert = max(ndl,0.);
+  float lit = mix(lambert, .12*soft+.76*band, .32)*shadow;
   vec3 col = albedo * (ambientLight(N) * ao + uSunColor * lit);
   float toSun = max(dot(-V, uSunDir), 0.0);
   // light coming through leaves, grass, cloth
-  if (uPaint > 0.5) {
-    float wrap = 0.38;
-    float roundLight = clamp((ndl+wrap)/(1.0+wrap),0.0,1.0)-max(ndl,0.0);
-    vec3 fill = uAmbSky*0.55 + uAmbGround*0.6;
-    fill = mix(fill,vec3(dot(fill,vec3(0.2126,0.7152,0.0722))),0.70);
-    vec3 lift = mix(albedo,sqrt(max(albedo,0.0)),0.22);
-    col += (albedo*uSunColor*roundLight*0.35 + lift*fill*0.75) * sss * ao;
-    col += sss * albedo * uSunColor * (0.09 + 0.79 * toSun*toSun) * (0.32+0.68*shadow);
-  } else {
-    col += albedo * uSunColor * sss * (0.25 + 0.75 * toSun * toSun) * (0.35 + 0.65 * shadow) * 0.55;
-  }
+  float wrap = 0.38;
+  float roundLight = clamp((ndl+wrap)/(1.0+wrap),0.0,1.0)-max(ndl,0.0);
+  vec3 fill = uAmbSky*0.55 + uAmbGround*0.6;
+  fill = mix(fill,vec3(dot(fill,vec3(0.2126,0.7152,0.0722))),0.70);
+  vec3 lift = mix(albedo,sqrt(max(albedo,0.0)),0.22);
+  col += (albedo*uSunColor*roundLight*0.35 + lift*fill*0.75) * sss * ao;
+  col += sss * albedo * uSunColor * (0.09 + 0.79 * toSun*toSun) * (0.32+0.68*shadow);
   float fr = 1.0 - max(dot(N, V), 0.0);
   fr = fr * fr * fr * fr;
   if(uPaint > 1.5) col += fr * vec3(0.25,0.134,0.052) * shadow * smoothstep(-0.14,0.54,ndl) * (0.46+toSun);
   col += uSunColor * (albedo * 0.6 + 0.1) * fr * (0.2 + 0.8 * toSun) * (0.3 + 0.7 * shadow) * smoothstep(-0.5, 0.2, N.y) * 0.3;
-  if(uPaint>.5 && uLampCount>0) {
+  if(uLampCount>0) {
     col+=albedo*ao*localLight(N,wpos,V,sss+.16,.19);
   }
   col += albedo * emissive;

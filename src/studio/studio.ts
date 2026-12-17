@@ -127,7 +127,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
     if(stage==='whale')return Object.entries(whaleTakes);
     if(stage==='orchard')return (['easy-catch','deep-carve','classic'] as const).map(key=>[key,BOARD_HANDLING[key]]);
     if(stage==='millstone')return Object.entries(roadNames);
-    if(stage==='light')return Object.entries(LIGHT_NAMES).filter(([k])=>k!=='old');
+    if(stage==='light')return Object.entries(LIGHT_NAMES);
     return [];
   }
   const active=()=>stage==='heights'?high:stage==='range'?dock.family:stage==='encounters'?encounter:stage==='boards'?boards.cut:stage==='meadow'?trial:stage==='crown'?crownTake:stage==='whale'?wh:stage==='launch'?launch:stage==='orchard'?tune:stage==='millstone'?mode:light;

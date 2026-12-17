@@ -213,38 +213,27 @@ void main(){
       col=mix(col,sum/n,focusWeight);
     }
   }
-  if(uPaint>.5){
-    float ao=focusWeight>.999?1.:mix(shadeNear(uv),1.,focusWeight);
-    col*=mix(vec3(ao),vec3(1.),vec3(.013,.022,.113));
-  }
+  float ao=focusWeight>.999?1.:mix(shadeNear(uv),1.,focusWeight);
+  col*=mix(vec3(ao),vec3(1.),vec3(.013,.022,.113));
   vec3 bloom = texture2D(tBloom, uv).rgb;
   col += bloom * uBloom;
   vec3 ry = texture2D(tRays, uv).rgb;
   col += ry / (1.0 + 0.9 * max(ry.r, max(ry.g, ry.b))) * uRays;
   col *= uExposure;
   const vec3 luma = vec3(0.2126, 0.7152, 0.0722);
-  if (uPaint < 0.5) {
-    col = tonemap(col);
-    float l = dot(col, luma);
-    col = mix(vec3(l), col, 1.12 - uFx2.x);
-    col = mix(col, col * col * (3.0 - 2.0 * col), 0.28);
-    col = col * 0.965 + vec3(0.052, 0.034, 0.05);
-    col *= vec3(1.02, 1.0, 0.985);
-  } else {
-    // Retain the hue of sunset. Reduce the effect for the solar disc.
-    float peak = max(max(col.r, col.g), max(col.b, 0.0001));
-    float plum = uPaint-1.0;
-    col = mix(tonemap(col),col*tonemap(vec3(peak)).r/peak,
-              mix(0.40,0.55,plum)*(1.0-smoothstep(2.8,6.0,peak)));
-    float l = dot(col,luma);
-    col = mix(vec3(l),col, mix(0.96,1.02,plum)-uFx2.x);
-    // Pivot on perceived brightness to preserve colour in dark corners.
-    float shade = 1.0-smoothstep(0.14,0.52,l);
-    vec3 film = mix(col*col*(3.0-2.0*col),col*l*(3.0-2.0*l),shade);
-    col = mix(col,film,mix(0.20,0.34,plum));
-    col += mix(vec3(.036,.027,.035),vec3(.010,.006,.017),plum)*shade;
-    col *= mix(vec3(1.02,1.0,.964),vec3(1.035,1.002,.944),plum);
-  }
+  // Retain the hue of sunset. Reduce the effect for the solar disc.
+  float peak = max(max(col.r, col.g), max(col.b, 0.0001));
+  float plum = uPaint-1.0;
+  col = mix(tonemap(col),col*tonemap(vec3(peak)).r/peak,
+            mix(0.40,0.55,plum)*(1.0-smoothstep(2.8,6.0,peak)));
+  float l = dot(col,luma);
+  col = mix(vec3(l),col, mix(0.96,1.02,plum)-uFx2.x);
+  // Pivot on perceived brightness to preserve colour in dark corners.
+  float shade = 1.0-smoothstep(0.14,0.52,l);
+  vec3 film = mix(col*col*(3.0-2.0*col),col*l*(3.0-2.0*l),shade);
+  col = mix(col,film,mix(0.20,0.34,plum));
+  col += mix(vec3(.036,.027,.035),vec3(.010,.006,.017),plum)*shade;
+  col *= mix(vec3(1.02,1.0,.964),vec3(1.035,1.002,.944),plum);
 
   // boost tint (cyan wind) at the frame edges
   float r2 = dot(c, c);
