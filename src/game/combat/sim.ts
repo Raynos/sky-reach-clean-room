@@ -748,8 +748,8 @@ export class Sim {
   }
 
   /** Fill the shared HitSpec with a player hit's damage numbers. */
-  playerHitSpec(m: Mob, power: number, base: number): HitSpec {
-    const st = this.stats;
+  playerHitSpec(m: Mob, power: number, base: number,
+    st: Pick<PlayerCombatStats, 'level' | 'critChance' | 'critMult'> = this.stats): HitSpec {
     const hs = this.hs;
     const crit = this.rng() < st.critChance;
     hs.crit = crit;

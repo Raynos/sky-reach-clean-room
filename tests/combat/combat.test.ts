@@ -199,6 +199,27 @@ describe('melee arc maths', () => {
 });
 
 describe('projectiles', () => {
+  it('rolls each bolt against its own launcher even after swapping gear', () => {
+    h = harness({ R: 55, level: 8 });
+    const { combat, stats } = h;
+    const target = combat.spawnOne('deckhand', v(14, ISLAND_Y, 0), 8);
+    Object.assign(stats, { rangedPower: 20, rangedCritChance: 1, rangedCritMult: 2.25, rangedKnockPower: 1.25 });
+    const fire = () => combat.playerShoot({ kind: 'bolt', origin: v(0, ISLAND_Y + 1, 0), dir: v(1, 0, 0), charge: 0 });
+    fire();
+    Object.assign(stats, { rangedPower: 10, rangedCritChance: 0, rangedCritMult: 1.5, rangedKnockPower: 1, critChance: 1 });
+    h.run(.55);
+    const first = h.of('enemyHit').find(hit => hit.enemy === target)!;
+    expect(first.crit).toBe(true);
+    expect(first.amount).toBeCloseTo(27);
+    expect(first.shove).toBeCloseTo(5);
+    fire();
+    h.run(.55);
+    const second = h.of('enemyHit').filter(hit => hit.enemy === target)[1];
+    expect(second.crit).toBe(false);
+    expect(second.amount).toBeCloseTo(6);
+    expect(second.shove).toBeCloseTo(4);
+  });
+
   it('bolt damage and knock scale with charge; full pump shoves 3× and moves brutes', () => {
     h = harness({ R: 60, level: 8 });
     const { combat } = h;

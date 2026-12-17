@@ -78,6 +78,17 @@ describe('per-level stats', () => {
     expect(baseMaxHp(12)).toBe(520);
   });
 
+  it('derives launcher effects from the ranged slot, sharing only the charm', () => {
+    const gear = { melee: 'fan_dawn', ranged: 'xbow_bellows', board: null, charm: 'charm_acorn' };
+    const both = computeCombatStats(12, gear);
+    const dock = computeCombatStats(12, { ...gear, melee: null, ranged: 'xbow_dock' });
+    expect(both.critChance).toBeCloseTo(both.rangedCritChance + .08);
+    expect(both.critMult).toBeCloseTo(both.rangedCritMult + .2);
+    expect(both.knockPower).toBeCloseTo(both.rangedKnockPower + .15);
+    expect(dock.rangedCritChance).toBeCloseTo(both.rangedCritChance + .03);
+    expect(dock.rangedKnockPower).toBeCloseTo(both.rangedKnockPower - .10);
+  });
+
   it('derives combat stats from level + gear + charm', () => {
     const naked = computeCombatStats(1, { melee: null, ranged: null, board: null, charm: null });
     const geared = computeCombatStats(1, { melee: 'fan_reed', ranged: null, board: null, charm: 'charm_acorn' });

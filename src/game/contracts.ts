@@ -157,6 +157,11 @@ export interface PlayerCombatStats {
   meleePower: number;
   /** Base damage of one ranged hit before the shot's own multiplier. */
   rangedPower: number;
+  /** A shot uses its own weapon. Bare combat fixtures can supply one
+   * shared set of numbers for both slots. */
+  rangedCritChance?: number;
+  rangedCritMult?: number;
+  rangedKnockPower?: number;
   critChance: number; // 0..1
   critMult: number; // e.g. 1.6
   /** Flat-ish mitigation: damageTaken = raw * 100 / (100 + defense). */

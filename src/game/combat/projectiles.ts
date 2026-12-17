@@ -29,6 +29,12 @@ export class Proj implements Projectile {
   startedAt = 0;
   prev = new Vector3();
   anchor = new Vector3();
+  /** Keep the weapon that fired this projectile even through a swap.
+   * Rolls still happen on contact, once per target in a splash. */
+  level = 0;
+  basePower = 0;
+  critChance = 0;
+  critMult = 1;
   /** Player shots: multiplier on rangedPower. */
   mul = 0;
   /** Enemy shots: raw damage. */
@@ -165,13 +171,18 @@ export class ProjectileSystem {
     }
     const p = this.spawn(shot.kind, true, null, shot.origin);
     p.charge = c;
+    p.level = st.level;
+    p.basePower = st.rangedPower;
+    p.critChance = st.rangedCritChance ?? st.critChance;
+    p.critMult = st.rangedCritMult ?? st.critMult;
+    const knock = st.rangedKnockPower ?? st.knockPower;
     switch (shot.kind) {
       case 'bolt':
         p.speed = 50 + 40 * c;
         p.vel.copy(tmpDir).multiplyScalar(p.speed);
         p.gravity = -6 * (1 - 0.6 * c);
         p.mul = 0.6 + 1.6 * c;
-        p.knock = (4 + 10 * c) * st.knockPower;
+        p.knock = (4 + 10 * c) * knock;
         p.lift = 1 + 3 * c;
         p.big = c >= 0.99;
         p.poise = c >= 0.66 ? 1.5 : 0.4;
@@ -181,7 +192,7 @@ export class ProjectileSystem {
         p.speed = 160;
         p.vel.copy(tmpDir).multiplyScalar(p.speed);
         p.mul = 0.55;
-        p.knock = 2.5 * st.knockPower;
+        p.knock = 2.5 * knock;
         p.lift = 0.3;
         p.poise = 0.15;
         p.life = 0.5;
@@ -199,7 +210,7 @@ export class ProjectileSystem {
         p.fx.angle = Math.atan2(shot.origin.z - p.anchor.z, shot.origin.x - p.anchor.x);
         p.mul = 1.2;
         p.splash = 2.5;
-        p.knock = 6 * st.knockPower;
+        p.knock = 6 * knock;
         p.lift = 2;
         p.poise = 0.5;
         p.life = 9;
@@ -552,14 +563,13 @@ export class ProjectileSystem {
 
   private hitEnemy(p: Proj, m: Mob, lockIdx: number): void {
     const sim = this.sim;
-    const st = sim.stats;
     p.pos.copy(tmpHit);
     let dx = p.vel.x, dz = p.vel.z;
     const dl = Math.hypot(dx, dz);
     if (dl > 1e-4) { dx /= dl; dz /= dl; } else { dx = 0; dz = 1; }
     let lock: ReturnType<typeof damageLock> | undefined;
     if (lockIdx >= 0) {
-      const hs = sim.playerHitSpec(m, p.mul, st.rangedPower);
+      const hs = sim.playerHitSpec(m, p.mul, p.basePower, p);
       lock = damageLock(sim, m, lockIdx, hs.amount, hs.crit, tmpHit, dx, dz, p.kind);
     } else {
       this.applyPlayerShot(p, m, p.mul, p.knock, p.lift, dx, dz, p.big);
@@ -584,7 +594,7 @@ export class ProjectileSystem {
   private applyPlayerShot(p: Proj, m: Mob, mul: number, knock: number, lift: number, dx: number, dz: number, big: boolean): void {
     const sim = this.sim;
     const reversed = p.kind === 'enemyPuff';
-    const hs = sim.playerHitSpec(m, mul, reversed ? sim.stats.meleePower : sim.stats.rangedPower);
+    const hs = reversed ? sim.playerHitSpec(m, mul, sim.stats.meleePower) : sim.playerHitSpec(m, mul, p.basePower, p);
     hs.dx = dx;
     hs.dz = dz;
     hs.knock = knock;

@@ -32,7 +32,7 @@ import { TownKeepsakes } from './keepsakes';
 import { EQUIP_SLOTS, itemView, type InvSlotView, type ItemView, type Result } from './inventory';
 import { LootManager, rollCache, rollLoot } from './loot';
 import {
-  mobXp, rangedCrit, xpForKill, xpForLevel, xpToNext, MAX_LEVEL, type RpgCombatStats,
+  mobXp, xpForKill, xpForLevel, xpToNext, MAX_LEVEL, type RpgCombatStats,
 } from './progression';
 import { QuestEngine, type NpcMarker, type QuestLogEntry, type TrackedQuestView } from './quests';
 import { defaultStorage, deserialize, newerSave, readSavePair, SAVE_KEY, serialize, type StorageLike } from './save';
@@ -406,15 +406,14 @@ export class Rpg {
     const v = this.equipped[slot];
     if (!v || !v.def.weaponClass) return null;
     const st = this.core.combatStats();
-    const rc = rangedCrit(this.level, this.core.state.equipped);
     const s = v.def.stats;
     return {
       ...v,
       weaponClass: v.def.weaponClass,
       power: slot === 'melee' ? st.meleePower : st.rangedPower,
       speed: s.speed ?? 1,
-      critChance: slot === 'melee' ? st.critChance : rc.critChance,
-      critMult: slot === 'melee' ? st.critMult : rc.critMult,
+      critChance: slot === 'melee' ? st.critChance : st.rangedCritChance,
+      critMult: slot === 'melee' ? st.critMult : st.rangedCritMult,
       maxPumps: s.maxPumps ?? 0,
       hawkCount: s.hawkCount ?? 0,
       magazine: s.magazine ?? 0,

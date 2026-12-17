@@ -110,6 +110,9 @@ export function wieldedPower(item: ItemDef | null, level: number): number {
 }
 
 export interface RpgCombatStats extends PlayerCombatStats {
+  rangedCritChance: number;
+  rangedCritMult: number;
+  rangedKnockPower: number;
   /** Attack-speed multiplier of the melee weapon. */
   meleeSpeed: number;
   rangedSpeed: number;
@@ -138,11 +141,15 @@ export function computeCombatStats(level: number, eq: Equipped): RpgCombatStats 
   const ch = def(eq.charm);
   const cs = ch?.stats ?? {};
   const knockW = melee?.stats.knock ?? 0;
+  const rc = rangedCrit(level, eq);
   return {
     level,
     maxHp: baseMaxHp(level) + (cs.maxHp ?? 0),
     meleePower: wieldedPower(melee, level),
     rangedPower: ranged ? wieldedPower(ranged, level) : 0,
+    rangedCritChance: rc.critChance,
+    rangedCritMult: rc.critMult,
+    rangedKnockPower: 1 + (ranged?.stats.knock ?? 0) + (cs.knock ?? 0),
     critChance: Math.min(0.75, BASE_CRIT + (melee?.stats.crit ?? 0) + (cs.crit ?? 0)),
     critMult: BASE_CRIT_MULT + (melee?.stats.critMult ?? 0) + (cs.critMult ?? 0),
     defense: baseDefense(level) + (cs.defense ?? 0),

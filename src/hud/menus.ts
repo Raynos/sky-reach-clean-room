@@ -1075,13 +1075,16 @@ class MenuSystem implements Menus {
     };
     const rc = rpg.weapon('ranged');
     const reduce = 1 - 100 / (100 + cs.defense);
+    const weaponPair = (melee:number, ranged:number, format:(value:number)=>string) =>
+      format(melee) + (rc && Math.abs(melee - ranged) > 1e-4 ? ` · ranged ${format(ranged)}` : '');
+    const factor = (v:number) => `×${v.toFixed(2)}`;
     group('Offense', [
       [SLOT_GLYPH.melee, 'Melee power', num1(cs.meleePower)],
       ['bolt', 'Ranged power', cs.rangedPower > 0 ? num1(cs.rangedPower) : 'No ranged weapon'],
-      ['burst', 'Crit chance', pct(cs.critChance) + (rc && Math.abs(rc.critChance - cs.critChance) > 1e-4 ? ` · ranged ${pct(rc.critChance)}` : '')],
-      ['star', 'Crit damage', `×${cs.critMult.toFixed(2)}`],
-      ['gust', 'Knockback', `×${cs.knockPower.toFixed(2)}`],
-      ['dodge', 'Attack speed', `×${cs.meleeSpeed.toFixed(2)}`],
+      ['burst', 'Crit chance', weaponPair(cs.critChance, cs.rangedCritChance, pct)],
+      ['star', 'Crit damage', weaponPair(cs.critMult, cs.rangedCritMult, factor)],
+      ['gust', 'Knockback', weaponPair(cs.knockPower, cs.rangedKnockPower, factor)],
+      ['dodge', 'Attack speed', weaponPair(cs.meleeSpeed, cs.rangedSpeed, factor)],
     ]);
     group('Defense', [
       ['heart', 'Max health', String(cs.maxHp)],
