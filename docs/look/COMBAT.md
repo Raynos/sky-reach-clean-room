@@ -58,6 +58,10 @@ Staged portrait Chrome touch controls released all three collars with 11 charged
 
 A crossbow pump ends quietly on a cancelled gesture, screen rotation, loss of capture or menu open. The 30 Hz emulated portrait run previously fired a two-pump bolt on browser cancellation. It now holds fire through both cancellation and rotation. The 60 Hz desktop run released its charge and movement over the menu before closing. Each run fired exactly once on the next deliberate release. The controller tests cover held buttons and sticks returning to rest after focus loss. Input traces are in `/tmp/skyreach-feel`.
 
+A trigger press during the crossbow draw now carries into first person. A tap fires at 12% and a held release reaches 100%. Menu capture, rotation, a dodge and holstering clear the pending intent. Keyboard and emulated portrait presses verified the early shot, the two charge levels and quiet cancellation at 30 Hz. Controller tests cover the draw at 30 and 60 Hz. A 67.6° portrait turn on the release frame stayed aligned with that frame’s aim. At a real Kitewick wall 0.512 m from the eye, the shot stopped at first contact on its release frame. Before the spawn check it left on the far side of the wall and hit the next surface. Input traces are in `/tmp/skyreach-sound-pass/range-{before,after}-*.json`.
+
+Melee poses prepare the stroke. `playerSwingHit` carries the resolved origin, direction, radius, arc and animation for the stroke itself. A keyboard dodge during the wind-up stopped both the sweep and its arc. The uninterrupted 2.7 m, 150° Reed Fan arc and sweep landed on the same 30 Hz simulation frame. The former 3.2 m arc appeared two frames before the sweep and could outlast a cancelled wind-up. The comparison is in `/tmp/skyreach-sound-pass/swing-{before,after}.log`.
+
 Harrow’s opening now yields immediately to manual look. The earlier camera consumed 24° of yaw and 9.6° of pitch during the same portrait swipe. The input traces at 30 Hz portrait and 60 Hz pointer lock match the actual camera rotation, hold the chosen frame through a brief pause and smoothly resume following when idle. Mounting keeps the fight running and releases its automatic framing.
 
 `combat.offscreenDangers(isVisible)` samples the actual shared attack budget. Read the returned cues in order of estimated contact and use `pos` for direction. The list is reused on the next call. A portrait touch turn away from Harrow’s live dash returned a cue 1.08 seconds before estimated contact. Turning back cleared the cue during the same wind-up. Tests cover two concurrent sources, cleared tells, floor waves, kegs and a puff that outlives its caster. The turn trace is in `/tmp/skyreach-feel/native-dangers.json`.
@@ -67,6 +71,17 @@ The 1,560-approach Crown sweep tested foot and board movement from both sides at
 A loss after reaching the Keelwarden wakes the Warden on safe ground in the Keel Gallery, 3.2 m from the final vent. The three gallery controls stay open and the fight resets. Earlier losses wake at the attuned shrine. In the staged 30 Hz portrait run the Keelwarden defeated the rider in live combat. The ordinary stick crossed the remaining vent and reached the next fight in 3.9 seconds after waking. The run paid the ordinary marks loss, kept Anchorhold attuned and started the next Keelwarden at full health. Logs are in `/tmp/skyreach-feel`.
 
 On build `9be5b86`, emulated Chrome touch taps on the actual attack button turned a Cragram in a 402 × 874 portrait viewport and returned a Zephyrling puff in an 874 × 402 landscape viewport. Both used the Reed Fan and took zero damage on the successful attempts. The landscape tap began with the puff about 3.7 m away, allowing for the fan swing and forward step. The fixtures used the real Westgate and Goatfell terrain. Captures and input trace are in `/tmp/skyreach-v2/combat-proof`.
+
+## Contact and sound
+
+| Moment | Cue and live check |
+|---|---|
+| Powder | A short lift cues the throw, and the grounded `projectileArmed` event starts the hiss at the actual keg. In the keyboard run the lift began at 0.567 s, the keg armed at 2.200 s and the blast followed at 3.067 s. The roughly 0.867-second observed fuse includes a 30 Hz simulation step. The stereo mix gained 7–8 dB in the fuse’s high-passed band during its first half-second. |
+| Harrow | The final gale has distinct preparation and discharge sounds on its committed tell and launch. The first tell at 0.333 s and release at 1.633 s each had their own voice. Turning the Crown vane on portrait at 0.867 s played the latch and redirected wind from the actual vane as it interrupted the attack. Harrow’s defeat brings in the Three Winds phrase. |
+| Iron | Grask’s chain prepares on the moving deck and strikes its ring once on the catch. On the collar run, impacts on intact locks gave a short metal strike. Each of the three releases played one chain break and its corresponding Chime at the impact location. A resumed release keeps the broken lock state. |
+| Crew | A raider’s touchdown follows its real deck contact. Each of Bessa’s ordered ties has a local latch, with more weight at the second. The moving portrait ferry run secured its ties at 3.733 s and 5.433 s. Suli’s accepted answer sounds at the pipe. |
+
+The stereo tracks came from the game’s Web Audio mix during scripted keyboard and emulated portrait play in staged scenes. The measured keg, gale, ring and ferry tracks had zero clipped PCM samples. The traces verify event timing, position and level. A headphone or handset listening review remains open. WAV files, clock traces and the waveform comparison are in `/tmp/skyreach-sound-pass`.
 
 ## Named hunts
 
