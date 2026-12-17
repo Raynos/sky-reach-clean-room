@@ -2,7 +2,12 @@
 
 **Art direction** · A hand-painted archipelago suspended in the last hour of sunlight. One constant sun, warm plum shade, grass lit like brass, peach and ivory clouds, vermilion cloth on the Warden, cyan reserved for current and glass. A change in weather or a passing sail can hide the light. The sun stays put. In daylight the brightest point is the sun or the edge of the sail it passes through. Below ground the eye goes to the next door or the ringing Chime.
 
+[See the first crossing and the new ways back](look/WESTGATE.md) · [Watch Oda and Zephra on both lines](look/HOMECOMING.md) · [Independent review](reviews/V2-CANDIDATE.md)
+
 ## Read receipts
+
+- §§5, 6, 8 and 9 | [Heights Dock and the travelling bell](look/WESTGATE.md#4--hear-the-answer-from-the-other-pier) | Let the flukes in the pier point to a playable answer. A school of eight silver fish rises with the horn. The bell carries a live windglass on its own moving frame, with a lower sight line for the rider.
+
 
 - §§5.4–5.9, 8.2 and 9.4 | Corwin’s windskiffs | Follow the sheer of a real clinker hull. Give the pilot a clear view under silk, with two working brass fans and a swallowtail for a rudder. Cut a sun into the stern so the charter can be recognised from behind.
 
