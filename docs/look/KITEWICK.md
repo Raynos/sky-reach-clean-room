@@ -318,3 +318,5 @@ The seven trees keep their old positions. I checked all seven root collars from 
 ## The breathing well
 
 I returned to §§2.11, 4.4, 5.9 and 6.4 and the landing sequence in checklist 4D. The rider sees an almost white disk between nine matching stones. From the shrine, neither the pointing edge nor the breathing cycle reads while his back is moving. Keep the departure radius of 2.2 m and exact riding surface. The openings between the vanes should show a dark throat. Match the flare with the existing breath at sea every 3.2 seconds and at dock every .35 seconds. Check crest and nearest landing view at the old (−3.18, .674, 21.744) toward (0, −.68, 17), both on the lap and at the stop.
+
+Twelve brass vanes now open below the standing grate, revealing turquoise air in a deep throat. At 56° desktop the well measured 108 / 185 / 12 calls and 1,358,660 / 1,738,171 / 24 triangles. The 70° portrait measured 80 / 170 / 12 and 1,159,460 / 1,671,479 / 24. A rider waiting above the well took flight 28.1 seconds into the dock test, landed 12 cm from the mark and walked on open ground.

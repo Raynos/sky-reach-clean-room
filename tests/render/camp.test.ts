@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Kit } from '../../src/world/kit';
 import { Rng } from '../../src/util/rng';
 import { backTrees } from '../../src/world/leviathan/grove';
+import { breath } from '../../src/world/leviathan/blowhole';
 import { packDetails } from '../../src/world/artDistance';
 import type { Tent } from '../../src/world/kitewick/camp';
 
@@ -50,4 +51,12 @@ it('buries every living trunk in the same slope as its solid base', () => {
     expect(bottom).toBeLessThan(-.276);
   }
   geo.dispose();
+});
+
+it('opens the throat on a sea puff and holds it open through the push ashore', () => {
+  expect(breath(false, 3.2, 0)).toBeGreaterThan(.86);
+  expect(breath(false, 1.5, 0)).toBeLessThan(.13);
+  expect(breath(true, .35, 0)).toBeGreaterThan(breath(true, 0, 0));
+  expect(breath(true, .11, 0)).toBeGreaterThan(.61);
+  expect(breath(true, 0, 3)).toBe(1);
 });

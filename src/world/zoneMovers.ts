@@ -3,7 +3,7 @@
  * leviathan with an island on his back, and (below) the ferries.
  */
 import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
-import { buildBlowhole } from './leviathan/blowhole';
+import { breathe, buildBlowhole } from './leviathan/blowhole';
 import { backGarden, backTrees } from './leviathan/garden';
 import { plantMeadow } from './leviathan/meadow';
 import { letHimSee } from './leviathan/gaze';
@@ -176,6 +176,7 @@ function mossback(z: Zone): void {
     buildBlowhole(k);
   }, 'grass');
   plantMeadow(z.h.world, node, backY);
+  const gills = breathe(node, blow, z.h.world);
   node.rotation.order = 'YXZ';
 
   const swim = growSkin(node, z.h.world);
@@ -423,5 +424,6 @@ function mossback(z: Zone): void {
         ctx.fx.burst(_p, 40, COL.cyan, 16, 0.12, 0.9, -8);
       }
     }
+    gills(atDock, puff, blowCool);
   });
 }

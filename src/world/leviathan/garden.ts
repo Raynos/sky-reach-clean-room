@@ -5,6 +5,7 @@ import { noise2, smoothstep } from '../../util/noise';
 import { Rng } from '../../util/rng';
 import { detail } from '../artDistance';
 export { backTrees } from './grove';
+import { throat } from './blowhole';
 import { clearing, spine } from './meadow';
 import { tuft } from '../crownGrowth';
 import { blade, stem, V, vertex } from '../growth';
@@ -31,7 +32,7 @@ function soil(b: MeshBuilder, slices: number, layers: number) {
     const earth=Math.cos(t);
     const wear=1-smoothstep(-.62,.451,path+fine*.26);
     const bloom=smoothstep(-.78,.51,.72*acorn+.4*turf+.08*fine);
-    const p=V(x,-5+5*earth+.044*turf-.028*wear,z);
+    const p=V(x,-5+5*earth+.044*turf-.028*wear-(earth>0?throat(x,z):0),z);
     const n=V(x/(24*24),earth/5,(z+2)/(32*32)).normalize();
     const dark=.57+.44*smoothstep(-.16,.49,earth);
     const green = mix(0x49713b, 0x96ac43, bloom);
