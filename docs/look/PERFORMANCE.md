@@ -31,6 +31,16 @@ The CPU submission median for each color post pass was below 0.1 ms. Whole-frame
 
 The frozen production build uses `ad83760`. The audit matched all 735 tracked files to their Git blob hashes and recorded SHA-256 hashes for the three built files. The three staged poses used the same settings as the fixed comparisons above.
 
+Two cold and two primed warm visits per layout started from the normal title. The cold script request transferred 5.71 MB, and the warm requests used Chromium’s cache. The table gives elapsed milliseconds after navigation. Begin used a real click or touch. The first motion is the first frame where the Warden moved at least 4.5 cm after a stick or keyboard input.
+
+| Layout | First title and draw, cold / warm | First rendered frame after Begin, cold / warm | First input motion, cold / warm |
+| --- | ---: | ---: | ---: |
+| Portrait | 1,149–1,299 / 1,118–1,122 | 1,244–1,466 / 1,213–1,229 | 1,978–2,195 / 1,930–1,965 |
+| Landscape | 1,157–1,207 / 1,130–1,187 | 1,253–1,313 / 1,218–1,289 | 1,979–2,047 / 1,943–2,022 |
+| Desktop | 1,273–1,371 / 1,324–1,346 | 1,322–1,410 / 1,369–1,391 | 1,978–2,080 / 2,029–2,063 |
+
+The next rendered frame followed Begin in 5–11 ms. The title cover released the HUD 624–648 ms after Begin. The first measured motion followed the post-fade input in 65–66 ms on touch and 31–33 ms on desktop. Raw requests and frame timestamps are in `/tmp/skyreach-v2/playtest-audit/frozen-first-control.json`.
+
 Peak scene triangles count the color pass. The other columns give median WebGL time in milliseconds from 20 samples per layout and pose on ANGLE Metal. These queries group target setup, clear and draw into one measurement for each pass, with a single query spanning the entire bloom chain.
 
 | Layout | View | Scene triangles | Shadow | Scene | Bloom | Shafts | Composite | Whole frame |
