@@ -20,6 +20,8 @@ import type { ChartRoute } from '../game/director/chart';
 import { KITEWICK_HOME } from '../world/kitewickRoutes';
 import { Inspection } from './inspection';
 import { Impressions, Sitting } from './sittings';
+import { ReachHistory, reachTabs, type ReachTab } from './reach';
+import type { ReachCall } from '../game/rpg/reach';
 import { Vector3, type WebGLRenderer } from 'three';
 import type { Rpg, InvSlotView, QuestLogEntry, BountyView, ShopItemView } from '../game/rpg';
 import { ITEMS, type EquipSlot, type ItemDef, type ItemStats } from '../game/data/items';
@@ -33,7 +35,7 @@ import { ICON, itemIcon } from './icons';
 
 // ───────────────────────── public types ─────────────────────────
 
-export type MenuName = 'bag' | 'char' | 'quests' | 'map' | 'settings' | 'shop' | 'bounty';
+export type MenuName = 'bag' | 'char' | 'quests' | 'map' | 'settings' | 'shop' | 'bounty' | 'reach';
 /** `'menu'` (the Esc / gear button) is an alias for settings. */
 export type MenuRequest = MenuName | 'menu';
 export type MenuLayout = 'portrait' | 'landscape' | 'desk';
@@ -81,7 +83,7 @@ export interface MenuInput {
   settings: InputSettings;
   readonly gyroAvailable: boolean;
   enableGyro(): Promise<boolean>;
-  pressed(a: 'menu' | 'bag' | 'quests' | 'map' | 'char'): boolean;
+  pressed(a: 'menu' | 'bag' | 'quests' | 'map' | 'char' | 'reach'): boolean;
 }
 
 export interface MenuAudio {
@@ -359,6 +361,8 @@ const _tv = new Vector3();
 class MenuSystem implements Menus {
   private impressions?: Impressions;
   private sitting?: Sitting;
+  private readonly history: ReachHistory;
+  private channel: ReachTab = 'Calls';
   onChange: (open: boolean) => void = () => {};
 
   private inspection: Inspection | null = null;
@@ -394,6 +398,7 @@ class MenuSystem implements Menus {
 
   constructor(deps: MenuDeps) {
     this.d = deps;
+    this.history = new ReachHistory(deps.rpg, deps.sites);
     this.loadInputSettings();
 
     this.el = h('div', 'mn hidden');
@@ -463,6 +468,7 @@ class MenuSystem implements Menus {
       this.detailShown = false;
       this.qty = 1;
       if (screen === 'shop') this.shopSel = null;
+      if (screen === 'reach') this.channel = 'Calls';
     }
     this.cur = screen;
     if (!this.el.isConnected) this.d.root.append(this.el);
@@ -518,6 +524,7 @@ class MenuSystem implements Menus {
     for (const off of this.offs) off();
     this.sitting?.dispose();
     this.impressions?.dispose();
+    this.history.dispose();
     this.offs.length = 0;
     removeEventListener('keydown', this.onKey);
     this.inspection?.dispose();
@@ -545,7 +552,7 @@ class MenuSystem implements Menus {
       else if (this.cur) this.close();
       else if (!quiet) this.open('settings');
     }
-    for (const a of ['bag', 'quests', 'map', 'char'] as const) {
+    for (const a of ['bag', 'quests', 'map', 'char', 'reach'] as const) {
       if (!inp.pressed(a)) continue;
       if (this.cur === a) this.close();
       else if (this.cur || !quiet) this.open(a);
@@ -581,6 +588,12 @@ class MenuSystem implements Menus {
       this.sfx('ui_click');
       return;
     }
+    if (this.cur === 'reach') {
+      this.channel = reachTabs[(reachTabs.indexOf(this.channel) + dir + reachTabs.length) % reachTabs.length];
+      this.sfx('ui_click');
+      this.render();
+      return;
+    }
     if (this.cur === 'bounty') return;
     const i = TABS.findIndex((x) => x.id === this.cur);
     this.open(TABS[(i + dir + TABS.length) % TABS.length].id);
@@ -612,7 +625,7 @@ class MenuSystem implements Menus {
 
   private render(): void {
     const s = this.cur!;
-    const ctx = s === 'shop' || s === 'bounty';
+    const ctx = s === 'shop' || s === 'bounty' || s === 'reach';
     this.el.classList.toggle('ctx', ctx);
     this.el.dataset.screen = s;
     this.renderHead();
@@ -635,6 +648,23 @@ class MenuSystem implements Menus {
     const rpg = this.d.rpg;
     this.marksEl.innerHTML = marksHtml(rpg.marks);
     this.tabsEl.innerHTML = '';
+    if (s === 'reach') {
+      this.titleEl.textContent = 'The Reach';
+      const icons = { Calls: ICON.talk, Journey: ICON.scroll, Battle: ICON.fan };
+      for (const tab of reachTabs) {
+        const button = btn('mn-tab' + (this.channel === tab ? ' on' : ''), icons[tab] + '<span>' + tab + '</span>', () => {
+          if (tab !== this.channel) {
+            this.channel = tab;
+            this.sfx('ui_click');
+            this.render();
+          }
+        });
+        button.dataset.channel = tab;
+        this.tabsEl.append(button);
+      }
+      this.tabsEl.append(h('span', 'mn-cyc', '<kbd>Q</kbd><kbd>E</kbd>'));
+      return;
+    }
     if (s === 'shop') {
       const v = rpg.shop.view(this.shopId);
       const npc = v ? NPCS[v.npc] : undefined;
@@ -682,6 +712,13 @@ class MenuSystem implements Menus {
       case 'char': return this.renderChar();
       case 'quests': return this.renderQuests();
       case 'map': return this.renderMap();
+      case 'reach':
+        this.body.append(this.history.pane(this.channel, () => this.rebuild(), call => {
+          this.open('map');
+          this.map?.meeting(call);
+          this.renderMapSide();
+        }));
+        return;
       case 'settings': return this.renderSettings();
       case 'shop': return this.renderShop();
       case 'bounty': return this.renderBounty();
@@ -1256,6 +1293,7 @@ class MenuSystem implements Menus {
     sp.list.classList.remove('mn-pane');
     sp.list.classList.add('map-host');
     delete sp.list.dataset.scroll;
+    m.onChannel=()=>this.open('reach');
     m.attach(sp.list);
     m.onList = () => {
       m.select(null);
@@ -1301,7 +1339,18 @@ class MenuSystem implements Menus {
     const p = this.d.player.pos;
     const pick = m.selected;
     const shrines = this.shrines();
-    if (pick?.kind === 'shrine') {
+    if (pick?.kind === 'meeting') {
+      const call = this.d.rpg.reach.calls.find(c => c.id === pick.id);
+      const site = call && this.d.sites.get(call.site);
+      if (call && site) {
+        const gap = site.pos.y - p.y;
+        const alt = Math.abs(gap)<4?'at your height':Math.round(Math.abs(gap))+' m '+(gap>0?'above':'below')+' you';
+        const distance = Math.round(site.pos.distanceTo(p));
+        s.append(h('div', 'map-card', `<div class="mc-ic reach-seal" data-artist="${esc(call.npc)}">${ICON.talk}</div>
+          <div><div class="q-kicker">${distance} m away · ${alt}</div><h3 class="q-title">Meet ${esc(call.name)}</h3><p class="q-sum">${esc(call.text)}</p></div>`));
+        sp.acts.append(btn('gold', ICON.talk+'Back to calls', () => this.open('reach')));
+      }
+    } else if (pick?.kind === 'shrine') {
       const sh = shrines.find((x) => x.id === pick.id);
       if (sh) {
         const dist = Math.hypot(sh.pos.x - p.x, sh.pos.z - p.z);
@@ -1833,6 +1882,8 @@ const CONTROLS: Record<Scheme, [string, string][]> = {
     ['Talk · use', 'F'],
     ['Bag', 'B / I'],
     ['Quests', 'L / J'],
+    ['Calls and log', 'Y'],
+    ['Quiet exploration', 'U'],
     ['Map', 'M'],
     ['Character', 'C'],
     ['Menu · close', 'Esc'],
@@ -1858,7 +1909,7 @@ const CONTROLS: Record<Scheme, [string, string][]> = {
 
 // ───────────────────────── world map ─────────────────────────
 
-type MapPick = { kind: 'shrine' | 'island' | 'vessel'; id: string };
+type MapPick = { kind: 'shrine' | 'island' | 'vessel' | 'meeting'; id: string };
 type TierFilter = 'all' | 'low' | 'road' | 'high';
 
 const TIER_INFO: Record<'low' | 'road' | 'high', { name: string; range: string }> = {
@@ -1888,6 +1939,7 @@ class MapView {
   private chosen = 0;
   private paints = new ChartPaint();
   private readonly overlook: HTMLElement;
+  onChannel: () => void = () => {};
   private filter: TierFilter = 'all';
   private outlines = new Map<string, Float32Array>();
   private order: MenuIsland[] = [];
@@ -1923,7 +1975,10 @@ class MapView {
       const command=btn('ghost sq '+id,mark,action);
       command.setAttribute('aria-label',title); command.title=title; zoom.append(command);
     }
-    this.overlook=btn('chart-key','',()=>this.focusLeg(this.chosen));
+    this.overlook=btn('chart-key','',()=>{
+      if(this.selected?.kind==='meeting')this.onChannel();
+      else this.focusLeg(this.chosen);
+    });
     this.overlook.title='Show the next crossing';
     const compass=btn('chart-rose','<b>N</b>',()=>{
       this.v={cx:0,cz:0,s:mapFit(this.w,this.h)};
@@ -1982,8 +2037,19 @@ class MapView {
     return this.disc.has(id);
   }
 
+  meeting(call: ReachCall): void {
+    this.v.s = mapFit(this.w, this.h) * 3.6;
+    this.select({kind:'meeting', id:call.id}, true);
+  }
+
+  private meetings() {
+    return this.d.rpg.reach.calls.filter(c => c.active && (c.reply === 'meet' ||
+      this.selected?.kind === 'meeting' && c.id === this.selected.id));
+  }
+
   select(p: MapPick | null, center = false): void {
     this.selected = p;
+    this.updateKey();
     if (p && center) {
       const pos = this.pickPos(p);
       if (pos) {
@@ -1998,6 +2064,10 @@ class MapView {
   }
 
   private pickPos(p: MapPick): { x: number; z: number } | null {
+    if (p.kind === 'meeting') {
+      const call = this.d.rpg.reach.calls.find(c=>c.id===p.id);
+      return call && this.d.sites.get(call.site)?.pos || null;
+    }
     if (p.kind==='vessel')return this.vessels.find(ship=>ship.id===p.id)?.pos??null;
     if (p.kind === 'island') {
       const i = this.d.world.islands.find((x) => x.def.id === p.id);
@@ -2114,6 +2184,19 @@ class MapView {
     const p=this.d.player.pos;
     const a=Math.round(p.y);
     const player='You · '+a+' m';
+    if(this.selected?.kind==='meeting'){
+      const call=this.d.rpg.reach.calls.find(c=>c.id===this.selected?.id);
+      const site=call&&this.d.sites.get(call.site);
+      if(call&&site){
+        const gap=Math.round(site.pos.y-p.y);
+        const rise=Math.abs(gap)<4?'Same height':Math.abs(gap)+' m '+(gap>0?'above':'below');
+        this.overlook.innerHTML=`<span class="chart-line">Invitation<small>${esc(player)}</small></span>
+          <strong>Meet ${esc(call.name)}</strong>
+          <span class="chart-rise">${Math.round(site.pos.distanceTo(p))} m · ${rise}<b>Back to calls</b></span>`;
+        this.overlook.title='Back to calls';
+        return;
+      }
+    }
     if(!r){
       this.overlook.innerHTML=`<strong>${player}</strong><small>${TIER_INFO[tierGroup(this.homeBand())].name}</small>`;
       this.overlook.title='Find my position';
@@ -2256,6 +2339,12 @@ class MapView {
     // shrines first (generous radius), then the topmost island under the finger
     let best: MapPick | null = null;
     let bd = 26 * 26;
+    for (const call of this.meetings()) {
+      const pos = this.d.sites.get(call.site)?.pos;
+      if (!pos || !this.visible(this.homeBand(pos.y))) continue;
+      const d = (this.sx(pos.x)-x)**2 + (this.sy(pos.z)-28-y)**2;
+      if (d < bd) {bd=d;best={kind:'meeting',id:call.id}}
+    }
     for(const v of this.vessels){
       if(!this.visible(this.homeBand(v.pos.y)))continue;
       const d2=(this.sx(v.pos.x)-x)**2+(this.sy(v.pos.z)-13-y)**2;
@@ -2285,6 +2374,7 @@ class MapView {
       }
     }
     this.selected = best;
+    this.updateKey();
     this.redraw();
     this.onPick(best);
   }
@@ -2323,6 +2413,29 @@ class MapView {
     if(this.route)itinerary(g,this.route,X,Y,this.chosen);
     this.drawLabels();
     this.drawMarks();
+    for (const call of this.meetings()) {
+      const pos = this.d.sites.get(call.site)?.pos;
+      if (!pos || !this.visible(this.homeBand(pos.y))) continue;
+      const selected = this.selected?.kind === 'meeting' && this.selected.id === call.id;
+      const x=X(pos.x), y=Y(pos.z);
+      const name = (selected ? 'Meet ' : '') + call.name;
+      g.save();
+      g.font = 'bold 14px '+SERIF;
+      const hw = Math.ceil(g.measureText(name).width/2) + 12;
+      g.translate(x,y);
+      g.fillStyle='#492441';
+      g.strokeStyle=selected?'#ffe6a1':'#fff3c6';
+      g.lineWidth=2;
+      g.beginPath();
+      g.moveTo(0,-1);g.lineTo(-7,-16);g.lineTo(-hw+7,-16);
+      g.lineTo(-hw,-29);g.lineTo(-hw+7,-42);
+      g.lineTo(hw-7,-42);g.lineTo(hw,-29);g.lineTo(hw-7,-16);g.lineTo(7,-16);g.closePath();
+      g.fill();g.stroke();
+      g.fillStyle='#ffecb5';
+      g.textAlign='center';g.textBaseline='middle';
+      g.fillText(name,0,-28);
+      g.restore();
+    }
     windRose(g,w-34,42,22.5);
   }
 

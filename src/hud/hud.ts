@@ -98,7 +98,7 @@ export class Hud {
   /** A just-unlocked action button that glows until first used. */
   private fresh: '' | 'board' | 'skill' = '';
   /** Menu buttons / dialog choices that open full screens. */
-  onMenu: (name: 'bag' | 'quests' | 'map' | 'menu' | 'char') => void = () => {};
+  onMenu: (name: 'bag' | 'quests' | 'map' | 'menu' | 'char' | 'reach') => void = () => {};
   onShop: (shopId: string) => void = () => {};
   onBounty: () => void = () => {};
   /** A menu screen is covering the game. */
@@ -239,7 +239,18 @@ export class Hud {
       b.addEventListener('click', () => this.onMenu(name));
       menus.append(b);
     }
-    menus.append(this.marks);
+    const inbox = el('button','mbtn reach-post',ICON.talk+'<kbd>Y</kbd><i class="dot"></i>') as HTMLButtonElement;
+    inbox.type = 'button';
+    inbox.setAttribute('data-ui','');
+    inbox.addEventListener('click',()=>this.onMenu('reach'));
+    const badge = (unread:number) => {
+      inbox.title = unread ? 'New call on the Reach' : 'Calls and log';
+      inbox.setAttribute('aria-label', inbox.title);
+      inbox.classList.toggle('waiting', unread > 0);
+    };
+    d.rpg.core.bus.on('reachChanged',e=>badge(e.unread));
+    badge(d.rpg.reach.unread);
+    menus.append(inbox, this.marks);
 
     // ── centre ──
     this.banner = el('div', 'banner', '<small></small><b></b><i></i>');
@@ -653,6 +664,12 @@ export class Hud {
     // vitals
     this.danger.update(this.w, this.h, !this.view && !this.menuOpen && !d.input.uiOpen && p.alive);
     const hp = rpg.hp / rpg.maxHp;
+    if (this.layout === 'desk' && !d.input.uiOpen && d.input.pressed('quiet')) {
+      const on = this.root.classList.toggle('quiet');
+      if (on) this.toast('Quiet exploration  ·  U to restore the HUD');
+    }
+    const danger = hp < .4 || rpg.inCombat || !!dir?.boss || d.player.firstPerson;
+    this.root.classList.toggle('threat', danger);
     // the fraction alone is not enough: a level-up at full health raises the numbers and leaves the bar where it was
     if (Math.abs(hp - this.hpShown) > 0.001 || rpg.maxHp !== this.maxHpShown) {
       this.hpShown = hp;
@@ -1125,6 +1142,11 @@ export class Hud {
     };
     const en = d.combat.enemies;
     for (let i = 0; i < en.length; i++) if (en[i].alive && en[i].engaged) dot(en[i].pos.x, en[i].pos.z, S * 0.022, '#ff6a4a');
+    for(const call of d.rpg.reach.calls){
+      if (!call.active || call.reply !== 'meet') continue;
+      const loc = d.sites.get(call.site)?.pos;
+      if (loc) dot(loc.x,loc.z,S*.035,'#ffadd9',true);
+    }
     const marks = this.director?.questMarkers();
     if (marks) for (const m of marks) dot(m.pos.x, m.pos.z, S * 0.032, m.kind === 'questTurnIn' ? '#86f2ff' : '#f8d27e');
     if(wp){

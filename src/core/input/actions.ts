@@ -5,8 +5,8 @@
 
 export const ACTIONS = [
   'jump', 'attack', 'skill', 'skill2', 'dodge', 'board', 'swap',
-  'interact', 'lock', 'sprint', 'use', 'aim',
-  'menu', 'map', 'bag', 'quests', 'char',
+  'interact', 'lock', 'sprint', 'use', 'aim', 'quiet',
+  'menu', 'map', 'bag', 'quests', 'char', 'reach',
 ] as const;
 
 export type Action = (typeof ACTIONS)[number];
@@ -21,7 +21,7 @@ export const ACTION_ID: Readonly<Record<Action, number>> = (() => {
 })();
 
 /** Actions that keep working while a menu is open. */
-export const UI_ACTION_NAMES: readonly Action[] = ['menu', 'map', 'bag', 'quests', 'char'];
+export const UI_ACTION_NAMES: readonly Action[] = ['menu', 'map', 'bag', 'quests', 'char', 'reach'];
 
 /** IS_UI[id] = 1 for UI actions. */
 export const IS_UI: Uint8Array = (() => {

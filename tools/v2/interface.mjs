@@ -51,11 +51,13 @@ const prep=()=>{
     for(const el of document.querySelectorAll('#hud button, #hud .tt-btn, .tt-name, .tt-foot, .tt-kick, .tt-tag, .tt h2,.tt summary, .mn button, .mn [role=button]')){
       if(!el.offsetWidth||el.closest('#hud.portrait .mn-split:not(.show) .mn-detail'))continue;
       const r=el.getBoundingClientRect();
-      if(r.left<-.5||r.right>innerWidth+.5||r.top<-.5||r.bottom>innerHeight+.5)issues.push([el.className,el.textContent.slice(0,26)]);
+      const pane=el.closest('.mn-pane')?.getBoundingClientRect();
+      const scrollable=pane && pane.top>=-.5 && pane.bottom<=innerHeight+.5;
+      if(r.left<-.5||r.right>innerWidth+.5||(!scrollable&&(r.top<-.5||r.bottom>innerHeight+.5)))issues.push([el.className,el.textContent.slice(0,26)]);
     }
     const route=g.director.chartRoute?.();
     return {layout:g.hud.layout,pos:g.player.pos.toArray(),eye:g.engine.camera.position.toArray(),yaw:g.rig.yaw,
-      menu:g.menus.cur,issues,mark:route?.label,crossings:route?.legs.map(l=>[l.id,l.kind,l.entry[1],l.exit[1]])};
+      menu:g.menus.cur,issues,reach:{unread:g.rpg.reach.unread,muted:g.rpg.reach.muted,replies:g.rpg.reach.calls.map(c=>[c.id,c.reply,c.site,!!g.sites.get(c.site)])},mark:route?.label,crossings:route?.legs.map(l=>[l.id,l.kind,l.entry[1],l.exit[1]])};
   };
 };
 try{
@@ -84,6 +86,16 @@ try{
         await p.eval('document.querySelector(".ft-tabs [data-pose='+action+']").click()');
         n=3;delay=244;
       }
+      else if(action==='posts'){
+        await p.eval(`(()=>{for (const id of ['merchant_balloon','mossback_song','ferry_saved','first_road']) __dbg.game.rpg.reach.post(id)})()`);
+      }
+      else if(['quiet','inbox'].includes(action)){
+        const code=action==='quiet'?'KeyU':'KeyY';
+        await p.send('Input.dispatchKeyEvent',{type:'keyDown',code,key:code[3].toLowerCase()});
+        await p.eval('snapTick(1)');
+        await p.send('Input.dispatchKeyEvent',{type:'keyUp',code,key:code[3].toLowerCase()});
+        n=11;delay=350;
+      }
       else if(action==='known'){await p.eval('discover()');continue}
       else if(action.startsWith('at-')){
         const [,id,chapter]=action.split('-');
@@ -94,7 +106,8 @@ try{
         const [,key,suffix]=action.split('-');
         const button={rose:'.chart-rose',low:'.chip[data-id=low]',road:'.chip[data-id=road]',high:'.chip[data-id=high]',
           all:'.chip[data-id=all]',plus:'.map-zoom .plus',minus:'.map-zoom .minus',locate:'.map-zoom .locate',next:'.chart-key',
-          first:'.course-leg',list:'.map-zoom .list',back:'.mn-back',shrine:'.shrow'}[key];
+          first:'.course-leg',list:'.map-zoom .list',post:'.mbtn.reach-post',reply:'.answer',pass:'.answer + button',
+          chart:'.on-chart',travel:'[data-channel=Journey]',combat:'[data-channel=Battle]',mute:'.reach-mute',calls:'[data-channel=Calls]',back:'.mn-back',shrine:'.shrow'}[key];
         if(!button)throw Error(action);
         await p.eval('document.querySelectorAll('+JSON.stringify(button)+')['+Number(suffix||0)+'].click()');
         // Allow the real menu requestAnimationFrame queue (zoom, pan,

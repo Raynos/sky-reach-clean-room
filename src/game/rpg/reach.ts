@@ -44,6 +44,12 @@ export class ReachChannel {
     return [...this.entries.values()].reverse().map(({ call }) => ({ ...call }));
   }
 
+  /** Time remaining in the world. Menus hold the same clock as the invitation. */
+  secondsLeft(id: ReachCallId): number {
+    const entry = this.entries.get(id);
+    return entry?.call.active ? Math.max(0, Math.ceil(entry.deadline - this.clock)) : 0;
+  }
+
   post(id: ReachCallId, announcement?: HappeningAnnouncement): boolean {
     const entry = this.entries.get(id);
     if (entry?.call.active) return false;

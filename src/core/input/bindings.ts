@@ -31,6 +31,8 @@ export const KEY_ACTIONS: ReadonlyMap<string, KeyBinding> = new Map([
   ['KeyL', kb('quests')],
   ['KeyJ', kb('quests', SRC.KEY2)],
   ['KeyC', kb('char')],
+  ['KeyY', kb('reach')],
+  ['KeyU', kb('quiet')],
   ['Escape', kb('menu')],
 ]);
 

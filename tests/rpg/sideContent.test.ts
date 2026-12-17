@@ -279,7 +279,12 @@ describe('Reach calls', () => {
     expect(rpg.reach.reply('merchant_balloon', 'go_ahead')).toBe(true);
     expect(rpg.reach.waitingAt('bartleby')).toBeNull();
     expect(replies).toEqual(['brisa:kitewick_dock:meet', 'bartleby:merchant_bartleby_post:go_ahead']);
-    rpg.reach.update(91);
+    expect(rpg.reach.secondsLeft('starfall')).toBe(90);
+    rpg.reach.update(89.9);
+    expect(rpg.reach.secondsLeft('starfall')).toBe(1);
+    rpg.reach.update(1.1);
+    expect(rpg.reach.secondsLeft('starfall')).toBe(0);
+    expect(rpg.reach.secondsLeft('merchant_balloon')).toBe(89);
     expect(rpg.reach.waitingAt('brisa')).toBeNull();
     expect(rpg.reach.calls.find((p) => p.id === 'starfall')?.active).toBe(false);
     rpg.happenings.stop('merchant_balloon');
