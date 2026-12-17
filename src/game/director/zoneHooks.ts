@@ -49,10 +49,6 @@ export function installCampaignHooks(zone: Zone): Site[] {
   onIsland('goatfell', -23, -5.8, { id: 'butterhorn_cache', name: 'Shepherd’s Cache', verb: 'Open' });
   installButterhornFence(zone);
   beside('windfall_lookout', 9, 1, { id: 'windfall_raider_sail', name: 'Raider Sail', verb: 'Turn' });
-  const boardwright = sites.get('kitewick_boardwright');
-  if (boardwright?.anchor && boardwright.platform) {
-    sites.set('kitewick_boardwright_service', new Vector3(-15, 0, -4.9), { anchor: boardwright.anchor, platform: boardwright.platform });
-  }
   const fanmaker = sites.get('kitewick_fanmaker');
   if (fanmaker?.local && fanmaker.anchor && fanmaker.platform) {
     const support = { anchor: fanmaker.anchor, platform: fanmaker.platform };

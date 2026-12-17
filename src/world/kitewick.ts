@@ -89,7 +89,8 @@ export function crew(z: Zone, journey: KitewickJourney): void {
     sites.set('kitewick_' + id, V(x, 0, z), { anchor, platform, radius, halfHeight: 4.4 });
   };
   site('square', 0, 0, 11);
-  site('boardwright', -15, -4.8, 5);
+  // Keep the approach clear of the counter with a full capsule on the deck.
+  site('boardwright', -15, -4.26, 5);
   site('fanmaker', 13, -5.9, 5);
   site('bounty', 11.96, 8, 4);
   site('launch', 20, 0, 0);

@@ -18,13 +18,16 @@ export class OrchardRun {
   readonly yaw = Math.PI / 2;
   readonly low: readonly Vector3[];
   readonly easy: readonly Vector3[];
-  readonly landing = new Vector3(-125, 262.87, 13);
+  readonly landing = new Vector3(-119.9, 258.12, 16.7);
   readonly recovery = new Vector3(-175, 241.9, 7.2);
 
   constructor(zone: Zone) {
     this.start = zone.pt('orchard1', 4, 3, 0.06);
     const roof = [
-      new Vector3(-138, 265.65, 12), new Vector3(-131, 264.9, 12.6), this.landing.clone().add(new Vector3(0, 0.7, 0)),
+      // Clear the eaves over Tam, then bank down the open slot between
+      // the pump and the fruit stalls. A coasting exit misses both awnings.
+      new Vector3(-138, 265.65, 13.4), new Vector3(-131, 264.4, 15.82),
+      new Vector3(-125.6, 261.18, 17.43), this.landing.clone().add(new Vector3(0, 0.64, 0)),
     ];
     this.low = [
       ...orchardDive(), ...roof,
@@ -33,8 +36,9 @@ export class OrchardRun {
       new Vector3(-184, 253, 7.8), new Vector3(-176, 253.5, 11), new Vector3(-166, 255.4, 13),
       new Vector3(-153, 259.6, 12.5), ...roof,
     ];
-    const under = zone.h.flows.addRiver('orchard_underpass', [...this.low], 2.8, 17.5, true, { exitSpeed: 8.5, secondaryMouth: true });
-    const over = zone.h.flows.addRiver('orchard_overpass', [...this.easy], 4.2, 19, true, { exitSpeed: 8.5 });
+    const coast = { exitSpeed: 8.5 };
+    const under = zone.h.flows.addRiver('orchard_underpass', [...this.low], 2.8, 17.5, true, { ...coast, secondaryMouth: true });
+    const over = zone.h.flows.addRiver('orchard_overpass', [...this.easy], 4.2, 19, true, coast);
     for (const run of [under, over]) zone.ways.add({
       id: run.id, kind: 'river', oneWay: true, needs: 'board',
       from: { place: 'orchard1', pos: this.start }, to: { place: 'kitewick', pos: this.landing },

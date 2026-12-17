@@ -1063,10 +1063,12 @@ export class Director {
     switch (o.type) {
       case 'talk': {
         if (o.npc === 'tam' && hint === 'kitewick_boardwright') {
-          const service = this.host.sites.pos('kitewick_boardwright_service');
+          const service = this.host.sites.get(hint);
           const tam = this.host.sites.interactable('tam');
-          if (service && tam && service.distanceToSquared(tam.pos) < 1.8 ** 2) {
-            out.copy(service);
+          // Aim for the customer's side of the counter while Tam can still
+          // answer from there. Follow him if he goes out on a job.
+          if (service && tam && service.anchor === tam.anchor && service.pos.distanceToSquared(tam.pos) < (tam.radius - 0.5) ** 2) {
+            out.copy(service.pos);
             return true;
           }
         }
