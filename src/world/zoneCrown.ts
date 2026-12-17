@@ -144,7 +144,7 @@ function cinderGull(z: Zone): void {
   let drop = false;
   let cue = 0;
   let beacon = 0;
-  bus.on('playerMode', (e) => {
+  z.listen('playerMode', (e) => {
     if (e.prev === 'board' && (e.mode === 'foot' || e.mode === 'dive')) drop = true;
   });
   z.ticks.push((dt, ctx) => {
@@ -273,7 +273,7 @@ function stormCrown(z: Zone): void {
   z.onBind.push((ctx) => {
     if (ctx.rpg.quests.isComplete('mq09') || ctx.rpg.quests.isActive('mq10')) open();
     // the road sets you down on your feet at the Crown's lip: no skating on across the arena and off the far side
-    bus.on('playerFlow', (e) => {
+    z.listen('playerFlow', (e) => {
       if (e.id !== 'gale_road' || e.enter) return;
       const p = ctx.player;
       if (p.mode === 'board' && Math.hypot(p.pos.x - land.x, p.pos.z - land.z) < 26 && Math.abs(p.pos.y - land.y) < 14) {
@@ -368,7 +368,7 @@ function stormwall(z: Zone): void {
   let thin = 0;
   let want = 0;
   let gone = 0;
-  bus.on('enemyKilled', (e) => {
+  z.listen('enemyKilled', (e) => {
     if (e.enemy.defId !== 'boss_vane') return;
     const fx = z.ctx?.fx;
     const wh = z.h.sites.get('storm_crown_arena');

@@ -5,7 +5,7 @@
  */
 import { Group, Mesh, Vector3, type BufferGeometry, type Object3D, type Scene } from 'three';
 import { growLeaves } from '../render/canopy';
-import { bus } from '../core/events';
+import { bus, type GameEvents } from '../core/events';
 import type { Combat } from '../game/combat';
 import { QUESTS } from '../game/data/quests';
 import type { Rpg } from '../game/rpg';
@@ -139,6 +139,7 @@ export class Zone {
   startYaw = Math.PI / 2;
   ctx: ZoneCtx | null = null;
   private vents: Vent[] = [];
+  private readonly offBus: (() => void)[] = [];
   private targets: Target[] = [];
   private glowLines: Vector3[][] = [];
   /** Per-frame hooks from the bigger pieces (movers, dungeons). */
@@ -521,12 +522,24 @@ export class Zone {
     this.ctx = ctx;
     ctx.player.glowGuide = this.glowGuide;
     for (const f of this.onBind) f(ctx);
-    bus.on('unlocked', (e) => this.onUnlock(e.id));
+    this.listen('unlocked', (e) => this.onUnlock(e.id));
     const restoreUnlocks = () => {
       for (const id of this.unlockHooks.keys()) this.onUnlock(id, ctx.rpg.unlocked(id));
     };
-    bus.on('rpgRestored', restoreUnlocks);
+    this.listen('rpgRestored', restoreUnlocks);
     restoreUnlocks();
+  }
+
+  listen<K extends keyof GameEvents>(type: K, fn: (event: GameEvents[K]) => void): void {
+    this.offBus.push(bus.on(type, fn));
+  }
+
+  dispose(): void {
+    for (const off of this.offBus) off();
+    this.offBus.length = 0;
+    this.ctx = null;
+    this.ticks.length = 0;
+    this.onBind.length = 0;
   }
 
   private glowGuide = (p: Vector3, center: Vector3): boolean => {

@@ -4,6 +4,7 @@
  * (see src/game/game.ts), minus the renderer, the grass and the player.
  */
 import { Scene, Vector3 } from 'three';
+import { afterAll, afterEach, beforeEach } from 'vitest';
 import { buildWorld } from '../../src/game/buildWorld';
 import { Physics } from '../../src/core/physics';
 import { createCombat, type Combat } from '../../src/game/combat';
@@ -18,6 +19,23 @@ import { ZONE } from '../../src/world/layout';
 import { Sites } from '../../src/world/sites';
 import { World } from '../../src/world/world';
 import { Zone } from '../../src/world/zone';
+
+const sharedCleanup: (() => void)[] = [];
+let caseCleanup: (() => void)[] | null = null;
+function release(cleanup: (() => void)[]): void {
+  while (cleanup.length) cleanup.pop()!();
+}
+beforeEach(() => { caseCleanup = []; });
+afterEach(() => {
+  if (caseCleanup) release(caseCleanup);
+  caseCleanup = null;
+});
+afterAll(() => release(sharedCleanup));
+
+function ownCleanup(dispose: () => void): void {
+  // A world built in beforeAll remains available to the whole suite.
+  (caseCleanup ?? sharedCleanup).push(dispose);
+}
 
 export interface BuiltWorld {
   scene: Scene;
@@ -39,8 +57,19 @@ export async function buildRealWorld(o: { grassDensity?: number } = {}): Promise
   const flows = new Flows();
   const sites = new Sites();
   // grass is view-only (and its own rng stream runs after flora), so skip it
-  const { world, zone } = buildWorld({ scene, physics, sites, flows, grassDensity: o.grassDensity ?? 0 });
-  return { scene, world, physics, flows, sites, zone };
+  try {
+    const { world, zone } = buildWorld({ scene, physics, sites, flows, grassDensity: o.grassDensity ?? 0 });
+    ownCleanup(() => {
+      zone.ctx?.player.dispose?.();
+      zone.ctx?.rpg.dispose();
+      zone.dispose();
+      physics.dispose();
+    });
+    return { scene, world, physics, flows, sites, zone };
+  } catch (error) {
+    physics.dispose();
+    throw error;
+  }
 }
 
 /** A scripted hero for the real world: no capsule, she is where she is put (riding `platform` if set). */
@@ -108,6 +137,7 @@ export function bindStandIn(B: BuiltWorld, o: { director?: boolean } = {}): Boun
     { rpg, combat, sites: B.sites, player, input: { pressed: () => false }, islands: B.world.byId, world: B.physics, ways: B.zone.ways },
     { storage: memoryStorage(), rng: seeded(28), happenings: false, ambient: [] },
   );
+  if (director) ownCleanup(() => director.dispose());
   const DT = 1 / 60;
   const run = (seconds: number, each?: () => void) => {
     const n = Math.max(1, Math.round(seconds / DT));

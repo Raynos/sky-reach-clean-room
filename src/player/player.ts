@@ -154,6 +154,7 @@ export class Player implements PlayerPort {
   private launchDeck: MovingPlatform | null = null;
   private readonly hopOrigin = new Vector3();
   private centredHop = false;
+  private readonly offBus: (() => void)[];
 
   readonly root = new Group();
   readonly hero: Humanoid;
@@ -305,13 +306,20 @@ export class Player implements PlayerPort {
     this.root.add(this.boardMesh);
     this.viewmodel.visible = false;
     this.refreshGear();
-    bus.on('equipmentChanged', () => this.refreshGear());
-    bus.on('flagChanged', ({flag}) => {
-      if(flag==='board_patch'||flag==='board_fitting'||flag==='outfit')this.refreshGear();
-    });
-    bus.on('itemUsed', (e) => {
-      if (e.effect === 'stamina') this.stamina = this.maxStamina;
-    });
+    this.offBus = [
+      bus.on('equipmentChanged', () => this.refreshGear()),
+      bus.on('flagChanged', ({ flag }) => {
+        if (flag === 'board_patch' || flag === 'board_fitting' || flag === 'outfit') this.refreshGear();
+      }),
+      bus.on('itemUsed', ({ effect }) => {
+        if (effect === 'stamina') this.stamina = this.maxStamina;
+      }),
+    ];
+  }
+
+  dispose(): void {
+    for (const off of this.offBus) off();
+    this.offBus.length = 0;
   }
 
   get alive(): boolean {

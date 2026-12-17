@@ -129,6 +129,7 @@ export class Physics implements WorldQuery {
   readonly result: MoveResult = { grounded: false, groundHandle: -1, groundNormal: new Vector3(0, 1, 0), hitWall: false, hitCeiling: false };
   private fixedBody: RAPIER.RigidBody;
   private beforeStep: ((dt: number) => void)[] = [];
+  private disposed = false;
 
   static async create(cloudY: number): Promise<Physics> {
     await RAPIER.init();
@@ -152,6 +153,20 @@ export class Physics implements WorldQuery {
       RAPIER.ColliderDesc.capsule(half, this.playerRadius).setCollisionGroups(groups(G.PLAYER, 0)),
       this.playerBody,
     );
+  }
+
+  /** Release Rapier's world and its controllers when this simulation is retired. */
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.beforeStep.length = 0;
+    this.windFn = null;
+    this.platforms.clear();
+    this.surfaces.clear();
+    this.floorRecovery.clear();
+    this.locations.clear();
+    this.slim.clear();
+    this.world.free();
   }
 
   // ── building the static world ──
