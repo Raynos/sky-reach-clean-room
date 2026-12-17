@@ -39,6 +39,7 @@ import { NPCS } from '../../src/game/data/npcs';
 import {
   BOUNTIES, COLLECTIBLES, HAPPENINGS, MAIN_QUEST_IDS, QUEST_LIST, QUESTS, SIDE_QUEST_IDS, type Objective, type QuestDef,
 } from '../../src/game/data/quests';
+import { SIDE_ENDINGS } from '../../src/game/data/journey';
 import { SHOPS } from '../../src/game/data/shops';
 import {
   AMBIENT_SPAWNS, BOSSES, DEFAULT_RARE_CHANCE, DEFAULT_RESPAWN, ENCOUNTERS, GALLERIES, HELD_BY, SITE_AMBIENT,
@@ -1136,6 +1137,7 @@ describe('main quest on the real world (headless)', () => {
     W.player.teleport(W.B.zone.start);
     run(0.5);
     expect(mainStep()).toBe('mq01/oda');
+    expect(SIDE_QUEST_IDS.filter((id) => rpg.quests.isComplete(id))).toEqual([]);
     for (const id of MAIN_QUEST_IDS) {
       if (!rpg.quests.isActive(id)) {
         blockers.push(`${id}: did not auto-start after the previous main quest`);
@@ -1164,6 +1166,9 @@ describe('main quest on the real world (headless)', () => {
       `  entering the Vane fight: L${vaneLevel}, xp ${vaneXp} (L12 at ${xpForLevel(12)}: ${xpForLevel(12) - vaneXp} short); after mq10: L${rpg.level}`,
     ];
     for (const id of MAIN_QUEST_IDS) expect(rpg.quests.isComplete(id), id).toBe(true);
+    expect(SIDE_QUEST_IDS.filter((id) => rpg.quests.isComplete(id))).toEqual([]);
+    expect(Object.values(SIDE_ENDINGS).filter((flag) => rpg.flag(flag))).toEqual([]);
+    expect(rpg.flag('oda_last_ride')).toBe(1);
     expect(blockers, 'main quest blockers').toEqual([]);
     expect(W.of('bossCleared').map((b) => b.defId)).toEqual(['boss_keelwarden', 'boss_grask', 'boss_vane']);
     expect(rpg.flag('boss_defeated:vane')).toBe(1);
@@ -1202,6 +1207,8 @@ describe('main quest on the real world (headless)', () => {
     }
     expect(rpg.marks).toBeGreaterThan(marksBefore);
     expect(sideBlockers, 'side quest blockers').toEqual([]);
+    expect(Object.keys(SIDE_ENDINGS).sort()).toEqual([...SIDE_QUEST_IDS].sort());
+    for (const flag of Object.values(SIDE_ENDINGS)) expect(rpg.flag(flag), flag).toBe(1);
   }, 600_000);
 
   it('can be finished across reloads and defeats: save + load before every step, a rebuilt world per main quest, a lost first try at every fight', async () => {
