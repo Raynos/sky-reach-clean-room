@@ -1,5 +1,6 @@
 import type { MeshBuilder } from '../../util/meshBuilder';
 import type { HumanLook } from '../humanoid';
+import { shoulder, pilotBoots, pilotCuffs } from './pilotDress';
 import type { Features } from './profile';
 import { type BoneSetter, type Section, cloth, ellipse, leather, loft, metal, mix, patch, piping, skin, strap, stud, sweep, tint, v } from './shape';
 
@@ -32,12 +33,19 @@ export function arms(b:MeshBuilder,bone:BoneSetter,L:HumanLook,k:Features,close:
     ];
     const fold=pin?top.slice(3):top;
     loft(b,fold,r,cloth(sleeve),(p,a,_t,j)=>{
+      if(k.name==='warden'&&j>6){
+        p.x=x+(p.x-x)*.865;
+        p.z*=.864;
+        p.y-=.014*(j-6)/5;
+      }
       if(j<4)p.y+=.014*Math.sin(a*s+.64*j);
       if(pin&&j<=3){p.x-=s*.042*(1-j/4);p.z+=.064*(1-j/4);}
       const lit=.86+.14*Math.sin(s*a)-.11*Math.cos(j*3.1)*Number(j<5);
       return {color:tint(sleeve,lit)};
     });
-    if(cap){
+    if(k.name==='warden'){
+      shoulder(b,L,s,x,close);
+    }else if(cap){
       const br=L.pauldron!;
       const dark=mix(br,0x301d28,.43);
       loft(b,[[1.297,.079*f,.090*f,x],[1.303,.086*f,.098*f,x],[1.317,.089*f,.10*f,x],
@@ -58,13 +66,6 @@ export function arms(b:MeshBuilder,bone:BoneSetter,L:HumanLook,k:Features,close:
           p.y+=.024*Math.sin(a*s);
           return {color:j===1?band:tint(sleeve,.66)};
         });
-      if(close&&k.name==='warden'){
-        b.push().translate(x+s*.074,1.368,0).rotateY(s*1.57).rotateZ(.79);
-        b.box(.061,.061,.007,leather(0x173942));
-        b.box(.043,.043,.009,trim,0,0,.002);
-        b.box(.029,.029,.011,cloth(0x165765),0,0,.004);
-        stud(b,0,0,.011,.007,metal(0xa8ebef));b.pop();
-      }
     }
     if(pin){
       // Oda's sleeve folds back under a hammered clasp.
@@ -120,18 +121,22 @@ export function arms(b:MeshBuilder,bone:BoneSetter,L:HumanLook,k:Features,close:
     if(close){
       for(let j=0;j<4;j++){
         const z=(.031-.018*j)*broad;
-        const end=[.757,.75,.756,.768][j],curl=.016+.004*j;
+        const pilot=k.name==='warden';
+        const end=(pilot?[.761,.755,.763,.778]:[.757,.75,.756,.768])[j],curl=(pilot?.024:.016)+.004*j;
         const path=[v(w+.006*s,.832-.002*j,z),v(w+.006*s,.812-.001*j,z+.004),
           v(w-s*.002,end+.027,z+.008),v(w-s*curl,end+.004,z+.012),v(w-s*(curl+.012),end+.006,z+.013),v(w-s*(curl+.014),end+.009,z+.013)];
-        sweep(b,path,t=>({w:.0117*broad*(1-.37*t-.56*t**10),color:k.name==='ilse'?mix(hand,0x302246,.67*t):tint(hand,.90+.10*t)}),glove,7);
         if(L.gloves&&k.name==='warden'){
-          const tip=path[3];
-          ellipse(b,tip.x,tip.y+.001,tip.z,.012,.008,.008,skin(L.skin),7,4);
-        }
+          // Fingerless flight gloves. Continue the bent fingers below the
+          // stitched edge of the glove; exposed knuckles are one surface.
+          const seam=path[1].clone().lerp(path[2],.51);
+          sweep(b,[path[0],path[1],seam, seam.clone().lerp(path[2],.24)],t=>({w:.0119*broad*(1-.15*t),color:t>.56?mix(hand,L.trim,.31):hand}),glove,9);
+          sweep(b,[path[1],seam,...path.slice(2)],t=>({w:.0094*broad*(1-.27*t-.69*t**8)}),skin(L.skin),9);
+        }else sweep(b,path,t=>({w:.0117*broad*(1-.37*t-.56*t**10),color:k.name==='ilse'?mix(hand,0x302246,.67*t):tint(hand,.90+.10*t)}),glove,7);
       }
     }else ellipse(b,w-.009*s,.80,.010,.021*f,.046,.037*f,glove,7,5);
     sweep(b,[v(w,.872,.024),v(w-s*.014,.854,.036),v(w-s*.027,.824,.049),v(w-s*.035,.807,.049),v(w-s*.037,.805,.048)],
       t=>({w:.019*(1-.41*t-.5*t**6)*broad}),glove,close?8:5);
+    if(close&&k.name==='warden')pilotCuffs(b,bone,L,s);
   }
 }
 
@@ -212,6 +217,7 @@ export function legs(b:MeshBuilder,bone:BoneSetter,L:HumanLook,k:Features,close:
     if(close){
       const p=[v(x-.062*f,.043,.104),v(x-.048*f,.066,.109),v(x-.021*f,.078,.116),v(x+.021*f,.078,.116),v(x+.051*f,.066,.111),v(x+.065*f,.043,.104)];
       sweep(b,p,.0035,edge,5,v(0,0,1));
+      if(k.name==='warden')pilotBoots(b,bone,L,s);
     }
   }
 }

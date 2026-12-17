@@ -12,6 +12,7 @@ import { type BoneSetter, type Section, LIP, SKIN, cloth, leather, loft, metal, 
 import { arms, legs } from './limbs';
 import { gullDress } from './gull';
 import { insignia } from './trade';
+import { pilotGear } from './pilotDress';
 import { trappings } from './dress';
 
 /** Weight contours on either side of a joint identically. This avoids the
@@ -26,9 +27,11 @@ export function skinSeams(g:BufferGeometry) {
       a=1;b=x>0?11:14;t=(1-smoothstep(.77,.947,y))*smoothstep(.004,.120,Math.abs(x))*.74;
     } else if(j>=5&&j<=10){
       const shoulder=j<=7?5:8;
-      if(y>1.31) {
+      if(y>1.275) {
+        // Keep the low sleeve completely on the upper arm. A continuous
+        // falloff from underarm to neck avoids pulling cuffs into a point.
         a=3;b=shoulder;
-        t=smoothstep(.108,.223,Math.abs(x))+.37*(1-smoothstep(1.315,1.408,y));
+        t=1-(1-smoothstep(.097,.223,Math.abs(x)))*smoothstep(1.275,1.410,y);
       } else if(y>1.01) { a=shoulder+1;b=shoulder;t=smoothstep(1.086,1.20,y); }
       else { a=shoulder+2;b=shoulder+1;t=smoothstep(.873,.936,y); }
     } else if(j>=11&&j<=16) {
@@ -103,7 +106,13 @@ export function tailoredBody(b:MeshBuilder,bone:BoneSetter,look:HumanLook,close:
   loft(b,panel,seam,coat,(p,theta,_t,row)=>{
     const f=Math.cos(theta),u=Math.sin(theta);
     const light=smoothstep(-.29,.39,f);
-    if(row<5) {
+    if(k.name==='warden'&&row<5){
+      // Draw the tunic in under the fitted riding panels. Both leave room
+      // for the knee to fold into the high outside turn.
+      p.y=.902+row*.013+.004*f;
+      p.x*=.896;
+      p.z*=.932;
+    }else if(row<5) {
       // A flared skirt with room for a walking stride under it.
       p.y+=(.021*f-.017*Math.abs(u)+.009*u)*(5-row)/5;
       p.z+=.021*f*Math.abs(u)*smoothstep(.954,.824,p.y);
@@ -194,7 +203,7 @@ export function tailoredBody(b:MeshBuilder,bone:BoneSetter,look:HumanLook,close:
     });
     strap(b,sling,.056,leather(color),close?leather(tint(color,1.63)):undefined);
     if(close){
-      for(const j of [2,3,8,9]){
+      for(const j of k.name==='warden'?[2,3]:[2,3,8,9]){
         const p=sling[j];
         b.push().translate(p.x,p.y,p.z+.006).rotateZ(-.548).box(.061,.008,.011,brass).pop();
       }
@@ -244,6 +253,7 @@ export function tailoredBody(b:MeshBuilder,bone:BoneSetter,look:HumanLook,close:
   arms(b,bone,L,k,close);
   legs(b,bone,L,k,close);
   trappings(b,bone,L,k,close);
+  if(k.name==='warden')pilotGear(b,bone,L,close);
   insignia(b,bone,L,k,close);
   portrait(b,bone,L,k,close);
   hairAndHeadwear(b,bone,L,k,close);

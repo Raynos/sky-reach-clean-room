@@ -541,13 +541,17 @@ export class Humanoid {
       q.set(B.LEGR, -.35 - crouch * .6, 0, -.36);
       q.set(B.SHINR, .75 + crouch * 1.5, 0, 0);
       q.set(B.FOOTR, -.4, 0, .2);
-      const reach=Math.sin(t*2.1)*.044;
-      q.set(B.ARML, -.27-.13*speed-.21*bank, -.13, .73+.11*speed+.52*bank+reach);
-      q.set(B.ARMR, .15+.45*speed+.36*bank, .08, -.59-.33*speed+.44*bank-reach);
-      q.set(B.FOREL, -.39-.26*speed+.17*bank, .11, -.09);
-      q.set(B.FORER, -.46+.24*speed-.21*bank, -.19, -.16);
-      q.set(B.HANDL, .14,-.31,.17);
-      q.set(B.HANDR, -.12,.26,-.22);
+      // Lead low with the left wrist. The trailing arm opens into a
+      // carve, the two loose elbows settle after the shoulders.
+      const reach=Math.sin(t*2.1)*.056;
+      const settle=Math.sin(t*2.1-.66)*.067;
+      const brace=Math.min(1,Math.abs(bank)*1.25);
+      q.set(B.ARML, -.22-.14*speed-.14*bank, -.39, .49+.13*speed+.49*bank+.22*brace+reach);
+      q.set(B.ARMR, .36+.4*speed+.28*bank, .12, -.47-.19*speed+.48*bank-.29*brace-reach);
+      q.set(B.FOREL, -.61-.21*speed+.23*bank+settle,.22, -.19-.13*speed);
+      q.set(B.FORER, -.54+.23*speed-.26*bank-settle,-.28, -.32);
+      q.set(B.HANDL, .33,-.59,.27+settle);
+      q.set(B.HANDR, .07,.49,-.27-settle);
       q.off.set(.042*speed+.032*bank, -crouch+bob, .075*bank);
       p.blend(q, bw);
     }

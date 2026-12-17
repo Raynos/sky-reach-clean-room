@@ -54,6 +54,8 @@ const prepare=()=>{
     p.boardMesh.rotation.copy(p.bodyTilt.rotation);
     p.boardMesh.position.set(0,-.06,0).applyQuaternion(p.boardMesh.quaternion);
     const tailoring={
+      bag:['hips',-2.9,.015,1.22,.091,27],fall:['hips',-1.75,-.071,1.41,.18,36],
+      shoulder:['chest',.918,.121,.935,.28,32],tailor:['chest',2.49,.003,1.79,.79,36],
       collar:['chest',-.24,.126,1.14,.041,27],cape:['chest',3.48,-.002,1.81,.14,28],
       face:['head',0,.16,.72,.018,32],temple:['head',1.11,.159,.65,.037,34],
       nape:['head',-2.69,.156,.78,.048,34],helm:['head',-.42,.216,.61,.36,33],

@@ -75,6 +75,7 @@ export function trappings(b:MeshBuilder,bone:BoneSetter,L:HumanLook,k:Features,c
     }
   }
 
+  if(ident==='warden')return;
   const coat=L.coat;
   if(coat!==undefined){
     const hips=bone('hips');
@@ -109,7 +110,7 @@ export function trappings(b:MeshBuilder,bone:BoneSetter,L:HumanLook,k:Features,c
     });
   }
   bone('hips');
-  if(k.name==='warden'||courier||k.name==='jory'||k.name==='vane'||k.name==='oda'||k.name==='tam'){
+  if(courier||k.name==='jory'||k.name==='vane'||k.name==='oda'||k.name==='tam'){
     // Strap and lock of a diagonal mail pouch. Worn on the off side so
     // the handle over the right shoulder remains free.
     const cx=-k.hip*.80;
