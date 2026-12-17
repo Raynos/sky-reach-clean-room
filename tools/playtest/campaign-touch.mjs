@@ -153,6 +153,8 @@ const SAMPLE = `(() => {
   const launch = town ? { phase: town.state.phase, leading: town.state.leading, local: town.node.worldToLocal(p.pos.clone()).toArray(),
     pier: town.node.localToWorld(new p.pos.constructor(20, 0.05, -0.2)).toArray(),
     air: town.node.localToWorld(new p.pos.constructor(31, 2.4, 0.9)).toArray() } : null;
+  const galeVane = beat === 'shrines' && place === 'shrine_gale' &&
+    !g.rpg.flag('shrine_gale_aligned') && !g.rpg.flag('shrine_gale_ready') ? get('shrine_gale_vane') : null;
   const galeCircuit = beat === 'shrines' && g.flows.river('shrine_gale_circuit');
   const gale = galeCircuit?.active ? { start: galeCircuit.pts[0].toArray(), approach: galeCircuit.pts[2].toArray(),
     check: g.rpg.flag('shrine_gale_check') ? get('shrine_gale_finish') : get('shrine_gale_check') } : null;
@@ -235,7 +237,7 @@ const SAMPLE = `(() => {
     floor: g.physics.groundY(p.pos.x, p.pos.z, p.pos.y + 0.6, 3),
     level: g.rpg.level, marks: g.rpg.marks, board: g.rpg.equipped.board?.itemId ?? '', melee: g.rpg.equipped.melee?.itemId ?? '', gear,
     beat, diversion: diversion ? { id: diversion, pos: get(diversion) } : null, aimTargets, arenaVane, keelCenter, collar: collar ? collar.toArray() : null,
-    launch, gale, echoRail, echoAway, echoAligned, echoReturn, gullExit, crownEntry, homeRoad, oda, beforeEmberTow, shrineCenter, shrineClear, incoming,
+    launch, gale, galeVane, echoRail, echoAway, echoAligned, echoReturn, gullExit, crownEntry, homeRoad, oda, beforeEmberTow, shrineCenter, shrineClear, incoming,
     firstPerson: p.firstPerson, eye: g.engine.camera.position.toArray(), aimBlend: g.rig.fp,
     step: q ? q.id + '/' + q.stepIndex : '', objective: visible('.tracker'), hint: visible('.hint.show'), dialog: g.rpg.dialog.current?.npcId ?? null,
     prompt: real ? { id: real.id, kind: real.kind, name: real.name, pos: real.pos.toArray() } : null,
@@ -634,14 +636,14 @@ async function move(state) {
       return 'catch-kitewick-load';
     }
   }
-  if (state.gale && (state.place === 'shrine_gale' || state.river === 'shrine_gale_circuit')) {
-    if (state.river === 'shrine_gale_circuit') {
-      const target = state.gale.check;
-      if (target && horizontal(state.position, target) > 4) {
-        await stick(state, target, 285, 0.8);
-        if (!state.airborne || (state.floor !== null && state.position[1] - state.floor < 0.5)) await tap('.actions .b-jump');
-      } else await wait(250);
-    } else if (state.mode === 'foot' && horizontal(state.position, state.gale.start) < 3) {
+  // Let the squadron carry the turn. A stick correction here steers
+  // away from the arc and the player's set-down beyond the second flag.
+  if (state.gale && state.river === 'shrine_gale_circuit') {
+    await wait(215);
+    return 'lead-swallows';
+  }
+  if (state.gale && state.place === 'shrine_gale') {
+    if (state.mode === 'foot' && horizontal(state.position, state.gale.start) < 3) {
       await face(state, state.gale.approach);
       await tap('.actions .b-board');
     } else {
@@ -772,6 +774,25 @@ async function move(state) {
     }
     await wait(125);
     return 'watch-keelwarden';
+  }
+  if (state.galeVane && state.mode === 'foot' && !state.airborne) {
+    const vane = state.galeVane;
+    if (state.firstPerson) {
+      await tap('.actions .b-swap');
+      return 'stow-at-signal';
+    }
+    if (!footGoal || horizontal(footGoal, vane) > 1 ||
+        (footPlan.length && horizontal(state.position, footPlan[0]) > 4)) footPlan = [];
+    if (!footPlan.length) {
+      footGoal = vane;
+      footPlan = await planOnFoot(vane);
+    }
+    while (footPlan.length && horizontal(state.position, footPlan[0]) < .84) footPlan.shift();
+    const next = footPlan[1] ?? footPlan[0] ?? vane;
+    if (horizontal(state.position, vane) > 6 && state.stamina >= 45 && state.time - lastDodge > 1.16 &&
+        await directionalDodge(state, next)) lastDodge = state.time;
+    else await stick(state, next, 246, .84);
+    return 'move:signal-vane';
   }
   if (state.shrineCenter && !state.shrineClear && state.mode === 'foot' && state.actors.some((enemy) => enemy.engaged) &&
       horizontal(state.position, state.shrineCenter) > (state.place === 'shrine_gale' ? 13 : 14)) {
@@ -1047,7 +1068,10 @@ async function move(state) {
   }
   const glow = route.kind === 'glow' && route.entry && route.exit;
   const readyToMount = glow && horizontal(route.pos, route.exit) < 0.2;
-  const mountAt = readyToMount ? approachPoint(route.entry, route.exit, 1.25) : route.pos;
+  // Use the same six-metre dry approach as the painted launch strip.
+  // The marker switches to the far bank once lined up, long before
+  // a player on foot should be walking out to the rim.
+  const mountAt = readyToMount ? approachPoint(route.entry, route.ribbon?.[1] ?? route.exit, 6) : route.pos;
   const distance = horizontal(state.position, state.mode === 'foot' ? mountAt : route.pos);
   const airWay = route.kind === 'river' || route.kind === 'glide' || route.kind === 'updraft' || route.kind === 'glow';
   if (route.kind === 'glow' && state.mode === 'foot' && !state.airborne && route.entry &&
@@ -1095,7 +1119,10 @@ async function move(state) {
     if (await tap('.actions .b-board')) {
       boardedAt = state.time;
       currentLeg = route.id;
-      if (route.ribbon) mountedRibbon = route;
+      if (route.ribbon) {
+        mountedRibbon = route;
+        await stick(faced, route.ribbon[Math.min(3, route.ribbon.length - 1)], 510, .91);
+      }
       if (route.kind === 'glide' && faced.support) await tap('.actions .b-jump');
       return `board:${route.kind}`;
     }
