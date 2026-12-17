@@ -162,7 +162,8 @@ function drum({ b }: Kit): void {
   b.pop();
 }
 
-export function dressLift(z: Zone, node: Group, top: Vector3, near: Vector3, far: Vector3): void {
+export function dressLift(z: Zone, node: Group, top: Vector3, near: Vector3, far: Vector3,
+  open: () => boolean = () => !!z.ctx?.rpg.flag('rootvault_lift_open')): void {
   node.add(z.piece(liftCab));
   const pier = z.piece((k) => {
     gangway(k, near.distanceTo(far));
@@ -183,14 +184,23 @@ export function dressLift(z: Zone, node: Group, top: Vector3, near: Vector3, far
   cable.rotation.y = node.rotation.y;
   const signal = z.piece(({ b }) => {
     b.ring(0.648, 0.031, 5, 23, cool, 0, 0.01, 0);
-    for (const s of SIDES) b.box(0.171, 0.047, 2.287, cool, s * 1.102, 0.788, 0);
+    for (const s of SIDES) {
+      b.box(0.171, 0.047, 2.287, cool, s * 1.102, 0.788, 0);
+      b.box(1.939, .038, .046, cool, 0, 2.555, 1.116*s);
+      // The moving carriage can be recognised from either shore.
+      for (let i=0;i<2;i++) for (const d of SIDES) {
+        b.push().translate(.22*d,2.884+i*.334,1.183*s).rotateZ(-d*.611);
+        b.box(.574,.102,.084,cool);
+        b.pop();
+      }
+    }
   }, false);
   node.add(signal);
   const update = () => {
     const span = cable.position.y - (node.position.y + ropeY);
     cable.scale.y = span;
     roller.rotation.x = -span / drumRadius;
-    signal.visible = !!z.ctx?.rpg.flag('rootvault_lift_open');
+    signal.visible = open();
   };
   update();
   z.h.world.onView.push(update);
