@@ -3,6 +3,7 @@
  * shrines and the Gale Ring that carries you between them, the kite
  * pirates' camp and Crow's Perch.
  */
+import { heart } from './heights/heart';
 import { arcades } from './heights/arcades';
 import { terrace } from './heights/pavement';
 import type { Temple } from './heights/palette';
@@ -73,86 +74,17 @@ function heightsDock(z: Zone): void {
 
 /** A shrine the quest lights: dark until used, then a beacon seen across the Heights. */
 function beacon(z: Zone, id: string, name: string, color: number, style: Temple): void {
-  const rng = z.rng;
-  const c = z.pt(id, 0, 0);
   const k = z.put(id, 0, 0, style * 0.7, 12.5);
-  const b = k.b;
-  // a broad stepped dais ringed by tall old stones, lamp-posts and flag lines beyond
   terrace(k, style);
-  arcades(z,id,k,style,color);
-  // the heart of it
-  const flame = z.piece((kk) => {
-    const fb = kk.b;
-    if (style === 0) {
-      for (let i = 0; i < 7; i++) {
-        const a = (i / 7) * TAU;
-        fb.cone(0.5 - (i % 2) * 0.12, 2.0 + (i % 3) * 0.6, 5, { color: [0xff8a2a, 0xfff0a0], kind: 4, emissive: 3 }, Math.cos(a) * 0.5, 0, Math.sin(a) * 0.5);
-      }
-      fb.cone(0.7, 3.4, 6, { color: [0xffb040, 0xffffff], kind: 4, emissive: 3.4 });
-    } else if (style === 1) {
-      fb.sphere(0.8, 10, 8, { color: [0x6ae8ff, 0xffffff], kind: 4, emissive: 3.2 }, 0, 1.2, 0);
-      for (let i = 0; i < 3; i++) fb.torus(1.3 + i * 0.5, 0.07, 5, 24, { color: 0x9af4ff, kind: 4, emissive: 2.4 }, 0, 1.2, 0);
-    } else {
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * TAU;
-        fb.cyl(0.09, 0.09, 1.6 + (i % 3) * 0.5, 6, { color: [0xffe08a, 0xffffff], kind: 4, emissive: 3 }, Math.cos(a) * 0.8, 0.3, Math.sin(a) * 0.8);
-      }
-      fb.sphere(0.4, 8, 6, { color: 0xffffff, kind: 4, emissive: 3.4 }, 0, 1.4, 0);
-    }
-  }, false);
-  flame.position.set(c.x, c.y + 3.0, c.z);
-  if (style !== 0) z.spin.push(flame);
-  if (style === 0) {
-    // a brazier bowl on three legs
-    b.lathe([[0.01, 1.8], [0.9, 1.8], [1.9, 2.8], [1.8, 2.9], [0.01, 2.2]], 12, { color: [0xc8862f, 0xffd878], kind: 7 });
-    for (let i = 0; i < 3; i++) b.beam(V(Math.cos(i * 2.1) * 1.6, 1.0, Math.sin(i * 2.1) * 1.6), V(Math.cos(i * 2.1) * 0.7, 2.0, Math.sin(i * 2.1) * 0.7), 0.2, { color: C.iron });
-  } else if (style === 1) {
-    // a wind-spire: a needle with a ring of vanes
-    b.cyl(0.14, 0.6, 7.4, 6, { color: [0xa08a94, 0xe8d8cc], kind: 2 }, 0, 1.0, 0);
-    for (let i = 0; i < 4; i++) {
-      b.push().translate(0, 6.2, 0).rotateY((i / 4) * TAU);
-      b.box(1.6, 0.06, 0.5, { color: [0xd8f4f8, 0xffffff] }, 1.0, 0, 0);
-      b.pop();
-    }
-  } else {
-    // a ring of hanging chime-pipes under a stone lintel
-    for (const s of [-1, 1]) b.cyl(0.34, 0.5, 5.6, 6, { color: [0xa08a94, 0xd8c4bc], kind: 2 }, s * 2.1, 1.0, 0);
-    b.box(5.2, 0.6, 0.9, { color: C.stoneCool, kind: 2 }, 0, 6.6, 0);
-  }
-  k.solid(0, 1.8, 0, 1.2, 1.6, 1.2, 'stone');
-  const beam = softLights(z.h.scene, [{ pos: V(c.x, c.y + 0.8, c.z), r: 13, color, power: 0.55 }], [{ top: V(c.x, c.y + 150, c.z), height: 148, rTop: 2.4, rBot: 1.6, color, power: 0.9 }]);
-  let lit = false;
-  const show = () => {
-    flame.visible = lit;
-    if (beam) beam.visible = lit;
-  };
-  show();
-  const flag = `lit:${id}`;
-  z.questObject(id, V(c.x + Math.sin(style * 0.7) * 2.8, c.y + 1.9, c.z + Math.cos(style * 0.7) * 2.8), name, 'Light', {
-    radius: 4,
-    onUse: () => {
-      lit = true;
-      show();
-      bus.emit('questFlag', { flag });
-      const fx = z.ctx?.fx;
-      if (!fx) return;
-      const rgb: [number, number, number] = [((color >> 16) & 255) / 80, ((color >> 8) & 255) / 80, (color & 255) / 80];
-      fx.pillar(V(c.x, c.y + 1, c.z), rgb, 60, 120);
-      for (let i = 0; i < 3; i++) fx.ring(V(c.x, c.y + 1, c.z), 1 + i * 2, 16 + i * 12, 1 + i * 0.4, rgb, 0.6);
-    },
-  });
-  z.onBind.push((ctx) => {
-    if (ctx.rpg.flag(flag) > 0 || ctx.rpg.unlocked('cinder_gull')) {
-      lit = true;
-      show();
-    }
-  });
+  arcades(z, id, k, style, color);
+  heart(z, id, k, name, color, style);
   // pirate clutter: they have been camping on holy ground
   const cl = z.put(id, 15, 7, 0.4, 2);
   cl.crate(0.8).barrel(1, 0, 0.3).crate(0.6, -0.2, 0, 0.9, 0.5);
-  z.put(id, -15, 9, 2.2, 3.4).tent(C.red, 1.2);
-  z.put(id, -12.5, 13.5, 0, 1.3).campfire();
-  void rng;
+  // The old western camp sat across the signal circuit and the
+  // leeward Echo pipes. Keep the north pitch clear of the wardens.
+  z.put(id, .28, -16.22, -.27, 3.4).tent(C.red, 1.2);
+  z.put(id, -1.48, -13.18, 0, 1.3).campfire();
 }
 
 // ───────────────────────── the Gale Ring ─────────────────────────

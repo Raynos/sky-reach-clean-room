@@ -133,7 +133,10 @@ export function arcades(z:Zone,id:string,k:Kit,style:Temple,color:number):void {
   const island=z.isl(id);
   for(let i=0;i<9;i++){
     const a=i*TAU/9+style*.7+.35;
-    const p=z.pt(id,Math.cos(a)*17.5,Math.sin(a)*17.5);
+    // Keep the broad signal current south of Gale's towers free
+    // of rigid lantern posts all the way through the finish.
+    const r=style===1&&i<3 ? 20.844 : 17.5;
+    const p=z.pt(id,Math.cos(a)*r,Math.sin(a)*r);
     if (island.topY(p.x,p.z)===null) continue;
     z.h.world.addClearing(id,p.x,p.z,1.2);
     k.at(p.x,p.y,p.z);

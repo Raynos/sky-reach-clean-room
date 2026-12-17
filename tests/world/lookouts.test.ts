@@ -225,3 +225,50 @@ it('sets the raider wheel by the settled prompt, tacks and keeps that heading th
     expect(sail.rotation.y).toBeCloseTo(turned);
   } finally { rpg.dispose(); }
 });
+
+it('keeps the three Heights instruments tuned independently and restores their settled positions', () => {
+  const { scene, sites } = world;
+  const { rpg, run } = bindStandIn(world,{director:false});
+  try {
+    const piece = (id: string) => scene.getObjectByName(id)!;
+    const effects = ['Ember • watch fires','Gale • winds','Echo • echoes'].map(piece);
+    const visible = () => effects.map(o=>o.visible);
+    const dark = rpg.savePayload();
+    expect(visible()).toEqual([false,false,false]);
+    const wheel = piece('Gale • wheel');
+    const angle = wheel.rotation.z;
+    sites.interactable('shrine_gale')!.onUse!();
+    run(1);
+    expect(visible()).toEqual([false,true,false]);
+    expect(wheel.rotation.z-angle).toBeGreaterThan(.81);
+    const one = rpg.savePayload();
+    rpg.flagEvent('shrine_ember_ready');
+    run(.24);
+    expect(piece('Ember • pilot').visible).toBe(true);
+    sites.interactable('shrine_ember')!.onUse!();
+    run(.19);
+    expect(piece('Ember • pilot').visible).toBe(false);
+    expect(piece('Ember • furnace').visible).toBe(true);
+    expect(visible()).toEqual([false,true,false]);
+    run(.31);
+    expect(visible()).toEqual([true,true,false]);
+    sites.interactable('shrine_echo')!.onUse!();
+    run(.38);
+    const bell = piece('Echo • bell'), tongue = piece('Echo • clapper');
+    expect(bell.rotation.x).toBeGreaterThan(.21);
+    expect(tongue.rotation.x).toBeLessThan(-.44);
+    const all = rpg.savePayload();
+    expect(rpg.load(dark)).toBe(true);
+    run(1/60);
+    expect(visible()).toEqual([false,false,false]);
+    expect(rpg.load(one)).toBe(true);
+    run(1/60);
+    expect(visible()).toEqual([false,true,false]);
+    expect(rpg.load(all)).toBe(true);
+    run(1/60);
+    expect(visible()).toEqual([true,true,true]);
+    expect(Math.abs(bell.rotation.x)).toBeLessThan(.045);
+    expect(Math.abs(tongue.rotation.x)).toBeLessThan(.045);
+    expect(piece('Ember • furnace').scale.y).toBeCloseTo(1.321);
+  } finally { rpg.dispose(); }
+});
