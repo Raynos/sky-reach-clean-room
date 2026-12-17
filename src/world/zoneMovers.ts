@@ -301,7 +301,10 @@ function mossback(z: Zone): void {
     // usual lap goes on if the Warden leaves or catches him instead.
     // Never disturb a rider or take the first boarding stop away.
     const village = z.kitewick;
-    const coming = player.currentRiver === 'tides_home_wake';
+    // The return wind crosses his lap twice between Heights and the
+    // Great Updraft. Keep him at the pier until the rider has passed
+    // both crossings. A boat length of clearance before he gives chase.
+    const coming = player.currentRiver === 'tides_home_wake' && player.pos.x < -8;
     const near = village && player.pos.distanceToSquared(village.node.position) < 108 * 108;
     const first = !rpg.flag('kitewick_launched') && everLanded;
     if (!village || holdUp || player.platform === plat || village.state.voyage ||

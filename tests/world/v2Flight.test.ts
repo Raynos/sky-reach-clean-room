@@ -14,7 +14,7 @@ import { CREW_VOYAGES, KITEWICK_PATHS } from '../../src/world/kitewickRoutes';
 import { GREAT_UPDRAFT, HEIGHT_LEGS } from '../../src/world/layout';
 import { OUTER_BRIDGES } from '../../src/world/trails/outer';
 import type { ZoneCtx } from '../../src/world/zone';
-import { swimPath } from '../../src/world/zoneMovers';
+import { STOP_DOCK, swimPath } from '../../src/world/zoneMovers';
 import { seeded } from '../combat/helpers';
 import { buildRealWorld } from './harness';
 
@@ -645,7 +645,18 @@ it.each([
   { id: 'gale_road', island: 'storm_crown', time: 10 },
   { id: 'tides_home_wake', island: 'kitewick', time: 13 },
 ])('lands a real rider at the end of $id', async ({ id, island, time }) => {
-  const { zone, flows, player, pad, run, world, physics } = await flightWorld();
+  const { zone, flows, player, pad, run, world, physics, sites } = await flightWorld();
+  const whale = sites.get('mossback')!.platform as MovingPlatform;
+  if (id === 'tides_home_wake') {
+    // Let him actually come alongside before heading back. At the
+    // default phase of his lap he is on the far side of the Reach.
+    rpg!.flagEvent('mossback_landed');
+    for (let i = 0; i < 54 * 4; i++) zone.update(.25);
+    const stop = swimPath(STOP_DOCK, new Vector3());
+    expect(whale.object.position.distanceTo(stop)).toBeLessThan(1.7);
+  }
+  let boarded = false;
+  const watch = () => { if (player.platform === whale) boarded = true; };
   const river = flows.river(id)!;
   zone.setWind(id, true);
   const origin = river.curve.getPointAt(0);
@@ -653,15 +664,20 @@ it.each([
   player.resetRide(origin, Math.atan2(facing.x, facing.z));
   player.toggleBoard();
   pad.move.y = 0.72;
-  run(0.4);
+  run(0.4, watch);
   pad.move.y = 0;
-  run(time);
+  run(time, watch);
   if (player.mode === 'board') player.toggleBoard();
-  run(1.5);
+  run(1.5, watch);
+  expect(boarded).toBe(false);
+  if (id === 'tides_home_wake') {
+    // Only after the board is clear should he turn west.
+    expect(whale.object.position.x).toBeLessThan(75);
+  }
   expect(player.grounded).toBe(true);
   expect(physics.isOpenGround(player.pos)).toBe(true);
   expect(world.islandAt(player.pos.x, player.pos.z, player.pos.y)?.def.id).toBe(island);
-});
+}, WORLD_TEST_TIMEOUT);
 
 it.each([30, 60])('holds the Gale Road or Meadow Rise through their junction at %s Hz', async (hz) => {
   const { zone, flows, player, pad, run, world, physics } = await flightWorld(1 / hz);
