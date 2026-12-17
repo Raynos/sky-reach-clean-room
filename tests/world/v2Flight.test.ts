@@ -717,7 +717,7 @@ it('lands below the Low Road and rides the lower net’s recovery vent to the Be
 
 it('travels the lower isles and returns to Fisher’s Cove before the Great Updraft opens', async () => {
   const { flows, physics, player, pad, run, world, zone } = await flightWorld();
-  rpg!.grantStarterKit();
+  rpg!.reset(false);
   const ways = zone.ways.ways.filter((way) => way.id.startsWith('deep_'));
   const circuit = ['fisher_cove', 'driftwood', 'mushroom_terraces', 'lowmere', 'smugglers_hollow', 'rootfall', 'fisher_cove'];
   expect(flows.updraft('great_updraft')?.active).toBe(false);
