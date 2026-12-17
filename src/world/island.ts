@@ -534,8 +534,22 @@ export class Island {
     const distant:number[]=[];
     const wall = { pos:P, idx, ...this.flank, distant, vertex:pushV };
     cutCliffs(this, wall);
-    // No work on the inner shaft can lower the authored gallery.
-    for (let i=before*3+1; i<P.length; i+=3) bottom=Math.min(bottom,P[i]);
+    // A sloping cleft under Highmeadow admits the low sun through
+    // Tam's raised blind. Compress the existing beds along that cut
+    // before collision and shading use them, leaving the crown alone.
+    if (d.id === 'highmeadow') {
+      bottom = d.y;
+      for (let i = 0; i < P.length; i += 3) {
+        const x = P[i] + 125;
+        const cross = P[i + 2] - 13.7 + .185 * x;
+        const lift = Math.max(0, 265.3 + .25 * x - P[i + 1]);
+        P[i + 1] += lift * .82 * (1 - smoothstep(3.1, 12.6, Math.abs(cross)));
+        bottom = Math.min(bottom, P[i + 1]);
+      }
+    } else {
+      // No work on the inner shaft can lower the authored gallery.
+      for (let i=before*3+1; i<P.length; i+=3) bottom=Math.min(bottom,P[i]);
+    }
 
     const colliderVertCount = P.length / 3;
     const colliderIdx = idx.slice();

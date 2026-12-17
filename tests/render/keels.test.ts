@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { CatmullRomCurve3, Triangle, Vector3 } from 'three';
+import { CatmullRomCurve3, Ray, Triangle, Vector3 } from 'three';
+import { SUN_DIR } from '../../src/render/shared';
+import { KITEWICK_HOME } from '../../src/world/kitewickRoutes';
 import { Island } from '../../src/world/island';
 import { buildLayout } from '../../src/world/layout';
 import { orchardDive } from '../../src/world/orchardRun';
@@ -62,4 +64,24 @@ describe('The two faces of the Orchard underpass',()=>{
       expect(g.drawRange.start).toBe(0);
     }
   });
+});
+
+it('keeps the low sun on Tam’s cheek, mallet and block plane when the blind lifts', () => {
+  const high = build('highmeadow');
+  const p = high.colliderVerts, indices = high.colliderIndices;
+  const tri = new Triangle(), hit = new Vector3();
+  const rays: Ray[] = [];
+  for (const y of [1.1, 1.58]) for (const z of [-6.48, -6.21, -5.88, -5.7]) {
+    rays.push(new Ray(new Vector3(-15.18, y, z).add(KITEWICK_HOME), SUN_DIR));
+  }
+  for (let i = 0; i < indices.length; i += 3) {
+    tri.a.fromArray(p, indices[i] * 3);
+    tri.b.fromArray(p, indices[i + 1] * 3);
+    tri.c.fromArray(p, indices[i + 2] * 3);
+    for (const ray of rays) {
+      if (ray.intersectTriangle(tri.a, tri.b, tri.c, false, hit)) {
+        throw new Error('Highmeadow blocks the workshop at ' + hit.toArray());
+      }
+    }
+  }
 });

@@ -57,7 +57,7 @@ export function workshopLinen(b: MeshBuilder, sewn: number[], chosen: () => Boar
       let offset = start * 3;
       for (let i = 0; i <= width; i++) {
         const u = i / width;
-        const reef = ease(0.11 + u * 0.08, 0.57 + u * 0.08, f);
+        const reef = ease(0.081 + u * 0.06, 0.465 + u * 0.038, f);
         sag[i] = 0.277 * (1 - 0.89 * reef) + 0.011 * sin(PI * u);
         gather[i] = Math.sqrt(0.289 ** 2 - sag[i] ** 2);
         ripple[i] = sin(4.9 * t - u * 7.1) * wind * 0.117 * (1 - reef * 0.82);
