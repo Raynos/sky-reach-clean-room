@@ -20,6 +20,49 @@ const red:Paint={color:[0x5a293e,0xd14b39],grain:true};
 const dock='heights_dock';
 const {sin,cos}=Math;
 
+/** The pier's speaking horn. A coil of hammered copper rises out of
+ * the gunwale, flaring into a lip patterned after Mossback's fins. */
+function horn(b: MeshBuilder) {
+  b.push().translate(-1.89, 0, .79).rotateY(-.29);
+  b.cyl(.174, .271, .86, 10, redwood, 0, -.023, 0);
+  for (const y of [.07, .173, .71, .822]) b.cyl(.244, .237, .064, 10, bronze, 0, y, 0);
+  b.box(.377, .155, .58, verde, 0, .881, 0);
+  b.push().translate(0, 1.209, 0).rotateY(PI/2);
+  b.torus(.391,.087,8,29,brass);
+  b.torus(.261,.056,7,24,bronze);
+  for (const s of SIDES) {
+    b.cyl(.085,.085,.29,8,verde,0,-.144,.082*s);
+    b.blob(.15,.15,.049,1,gilt,0,0,.091*s);
+    b.blob(.11,.11,.045,1,azurite,0,0,.119*s);
+    b.blob(.055,.055,.033,1,blue,0,0,.157*s);
+  }
+  for (let i=0;i<7;i++) {
+    const a=i*PI/3.5+.24;
+    b.push().rotateZ(a);
+    b.cyl(.102,.102,.076,8,verde,0,.353,0);
+    b.cyl(.103,.103,.014,8,gilt,0,.387,0);
+    b.pop();
+  }
+  b.pop();
+  b.pole(V(0,1.16,.39),V(0,1.23,.795),.063,8,brass,.029);
+  b.pole(V(0,1.217,.747),V(0,1.236,.823),.064,10,bronze,.081);
+  b.push().translate(0,1.579,.035).rotateX(-1.27);
+  b.lathe([[.075,0],[.092,.39],[.155,.755],[.245,.948],[.457,1.113],[.462,1.15],
+    [.392,1.122],[.217,.958],[.101,.733],[.039,.42]],20,brass);
+  b.cyl(.135,.091,.272,16,verde,0,.381,0);
+  for (const [r,y] of [[.098,.28],[.128,.561],[.143,.653],[.178,.765],[.245,.919],[.474,1.136]]) {
+    b.ring(r,.021,5,24,gilt,0,y,0);
+  }
+  for(let j=0;j<12;j++) {
+    b.push().rotateY(j*PI/6);
+    b.tri(V(0,.422,.126),V(-.075,.933,.251),V(.075,.933,.251),j%2?azurite:bronze,true);
+    b.pole(V(0,.835,.228),V(0,1.127,.471),.012,5,pearl,.024);
+    b.blob(.028,.041,.023,0,blue,0,1.143,.473);
+    b.pop();
+  }
+  b.pop().pop();
+}
+
 /** On the landing, a pair of flukes clears the painted ring at the
  * same radius as the gust's drop. The dark line runs to the rails. */
 function landing(k:Kit){
@@ -28,6 +71,7 @@ function landing(k:Kit){
   b.ring(1.243,.016,4,36,brass,0,.021,0);
   b.ring(.959,.024,4,36,verde,0,.013,0);
   const mid=detail(b,'throughMid');
+  horn(b);
   for(let i=0;i<32;i++){
     b.push().rotateY(i*TAU/32);
     b.box(i%4?.055:.118,.023,i%4?.114:.211,i%4?gilt:azurite,0,.017,1.112);

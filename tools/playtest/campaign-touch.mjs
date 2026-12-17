@@ -719,6 +719,21 @@ async function move(state) {
   }
   if (state.mode !== 'board') mountedRibbon = null;
   const prompt = state.prompt;
+  if (state.mossbackLanding && prompt?.id === 'mossback_horn' && await tap('.prompt:not(.hidden)')) {
+    return 'use:mossback_horn';
+  }
+  // Earlier archives ask the player to wait at the wrong stop before
+  // the first landing. Skirt the pier and climb the column again.
+  if (state.mossbackLanding?.active && route?.id === 'mossback:heights_dock-board' &&
+      state.position[0] > 112 && state.position[1] > 195) {
+    if (state.mode === 'foot') await tap('.actions .b-board');
+    else {
+      const wake = state.mossbackLanding.mouth;
+      const faceUp = await face(state,[105,wake[1],106],-.15,.17);
+      await stick(faceUp,[105,wake[1],106],390,.95);
+    }
+    return 'move:rejoin-great-updraft';
+  }
   if (state.step.startsWith('mq07/') && state.support === 'mossback' && route) {
     const walkShell = route.name === 'Walk up Mossback’s tail gangway';
     const jumpShell = route.name === 'Jump from Mossback’s nose onto the meadow';

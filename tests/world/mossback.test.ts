@@ -6,6 +6,7 @@
  * fighting he swims faster than his cruise.
  */
 import { steadyHinge } from '../../src/world/leviathan/saddle';
+import { onMossbackMeadow } from '../../src/world/leviathan/back';
 import { Matrix4, Vector3, type Mesh } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Input } from '../../src/core/input';
@@ -245,5 +246,60 @@ describe('Old Mossback', () => {
       S.run(1.6);
     }
     height().forEach((y,i)=>expect(Math.abs(y-low[i])).toBeLessThan(.024));
+  });
+
+  it('answers a missed first landing from Heights pier while he waits at the updraft', () => {
+    const { zone, physics, sites } = B;
+    const ctx = zone.ctx!;
+    const original = ctx.player;
+    const pad = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, scheme: 'touch', pressed: () => false, held: () => false };
+    const rig = {
+      yaw: 0, pitch: 0, ads: 0, adsTarget: 0,
+      position: new Vector3(0, -1e4, 0), camera: { fov: 60, aspect: 1 },
+      look() {}, shake() {}, dip() {}, recoil() {}, snapBehind(yaw: number) { this.yaw = yaw; },
+    };
+    const player = new Player(physics, pad as unknown as Input, rig as unknown as CameraRig, S.rpg);
+    const pier = sites.get('heights_landing')!;
+    const regular = zone.ways.ways.find(w => w.id === 'mossback:heights_dock-board')!;
+    const previous = S.rpg.flag('mossback_landed');
+    const tick = () => {
+      physics.step(1/60);
+      player.update(1/60);
+      sites.update();
+      zone.update(1/60);
+    };
+    try {
+      ctx.player = player;
+      player.resetRide(pier.pos.clone(), pier.yaw);
+      S.rpg.core.setFlag('mossback_landed', 0);
+      S.rpg.core.setFlag('mossback_called', 1);
+      for (let n = 0; n < 3600; n++) {
+        tick();
+        if (n > 120 && xz(him.object.position, swimPath(STOP_UP, new Vector3())) < .08) break;
+      }
+      expect(regular.open(), 'a wait for an arrival that cannot happen').toBe(false);
+      const call = sites.interactable('mossback_horn')!;
+      expect(player.pos.distanceTo(call.pos)).toBeLessThan(call.radius);
+      expect(call.canUse!()).toBe(true);
+      call.onUse!();
+      expect(player.launched).toBe(true);
+      expect(call.canUse!()).toBe(false);
+      for (let i = 0; i < 418; i++) {
+        tick();
+        if (player.launched && i > 3 && physics.insideMesh(player.pos.x, player.pos.y + .95, player.pos.z, G.WORLD | G.PLATFORM))
+          throw new Error('Song through solid scenery at ' + player.pos.toArray().join(', '));
+      }
+      expect(player.launched).toBe(false);
+      expect(player.platform).toBe(him);
+      expect(onMossbackMeadow(him.object.worldToLocal(player.pos.clone()), .94)).toBe(true);
+      S.rpg.core.setFlag('mossback_landed', 1);
+      expect(regular.open()).toBe(true);
+      expect(call.canUse!()).toBe(false);
+    } finally {
+      ctx.player = original;
+      S.rpg.core.setFlag('mossback_landed', previous);
+      S.rpg.core.setFlag('mossback_called', 0);
+      player.dispose();
+    }
   });
 });

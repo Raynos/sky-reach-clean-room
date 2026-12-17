@@ -11,6 +11,7 @@ import { tailWalk } from './leviathan/tailWalk';
 import { letHimSee } from './leviathan/gaze';
 import { growSkin } from './leviathan/skin';
 import { heightsBerth } from './heights/berth';
+import { tideHorn } from './heights/tideHorn';
 import { audio } from '../core/audio';
 import { bus } from '../core/events';
 import { COL } from '../fx/fx';
@@ -22,7 +23,7 @@ import { TAU, V, type Zone } from './zone';
 
 // Only the comparison workshop may reset a lap. Campaign departures
 // use the handoff from the Chime of Tides below.
-type WorkshopWake = boolean | 'belfry' | 'windfall';
+type WorkshopWake = boolean | 'belfry' | 'windfall' | 'song';
 const trial = new WeakMap<Zone, (start: WorkshopWake) => void>();
 export function previewWake(z: Zone, start: WorkshopWake): void {
   trial.get(z)?.(start);
@@ -207,6 +208,7 @@ function mossback(z: Zone): void {
   z.ways.addShrine('mossback_shrine', shrine.pos, 'mossback');
   const landing = z.h.sites.get('heights_landing');
   const clock=landing&&heightsBerth(z,landing,STOP_DOCK);
+  const firstSong = () => !!z.ctx?.rpg.flag('mossback_called') && !z.ctx.rpg.flag('mossback_landed');
   if (landing) {
     const hole = z.h.sites.set('mossback_blowhole', blow, { anchor: node, platform: plat });
     z.ways.add({
@@ -214,7 +216,11 @@ function mossback(z: Zone): void {
       from: { place: 'mossback', pos: hole.pos }, to: { place: 'heights_dock', pos: landing.pos },
     });
     z.ways.add({
-      id: 'mossback:heights_dock-board', kind: 'mover', oneWay: true, label: 'Wait at the Heights Dock pier for Old Mossback',
+      id: 'mossback:heights_dock-board', kind: 'mover', oneWay: true, label: 'Wait at the Heights Dock pier for Old Mossback', open: () => !firstSong(),
+      from: { place: 'heights_dock', pos: landing.pos }, to: { place: 'mossback', pos: shrine.pos },
+    });
+    z.ways.add({
+      id: 'mossback:heights_dock-song', kind: 'mover', oneWay: true, label: 'Sound the tide horn on Heights pier', open: firstSong, speed: 22,
       from: { place: 'heights_dock', pos: landing.pos }, to: { place: 'mossback', pos: shrine.pos },
     });
   }
@@ -246,6 +252,7 @@ function mossback(z: Zone): void {
   let puff = 0;
   let blowCool = 0;
   let pace = 1;
+  if (landing) tideHorn(z, landing, plat, firstSong, () => dwell > 0 && Math.abs(u - STOP_UP) < 1e-6);
   const place = (t: number, rider?:Vector3) => {
     swimPath(u, _p);
     swimPath(u + 0.004, _q);
@@ -278,7 +285,8 @@ function mossback(z: Zone): void {
   trial.set(z, (start) => {
     comparing = calledWest = start===true;
     answering = heard = false;
-    if (start) ready(start==='belfry'?shoal:start==='windfall'?lookout:restAt);
+    if (start) ready(start==='song'?STOP_UP:start==='belfry'?shoal:start==='windfall'?lookout:restAt);
+    if (start==='song') dwell=26;
   });
   // A Continue after visiting Maren starts with his homeward swim
   // already complete. On a live lap only pace changes, never position.

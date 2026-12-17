@@ -1,15 +1,17 @@
 import type { Game } from '../game/game';
+import { MAIN_QUEST_IDS } from '../game/data/quests';
+import { previewWake } from '../world/zoneMovers';
 import { HARP } from '../world/heights/approach';
 import { glowBridgeApproach } from '../world/ways';
 
-export const heightsTakes = { sweep: 'Sunward', west: 'Crownward', pluck: 'Pluck', nest: 'Hatchling', bridge: 'Kite Camp' };
+export const heightsTakes = { sweep: 'Sunward', west: 'Crownward', pluck: 'Pluck', nest: 'Hatchling', bridge: 'Kite Camp', song: 'Tide horn' };
 export type HighTake = keyof typeof heightsTakes;
 
 export function highTakeFromURL(key: string | null): HighTake {
   return key && Object.hasOwn(heightsTakes,key) ? key as HighTake : 'sweep';
 }
 
-/** Five free-roam starts with the kit for a Heights visit. The strings,
+/** Free-roam starts with the kit for a Heights visit. The strings,
  * basket and bridge all follow the same rules as the story versions. */
 export function startHeights(g: Game, take: HighTake, cue: (text:string, seconds:number)=>void) {
   const { zone, player, rpg, rig, sites, hud } = g;
@@ -24,7 +26,25 @@ export function startHeights(g: Game, take: HighTake, cue: (text:string, seconds
   rpg.core.unlock('gust');
   let yaw = 0;
   let pitch = -.136;
-  if (take === 'nest') {
+  if (take === 'song') {
+    const q=rpg.core.state.quests;
+    q.active=[];
+    q.completed=MAIN_QUEST_IDS.slice(0,6);
+    q.tracked=null;
+    rpg.core.setFlag('mossback_called');
+    rpg.core.unlock('great_updraft');
+    rpg.quests.checkAutoStart();
+    rpg.quests.track('mq07');
+    previewWake(zone,'song');
+    sites.update();
+    const start=sites.get('heights_landing')!;
+    const dir=sites.pos('hint_mossback_landed')!.clone().sub(start.pos);
+    yaw=Math.atan2(dir.x,dir.z);
+    const p=start.pos.clone().addScaledVector(dir.setY(0).normalize(),-.83);
+    player.resetRide(p,yaw);
+    pitch=-.08;
+    cue(touch?'Tap Sound to ride the song to Mossback.':'F to sound the horn and ride to Mossback',5.2);
+  } else if (take === 'nest') {
     // Try the basket after the raiders and their guard are gone.
     for (const group of g.director.spawner.ambient) {
       if (group.g.id.startsWith('aerie_')) g.director.spawner.remove(group);
