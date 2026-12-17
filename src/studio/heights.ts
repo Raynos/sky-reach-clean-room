@@ -2,19 +2,19 @@ import type { Game } from '../game/game';
 import { HARP } from '../world/heights/approach';
 import { glowBridgeApproach } from '../world/ways';
 
-export const heightsTakes = { sweep: 'Nine strings', pluck: 'Pluck', nest: 'Hatchling', bridge: 'Kite Camp' };
+export const heightsTakes = { sweep: 'Sunward', west: 'Crownward', pluck: 'Pluck', nest: 'Hatchling', bridge: 'Kite Camp' };
 export type HighTake = keyof typeof heightsTakes;
 
 export function highTakeFromURL(key: string | null): HighTake {
   return key && Object.hasOwn(heightsTakes,key) ? key as HighTake : 'sweep';
 }
 
-/** Four free-roam starts with the kit for a Heights visit. The strings,
+/** Five free-roam starts with the kit for a Heights visit. The strings,
  * basket and bridge all follow the same rules as the story versions. */
 export function startHeights(g: Game, take: HighTake, cue: (text:string, seconds:number)=>void) {
   const { zone, player, rpg, rig, sites, hud } = g;
   const touch = hud.layout !== 'desk';
-  const ride = take === 'sweep' || take === 'bridge';
+  const ride = take === 'sweep' || take === 'west' || take === 'bridge';
   rpg.dev.setLevel(11);
   for (const id of ['board_swift', 'fan_heights', 'xbow_bellows']) {
     rpg.core.inventory.add(id, 1, {equip:true, required:true, silent:true});
@@ -46,13 +46,14 @@ export function startHeights(g: Game, take: HighTake, cue: (text:string, seconds
     cue(touch ? 'Push forward through the gate. Pull back at Kite Camp.' :
       'Hold W through the gate. Brake with S at Kite Camp.', 6);
   } else {
-    const u = ride ? -5.21 : 0, v = ride ? 1.043 : -.91;
+    const side = take === 'west' ? -1 : 1;
+    const u = ride ? -5.21 * side : 0, v = ride ? 1.043 : -.91;
     const {x,z} = HARP, c = Math.cos(HARP.yaw), s = Math.sin(HARP.yaw);
-    yaw = HARP.yaw + (ride ? Math.PI / 2 : 0);
+    yaw = HARP.yaw + (ride ? side * Math.PI / 2 : 0);
     const p = zone.pt('galespine', x + u*c + v*s, z - u*s + v*c, .086);
     player.resetRide(p, yaw);
     cue(ride ?
-      (touch ? 'Push forward along the strings, then pull back to stop.' : 'Hold W along the strings. Brake with S after the last note.') :
+      (touch ? 'Push forward across all nine strings. Let go when the rays appear.' : 'Hold W across all nine strings. Let go when the rays appear.') :
       (touch ? 'Tap Pluck. Sidestep to try another string.' : 'F plucks a string. Sidestep with A and D to change the note.'), 6);
   }
   if (ride) {

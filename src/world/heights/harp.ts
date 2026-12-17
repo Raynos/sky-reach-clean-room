@@ -6,6 +6,7 @@ import { detail } from '../artDistance';
 import { beam, redwood, brass, SIDES, V, laundry } from '../kitewick/craft';
 import type { Kit } from '../kit';
 import type { Zone } from '../zone';
+import { wingmarks } from './waymark';
 import { amber, enamel, patina } from './organ';
 
 const acacia: Paint = { color: [0xb64b25, 0xffc268], grain: true };
@@ -114,6 +115,7 @@ export function harp(k: Kit, z: Zone) {
     isle = z.isl('galespine'),
     hub = k.world(0, 0, 0);
   for (const s of SIDES) foot(k, s);
+  wingmarks(k,z);
   for (let j = 0; j < 18; j++) {
     const x = -3.393 + (6.786 * j) / 18,
       y = x + 6.786 / 18;

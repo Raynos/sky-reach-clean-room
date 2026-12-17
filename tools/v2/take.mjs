@@ -156,7 +156,7 @@ try {
    const frames=framesFor(act);
    if(act[0]!=='@'){
     const mouse=async(sel)=>{
-     const xy=await p.eval(`(()=>{const n=document.querySelector('${sel}');if(!n||!n.offsetWidth)return null;const r=n.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()`);
+     const xy=await p.eval(`(()=>{const n=[...document.querySelectorAll('${sel}')].find(el=>el.offsetWidth>0);if(!n)return null;const r=n.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()`);
      if(!xy)throw Error('Missing '+sel);
      if(view==='d') for(const type of ['mousePressed','mouseReleased'])await p.send('Input.dispatchMouseEvent',{type,button:'left',clickCount:1,...xy});
      else {

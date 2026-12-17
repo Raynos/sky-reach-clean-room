@@ -2,6 +2,8 @@
  * on the ridge. Scan the entire interval travelled by the board so
  * rapid sweeps play the same notes on a short and a long frame. */
 import { DynamicDrawUsage, Mesh, type BufferAttribute, type Vector3 } from 'three';
+import { School } from './school';
+import { RayFlight } from './rayFlight';
 import { audio } from '../../core/audio';
 import { propMaterial } from '../../render/materials';
 import { KIND, MeshBuilder } from '../../util/meshBuilder';
@@ -73,18 +75,21 @@ function material(z: Zone, seats: StringSeat[], voices: Voice[], age: Float32Arr
     mesh.removeFromParent();
     geo.dispose();
   });
-  return () => {
+  let previous = 0;
+  return (played: number) => {
     let changed = false;
     for (let i = 0; i < 9; i++) {
       const time = age[i];
-      if (time === last[i]) continue;
+      const mask = 1 << i;
+      if (time === last[i] && !((previous ^ played) & mask)) continue;
       changed = true;
       last[i] = time;
       const amount = time < 2.76 ? Math.exp(-2.099 * time) : 0;
       const range = ranges[i];
       const dx = 0.156 * amount * cos((35.14 + i * 0.87) * time);
       const dz = 0.141 * amount * sin((46.72 + i * 0.69) * time);
-      const flash = Math.round(((0.492 + amount * 3.628) * 255) / 8);
+      const held = played & mask ? .78 : 0;
+      const flash = Math.round(((held + 0.492 + amount * 3.628) * 255) / 8);
       for (let j = range.first; j < range.collar; j++) {
         positions.setX(j, rest[3 * j] + envelope[j] * dx);
         positions.setZ(j, rest[3 * j + 2] + envelope[j] * dz);
@@ -105,9 +110,10 @@ function material(z: Zone, seats: StringSeat[], voices: Voice[], age: Float32Arr
       }
       const strike = Math.max(0, time - 0.491);
       const wave = time > 0.491 && time < 2.99 ? Math.exp(-strike * 1.743) : 0;
-      const light = Math.round(((0.694 + 3.129 * wave) * 255) / 8);
+      const light = Math.round(((held + 0.694 + 3.129 * wave) * 255) / 8);
       for (let j = range.collar; j < range.runner; j++) paint.array[j * 4 + 2] = light;
     }
+    previous = played;
     if (changed) {
       positions.needsUpdate = true;
       paint.needsUpdate = true;
@@ -125,14 +131,25 @@ export function windHarp(z: Zone, seats: StringSeat[], voices: Voice[]) {
   const sources = seats.map((p) => p.low.clone().add(V(0, 1.29, 0)));
   const age = new Float32Array(9).fill(3);
   const paint = material(z, seats, voices, age);
+  const flight = new RayFlight(z);
+  const school = new School(z);
+  const breeze = new Uint8Array(9);
+  let played = 0;
   let board = false,
     timer = 0,
     phrase = 0,
     manual = 0;
   const strike = (i: number, fromWind = false) => {
-    if (age[i] < 0.128) return;
+    // Give priority to a real brush even if the air sounded that
+    // string a fraction of a second earlier. Wind cannot solve it.
+    if (age[i] < 0.128 && (fromWind || !breeze[i])) return;
     age[i] = 0;
+    breeze[i] = +fromWind;
     if (!fromWind) {
+      if (!flight.river) {
+        played |= 1 << i;
+        if (played === 0x1ff) flight.start(board && point.x < old.x ? -1 : 1);
+      }
       manual = 11.224;
       phrase = 0;
       timer = 0;
@@ -171,16 +188,31 @@ export function windHarp(z: Zone, seats: StringSeat[], voices: Voice[]) {
   });
   const air = [0, 2, 4, 5, 8, 7, 6, 3, 1];
   const waits = [0.194, 0.194, 0.194, 0.39, 0.779, 0.391, 0.194, 0.194, 13.411];
+  const quiet = () => {
+    if (phrase || board || manual || timer || played) {
+      age.fill(3);
+      paint(0);
+    }
+    timer = manual = phrase = played = 0;
+    board = false;
+    control.name = 'Wind harp';
+  };
+  z.onBind.push(() => z.listen('rpgRestored', () => {
+    quiet();
+    flight.reset();
+    school.update(flight);
+  }));
   z.ticks.push((dt, { player, rpg, combat }) => {
+    if (flight.river) {
+      flight.update(dt,player);
+      school.update(flight);
+      if (!flight.river) played = 0;
+    }
     if (player.pos.distanceToSquared(origin) > 63 ** 2) {
-      if (phrase || board || manual || timer) {
-        age.fill(3);
-        paint();
-      }
-      timer = manual = phrase = 0;
-      board = false;
+      quiet();
       return;
     }
+    school.prepare();
     for (let i = 0; i < 9; i++) age[i] = Math.min(age[i] + dt, 3);
     const p = local(player.pos);
     const live = player.alive && !player.frozen && !rpg.dialog.current;
@@ -188,9 +220,13 @@ export function windHarp(z: Zone, seats: StringSeat[], voices: Voice[]) {
     if (board && rides) sweptStrings(old, p, brush);
     board = rides;
     old.copy(p);
-    if (live && player.mode === 'foot' && Math.abs(p.x) < 2.74 && Math.abs(p.z) < 2.67)
-      control.name = 'Wind harp · ' + pitch[nearby(p.x)];
+    if (live && player.mode === 'foot' && Math.abs(p.x) < 2.74 && Math.abs(p.z) < 2.67) {
+      let count = 0;
+      for (let keys = played; keys; keys &= keys-1) count++;
+      control.name = 'Wind harp · ' + pitch[nearby(p.x)] + (count ? ' · ' + count + '/9' : '');
+    }
     manual = Math.max(0, manual - dt);
+    if (!manual && !flight.river) played = 0;
     if (live && !manual && !combat.inCombat() && delta.lengthSq() < 42 ** 2) {
       timer -= dt;
       if (timer <= 0) {
@@ -199,6 +235,6 @@ export function windHarp(z: Zone, seats: StringSeat[], voices: Voice[]) {
         phrase = (phrase + 1) % air.length;
       }
     }
-    paint();
+    paint(played);
   });
 }
