@@ -905,6 +905,32 @@ export const SFX: Record<SfxName, Recipe> = {
       v.duck(0.5, 0.35);
     },
   },
+  // Two taps from inside, then a dry split. The cap comes loose on
+  // the last stroke and rattles against the nearest woven branch.
+  shell_crack: {
+    vol: .52, vary: .076, rev: .18, cool: .8,
+    fn: (v) => {
+      for (const [at,g] of [[0,.51],[.124,.68],[.381,1],[.423,.76],[.489,.34],[.991,.45],[1.082,.16]]) {
+        thump(v, 880, 546, .059, .29*g, at);
+        snap(v, 2347, .033, .61*g, at, 2.41);
+        click(v, 4816, .038, .31*g, at+.003);
+      }
+      v.noise({kind:'crackle',ft:'bandpass',f:5392,f2:2743,q:1.18,at:.371,a:.016,d:.219,g:.43});
+      v.noise({kind:'pink',ft:'bandpass',f:2732,f2:1142,q:1.14,at:.723,a:.063,d:.422,g:.26});
+    },
+  },
+  // Follow the three openings of the little bill in the high nest.
+  hatchling: {
+    vol: .433, vary: .043, rev: .29, cool: 1.85,
+    fn: (v) => {
+      for (const [at,f,t,g] of [[0,1480,.153,.78],[.216,1746,.224,1],[.578,1371,.319,.79]]) {
+        const sweep = [t*.42,f*1.201,t*.21,f*1.061,t*.37,f*.77];
+        v.tone({f:f*.721,sweep,at,a:.026,d:t,g:.37*g,vib:[23,16]});
+        v.tone({f:f*1.43,sweep:[t*.417,f*2.445,t*.512,f*1.706],at:at+.003,a:.037,d:t*.76,g:.106*g});
+        v.noise({kind:'pink',ft:'bandpass',f:f*2.3,f2:f*1.14,q:4.311,at,a:.042,d:t,g:.289*g});
+      }
+    },
+  },
   crow_caw: {
     vol: 0.32, vary: 0.1, rev: 0.25, cool: 0.2,
     fn: (v) => {
