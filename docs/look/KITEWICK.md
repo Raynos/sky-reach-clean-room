@@ -222,3 +222,23 @@ Before work the courtyard camera sat at (−2.887, 3.204, 7.353) in the frame of
 At Heights Dock with the camera (11.069, 8.336, 13.311) from island center, desktop 64° gave 511 / 123 / 12 and 1,782,740 / 751,723 / 24. Portrait 78° gave 351 / 106 / 12 and 1,332,778 / 697,947 / 24. These wide shots include the view through to the road deck below.
 
 The old islands had nine columns with luminous strips, two horizontal rings, a few flags and almost identical open silhouettes. At 37% of stick travel on level ground, all nine inward approaches at all three shrines stopped at radius 7.7. The old step there is 45 cm high. Keep the three floor elevations, match ramps to a flight of shallower stone risers and run the same movement inputs again.
+
+At matching angles after the new terraces and instruments, before placing the five exterior controls, I saw the following totals.
+
+| Place | Desktop calls | Desktop triangles | Portrait calls | Portrait triangles |
+|---|---|---|---|---|
+| Ember | 72 / 182 / 13 | 408,273 / 1,163,361 / 26 | 64 / 159 / 12 | 361,593 / 1,052,677 / 24 |
+| Gale | 84 / 113 / 12 | 515,691 / 776,307 / 24 | 66 / 102 / 12 | 408,749 / 738,321 / 24 |
+| Echo | 92 / 72 / 12 | 505,815 / 518,207 / 24 | 64 / 62 / 12 | 416,105 / 403,261 / 24 |
+
+All 27 approaches reached the level altar at walking speed after replacing the high lips. The previous west pitch also trapped a rider on the signal circuit. Relocating the tent and three lamp posts let the rider clear both checks from three starting positions. The five-note harp phrase travels between three real arches after lighting the shrine. An isolated stereo render of the game graph with the listener in the forecourt had its first half second 10.3 dB louder on the right than the left, with the next half second within 0.2 dB between channels. This checks the panning, with the phone and headphone listening still open.
+
+## Millstone Shelf and Goatfell
+
+I reviewed the plan’s split vane, post hollow, freight and cache sequence, the Goatfell lesson, the current wind and trace paths, the Dell pickup and the 30 Hz and 60 Hz return checks. Use §§5.9, 5.11 and 4.3–4.4 for a weathered working mill. Carry the hanging span’s ochre and peacock across the ridge. Use the mill seal, weight the cloth between battens and model the transmission under the windshaft. Use §§6.1–6.5 for crops growing out of the actual surface, with variation in the heads, folds, gaps and height by row. Show which end of the goat pen has an opening. Leave both rideable currents, the live handover, the trace starts, the challenge fence, the cache and the run through the rails clear.
+
+The old door is a board hanging over a fall of 1.1 m, taken from a grid at 1 m spacing through the windmill footprint. The second field slopes over 1.5 m between corners. Many entire plants and part of the fence disappear below the grass. Preserve the island surface and take these changes of level into the building and farm geometry.
+
+Before work on the farm, from (5.808, 7.712, 15.112) relative to the centre of Millstone Shelf at 65° desktop, the counts were 112 / 187 / 12 and 1,013,162 / 1,483,299 / 24. Portrait 79° gave 96 / 168 / 12 and 801,169 / 1,370,394 / 24. At the first field (−9.606, 2.538, 13.169), 59° desktop gave 160 / 187 / 13 and 1,058,425 / 1,457,195 / 26. Portrait 73° gave 115 / 167 / 13 and 735,129 / 1,340,866 / 26.
+
+Above the Goatfell pen at (16.649, 5.482, 17.517) and 61° desktop I saw 116 / 189 / 12 and 979,651 / 1,568,233 / 24. Portrait 75° gave 91 / 175 / 12 and 701,387 / 1,489,870 / 24. Parent work on the rails and shepherd’s chest is already visible. The shed and stone circle show stronger detail than the fence. The slivers still need their broken lines.
