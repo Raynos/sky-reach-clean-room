@@ -13,6 +13,7 @@ import { fanwright, hands, stalls, tower } from './kitewick/market';
 import { awningState } from './kitewick/mending';
 import { canopy } from './kitewick/sail';
 import { oldWharf } from './kitewick/wharf';
+import { threePlums } from './kitewick/threePlums';
 import { inn, postOffice, loadingWall, galleries } from './kitewick/wards';
 
 export function buildKitewick(z: Zone): KitewickRig {
@@ -36,6 +37,7 @@ export function buildKitewick(z: Zone): KitewickRig {
   house(k, 15, -10.37, 0, 7, 3.12, 5.54, P.plum, 1.96, 'fans', 'cross');
   house(k, -15, 8.42, PI, 6.45, 5.95, 6.95, P.red, 2.97, 'inn');
   inn(k);
+  threePlums(k);
   loadingWall(k);
   galleries(k);
   postOffice(k);
@@ -56,6 +58,7 @@ export function buildKitewick(z: Zone): KitewickRig {
   bake(node, k, 'Kitewick • streets', true, levels);
   z.lamps.add(k.lights, node);
   z.lamps.add([
+    {pos:V(-16.42,1.61,4.51),size:2.18,color:0xffaa50},
     {pos:V(-13.62,2.28,-5.23),size:2.23,color:0xffcf84},
     {pos:V(11.49,2.09,-7.05),size:2.08,color:0xffcc94},
     {pos:V(-5.72,2.06,5.97),size:1.66,color:0xffcc77},

@@ -4,6 +4,8 @@
 
 ## Read receipts
 
+- §2.4 | BufferGeometry, BufferAttribute and ShaderMaterial | Ground the soles of the hero and passers-by on the real floor. Start with 16 × 27 cm radii on each foot, a broader 52 cm pool in plum, a 22 m draw limit and a soft fade by 82 cm above ground. Fit a tangent plane to moving decks and ramps, share one dynamic draw and bound landing shadows for larger creatures.
+
 - §5.9 | SceneryBuilder hanging pipe mouths | Tie three stepped bronze resonators to the northwest face of Echo. Keep the openings below the lip of the shrine and clear of the board route.
 - §§9.1, 9.5b | updraftVisual and gustDrop | Follow the blue columns out from under the rock before cresting the chime island. Start with 5.12 m mouths and 2.24 seconds. Set the third to 6.3 m to reach the shelf. Recheck the ordinary board jump and both bearings by the cliff.
 - §§7.1–10 | Humanoid and takeHold | Dress the market from the same skeleton as the named cast. Use real hand contacts and head turns within 10 m, sample fewer poses outside the stalls. Check the sightline through a customer and a seller from the Warden’s shoulder.

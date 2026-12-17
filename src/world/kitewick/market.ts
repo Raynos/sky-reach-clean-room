@@ -4,7 +4,8 @@ import { caption } from './lettering';
 import type { MeshBuilder } from '../../util/meshBuilder';
 import { Kit } from '../kit';
 import { detail } from '../artDistance';
-import { stockCounter } from './goods';
+import { shopBadge } from './shopBadge';
+import { stockCounter, vendorStep } from './goods';
 import { pestleGrip, shearsGrip } from './tools';
 import { PI, P, SIDES, V, brass, beam, redwood, hemp, stay, bell, bake, ease, type Pose, type RigPose } from './craft';
 
@@ -169,6 +170,9 @@ export function stalls(k: Kit): void {
     b.box(4.16, 0.7, 0.9, beam, 0, 0.44, -0.04);
     k.solid(0, 0.47, 0, 2.1, 0.47, 0.53);
     stockCounter(b, s, d);
+    vendorStep(b);
+    k.solid(0,.114,-1.081,1.897,.114,.6);
+    shopBadge(b,s,d);
   }
 }
 

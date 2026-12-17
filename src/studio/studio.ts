@@ -18,7 +18,7 @@ import { highTakeFromURL, heightsTakes, startHeights } from './heights';
 import './studio.css';
 
 const scenes = {
-  launch: 'Fly Kitewick', meadow:'Sparring', range:'Kite range', whale: 'Mossback', heights: 'Heights', orchard: 'Orchard Run', boards: 'Boards', millstone: 'Millstone', encounters: 'Encounters', crown: 'Storm Crown', light: 'Light', tide: 'Lantern Tide', world: 'Westgate',
+  launch: 'Fly Kitewick', meadow:'Sparring', range:'Kite range', whale: 'Mossback', heights: 'Heights', orchard: 'Orchard Run', boards: 'Boards', millstone: 'Millstone', encounters: 'Encounters', crown: 'Storm Crown', light: 'Light', tide: 'Lantern Tide', market: 'Market day', world: 'Westgate',
 };
 type Scene = keyof typeof scenes;
 const launches = { passenger: 'Passenger', pilot: 'Pilot', handoff: 'Handoff' };
@@ -282,6 +282,11 @@ export function openStudio(game: Game, params: URLSearchParams) {
     }else if(stage==='millstone'){
       rpg.core.unlock('threaded_line');
       stageMillstone(MILLSTONE_OUTBOUND);
+    }else if(stage==='market'){
+      const start=town.node.localToWorld(cursor.set(-15.14,.072,1.22));
+      place(start.x,start.y,start.z,town.node.rotation.y);
+      rig.snapBehind(town.node.rotation.y,-.045);
+      cue(touch?'Tap Play, then tap on gold three times.':'F to play · F on gold three times · Walk away to leave',5.4);
     }else if(stage==='tide'){
       rpg.unlockShrine('westgate');
       const bell=game.lanterns.stops.find(s=>s.key==='westgate')!.bell.pos;
@@ -298,7 +303,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
   function remember(){
     const q=new URLSearchParams(location.search);
     q.set('studio',stage);q.set('look',light);
-    if(stage==='light'||stage==='world'||stage==='tide')q.delete('variant');
+    if(stage==='light'||stage==='world'||stage==='tide'||stage==='market')q.delete('variant');
     else q.set('variant',active());
     if(stage==='range')q.set('item',dock.item);else q.delete('item');
     boards.remember(q);

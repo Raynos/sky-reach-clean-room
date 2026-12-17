@@ -208,9 +208,11 @@ function basket(b: MeshBuilder, x: number, turn: number, hue: number): void {
 }
 
 function harvest(b: MeshBuilder): void {
+  b.push().scale(1,.77,1);
   basket(b, -1.32, 0.093, 0);
   basket(b, 0, -0.178, 2);
   basket(b, 1.32, -0.052, 1);
+  b.pop();
   b.push().translate(0.657, 0.019, 0.39).rotateY(-0.267);
   b.lathe(
     [
@@ -353,6 +355,16 @@ function silk(b: MeshBuilder): void {
   b.blob(0.351, 0.034, 0.069, 0, willow);
   b.box(0.213, 0.066, 0.143, hemp);
   b.pop();
+}
+
+export function vendorStep(b: MeshBuilder) {
+  const done=detail(b,'throughMid');
+  // The vendors stand one step above the customers. The looms
+  // and the postal scales used to mask their whole working hand.
+  b.boxOn(3.72,.164,1.21,beam,0,0,-1.081);
+  for(let j=0;j<3;j++)b.box(3.81,.074,.388,j===0?redwood:willow,0,.191,-1.462+j*.399);
+  b.box(3.82,.034,.035,brass,0,.217,-1.663);
+  done();
 }
 
 const signs = ['ORCHARD', 'PELL’S GOODS', 'PARCELS', 'SAILCLOTH'];

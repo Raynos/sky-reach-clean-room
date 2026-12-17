@@ -1,0 +1,58 @@
+#hud .neighbour-call {
+  position:absolute;
+  top:0;
+  left:0;
+  pointer-events:none;
+  width:max-content;
+  box-sizing:border-box;
+  max-width:222px;
+  padding:6px 12px 8px;
+  border:1px solid #facb8580;
+  border-radius:16px 16px 13px 15px;
+  background:linear-gradient(120deg,#482540eb,#35223cdb);
+  box-shadow:0 3px 9px #3f1f3447;
+  text-align:center;
+  font:600 15px/1.16 var(--serif);
+  color:var(--ink);
+  text-shadow:0 1px 3px #331939;
+}
+#hud .neighbour-call b {
+  display:block;
+  font-weight:700;
+  line-height:1.25;
+  font-family:inherit;
+  font-size:12px;
+  letter-spacing:.035em;
+  color:var(--gold);
+  margin:0 0 2px;
+}
+#hud .neighbour-call::before {
+  position:absolute;
+  content:'';
+  bottom:-4px;
+  left:calc(50% + var(--stem,0px) - 4px);
+  width:8px;
+  height:8px;
+  transform:rotate(45deg);
+  background:#ffda91;
+  box-shadow:1px 1px 3px #42213565;
+}
+#hud:not(.desk) .neighbour-call {
+  padding:5px 9px 6px;
+  font-size:13px;
+  max-width:171px;
+}
+#hud .neighbour-call[hidden],#hud.talking .neighbour-call{display:none}
+
+
+#hud.plum-gold .prompt {
+  color:#522342;
+  background:linear-gradient(145deg,#fff2be,#ffc25b);
+  border-color:#fff3c9;
+  box-shadow:0 3px 9px #4d193748,0 0 0 3px #fbd99269,0 0 17px #ffc563ac;
+  text-shadow:none;
+}
+#hud.plum-gold .prompt b,#hud.plum-gold .prompt span {
+  color:#522342;
+  text-shadow:none;
+}

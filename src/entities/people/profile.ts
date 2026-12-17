@@ -23,7 +23,7 @@ export interface Features {
 }
 export function fitLook(l:HumanLook):Features{
   const id=l.id??'visitor';
-  const lady=['warden','maren','brisa','oda','ilse','ora','nan','suli','vane','sergeantPell','gunner','gunner_rare'].includes(id);
+  const lady=['warden','maren','brisa','oda','ilse','ora','nan','suli','vane','sergeantPell','gunner','gunner_rare','bera','lin','pipit','vivi','nima','cress'].includes(id);
   const stock=l.bulk??1;
   const base:Features={
     name:id,broad:1+(stock-1)*.42,jaw:lady?.92:1.1,eye:lady?1:.88,iris:0x493326,
@@ -31,6 +31,18 @@ export function fitLook(l:HumanLook):Features{
     waist:(lady?.124:.144)*stock,shoulder:(lady?.181:.195)*(1+(stock-1)*.68),hip:(lady?.166:.157)*(1+(stock-1)*.63),stock,bust:lady?1:0,
   };
   const cast:Record<string,Partial<Features>>={
+    bera:{broad:1.15,jaw:1.02,age:.56,smile:.72,iris:0x694128,freckles:.52},
+    nelo:{broad:.94,nose:1.2,jaw:.96,age:.45,eye:.86,brow:1.12,smile:.13,iris:0x376382},
+    mal:{broad:1.12,nose:.91,eye:.94,smile:.36,age:.25},
+    lin:{jaw:.82,nose:.78,smile:.44,iris:0x448774,age:.27},
+    pipit:{jaw:.87,eye:1.07,smile:.45,nose:.74,iris:0x4a865b,freckles:.83},
+    arde:{jaw:1.14,age:.59,smile:.23,nose:1.27,brow:1.32},
+    vivi:{nose:.9,smile:.65,iris:0x3e6579,shape:.35},
+    ellis:{nose:.86,jaw:.81,brow:.83,smile:.36,iris:0x5c8047,freckles:.29},
+    teg:{broad:1.13,jaw:.86,eye:1.23,nose:.72,smile:.84,age:0},
+    nima:{broad:1.08,jaw:.82,eye:1.12,nose:.75,smile:.64,age:0,iris:0x856344},
+    adit:{jaw:1.24,eye:.92,smile:.65,nose:1.12,age:.33},
+    cress:{broad:1.03,iris:0x42574e,smile:.58,nose:1.04,age:.85},
     warden:{broad:.99,jaw:.86,eye:1.05,shape:.07,iris:0x246064,freckles:.49,smile:.33,age:.08},
     oda:{jaw:1.11,broad:1.07,nose:1.18,eye:.83,iris:0x436370,brow:1.38,age:.85,shape:-.13,smile:-.1},
     maren:{jaw:.97,broad:1.045,eye:.9,age:1,shape:-.16,smile:.64,iris:0x7b4933,nose:1.08},

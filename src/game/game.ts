@@ -49,6 +49,8 @@ import { cartBells } from '../world/keepsakes/dell';
 import { kiteMothersFlock } from '../world/keepsakes/flock';
 import { WindfallVigil } from '../world/windfall/vigil';
 import { pimWall } from '../world/keepsakes/pim';
+import { GroundShade } from '../render/groundShade';
+import { marketDay } from '../world/kitewick/marketDay';
 import { marketMemories } from '../world/keepsakes/square';
 import { departureWork } from '../world/kitewick/launchActing';
 import { Zone } from '../world/zone';
@@ -209,7 +211,8 @@ export class Game {
     this.lanterns = new Ceremony(this, coarse);
     if (params.get('look') === 'tide') this.lanterns.preview(true);
     this.onUpdate.push(dt => this.lanterns.tick(dt));
-    this.onLate.push(dt => this.lanterns.render(dt));
+    const shade = new GroundShade(this);
+    this.onLate.push(dt => this.lanterns.render(dt), marketDay(this, shade), shade.update);
     guideLift(this);
     guideOrchard(this);
     this.onUpdate.push(listen(this));
