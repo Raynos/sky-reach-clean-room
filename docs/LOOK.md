@@ -242,3 +242,10 @@ On [the Aerie lift](https://wildshard-sky-reach-v2.raynos.chatgpt.site/play/?stu
 
 Journal build `98ae12f`. Three films with game sound, nine views, the [Heights](../src/studio/heights.ts) and Boarders take the total to 37 workshop starts. The private release tested all six new starts with game inputs at desktop and both emulated touch layouts. It also checked Continue after visiting the workshop on a saved character and the journal viewer at widths 355, 402, 820 and 1360.
 
+
+## One line at Westgate
+
+§§2, 5.9, 7–9 and 11. At `813b711`, drag the kite over the sun before the title comes up. Hold through the transition, move it in a circle, let the thread go taut and begin. The [paper drawing](../src/arrival.ts) passes its pointer and position to [Oda’s actual silk and bridle](../src/fx/firstWind.ts). The last metre of line goes to her animated wrist. The approach starts above the gate opening so a tower no longer passes between the rider and the lens. Moving or looking takes over, reduced motion goes straight to the road, Continue picks up at the saved camera. The hand-lettered [Sky Reach mark](../src/hud/windMark.ts) shares its R stroke and diamond with the flying line.
+
+[Arrival](../tools/v2/arrival.mjs) held a pointer from the load screen to the live title in a new profile at 1440 × 900 and emulated touch at 402 × 874 and 874 × 402. Enter reached the road in each. [Interface](../tools/v2/interface.mjs) sampled the descent at 1, 3, 6, 10, 15, 21, 28, 36 and 46 ticks at 30 Hz. A separate local portrait journey reached Oda and saved the fan objective, opened workshop links and returned through Continue. Five New Journey cancellations including rotation and a narrow 355 px view left both save records, HP, position and simulation time unchanged. The story resumed at the fan objective. The end panel now follows Oda's ride and holds the simulation during the result.
+
