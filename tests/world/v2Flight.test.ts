@@ -1,6 +1,7 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { audio } from '../../src/core/audio';
+import { AppleTree } from '../../src/fx/appleTree';
 import { bus } from '../../src/core/events';
 import type { Input } from '../../src/core/input';
 import type { MovingPlatform } from '../../src/core/physics';
@@ -579,6 +580,34 @@ describe('Kitewick in flight', () => {
 });
 
 describe('First Orchard flight', () => {
+  it('offers the ram real windfalls clear of the bridge lamp at different frame rates', async () => {
+    const { zone, player, combat, sites, physics } = await flightWorld();
+    const ram = sites.pos('westgate_duel')!;
+    const tree = new AppleTree(zone);
+    const foot = sites.pos('westgate_apple')!;
+    const plate: Vector3[] = [];
+    vi.spyOn(combat, 'setShoulderApple').mockImplementation(v => { if (v) plate.push(v.clone()); });
+    player.pos.copy(sites.pos('orchard_shoulder_landing')!).add(new Vector3(1.8, 0, 0));
+    for (const hz of [24, 30, 60, 90]) for (const offset of [[.9,.3],[.2,1.4],[-.3,-.5]]) {
+      tree.reset();
+      plate.length = 0;
+      const pos = ram.clone().add(new Vector3(offset[0], 0, offset[1]));
+      pos.y = physics.groundY(pos.x, pos.z, pos.y + 2, 5)!;
+      tree.shake(pos);
+      const e = combat.spawnOne('goat', pos, 1);
+      e.fx.shoulderRest = 1;
+      e.grounded = true;
+      const view = { e } as Parameters<AppleTree['feed']>[0];
+      for (let i = 0; i < 4 * hz && !plate.length; i++) {
+        tree.update(1 / hz, player.pos);
+        tree.feed(view, 1 / hz);
+      }
+      expect(plate, 'at ' + hz + ' Hz from ' + pos.toArray()).toHaveLength(1);
+      expect(plate[0].distanceTo(pos)).toBeLessThan(4);
+      expect(plate[0].x > foot.x - 4.7 || plate[0].z > foot.z + 7.5).toBe(true);
+    }
+  }, WORLD_TEST_TIMEOUT);
+
   // A fresh Warden walks up the centre of the road from Oda. The hint
   // sign sits several metres before the workshop take-off marker.
   it.each([30, 60])('clears the wheel from the road sign on both stories of the bridge at %s Hz', async hz => {

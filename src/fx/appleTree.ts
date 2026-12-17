@@ -162,8 +162,8 @@ export class AppleTree {
       // The lower wind funnels part of the crop down the open side of
       // the lane. Estimate the flight and both bounces to bias the launch.
       // From here on, these follow the same gravity and slopes as the rest.
-      if(index%14===2){
-        const z=9.36+r.range(-.66,1.02),x=-3.42+r.range(-1.34,1.03);
+      if(index%10===2){
+        const z=8.66+r.range(-.54,.67),x=-2.38+r.range(-1.11,1.56);
         const y=this.zone.h.physics.groundY(this.site.x+x,this.site.z+z,this.floorY+1,4);
         const h=Math.max(.1,f.seat.y+this.floorY-(y??this.floorY)-.106*f.scale);
         const fall=Math.sqrt(f.velocity.y**2+29.76*h);
@@ -200,7 +200,8 @@ export class AppleTree {
         const dy=Math.abs(p.y-e.pos.y-.11);
         if(d<1.36||d>3.96||dy>.37)continue;
         // Leave the bridge landing and the low hand rope free.
-        const post=this.site.x-p.x>4.75 && p.z-this.site.z<7.93;
+        const post=this.site.x-p.x>4.69 && p.z-this.site.z<7.55;
+        if(post)continue;
         // Keep clear of the rider's feet and choose a broadside approach
         // when several pieces of fruit land together.
         const facing=((p.x-e.pos.x)*vx+(p.z-e.pos.z)*vz)/(d*span);
@@ -210,9 +211,9 @@ export class AppleTree {
         // Prefer the windfalls on this side of the rail, leaving him
         // free to take the nearest safe one when the soil is bare.
         const rail=Math.max(0,7.58-(p.z-this.site.z))*1.93;
-        const score=rail+Math.abs(d-2.05)*.48+dy*3+Math.abs(p.z-this.site.z-9.75)*.57+(post?4:0)
+        const score=rail+Math.abs(d-2.05)*.48+dy*3+Math.abs(p.z-this.site.z-9.75)*.57
           +Math.abs(facing-.27)*3+Math.max(0,1.56-clearance)*2.7;
-        if(this.age<2.45&&score>1.86)continue;
+        if(this.age<3.31&&score>2.16)continue;
         p.y+=.72;
         if(score>=best||!physics.lineOfSight(this.nose,p))continue;
         p.y-=.72;
