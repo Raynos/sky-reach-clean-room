@@ -1013,7 +1013,9 @@ export class Hud {
 
   private updatePrompt(): void {
     const it = this.director?.prompt ?? null;
-    const key = it ? `${it.kind}:${it.id}:${this.layout}` : '';
+    // A string can change pitch and a lift can change direction while
+    // the rider is still in reach of the very same control.
+    const key = it ? `${it.kind}:${it.id}:${this.layout}:${it.verb}:${it.name}` : '';
     if (key === this.promptKey) return;
     this.promptKey = key;
     this.prompt.classList.toggle('hidden', !it);
