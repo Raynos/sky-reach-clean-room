@@ -389,10 +389,10 @@ export class Hud {
     });
     bus.on('levelUp', (e) => this.announce('Level up', `Level ${e.level}`, 'level'));
     bus.on('questStarted', (e) => {
-      if(e.questId!=='mq07')this.announce('Quest begun', e.title);
+      if (e.questId !== 'mq04' && e.questId !== 'mq07') this.announce('Quest begun', e.title);
     });
     bus.on('questCompleted', (e) => {
-      if(e.questId!=='mq06')this.announce('Quest complete', e.title);
+      if (e.questId !== 'mq03' && e.questId !== 'mq06') this.announce('Quest complete', e.title);
     });
     bus.on('questStepChanged', () => {
       this.tracker.classList.remove('flash');
@@ -961,7 +961,9 @@ export class Hud {
       c.id = v.id;
       c.title.textContent = v.title;
       c.objText.textContent = v.objectiveText;
-      c.tiers.innerHTML = v.tiers.map((t) => `<span>${t.name}<em>${t.at}</em></span>`).join('');
+      const graded = v.tiers.length > 1;
+      c.tiers.classList.toggle('hidden', !graded);
+      c.tiers.innerHTML = graded ? v.tiers.map((t) => `<span>${t.name}<em>${t.at}</em></span>`).join('') : '';
       c.pips = [...c.tiers.children] as HTMLElement[];
       c.timeLeft = c.have = c.need = -1;
       c.tier = -2;

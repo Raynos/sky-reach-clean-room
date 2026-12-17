@@ -1432,7 +1432,8 @@ export class Director {
     this.nextHappening = this.time + 30; // retry soon when nothing fits
     for (const id of HAPPENING_IDS) if (rpg.happenings.isActive(id)) return;
     if (rpg.ferry.status === 'at_risk' || this.campaign.ferryWatch.pending) return;
-    if (this.resp.active || rpg.dead || rpg.inCombat || rpg.level < 2 || !rpg.flag('board_patch')) return;
+    if (this.resp.active || rpg.dead || rpg.inCombat || rpg.dialog.current || this.campaign.windfallStillness > 0 ||
+      rpg.level < 2 || !rpg.flag('board_patch')) return;
     const y = this.host.player.pos.y;
     const tier = y < 212 ? 'low' : y < 292 ? 'road' : 'high';
     const c = this.candidates;

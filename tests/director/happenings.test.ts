@@ -146,6 +146,20 @@ describe('happenings', () => {
     expect(r.rpg.happenings.isActive('merchant_balloon')).toBe(true);
   });
 
+  it('waits to announce an unsolicited event while the player is in a conversation', () => {
+    r = makeRig({ happenings: true });
+    r.rpg.dev.setLevel(2);
+    r.rpg.flagEvent('board_patch');
+    r.npc('merchant_balloon', 10, 0, 'object');
+    r.player.teleport(new Vector3(0, 250, 0));
+    r.rpg.dialog.open('ora');
+    r.run(310);
+    expect(r.rpg.happenings.active).toEqual([]);
+    r.rpg.dialog.close();
+    r.run(31);
+    expect(r.rpg.happenings.isActive('merchant_balloon')).toBe(true);
+  });
+
   it('the merchant balloon is only usable while its happening runs', () => {
     r = makeRig();
     const it = r.sites.addInteractable({ id: 'merchant_balloon', kind: 'object', pos: new Vector3(10, ISLAND_Y, 0), name: 'Balloon' });
