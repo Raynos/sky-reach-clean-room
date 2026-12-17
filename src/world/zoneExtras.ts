@@ -70,6 +70,15 @@ function ferry(z: Zone): void {
   });
   const period = legs.reduce((s, leg) => s + REST + leg.trip, 0);
   const bellPos = new Vector3();
+  const ring = () => {
+    ringFerryBell(node);
+    node.localToWorld(bellPos.set(3.792, 3.16, -2.432));
+    audio.play('ferry_bell', { pos: bellPos, volume: 1.4 });
+  };
+  z.onBind.push(() => {
+    const bell = z.h.sites.interactable('ferry_watch_bell');
+    if (bell) bell.onUse = ring;
+  });
   let last = 0;
   const place = (t: number) => {
     let time = t % period;
@@ -89,11 +98,7 @@ function ferry(z: Zone): void {
       last = t;
       const crossed = (at: number) => previous < at && time >= at;
       if (time > previous && time - previous < 1 &&
-          (crossed(REST + leg.trip - 1.75) || crossed(REST - 3.5) || crossed(REST - 2.32))) {
-        ringFerryBell(node);
-        node.localToWorld(bellPos.set(3.792, 3.16, -2.432));
-        audio.play('ferry_bell', { pos: bellPos, volume: 1.4 });
-      }
+          (crossed(REST + leg.trip - 1.75) || crossed(REST - 3.5) || crossed(REST - 2.32))) ring();
       return;
     }
   };

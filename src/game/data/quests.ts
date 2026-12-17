@@ -962,6 +962,8 @@ export interface HappeningDef {
   shop?: string;
   /** Item granted per progress tick (e.g. starfall windglass). */
   perTick?: { item: string; count?: number };
+  /** The first successful clear pays. Replays can still be cleared. */
+  rewardOnce?: boolean;
 }
 
 export const HAPPENINGS: Readonly<Record<string, HappeningDef>> = {
@@ -976,6 +978,15 @@ export const HAPPENINGS: Readonly<Record<string, HappeningDef>> = {
       { at: 5, name: 'Silver', xpKills: 6, marks: 45, items: [{ item: 'kite_silk', count: 2 }] },
       { at: 8, name: 'Gold', xpKills: 10, marks: 75, gear: true },
     ],
+  },
+  ferry_watch: {
+    id: 'ferry_watch', title: 'Bessa’s Ferry Watch',
+    description: 'Red kites are closing in on Bessa. Lash both cargo ties or drive off the raiders.',
+    duration: 56,
+    objective: { type: 'kill', kinds: ['kiteRaider'], count: 4, area: 'ferry_watch_' },
+    objectiveText: 'Lash both cargo ties or drive off four raiders',
+    rewardOnce: true,
+    tiers: [{ at: 4, name: 'Safe crossing', xpKills: 4, marks: 28, items: [{ item: 'kite_silk', count: 1 }] }],
   },
   starfall: {
     id: 'starfall', title: 'Starfall',

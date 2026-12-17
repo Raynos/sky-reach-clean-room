@@ -18,6 +18,7 @@ export interface GroupRec {
   /** Anchor site id (centre = site.pos + off), or null for island / fixed groups. */
   readonly site: string | null;
   readonly off: Vector3;
+  readonly localArrival?: Vector3;
   readonly fromFlag?: string;
   readonly untilFlag?: string;
   added: boolean;
@@ -181,7 +182,8 @@ export class Spawner {
       arriveFrom: s.arriveFrom ? new Vector3(s.arriveFrom[0], s.arriveFrom[1], s.arriveFrom[2]) : undefined,
     };
     const off = new Vector3(s.off?.[0] ?? 0, s.off?.[1] ?? 0, s.off?.[2] ?? 0);
-    const rec: GroupRec = { g, site, off, untilFlag, added: false, removeAt: -1 };
+    const localArrival = s.localArrival ? g.arriveFrom?.clone() : undefined;
+    const rec: GroupRec = { g, site, off, localArrival, untilFlag, added: false, removeAt: -1 };
     this.all.push(rec);
     return rec;
   }
@@ -398,6 +400,11 @@ export class Spawner {
     e.waiting = false;
     for (const r of e.waves[wi]) {
       this.add(r);
+      const arrival = r.localArrival;
+      const site = arrival && this.host.sites.get(e.def.site);
+      if (arrival && site?.anchor && site.local && r.g.arriveFrom) {
+        r.g.arriveFrom.copy(arrival).add(site.local).applyMatrix4(site.anchor.matrixWorld).sub(site.pos);
+      }
       this.host.combat.activateGroup(r.g.id);
     }
   }

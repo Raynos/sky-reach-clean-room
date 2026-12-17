@@ -111,6 +111,12 @@ export class Happenings {
     for (const r of [...this.running.values()]) fn(r);
   }
 
+  /** Score a world interaction with its own completion conditions. */
+  advance(id: string, n: number): void {
+    const r = this.running.get(id);
+    if (r && n > 0) this.progress(r, n);
+  }
+
   onKill(e: KillLike): void {
     this.each((r) => {
       const o = r.def.objective;
@@ -165,12 +171,17 @@ export class Happenings {
     if (!this.running.delete(r.def.id)) return;
     // a shop happening "succeeds" just by running out its clock
     const success = r.tier >= 0;
-    if (grant && success) this.grantTier(r.def.tiers[r.tier]);
+    const rewardFlag = r.def.rewardOnce ? `happening_reward:${r.def.id}` : null;
+    const pays = grant && success && !(rewardFlag && this.core.flag(rewardFlag));
+    if (pays) {
+      if (rewardFlag) this.core.setFlag(rewardFlag);
+      this.grantTier(r.def.tiers[r.tier]);
+    }
     this.version++;
     this.core.emit('happeningEnded', { id: r.def.id, success, tier: r.tier });
     this.core.toast(
-      success ? `${r.def.title} is over. ${r.def.tiers[r.tier].name} reward!` : `${r.def.title} is over.`,
-      success ? 'reward' : 'info',
+      pays ? `${r.def.title} is over. ${r.def.tiers[r.tier].name} reward!` : `${r.def.title} is over.`,
+      pays ? 'reward' : 'info',
     );
   }
 

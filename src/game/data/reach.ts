@@ -15,6 +15,10 @@ export const REACH_CALLS = {
     npc: 'corwin', name: 'Corwin', site: 'kitewick_dock', expires: 100,
     text: 'The sailcloth is home. Bartleby put a bolt of the good weave aside for Ilse.',
   },
+  ferry_watch: {
+    npc: 'corwin', name: 'Corwin', site: 'kitewick_ferry', expires: 75,
+    text: 'Bessa could use a watch. Meet the ferry at her next stop. Lash the cargo ties or drive the red kites off her deck.',
+  },
   starfall: {
     npc: 'brisa', name: 'Brisa', site: 'kitewick_dock', expires: 90,
     text: 'See the light falling above the meadows? Catch windglass before the shards melt. Tam will know what to do with it.',

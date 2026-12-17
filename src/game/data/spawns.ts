@@ -54,6 +54,8 @@ export interface SiteGroupSpec {
   off?: readonly [number, number, number];
   /** Kite raiders glide in from this offset (metres, relative to their spawn point). */
   arriveFrom?: readonly [number, number, number];
+  /** Interpret the arrival offset in the moving site's local frame. */
+  localArrival?: boolean;
 }
 
 /**
@@ -266,6 +268,20 @@ export const ENCOUNTERS: readonly EncounterSpawn[] = [
       { groups: [{ defId: 'kite_raider', count: 3, level: 5, radius: 6, arriveFrom: [-34, 14, 0] }] },
       { groups: [{ defId: 'kite_raider', count: 3, level: 5, radius: 6, arriveFrom: [30, 16, 12] }], delay: 6 },
       { groups: [{ defId: 'kite_raider', count: 2, level: 5, radius: 6, arriveFrom: [0, 18, -34] }], delay: 6 },
+    ],
+  },
+  {
+    id: 'ferry_watch_bow', site: 'ferry_deck', startRadius: 11,
+    waves: [
+      { groups: [{ defId: 'kite_raider', count: 2, level: 5, radius: 5, arriveFrom: [-12, 12, 28], localArrival: true, rareChance: 0 }] },
+      { groups: [{ defId: 'kite_raider', count: 2, level: 5, radius: 5, arriveFrom: [30, 13, -9], localArrival: true, rareChance: 0 }], delay: 3.5 },
+    ],
+  },
+  {
+    id: 'ferry_watch_stern', site: 'ferry_deck', startRadius: 11,
+    waves: [
+      { groups: [{ defId: 'kite_raider', count: 2, level: 5, radius: 5, arriveFrom: [12, 12, -28], localArrival: true, rareChance: 0 }] },
+      { groups: [{ defId: 'kite_raider', count: 2, level: 5, radius: 5, arriveFrom: [-30, 13, 9], localArrival: true, rareChance: 0 }], delay: 3.5 },
     ],
   },
 ];

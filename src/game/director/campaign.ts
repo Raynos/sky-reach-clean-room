@@ -6,6 +6,7 @@ import { objectiveNeed } from '../rpg/quests';
 import type { Interactable } from '../../world/sites';
 import type { Spawner } from './spawner';
 import type { DirectorHost } from './types';
+import { FerryWatch } from './ferryWatch';
 
 const GALLERY_CONTROLS: Readonly<Record<string, string>> = {
   rootvault_g1: 'rootvault_air_1',
@@ -22,6 +23,7 @@ const SHRINE_CONTROL: Readonly<Record<string, string>> = {
 
 /** Campaign interactions whose effects touch both a quest and the simulation. */
 export class Campaign {
+  readonly ferryWatch: FerryWatch;
   private odaRide: 'story' | 'repeat' | null = null;
   private odaRideSerial = 0;
   private odaPassedOrchard = false;
@@ -36,7 +38,9 @@ export class Campaign {
     private readonly host: DirectorHost,
     private readonly spawner: Spawner,
     private readonly bus: Emitter<GameEvents>,
-  ) {}
+  ) {
+    this.ferryWatch = new FerryWatch(host, spawner);
+  }
 
   resetAttempt(): void {
     this.odaRide = null;
@@ -45,6 +49,7 @@ export class Campaign {
     this.ringing.clear();
     this.ferryWarning = 75;
     this.ferryDefense = 0;
+    this.ferryWatch.reset();
     this.listening = null;
     this.lanternProgress = 0;
   }
@@ -189,6 +194,9 @@ export class Campaign {
       case 'crown_practice': return this.step('mq10', 'vane') && !rpg.equipped.ranged;
       case 'oda_ride_start': return this.onFoot() && (this.step('mq10', 'last_ride') || rpg.quests.isComplete('mq10'));
       case 'ferry_cargo': return rpg.ferry.engaged && this.ferryDefense > 14 && this.ferryAtLanding();
+      case 'ferry_watch_bell':
+      case 'ferry_watch_bow_tie':
+      case 'ferry_watch_stern_tie': return this.ferryWatch.canUse(id);
       case 'departure_bell': return rpg.quests.isComplete('mq10') && !rpg.crew.ashore && (it.canUse?.() ?? true);
       case 'crew_mail_post':
       case 'crew_salvage_drop_1':
@@ -246,6 +254,9 @@ export class Campaign {
         this.spawner.divertEncounter('ferry_escort');
         break;
       case 'ferry_salvage_notice': this.readDispatch(); break;
+      case 'ferry_watch_bell':
+      case 'ferry_watch_bow_tie':
+      case 'ferry_watch_stern_tie': this.ferryWatch.use(it.id); break;
       case 'oda_ride_start':
         this.odaRide = rpg.quests.isComplete('mq10') ? 'repeat' : 'story';
         this.odaRideSerial++;
@@ -310,8 +321,8 @@ export class Campaign {
     const text = {
       waiting: 'The ferry calls at Kitewick, Anchorhold and Eastgate. Wait for the bronze bell before boarding.',
       at_risk: 'Red kites approach the ferry. Watch for the lowered white pennant, then make for her deck.',
-      saved: 'The cloth is signed ashore. Bartleby is carrying a bolt of good weave for Ilse.',
-      repaired: 'Ilse has sewn the replacement seam. The ferry calls at every berth again.',
+      saved: 'The cloth is signed ashore and Bartleby has Ilse’s bolt. Ring Bessa’s bell aboard to stand another watch.',
+      repaired: 'Ilse has sewn the replacement seam. Ring Bessa’s bell aboard to stand another watch.',
       lost: 'Sailcloth parcels lie below the Orchard bridges.',
     }[rpg.ferry.status];
     rpg.core.toast(text, 'info');
@@ -385,6 +396,7 @@ export class Campaign {
     const { rpg, combat, player, sites } = this.host;
     combat.setGraskAnchorRing(this.step('mq09', 'grask') && !rpg.flag('gull_louvers') ? sites.pos('gull_louvers') : null);
     this.updateFerry(dt, canStartHappening);
+    this.ferryWatch.update(dt, canStartHappening);
     this.updateListening(dt);
     this.updateLanternWorker(dt);
     for (const [id, age] of this.ringing) {

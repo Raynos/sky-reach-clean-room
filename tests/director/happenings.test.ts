@@ -145,3 +145,107 @@ describe('ferry escort', () => {
     expect(r.rpg.quests.currentStep(r.rpg.quests.progress('sq_ferry')!)!.id).toBe('report');
   });
 });
+
+describe('returning ferry watch', () => {
+  function watch(outcome: 'saved' | 'repaired') {
+    const rig = makeRig();
+    const deck = { id: 'ferry', carry: () => 0 };
+    rig.sites.set('ferry_deck', new Vector3(0, ISLAND_Y, 0), { radius: 9, platform: deck });
+    rig.npc('ferry_watch_bell', 2.85, -2.43, 'object');
+    rig.npc('ferry_watch_bow_tie', 1.35, 6.05, 'object');
+    rig.npc('ferry_watch_stern_tie', 1.35, -6.2, 'object');
+    advanceTo(rig, 'mq05', 'anchorhold');
+    rig.rpg.dev.setLevel(8);
+    rig.player.invulnerable = true;
+    rig.rpg.quests.track(null);
+    expect(rig.director.startHappening('ferry_watch')).toBe(false);
+    rig.rpg.ferry.warn();
+    rig.rpg.ferry.finish(outcome === 'saved');
+    if (outcome === 'repaired') rig.run(240.1);
+    expect(rig.rpg.ferry.status).toBe(outcome);
+    return { rig, deck };
+  }
+
+  it('keeps passing passengers safe until they opt in and pays once across an actual reload', () => {
+    const { rig, deck } = watch('saved');
+    r = rig;
+    const { rpg, director, player, sites } = r;
+    expect(director.startHappening('ferry_watch')).toBe(true);
+    player.platform = deck;
+    r.run(2);
+    expect(rpg.happenings.active).toEqual([]);
+    expect(r.of('encounterStarted')).toEqual([]);
+    expect(rpg.reach.reply('ferry_watch', 'go_ahead')).toBe(true);
+    expect(director.raidCenter).toBeNull();
+
+    expect(director.startHappening('ferry_watch')).toBe(true);
+    expect(rpg.reach.reply('ferry_watch', 'meet')).toBe(true);
+    player.platform = null;
+    r.run(0.6);
+    expect(rpg.happenings.active).toEqual([]);
+    expect(director.waypoint?.label).toBe('Board Bessa to stand watch');
+    player.platform = deck;
+    r.run(0.6);
+    expect(r.of('encounterStarted')).toEqual([{ id: 'ferry_watch_bow', waves: 2 }]);
+    expect(director.waypoint?.label).toBe('Lash the bow cargo tie');
+
+    director.use(sites.interactable('ferry_watch_stern_tie')!);
+    expect(r.of('interacted').some((event) => event.id === 'ferry_watch_stern_tie')).toBe(false);
+    const marks = rpg.marks;
+    r.use('ferry_watch_bow_tie');
+    r.run(0.4);
+    expect(director.waypoint?.label).toBe('Lash the stern cargo tie');
+    r.use('ferry_watch_stern_tie');
+    r.run(0.4);
+    expect(rpg.marks).toBe(marks + 28);
+    expect(rpg.ferry.status).toBe('saved');
+    expect(rpg.flag('ferry_weave_stock')).toBe(1);
+    expect(rpg.happenings.active).toEqual([]);
+    expect(r.of('encounterCleared')).toEqual([]);
+    expect(r.combat.enemies.filter((e) => e.spawnId.startsWith('ferry_watch_'))).toHaveLength(0);
+
+    director.save();
+    expect(director.load()).toBe(true);
+    expect(rpg.flag('ferry_watch_runs')).toBe(1);
+    player.platform = deck;
+    r.use('ferry_watch_bell');
+    r.run(0.6);
+    expect(r.of('encounterStarted').at(-1)).toEqual({ id: 'ferry_watch_stern', waves: 2 });
+    r.use('ferry_watch_stern_tie');
+    r.use('ferry_watch_bow_tie');
+    expect(rpg.marks).toBe(marks + 28);
+    expect(rpg.happenings.active).toEqual([]);
+    expect(rpg.ferry.status).toBe('saved');
+  });
+
+  it('clears through both real raider waves after repair and stops a later watch if the player leaves', () => {
+    const { rig, deck } = watch('repaired');
+    r = rig;
+    const { rpg, director, player, combat } = r;
+    player.platform = deck;
+    r.use('ferry_watch_bell');
+    r.run(0.6);
+    for (let i = 0; i < 10 && rpg.happenings.isActive('ferry_watch'); i++) {
+      r.kill('ferry_watch_bow');
+      r.run(0.6);
+    }
+    expect(rpg.happenings.isActive('ferry_watch')).toBe(false);
+    expect(rpg.flag('happening_reward:ferry_watch')).toBe(1);
+    expect(r.of('enemyKilled').filter(({ enemy }) => enemy.spawnId.startsWith('ferry_watch_bow'))).toHaveLength(4);
+    expect(r.of('encounterCleared')).toEqual([{ id: 'ferry_watch_bow' }]);
+    expect(rpg.ferry.status).toBe('repaired');
+    expect(rpg.flag('ferry_sail_torn')).toBe(0);
+
+    r.run(26);
+    r.use('ferry_watch_bell');
+    r.run(0.6);
+    player.platform = null;
+    r.at(-50, 0);
+    r.run(8.5);
+    expect(director.raidCenter).toBeNull();
+    expect(rpg.happenings.isActive('ferry_watch')).toBe(false);
+    expect(combat.enemies.filter((e) => e.spawnId.startsWith('ferry_watch_'))).toHaveLength(0);
+    expect(rpg.ferry.status).toBe('repaired');
+    expect(rpg.flag('ferry_weave_stock')).toBe(1);
+  });
+});

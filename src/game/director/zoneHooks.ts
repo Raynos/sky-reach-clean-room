@@ -108,6 +108,9 @@ export function installCampaignHooks(zone: Zone): Site[] {
   fixed.push(sites.set('oda_ride_finish', zone.orchardRun.landing, { radius: 8, halfHeight: 3 }));
   installBrisaHomeRoad(zone);
   beside('ferry_deck', -1.4, -3.4, { id: 'ferry_cargo', name: 'Ferry Sailcloth', verb: 'Secure' });
+  beside('ferry_deck', 2.85, -2.43, { id: 'ferry_watch_bell', name: 'Bessa’s Watch Bell', verb: 'Ring', radius: 2 });
+  beside('ferry_deck', 1.35, 6.05, { id: 'ferry_watch_bow_tie', name: 'Bow Cargo Tie', verb: 'Lash', radius: 2.4 });
+  beside('ferry_deck', 1.35, -6.2, { id: 'ferry_watch_stern_tie', name: 'Stern Cargo Tie', verb: 'Lash', radius: 2.4 });
   onIsland('orchard1', 2, 3.4, { id: 'ferry_salvage_1', name: 'Sailcloth Parcel', verb: 'Salvage' });
   onIsland('orchard2', -1, -2.2, { id: 'ferry_salvage_2', name: 'Sailcloth Parcel', verb: 'Salvage' });
   onIsland('kitewick', -42, -17, { id: 'ferry_salvage_3', name: 'Sailcloth Parcel', verb: 'Salvage' });

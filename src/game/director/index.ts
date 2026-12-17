@@ -53,7 +53,7 @@ export const AUTOSAVE_EVERY = 60;
 /** Flags the player controller raises; the waypoint points at a `hint_<flag>` site when one exists. */
 export const HINT_FLAGS: readonly string[] = ['windriver_ridden', 'glowbridge_ridden', 'updraft_ridden', 'mossback_landed'];
 
-const HAPPENING_IDS = ['kite_raid', 'starfall', 'mossback_song', 'merchant_balloon'] as const;
+const HAPPENING_IDS = ['kite_raid', 'ferry_watch', 'starfall', 'mossback_song', 'merchant_balloon'] as const;
 const BALLOON_IDS = ['merchant_balloon', 'bartleby'] as const;
 const MARKER_KIND: Record<Exclude<NpcMarker, null>, QuestMarkerKind> = {
   available: 'questAvailable',
@@ -178,7 +178,7 @@ export class Director {
   get odaFlight() { return this.campaign.odaFlight; }
   /** The moving ferry attracting the warning kites. */
   get raidCenter(): Vector3 | null {
-    return this.host.rpg.ferry.status === 'at_risk' ? this.host.sites.pos('ferry_deck') : null;
+    return this.host.rpg.ferry.status === 'at_risk' || this.campaign.ferryWatch.warning ? this.host.sites.pos('ferry_deck') : null;
   }
   /** Starfall shard pool (skip inactive entries). */
   get shards(): readonly StarShard[] {
@@ -250,7 +250,11 @@ export class Director {
     });
     on('happeningEnded', (p) => {
       if (p.id === 'kite_raid' && this.host.rpg.ferry.status === 'lost' && !this.host.rpg.quests.isActive('sq_ferry')) this.spawner.disarm('ferry_escort');
+      if (p.id === 'ferry_watch') this.campaign.ferryWatch.ended(p.success);
       if (p.id === 'starfall') this.starfall.stop();
+    });
+    on('reachReplied', (p) => {
+      if (p.id === 'ferry_watch') this.campaign.ferryWatch.reply(p.reply);
     });
   }
 
@@ -858,7 +862,7 @@ export class Director {
         : rpg.happenings.isActive('mossback_song') ? { id: 'mossback_listen', label: 'Listen by Mossback’s shrine' }
         : rpg.happenings.isActive('merchant_balloon') ? { id: 'merchant_current_berth', label: 'Meet the merchant balloon at its mooring' }
         : null;
-      const task = courier ?? crew ?? this.campaign.repeatRideTarget ?? this.campaign.ferryRecoveryTarget ?? happening;
+      const task = courier ?? crew ?? this.campaign.repeatRideTarget ?? this.campaign.ferryRecoveryTarget ?? this.campaign.ferryWatch.target ?? happening;
       const wp = this.wp;
       if (!task || !this.placePos(task.id, wp.pos)) {
         this.waypoint = null;
@@ -1302,6 +1306,7 @@ export class Director {
     const rpg = this.host.rpg;
     if (!this.canStartHappening() || rpg.happenings.isActive(id)) return false;
     if (id === 'kite_raid') return this.campaign.startFerryWarning();
+    if (id === 'ferry_watch') return this.campaign.ferryWatch.offer();
     return rpg.happenings.start(id, id === 'starfall' ? this.starfall.prepare() : undefined);
   }
 
@@ -1341,13 +1346,13 @@ export class Director {
     if (this.time < this.nextHappening) return;
     this.nextHappening = this.time + 30; // retry soon when nothing fits
     for (const id of HAPPENING_IDS) if (rpg.happenings.isActive(id)) return;
-    if (rpg.ferry.status === 'at_risk') return;
+    if (rpg.ferry.status === 'at_risk' || this.campaign.ferryWatch.pending) return;
     if (this.resp.active || rpg.dead || rpg.inCombat || rpg.level < 2) return;
     const y = this.host.player.pos.y;
     const tier = y < 212 ? 'low' : y < 292 ? 'road' : 'high';
     const c = this.candidates;
     c.length = 0;
-    if (tier === 'road' && rpg.level >= 3) c.push('kite_raid');
+    if (tier === 'road' && rpg.level >= 3) c.push(rpg.ferry.status === 'waiting' ? 'kite_raid' : 'ferry_watch');
     if (tier !== 'low') c.push('starfall');
     const whale = this.host.sites.pos('mossback');
     if (rpg.quests.isComplete('mq07') && whale && whale.distanceToSquared(this.host.player.pos) < 140 ** 2) c.push('mossback_song');
