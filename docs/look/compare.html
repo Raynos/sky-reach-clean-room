@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sky Reach • Then and now</title>
+<style>
+:root{color-scheme:dark;--ink:#161321;--light:#fff7e4;--honey:#ffce8f;--muted:#cfc3d0;--line:#f1d8cc35;--type:Georgia,serif}
+*{box-sizing:border-box}
+body{background:radial-gradient(ellipse 90% 41rem at 26% -5rem,#482947,transparent),var(--ink);color:var(--light);font:16px/1.5 system-ui,sans-serif;margin:0}
+main,header,footer{width:min(1450px,92%);margin:auto}
+header,nav,.switch,.switch>div,.under,.progress{display:flex;align-items:center;gap:.6rem}
+header,nav,.switch,.under,.progress{justify-content:space-between}
+header{padding:1.22rem 0;border-bottom:1px solid var(--line)}
+a{color:var(--honey);text-underline-offset:.25rem;text-decoration-color:#bd9386}
+header a{text-decoration:none}
+header strong{font:1.5rem var(--type)}
+em{color:var(--honey);font:normal 600 .71rem system-ui;letter-spacing:.17em;text-transform:uppercase}
+header em{margin-left:.83rem}
+button,select{color:var(--light);background:#ffffff08;border:1px solid var(--line);padding:.74rem 1rem;font:600 .87rem system-ui;border-radius:30px;cursor:pointer;min-height:44px}
+select{background-color:#322339;max-width:100%}
+button:hover,select:hover{border-color:var(--honey)}
+button[aria-pressed=true]{background:var(--honey);color:#241727}
+:focus-visible{outline:3px solid #88f9eb;outline-offset:3px}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,22%);align-items:start;gap:clamp(21px,3.7vw,60px);padding:1.5rem 0}
+nav{margin-bottom:1rem;flex-wrap:wrap}
+nav label{display:block}
+.switch{gap:.42rem}
+.switch button{padding:.66rem .94rem}
+#view{display:grid;place-items:center;min-height:200px;border-radius:16px;overflow:hidden;background:#0d0c16}
+#view[data-format=p]{background:radial-gradient(ellipse 55% 75% at 50%,#5a3446,transparent),#0d0c16}
+#frame{--cut:46%;isolation:isolate;position:relative;width:100%;aspect-ratio:1440/900;user-select:none;touch-action:pan-y}
+#view[data-format=p] #frame{width:min(100%,31.3vh);aspect-ratio:402/874}
+#view[data-format=l] #frame{aspect-ratio:874/402}
+#frame img{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#old{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+#split{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+#grip{position:absolute;left:var(--cut);top:0;height:100%;width:2px;background:#fff5e5;box-shadow:0 0 6px #180f32;pointer-events:none}
+#grip b{position:absolute;top:50%;left:1px;transform:translate(-50%,-50%);width:45px;height:45px;border:2px solid var(--light);border-radius:100%;background:#21172dca;display:grid;place-items:center;font-size:23px;font-weight:500;box-shadow:0 1px 9px #210c36a8}
+#frame:focus-within{outline:3px solid #60fff3;outline-offset:3px}
+#split:focus-visible+#grip b{outline:4px solid #60fff3;outline-offset:2px}
+#split:focus-visible~#grip{background:#60fff3}
+#frame span{position:absolute;top:12px;left:12px;color:white;padding:.36rem .72rem;background:#181528df;border-radius:1rem;font-size:.79rem;font-weight:700;pointer-events:none}
+#frame .right{left:auto;right:12px;color:#ffda96}
+.under{margin:1rem 0;color:var(--muted);font-size:.86rem;flex-wrap:wrap}
+.under div{display:flex;gap:5px}
+.under button{padding:.65rem .85rem}
+aside{padding-top:.4rem;min-width:0}
+.progress{margin-bottom:1rem}
+.progress div{display:flex;gap:6px}
+.progress button{font-size:1.25rem;line-height:1;width:44px;height:44px;display:grid;place-items:center;padding:0}
+h1{font:normal clamp(2.4rem,3.75vw,4.1rem)/1.03 var(--type);margin:.83rem 0;text-wrap:balance}
+p{color:var(--muted)}
+#match p{margin:.95rem 0;font-size:1.04rem}
+#match{padding-bottom:1.25rem;border-bottom:1px solid var(--line)}
+#matching{font-size:.88rem}
+.files{font-weight:600;font-size:.88rem;display:flex;gap:1.04rem;flex-wrap:wrap}
+footer{padding:1.3rem 0 2.72rem;border-top:1px solid var(--line)}
+footer small{color:var(--muted)}
+#strip{margin-bottom:1.32rem;display:grid;grid-template-columns:repeat(9,1fr);gap:10px}
+#strip button{position:relative;overflow:hidden;padding:0;width:100%;aspect-ratio:1.6;border-radius:9px;min-height:0}
+#strip img{width:100%;height:100%;display:block;object-fit:cover}
+#strip span{position:absolute;bottom:0;left:0;right:0;text-align:left;background:linear-gradient(0deg,#1b1024d9,transparent);color:white;text-shadow:0 1px 4px #171321;font-size:12px;padding:15px 7px 4px}
+#strip button[aria-pressed=true]{box-shadow:0 0 0 2px var(--honey);border-color:var(--honey)}
+#problem{color:var(--honey);margin-bottom:.8rem}
+@media(max-width:1100px){main{grid-template-columns:minmax(0,1fr) 238px}.switch button{font-size:.81rem;padding:.59rem .71rem}.under{flex-direction:column;align-items:flex-start}#strip{grid-template-columns:repeat(6,1fr)}}
+@media(max-width:870px){main{grid-template-columns:1fr;gap:.15rem}aside{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:16px}.progress{grid-column:2;grid-row:1;margin:0}.progress em{display:none}#match{display:contents}#match h1{grid-row:1;grid-column:1;font-size:2.15rem}#match p,.files,#matching,#action,#eyebrow{grid-column:1/-1}#match p{margin:0 0 .6rem}#eyebrow{display:none}#matching{margin-bottom:0}.files{margin:.8rem 0 .16rem}.under{flex-direction:row;align-items:center}}
+@media(max-width:600px){body{font-size:15px}header{padding:1rem 0}header strong{font-size:1.28rem}header em{display:none}main{padding:1rem 0}#strip{grid-template-columns:repeat(3,1fr)}nav label,nav select,.switch{width:100%}.switch button{flex:1}.under div{width:100%}.under button{flex:1;font-size:.8rem;padding:.55rem .16rem}.under{font-size:.81rem;gap:.45rem;margin:.65rem 0}#view{min-height:0}#view[data-format=p] #frame{width:min(100%,28vh)}#match h1{font-size:1.96rem}#frame span{font-size:.71rem;padding:.32rem .48rem;top:8px;left:8px}#frame .right{right:8px;left:auto}}
+@media(max-height:520px) and (orientation:landscape){#view #frame{width:min(100%,max(80vh,calc((100svh - 118px) * 1.6)))}#view[data-format=l] #frame{width:min(100%,max(100vh,calc((100svh - 118px) * 2.1741)))}#view[data-format=p] #frame{width:32vh}header{padding:.55rem 0}main{padding:.68rem 0}nav{margin-bottom:.5rem}}
+</style>
+</head>
+<body>
+<header><div><strong>Sky Reach</strong><em>Then &amp; now</em></div><a href="https://wildshard-sky-reach-v2.raynos.chatgpt.site/">← Remake journal</a></header>
+<main>
+ <section aria-label="Before and after">
+  <nav aria-label="Select a view">
+   <label><select id="location" aria-label="Location"></select></label>
+   <div class="switch" role="group" aria-label="Game layout"><button data-layout="d">Desktop</button><button data-layout="p">Portrait</button><button data-layout="l">Landscape</button></div>
+  </nav>
+  <div id="problem" role="alert" hidden>A frame could not load. The links below open each file separately.</div>
+  <div id="view"><div id="frame">
+    <img id="now" alt=""><img id="old" alt="">
+    <span id="v1">V1</span><span id="v2" class="right">V2</span>
+    <input type="range" min="0" max="100" step="1" value="46" id="split" aria-label="Amount of original visible">
+    <div id="grip" aria-hidden="true"><b>↔</b></div>
+  </div></div>
+  <div class="under"><div><button data-cut="100">Original</button><button data-cut="50">Split</button><button data-cut="0">Remake</button></div><span>Drag across the image or use the arrow keys.</span></div>
+ </section>
+ <aside>
+  <div class="progress"><em id="number"></em><div><button id="previous" aria-label="Previous view">←</button><button id="next" aria-label="Next view">→</button></div></div>
+  <div id="match" aria-live="polite">
+   <em id="eyebrow"></em><h1 id="heading"></h1><p id="caption"></p>
+   <a id="action"></a>
+  </div>
+  <p id="matching">Same camera instructions. The moving ships, creatures, weather and light can differ in timing. Both builds have the HUD hidden.</p>
+  <div class="files"><a id="before">Open V1 ↗</a><a id="after">Open V2 ↗</a></div>
+ </aside>
+</main>
+<footer><div id="strip" aria-label="All locations"></div><small>Wildshard • Sky Reach &nbsp; / &nbsp; 18 locations × 3 layouts &nbsp; / &nbsp; Original ad83760 &nbsp; / &nbsp; Remake 1d5768c</small></footer>
+<script>
+const scenes=[["old-mossback","Old Mossback","Tides","His meadow is still an island. Look at the eye, the fin roots and the current running along his back. The portrait frame keeps the original foreground cliff."],["kitewick-from-the-sky","Kitewick from above","West Road","Follow the line across the wharf. The new market has to leave the island in one piece. The narrow piers at either end are the joins."],["cinder-gull","The Cinder Gull","Gales","Compare the shape of the hull beneath the rigging. The bright strands in front are the boarding current. They can still obscure the sails from this angle."],["westgate-road-in","Westgate Rest","West Road","The open field beyond the old roofs now has a gate. Both towers hang lanterns over the approach. In portrait they hide part of the road."],["glow-bridge","Lanternwood","West Road","A gold line through the grass leads to the two bridge lamps. The red and amber leaves mark where to get off."],["anchorhold-ferry","Anchorhold","West Road","The ferry keeps its balloon. Follow its painted shoulder to the new mooring, then the line of trees to the far bank."],["windfall-lookout","Windfall Lookout","West Road","Compare the old rounded canopies with the tree line climbing the headland. The house sits just below the crest."],["kitewick-square","Market square","West Road","This original viewpoint now sits at the edge of the raised deck. The beam blocks the old angle. Use the live market walk to see the new street.","Walk the market","play/?studio=market"],["fishers-cove","Fisher’s Cove","Depths","A crooked roof and strings of light mark the landing in the shade. The currents cross the foreground now."],["great-updraft","Great Updraft","Depths","Look through the spiral at the undersides of the islands. The lift goes from the belfry to the whale’s resting place."],["cloud-sea","The cloud sea","Depths","Look upward. The cloud line sits beneath dark rock and hanging roots. The blue channels help locate a way out."],["rootvault-heart","Heart of the Keel","Depths","The arena has a new stone floor. A pillar still fills the right side of this original view. In a fight, look for the brass plates at the rim."],["heights-dock","Heights Dock","Tides","The mast, the little roof clock and a line of pennants face the high stop. At the pier a tide horn answers a missed landing.","Sound the horn","play/?studio=heights&variant=song"],["shrine-of-echoes","Shrine of Echoes","Gales","Look between the bells. The new dark arches and bronze heads break the ring of pale columns. The echo puzzle asks you to listen for an answering pipe."],["galespine","Galespine","Gales","Follow the line of pipes across the ridge. They are part of a playable instrument. Ride across the strings in either direction.","Play the strings","play/?studio=heights&variant=sweep"],["storm-crown","Storm Crown","Crown","The hanging court now has chain winches, raised stonework and a vane the player can turn. The same circle still holds the last fight."],["down-from-the-crown","The way home","Crown","Look down between the spokes of the Gale Road. The layered roofs and tree crowns pick out the route through the clouds."],["the-whole-reach","The whole Reach","Wildshard","A single look across the standalone zone. The old tiers and flight lines remain. Can you point out the town, the whale and the upper road?"]]
+const journal='https://wildshard-sky-reach-v2.raynos.chatgpt.site/'
+const byId=id=>document.getElementById(id)
+const pick=byId('location'), split=byId('split'), strip=byId('strip')
+const imageUrl=(id,layout,old=false)=>(old?'../media/golden/':'frames/')+id+'-'+layout+'.jpg'
+const numerals=n=>String(n).padStart(2,'0')
+let index=0,layout='d',generation=0
+function slide(value) {
+  split.value=String(Math.max(0,Math.min(100,value)))
+  const n=Number(split.value)
+  byId('frame').style.setProperty('--cut',n+'%')
+  byId('v1').hidden=n<19
+  byId('v2').hidden=n>81
+  byId('grip').style.opacity=n===0||n===100?'0':'1'
+  split.setAttribute('aria-valuetext',n+'% original, '+(100-n)+'% remake')
+  for (const b of document.querySelectorAll('[data-cut]')) b.setAttribute('aria-pressed',Number(b.dataset.cut)===n?'true':'false')
+}
+function render(write=true){
+  const [id,name,band,note,action,trial]=scenes[index]
+  pick.value=id
+  byId('number').textContent=numerals(index+1)+' / '+scenes.length
+  byId('heading').textContent=name
+  byId('eyebrow').textContent=band
+  byId('caption').textContent=note
+  byId('action').hidden=!trial
+  byId('action').textContent=trial?action+' ↗':''
+  byId('action').href=trial?journal+trial:journal
+  byId('view').dataset.format=layout
+  for (const b of document.querySelectorAll('[data-layout]')) b.setAttribute('aria-pressed',String(b.dataset.layout===layout))
+  for (const [i,b] of [...strip.children].entries()) b.setAttribute('aria-pressed',String(index===i))
+  byId('problem').hidden=true
+  const token=++generation
+  for(const old of [false,true]){
+    const im=byId(old?'old':'now')
+    const url=imageUrl(id,layout,old)
+    im.alt=name+' • '+(old?'V1':'V2')+' • '+({d:'Desktop',l:'Landscape',p:'Portrait'})[layout]
+    im.onerror=()=>{if(token===generation)byId('problem').hidden=false}
+    im.src=url
+    byId(old?'before':'after').href=url
+  }
+  document.title=name+' · Sky Reach, then and now'
+  if(write){
+    const hash='#'+id+'-'+layout
+    if(location.hash!==hash){
+      try{history.replaceState(null,'',hash)}catch{location.hash=hash}
+    }
+  }
+}
+function fromURL(){
+  const group=/^#([a-z-]+)-([dpl])$/.exec(location.hash)
+  const n=group?scenes.findIndex(row=>row[0]===group[1]):-1
+  index=n===-1?0:n
+  layout=n===-1?(window.innerWidth<540?'p':'d'):group[2]
+  render(false)
+}
+for(const [i,[id,name]] of scenes.entries()){
+  const b=document.createElement('button'), pic=document.createElement('img'), num=document.createElement('span')
+  b.type='button';b.setAttribute('aria-label',name);b.title=name
+  pic.src=imageUrl(id,'d');pic.alt='';pic.loading='lazy'
+  num.textContent=numerals(i+1)
+  b.append(pic,num);strip.append(b);pick.add(new Option(numerals(i+1)+'   '+name,id))
+  b.onclick=()=>{index=i;render();byId('view').scrollIntoView({block:'center'})}
+}
+pick.onchange=()=>{index=pick.selectedIndex;render()}
+for(const b of document.querySelectorAll('[data-layout]'))b.onclick=()=>{layout=b.dataset.layout;render()}
+for(const b of document.querySelectorAll('[data-cut]'))b.onclick=()=>slide(Number(b.dataset.cut))
+split.oninput=()=>slide(Number(split.value))
+byId('previous').onclick=()=>{index=(index+scenes.length-1)%scenes.length;render()}
+byId('next').onclick=()=>{index=(index+1)%scenes.length;render()}
+addEventListener('hashchange',fromURL)
+slide(46);fromURL()
+</script>
+</body>
+</html>

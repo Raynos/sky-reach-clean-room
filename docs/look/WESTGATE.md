@@ -82,4 +82,3 @@ The diagnostic moved the village to each berth, placed the rider aboard the Gull
 | ![High bridge](westgate/cross.webp) | ![Following Starfall](westgate/shard.webp) | ![The exposed collar](westgate/collar.webp) |
 
 The Starfall input stays still as nearby status text changes. Following it opens the map at the predicted landing. In the Crown fight, the bright collar takes precedence over Harrow’s objective during the rescue. The bridge and Starfall images use isolated setups. The collar is from an uninterrupted guided portrait campaign on `5274d01`.
-
