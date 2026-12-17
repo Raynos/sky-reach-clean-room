@@ -1,0 +1,395 @@
+{
+  "baseline-native": {
+    "full": {
+      "rms": -26.19,
+      "peak": -7.23,
+      "clipped": 0,
+      "n": 1100160
+    },
+    "title steady": {
+      "rms": -31.76,
+      "peak": -20.45,
+      "clipped": 0,
+      "n": 192000
+    },
+    "walking": {
+      "rms": -32.16,
+      "peak": -15.35,
+      "clipped": 0,
+      "n": 216960
+    },
+    "Oda held": {
+      "rms": -28.0,
+      "peak": -18.09,
+      "clipped": 0,
+      "n": 55805
+    },
+    "board movement": {
+      "rms": -17.83,
+      "peak": -8.32,
+      "clipped": 0,
+      "n": 59136
+    }
+  },
+  "candidate-native": {
+    "full": {
+      "rms": -28.36,
+      "peak": -7.46,
+      "clipped": 0,
+      "n": 1105920
+    },
+    "title steady": {
+      "rms": -31.8,
+      "peak": -19.76,
+      "clipped": 0,
+      "n": 192000
+    },
+    "walking": {
+      "rms": -30.89,
+      "peak": -15.62,
+      "clipped": 0,
+      "n": 217642
+    },
+    "Oda held": {
+      "rms": -29.8,
+      "peak": -20.21,
+      "clipped": 0,
+      "n": 55901
+    },
+    "board movement": {
+      "rms": -21.83,
+      "peak": -13.59,
+      "clipped": 0,
+      "n": 58992
+    }
+  },
+  "candidate-muted": {
+    "full": {
+      "rms": null,
+      "peak": null,
+      "clipped": 0,
+      "n": 1105920
+    },
+    "title steady": {
+      "rms": null,
+      "peak": null,
+      "clipped": 0,
+      "n": 192000
+    },
+    "walking": {
+      "rms": null,
+      "peak": null,
+      "clipped": 0,
+      "n": 216375
+    },
+    "Oda held": {
+      "rms": null,
+      "peak": null,
+      "clipped": 0,
+      "n": 55930
+    },
+    "board movement": {
+      "rms": null,
+      "peak": null,
+      "clipped": 0,
+      "n": 60586
+    }
+  },
+  "baseline-staged": {
+    "full": {
+      "rms": -23.54,
+      "peak": -3.64,
+      "clipped": 0,
+      "n": 5034240
+    },
+    "ferry_bell": [
+      {
+        "t": 5.706,
+        "rms": -19.37,
+        "peak": -5.77,
+        "clipped": 0,
+        "n": 38400
+      },
+      {
+        "t": 6.873,
+        "rms": -19.4,
+        "peak": -5.49,
+        "clipped": 0,
+        "n": 38400
+      },
+      {
+        "t": 16.459,
+        "rms": -30.37,
+        "peak": -20.12,
+        "clipped": 0,
+        "n": 38400
+      }
+    ],
+    "ferry_castoff": [
+      {
+        "t": 9.527,
+        "rms": -28.44,
+        "peak": -10.98,
+        "clipped": 0,
+        "n": 38400
+      }
+    ],
+    "kitewright": [
+      {
+        "t": 11.615,
+        "rms": -28.34,
+        "peak": -10.88,
+        "clipped": 0,
+        "n": 38400
+      }
+    ],
+    "village_lift": [
+      {
+        "t": 14.722,
+        "rms": -15.78,
+        "peak": -7.21,
+        "clipped": 0,
+        "n": 38400
+      }
+    ],
+    "bell_toll": [
+      {
+        "t": 18.877,
+        "rms": -15.9,
+        "peak": -3.64,
+        "clipped": 0,
+        "n": 38400
+      }
+    ],
+    "whale_answer": [
+      {
+        "t": 35.472,
+        "rms": -20.53,
+        "peak": -9.15,
+        "clipped": 0,
+        "n": 38400
+      }
+    ],
+    "powder_lift": [
+      {
+        "t": 36.357,
+        "rms": -18.88,
+        "peak": -9.07,
+        "clipped": 0,
+        "n": 38400
+      }
+    ],
+    "band-limited mono": {
+      "rms": -28.58,
+      "peak": -7.36,
+      "clipped": 0,
+      "n": 5034240
+    }
+  },
+  "candidate-final-staged": {
+    "full": {
+      "rms": -24.6,
+      "peak": -3.86,
+      "clipped": 0,
+      "n": 4129920
+    },
+    "ferry_bell": [
+      {
+        "t": 5.72,
+        "rms": -19.0,
+        "peak": -5.72,
+        "clipped": 0,
+        "n": 38400
+      },
+      {
+        "t": 6.886,
+        "rms": -18.91,
+        "peak": -5.56,
+        "clipped": 0,
+        "n": 38400
+      },
+      {
+        "t": 16.467,
+        "rms": -30.05,
+        "peak": -19.98,
+        "clipped": 0,
+        "n": 38400
+      }
+    ],
+    "ferry_castoff": [
+      {
+        "t": 9.535,
+        "rms": -28.7,
+        "peak": -10.54,
+        "clipped": 0,
+        "n": 38400
+      }
+    ],
+    "kitewright": [
+      {
+        "t": 11.614,
+        "rms": -29.13,
+        "peak": -11.72,
+        "clipped": 0,
+        "n": 38400
+      }
+    ],
+    "village_lift": [
+      {
+        "t": 14.717,
+        "rms": -16.01,
+        "peak": -7.35,
+        "clipped": 0,
+        "n": 38400
+      }
+    ],
+    "bell_toll": [
+      {
+        "t": 18.887,
+        "rms": -15.96,
+        "peak": -3.86,
+        "clipped": 0,
+        "n": 38400
+      }
+    ],
+    "belfry_wake": [
+      {
+        "t": 19.953,
+        "rms": -22.19,
+        "peak": -9.08,
+        "clipped": 0,
+        "n": 38400
+      }
+    ],
+    "powder_lift": [
+      {
+        "t": 32.936,
+        "rms": -30.89,
+        "peak": -14.25,
+        "clipped": 0,
+        "n": 38400
+      }
+    ],
+    "reach_call": [
+      {
+        "t": 30.07,
+        "rms": -24.87,
+        "peak": -14.78,
+        "clipped": 0,
+        "n": 38400
+      },
+      {
+        "t": 38.203,
+        "rms": -26.61,
+        "peak": -15.04,
+        "clipped": 0,
+        "n": 38400
+      }
+    ],
+    "score:homecoming": [
+      {
+        "t": 38.929,
+        "rms": -30.0,
+        "peak": -11.68,
+        "clipped": 0,
+        "n": 38400
+      }
+    ],
+    "band-limited mono": {
+      "rms": -28.57,
+      "peak": -7.73,
+      "clipped": 0,
+      "n": 4129920
+    },
+    "Reach band-limited mono": {
+      "rms": -26.63,
+      "peak": -16.63,
+      "clipped": 0,
+      "n": 38400
+    }
+  },
+  "candidate-places": {
+    "full": {
+      "rms": -17.42,
+      "peak": -4.1,
+      "clipped": 0,
+      "n": 1140480
+    },
+    "whale_song": [
+      {
+        "t": 7.064,
+        "rms": -20.97,
+        "peak": -9.61,
+        "clipped": 0,
+        "n": 38400
+      }
+    ],
+    "reach_call": [
+      {
+        "t": 3.801,
+        "rms": -25.86,
+        "peak": -14.57,
+        "clipped": 0,
+        "n": 38400
+      }
+    ],
+    "band-limited mono": {
+      "rms": -24.14,
+      "peak": -7.97,
+      "clipped": 0,
+      "n": 1140480
+    },
+    "Reach band-limited mono": {
+      "rms": -27.03,
+      "peak": -16.89,
+      "clipped": 0,
+      "n": 38400
+    }
+  },
+  "vent-audible": {
+    "full": {
+      "rms": -18.98,
+      "peak": -4.72,
+      "clipped": 0,
+      "n": 391680
+    },
+    "bell_toll": [
+      {
+        "t": 0.21,
+        "rms": -15.78,
+        "peak": -4.83,
+        "clipped": 0,
+        "n": 38400
+      }
+    ],
+    "belfry_wake": [
+      {
+        "t": 1.259,
+        "rms": -19.45,
+        "peak": -4.72,
+        "clipped": 0,
+        "n": 38400
+      }
+    ],
+    "band-limited mono": {
+      "rms": -24.69,
+      "peak": -8.16,
+      "clipped": 0,
+      "n": 391680
+    }
+  },
+  "vent-muted": {
+    "full": {
+      "rms": null,
+      "peak": null,
+      "clipped": 0,
+      "n": 391680
+    },
+    "band-limited mono": {
+      "rms": null,
+      "peak": null,
+      "clipped": 0,
+      "n": 391680
+    }
+  }
+}

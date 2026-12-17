@@ -1,0 +1,568 @@
+{
+  "sampleRate": 48000,
+  "effects": {
+    "step_grass": {
+      "peakDb": -17.1,
+      "finite": true
+    },
+    "step_wood": {
+      "peakDb": -21.2,
+      "finite": true
+    },
+    "step_stone": {
+      "peakDb": -15.5,
+      "finite": true
+    },
+    "step_water": {
+      "peakDb": -18.7,
+      "finite": true
+    },
+    "jump": {
+      "peakDb": -18.6,
+      "finite": true
+    },
+    "air_jump": {
+      "peakDb": -22.3,
+      "finite": true
+    },
+    "land": {
+      "peakDb": -10.4,
+      "finite": true
+    },
+    "land_hard": {
+      "peakDb": -4.3,
+      "finite": true
+    },
+    "dodge": {
+      "peakDb": -21.4,
+      "finite": true
+    },
+    "board_mount": {
+      "peakDb": -10.7,
+      "finite": true
+    },
+    "board_dismount": {
+      "peakDb": -15.1,
+      "finite": true
+    },
+    "board_boost": {
+      "peakDb": -12.1,
+      "finite": true
+    },
+    "board_land": {
+      "peakDb": -11.1,
+      "finite": true
+    },
+    "board_scrub": {
+      "peakDb": -12.8,
+      "finite": true
+    },
+    "glow_enter": {
+      "peakDb": -19.8,
+      "finite": true
+    },
+    "windriver_enter": {
+      "peakDb": -15.8,
+      "finite": true
+    },
+    "updraft": {
+      "peakDb": -19.8,
+      "finite": true
+    },
+    "dive_start": {
+      "peakDb": -20.5,
+      "finite": true
+    },
+    "catch": {
+      "peakDb": -9.8,
+      "finite": true
+    },
+    "cloud_catch": {
+      "peakDb": -12.2,
+      "finite": true
+    },
+    "fan_swing1": {
+      "peakDb": -17.6,
+      "finite": true
+    },
+    "fan_swing2": {
+      "peakDb": -17.4,
+      "finite": true
+    },
+    "fan_swing3": {
+      "peakDb": -18.5,
+      "finite": true
+    },
+    "fan_swing4": {
+      "peakDb": -13.1,
+      "finite": true
+    },
+    "fan_hit": {
+      "peakDb": 1.6,
+      "finite": true
+    },
+    "gust": {
+      "peakDb": -7.5,
+      "finite": true
+    },
+    "glaive_swing": {
+      "peakDb": -21.3,
+      "finite": true
+    },
+    "glaive_hit": {
+      "peakDb": -1.8,
+      "finite": true
+    },
+    "whirl": {
+      "peakDb": -16.6,
+      "finite": true
+    },
+    "maul_swing": {
+      "peakDb": -14.9,
+      "finite": true
+    },
+    "maul_slam": {
+      "peakDb": 3.1,
+      "finite": true
+    },
+    "hit_crit": {
+      "peakDb": -3.6,
+      "finite": true
+    },
+    "hit_stone": {
+      "peakDb": -8.8,
+      "finite": true
+    },
+    "knock_off": {
+      "peakDb": -14.5,
+      "finite": true
+    },
+    "xbow_pump": {
+      "peakDb": -8.2,
+      "finite": true
+    },
+    "xbow_fire": {
+      "peakDb": -1.3,
+      "finite": true
+    },
+    "bolt_hit": {
+      "peakDb": -5.5,
+      "finite": true
+    },
+    "hawk_launch": {
+      "peakDb": -16.7,
+      "finite": true
+    },
+    "hawk_cry": {
+      "peakDb": -24.2,
+      "finite": true
+    },
+    "hawk_hit": {
+      "peakDb": -9.2,
+      "finite": true
+    },
+    "spark_fire": {
+      "peakDb": -4,
+      "finite": true
+    },
+    "reload": {
+      "peakDb": -14.6,
+      "finite": true
+    },
+    "draw": {
+      "peakDb": -25.4,
+      "finite": true
+    },
+    "holster": {
+      "peakDb": -15.9,
+      "finite": true
+    },
+    "hurt": {
+      "peakDb": -2.4,
+      "finite": true
+    },
+    "death": {
+      "peakDb": -3,
+      "finite": true
+    },
+    "tonic": {
+      "peakDb": -16.6,
+      "finite": true
+    },
+    "respawn": {
+      "peakDb": -21.9,
+      "finite": true
+    },
+    "goat_bleat": {
+      "peakDb": -22.9,
+      "finite": true
+    },
+    "goat_charge": {
+      "peakDb": -24.8,
+      "finite": true
+    },
+    "apple_bite": {
+      "peakDb": -12.7,
+      "finite": true
+    },
+    "rail_split": {
+      "peakDb": -3.5,
+      "finite": true
+    },
+    "wind_return": {
+      "peakDb": -11.6,
+      "finite": true
+    },
+    "wisp_chime": {
+      "peakDb": -22.5,
+      "finite": true
+    },
+    "wisp_puff": {
+      "peakDb": -19.4,
+      "finite": true
+    },
+    "pirate_shout": {
+      "peakDb": -15.2,
+      "finite": true
+    },
+    "kite_flap": {
+      "peakDb": -19.6,
+      "finite": true
+    },
+    "kite_line": {
+      "peakDb": -18.2,
+      "finite": true
+    },
+    "gun_fire": {
+      "peakDb": -0.7,
+      "finite": true
+    },
+    "powder_lift": {
+      "peakDb": -13.8,
+      "finite": true
+    },
+    "bomb_fuse": {
+      "peakDb": -7.8,
+      "finite": true
+    },
+    "explosion": {
+      "peakDb": 5.5,
+      "finite": true
+    },
+    "rifle_ready": {
+      "peakDb": -11.7,
+      "finite": true
+    },
+    "bat_squeak": {
+      "peakDb": -15.9,
+      "finite": true
+    },
+    "root_burst": {
+      "peakDb": -8.2,
+      "finite": true
+    },
+    "golem_step": {
+      "peakDb": -5.2,
+      "finite": true
+    },
+    "golem_slam": {
+      "peakDb": 4.4,
+      "finite": true
+    },
+    "crow_caw": {
+      "peakDb": -14.9,
+      "finite": true
+    },
+    "shell_crack": {
+      "peakDb": -14.2,
+      "finite": true
+    },
+    "hatchling": {
+      "peakDb": -16.8,
+      "finite": true
+    },
+    "thunder": {
+      "peakDb": -7.6,
+      "finite": true
+    },
+    "ray_whoosh": {
+      "peakDb": -26.3,
+      "finite": true
+    },
+    "enemy_die": {
+      "peakDb": -8.5,
+      "finite": true
+    },
+    "elite_roar": {
+      "peakDb": -4.1,
+      "finite": true
+    },
+    "boss_roar": {
+      "peakDb": -1.1,
+      "finite": true
+    },
+    "boss_slam": {
+      "peakDb": 5.3,
+      "finite": true
+    },
+    "chain_break": {
+      "peakDb": -1.9,
+      "finite": true
+    },
+    "rigging_pull": {
+      "peakDb": -8.6,
+      "finite": true
+    },
+    "rigging_latch": {
+      "peakDb": -8.7,
+      "finite": true
+    },
+    "kite_touchdown": {
+      "peakDb": -14.2,
+      "finite": true
+    },
+    "practice_kite_hit": {
+      "peakDb": -13.2,
+      "finite": true
+    },
+    "gale_draw": {
+      "peakDb": -18,
+      "finite": true
+    },
+    "gale_burst": {
+      "peakDb": -6,
+      "finite": true
+    },
+    "collar_impact": {
+      "peakDb": -10,
+      "finite": true
+    },
+    "eel_cry": {
+      "peakDb": -19.9,
+      "finite": true
+    },
+    "captive_wind": {
+      "peakDb": -21.6,
+      "finite": true
+    },
+    "chime_depths": {
+      "peakDb": -15.4,
+      "finite": true
+    },
+    "chime_tides": {
+      "peakDb": -29.1,
+      "finite": true
+    },
+    "chime_gale": {
+      "peakDb": -16.6,
+      "finite": true
+    },
+    "three_winds": {
+      "peakDb": -35.5,
+      "finite": true
+    },
+    "mill_sail": {
+      "peakDb": -22.1,
+      "finite": true
+    },
+    "mill_roll": {
+      "peakDb": -19.1,
+      "finite": true
+    },
+    "mill_cradle": {
+      "peakDb": -13.8,
+      "finite": true
+    },
+    "gale_strings": {
+      "peakDb": -22.2,
+      "finite": true
+    },
+    "ember_hush": {
+      "peakDb": -13.7,
+      "finite": true
+    },
+    "echo_whisper": {
+      "peakDb": -30,
+      "finite": true
+    },
+    "galespine_note": {
+      "peakDb": -20.6,
+      "finite": true
+    },
+    "bellwing_answer": {
+      "peakDb": -19.6,
+      "finite": true
+    },
+    "bellwing_wash": {
+      "peakDb": -24.7,
+      "finite": true
+    },
+    "bell_toll": {
+      "peakDb": -7.7,
+      "finite": true
+    },
+    "belfry_wake": {
+      "peakDb": -15.9,
+      "finite": true
+    },
+    "shrine_light": {
+      "peakDb": -19.8,
+      "finite": true
+    },
+    "chime_collect": {
+      "peakDb": -15.5,
+      "finite": true
+    },
+    "chest_open": {
+      "peakDb": -21.8,
+      "finite": true
+    },
+    "ferry_horn": {
+      "peakDb": -15.9,
+      "finite": true
+    },
+    "ferry_bell": {
+      "peakDb": -3.7,
+      "finite": true
+    },
+    "ferry_castoff": {
+      "peakDb": -12.8,
+      "finite": true
+    },
+    "whale_song": {
+      "peakDb": -23,
+      "finite": true
+    },
+    "whale_answer": {
+      "peakDb": -9.5,
+      "finite": true
+    },
+    "bridge_creak": {
+      "peakDb": -25.3,
+      "finite": true
+    },
+    "door_stone": {
+      "peakDb": -14.3,
+      "finite": true
+    },
+    "lightning": {
+      "peakDb": 1.8,
+      "finite": true
+    },
+    "kitewright": {
+      "peakDb": -14.6,
+      "finite": true
+    },
+    "village_lift": {
+      "peakDb": -8.8,
+      "finite": true
+    },
+    "thread_taut": {
+      "peakDb": -14.6,
+      "finite": true
+    },
+    "xp": {
+      "peakDb": -22.8,
+      "finite": true
+    },
+    "level_up": {
+      "peakDb": -11.8,
+      "finite": true
+    },
+    "loot": {
+      "peakDb": -15,
+      "finite": true
+    },
+    "loot_rare": {
+      "peakDb": -11.1,
+      "finite": true
+    },
+    "coin": {
+      "peakDb": -13.1,
+      "finite": true
+    },
+    "quest_accept": {
+      "peakDb": -13.5,
+      "finite": true
+    },
+    "quest_update": {
+      "peakDb": -14,
+      "finite": true
+    },
+    "quest_complete": {
+      "peakDb": -12,
+      "finite": true
+    },
+    "ui_click": {
+      "peakDb": -16.1,
+      "finite": true
+    },
+    "ui_open": {
+      "peakDb": -27.2,
+      "finite": true
+    },
+    "ui_close": {
+      "peakDb": -23.2,
+      "finite": true
+    },
+    "ui_equip": {
+      "peakDb": -18.3,
+      "finite": true
+    },
+    "ui_error": {
+      "peakDb": -19.7,
+      "finite": true
+    },
+    "talk_blip": {
+      "peakDb": -20.7,
+      "finite": true
+    },
+    "discover": {
+      "peakDb": -15.6,
+      "finite": true
+    },
+    "reach_call": {
+      "peakDb": -20.6,
+      "finite": true
+    }
+  },
+  "stings": {
+    "discover": {
+      "peakDb": -4.7,
+      "finite": true
+    },
+    "questComplete": {
+      "peakDb": 2.5,
+      "finite": true
+    },
+    "levelUp": {
+      "peakDb": 3.4,
+      "finite": true
+    },
+    "bossIntro": {
+      "peakDb": -1.9,
+      "finite": true
+    },
+    "death": {
+      "peakDb": -3.5,
+      "finite": true
+    },
+    "victory": {
+      "peakDb": 3.2,
+      "finite": true
+    },
+    "vista": {
+      "peakDb": -5.1,
+      "finite": true
+    },
+    "homecoming": {
+      "peakDb": -0.1,
+      "finite": true
+    }
+  },
+  "outputPeakDb": [
+    -0.7,
+    -0.8
+  ],
+  "errors": []
+}

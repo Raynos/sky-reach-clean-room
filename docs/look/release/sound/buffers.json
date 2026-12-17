@@ -1,0 +1,16 @@
+{
+  "harp": {
+    "maxSampleDelta": 4.656612873077393e-10,
+    "medianMs": {
+      "baseline": 6.066,
+      "optimized": 5.313
+    }
+  },
+  "tine": {
+    "maxSampleDelta": 5.960464477539063e-8,
+    "medianMs": {
+      "baseline": 43.449,
+      "optimized": 13.327
+    }
+  }
+}

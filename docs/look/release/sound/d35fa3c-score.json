@@ -1,0 +1,482 @@
+{
+  "flight-normal": {
+    "peak": 0.19802498817443848,
+    "rms": 0.0365758025820146,
+    "finite": true,
+    "plucks": {
+      "bass:50": 12,
+      "bass:62": 4,
+      "harp:57": 3,
+      "harp:64": 4,
+      "harp:66": 12,
+      "harp:69": 12,
+      "harp:76": 11,
+      "harp:78": 7,
+      "harp:81": 2,
+      "harp:59": 8,
+      "harp:68": 2,
+      "harp:71": 12,
+      "harp:80": 3,
+      "harp:83": 2,
+      "bass:47": 6,
+      "bass:59": 2,
+      "harp:54": 2,
+      "harp:62": 10,
+      "harp:74": 15,
+      "bass:43": 12,
+      "bass:55": 4,
+      "harp:50": 1,
+      "bass:42": 6,
+      "bass:54": 2,
+      "bass:40": 6,
+      "bass:52": 2,
+      "harp:47": 1,
+      "harp:55": 1,
+      "harp:67": 4,
+      "tine:79": 1,
+      "tine:86": 2
+    },
+    "voiceStarts": 511,
+    "peakRing": 0,
+    "transitions": [],
+    "remaining": [
+      {
+        "mood": "flight",
+        "bar": 7,
+        "next": 16.213846153846152,
+        "tide": false,
+        "g": null
+      }
+    ]
+  },
+  "flight-eclipse": {
+    "peak": 0.15181756019592285,
+    "rms": 0.031195030286958404,
+    "finite": true,
+    "plucks": {
+      "bass:50": 12,
+      "bass:62": 4,
+      "tine:81": 2,
+      "zither:69": 1,
+      "zither:74": 5,
+      "zither:76": 2,
+      "zither:62": 1,
+      "bass:47": 6,
+      "bass:59": 2,
+      "tine:83": 1,
+      "zither:66": 1,
+      "zither:71": 1,
+      "bass:43": 12,
+      "bass:55": 4,
+      "zither:67": 2,
+      "bass:42": 6,
+      "bass:54": 2,
+      "zither:78": 1,
+      "bass:40": 6,
+      "bass:52": 2,
+      "zither:64": 1,
+      "tine:78": 1
+    },
+    "voiceStarts": 382,
+    "peakRing": 0,
+    "transitions": [],
+    "remaining": [
+      {
+        "mood": "flight",
+        "bar": 7,
+        "next": 16.213846153846152,
+        "tide": true,
+        "g": 1
+      }
+    ]
+  },
+  "flight-voyage": {
+    "peak": 0.1723604053258896,
+    "rms": 0.03288290128377094,
+    "finite": true,
+    "plucks": {
+      "bass:50": 12,
+      "bass:62": 4,
+      "tine:81": 1,
+      "zither:69": 1,
+      "zither:74": 7,
+      "zither:76": 2,
+      "zither:78": 4,
+      "zither:68": 1,
+      "zither:71": 2,
+      "bass:47": 6,
+      "bass:59": 2,
+      "tine:78": 1,
+      "zither:66": 1,
+      "zither:81": 2,
+      "bass:43": 12,
+      "bass:55": 4,
+      "zither:67": 3,
+      "bass:42": 6,
+      "bass:54": 2,
+      "tine:86": 1,
+      "bass:40": 6,
+      "bass:52": 2,
+      "tine:79": 1
+    },
+    "voiceStarts": 396,
+    "peakRing": 0,
+    "transitions": [],
+    "remaining": [
+      {
+        "mood": "flight",
+        "bar": 7,
+        "next": 16.213846153846152,
+        "tide": true,
+        "g": 1
+      }
+    ]
+  },
+  "village-eclipse": {
+    "peak": 0.13686208426952362,
+    "rms": 0.030092240662062,
+    "finite": true,
+    "plucks": {
+      "bass:50": 2,
+      "tine:81": 3,
+      "zither:69": 4,
+      "zither:74": 7,
+      "bass:43": 3,
+      "zither:62": 3,
+      "bass:42": 1,
+      "zither:66": 1,
+      "bass:45": 2,
+      "bass:47": 1,
+      "tine:83": 1,
+      "zither:78": 2,
+      "bass:40": 1,
+      "tine:79": 1,
+      "zither:76": 1,
+      "zither:67": 1
+    },
+    "voiceStarts": 178,
+    "peakRing": 0,
+    "transitions": [],
+    "remaining": [
+      {
+        "mood": "village",
+        "bar": 10,
+        "next": 16.726666666666667,
+        "tide": true,
+        "g": 1
+      }
+    ]
+  },
+  "village-voyage": {
+    "peak": 0.1662101298570633,
+    "rms": 0.031071498728901057,
+    "finite": true,
+    "plucks": {
+      "bass:50": 2,
+      "tine:81": 2,
+      "zither:69": 4,
+      "zither:74": 8,
+      "zither:78": 5,
+      "bass:43": 3,
+      "zither:67": 4,
+      "zither:71": 2,
+      "bass:42": 1,
+      "tine:78": 1,
+      "zither:66": 1,
+      "zither:81": 1,
+      "bass:45": 2,
+      "zither:73": 1,
+      "bass:47": 1,
+      "tine:86": 1,
+      "zither:83": 1,
+      "bass:40": 1,
+      "tine:79": 1,
+      "zither:79": 1,
+      "zither:76": 1,
+      "zither:61": 1,
+      "tine:85": 1
+    },
+    "voiceStarts": 199,
+    "peakRing": 0,
+    "transitions": [],
+    "remaining": [
+      {
+        "mood": "village",
+        "bar": 10,
+        "next": 16.726666666666667,
+        "tide": true,
+        "g": 1
+      }
+    ]
+  },
+  "muted": {
+    "peak": 0,
+    "rms": 0,
+    "finite": true,
+    "plucks": {
+      "bass:50": 12,
+      "bass:62": 4,
+      "tine:81": 1,
+      "zither:69": 1,
+      "zither:74": 2,
+      "zither:76": 1,
+      "zither:78": 2,
+      "zither:68": 1,
+      "zither:71": 2,
+      "bass:47": 6,
+      "bass:59": 2,
+      "tine:78": 1,
+      "zither:66": 1,
+      "zither:81": 1
+    },
+    "voiceStarts": 166,
+    "peakRing": 0,
+    "transitions": [],
+    "remaining": [
+      {
+        "mood": "flight",
+        "bar": 3,
+        "next": 6.983076923076923,
+        "tide": true,
+        "g": 1
+      }
+    ]
+  },
+  "transition": {
+    "peak": 0.28435784578323364,
+    "rms": 0.04480822211514664,
+    "finite": true,
+    "plucks": {
+      "bass:50": 24,
+      "bass:62": 8,
+      "harp:57": 1,
+      "harp:64": 2,
+      "harp:66": 3,
+      "harp:69": 5,
+      "harp:76": 8,
+      "harp:78": 4,
+      "harp:81": 2,
+      "harp:59": 5,
+      "harp:68": 2,
+      "harp:71": 5,
+      "harp:80": 3,
+      "harp:83": 1,
+      "bass:47": 6,
+      "bass:59": 2,
+      "tine:83": 1,
+      "zither:66": 1,
+      "zither:71": 1,
+      "zither:74": 3,
+      "bass:43": 6,
+      "bass:55": 2,
+      "harp:62": 3,
+      "harp:74": 4,
+      "harp:86": 1,
+      "bass:42": 6,
+      "bass:54": 2,
+      "tine:86": 1,
+      "zither:76": 2,
+      "zither:78": 2,
+      "zither:81": 1,
+      "bass:40": 6,
+      "bass:52": 2,
+      "harp:47": 1,
+      "harp:55": 1,
+      "harp:67": 4,
+      "tine:91": 1,
+      "tine:81": 1,
+      "zither:69": 1
+    },
+    "voiceStarts": 1242,
+    "peakRing": 0,
+    "transitions": [
+      {
+        "now": 2.1013333333333333,
+        "before": [
+          {
+            "mood": "flight",
+            "bar": 2,
+            "next": 4.6753846153846155,
+            "tide": false,
+            "g": null
+          }
+        ],
+        "after": [
+          {
+            "mood": "flight",
+            "bar": 2,
+            "next": 4.6753846153846155,
+            "tide": false,
+            "g": null
+          }
+        ],
+        "signal": {
+          "t": 2.1,
+          "mode": "eclipse"
+        }
+      },
+      {
+        "now": 5.002666666666666,
+        "before": [
+          {
+            "mood": "flight",
+            "bar": 3,
+            "next": 6.983076923076923,
+            "tide": true,
+            "g": 1
+          }
+        ],
+        "after": [
+          {
+            "mood": "flight",
+            "bar": 3,
+            "next": 6.983076923076923,
+            "tide": true,
+            "g": 1
+          }
+        ],
+        "signal": {
+          "t": 5,
+          "mode": "voyage"
+        }
+      },
+      {
+        "now": 8.8,
+        "before": [
+          {
+            "mood": "flight",
+            "bar": 4,
+            "next": 9.29076923076923,
+            "tide": true,
+            "g": 1
+          }
+        ],
+        "after": [
+          {
+            "mood": "flight",
+            "bar": 4,
+            "next": 9.29076923076923,
+            "tide": true,
+            "g": 1
+          }
+        ],
+        "signal": {
+          "t": 8.8,
+          "sting": "questComplete"
+        }
+      },
+      {
+        "now": 10.202666666666667,
+        "before": [
+          {
+            "mood": "flight",
+            "bar": 5,
+            "next": 11.598461538461539,
+            "tide": true,
+            "g": 1
+          }
+        ],
+        "after": [
+          {
+            "mood": "flight",
+            "bar": 5,
+            "next": 11.598461538461539,
+            "tide": true,
+            "g": 1
+          },
+          {
+            "mood": "boss",
+            "bar": 0,
+            "next": 10.444615384615386,
+            "tide": false,
+            "g": null
+          }
+        ],
+        "signal": {
+          "t": 10.2,
+          "mood": "boss"
+        }
+      },
+      {
+        "now": 15.504,
+        "before": [
+          {
+            "mood": "flight",
+            "bar": 6,
+            "next": 13.906153846153845,
+            "tide": false,
+            "g": 0
+          },
+          {
+            "mood": "boss",
+            "bar": 4,
+            "next": 17.30175824175824,
+            "tide": false,
+            "g": null
+          }
+        ],
+        "after": [
+          {
+            "mood": "flight",
+            "bar": 6,
+            "next": 13.906153846153845,
+            "tide": false,
+            "g": 0
+          },
+          {
+            "mood": "boss",
+            "bar": 4,
+            "next": 17.30175824175824,
+            "tide": false,
+            "g": null
+          },
+          {
+            "mood": "flight",
+            "bar": 0,
+            "next": 15.587472527472526,
+            "tide": false,
+            "g": null
+          }
+        ],
+        "signal": {
+          "t": 15.5,
+          "mood": "flight"
+        }
+      }
+    ],
+    "remaining": [
+      {
+        "mood": "boss",
+        "bar": 5,
+        "next": 19.016043956043955,
+        "tide": false,
+        "g": null
+      },
+      {
+        "mood": "flight",
+        "bar": 2,
+        "next": 20.20285714285714,
+        "tide": true,
+        "g": 1
+      }
+    ]
+  },
+  "boss-under-tide": {
+    "peak": 0.341559499502182,
+    "rms": 0.06271259250130888,
+    "finite": true,
+    "plucks": {},
+    "voiceStarts": 688,
+    "peakRing": 0,
+    "transitions": [],
+    "remaining": [
+      {
+        "mood": "boss",
+        "bar": 5,
+        "next": 8.631428571428572,
+        "tide": false,
+        "g": null
+      }
+    ]
+  }
+}

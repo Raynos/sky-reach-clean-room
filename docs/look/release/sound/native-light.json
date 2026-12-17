@@ -1,0 +1,230 @@
+{
+  "errors": [],
+  "trace": [
+    {
+      "name": "staged beside bell",
+      "rel": 3.3703999999761582,
+      "world": 0.21669999999999986,
+      "ready": false,
+      "visible": "visible",
+      "focus": true,
+      "paused": false,
+      "hidden": false,
+      "audioPaused": false,
+      "title": false,
+      "overlay": false,
+      "prompt": "tide:westgate",
+      "mode": "foot",
+      "pos": [
+        -233.50036103008873,
+        250.52997792267684,
+        2.197601678061993
+      ],
+      "elapsed": -1,
+      "count": 0,
+      "riding": false,
+      "mood": "none",
+      "tide": "off",
+      "triggers": []
+    },
+    {
+      "name": "after ordinary key gesture",
+      "rel": 3.5377999999821186,
+      "world": 0.3666000000000005,
+      "now": 0.07466666666666667,
+      "audioState": "running",
+      "ready": true,
+      "visible": "visible",
+      "focus": true,
+      "paused": false,
+      "hidden": false,
+      "audioPaused": false,
+      "title": false,
+      "overlay": false,
+      "prompt": "tide:westgate",
+      "mode": "foot",
+      "pos": [
+        -233.50036444039614,
+        250.5301087741825,
+        2.1975917385634247
+      ],
+      "elapsed": -1,
+      "count": 0,
+      "riding": false,
+      "mood": "explore",
+      "tide": "off",
+      "triggers": [],
+      "tracks": [
+        {
+          "mood": "explore",
+          "bar": 1,
+          "next": 2.9171428571428573,
+          "tide": false,
+          "g": null
+        }
+      ],
+      "score": 1
+    },
+    {
+      "name": "unlocked",
+      "rel": 3.5385,
+      "world": 0.3666000000000005,
+      "now": 0.07466666666666667,
+      "audioState": "running",
+      "ready": true,
+      "visible": "visible",
+      "focus": true,
+      "paused": false,
+      "hidden": false,
+      "audioPaused": false,
+      "title": false,
+      "overlay": false,
+      "prompt": "tide:westgate",
+      "mode": "foot",
+      "pos": [
+        -233.50036444039614,
+        250.5301087741825,
+        2.1975917385634247
+      ],
+      "elapsed": -1,
+      "count": 0,
+      "riding": false,
+      "mood": "explore",
+      "tide": "off",
+      "triggers": [],
+      "tracks": [
+        {
+          "mood": "explore",
+          "bar": 1,
+          "next": 2.9171428571428573,
+          "tide": false,
+          "g": null
+        }
+      ],
+      "score": 1
+    },
+    {
+      "name": "physical lamp",
+      "rel": 1.2151000000238419,
+      "world": 1.5832999999999993,
+      "now": 1.2906666666666666,
+      "audioState": "running",
+      "ready": true,
+      "visible": "visible",
+      "focus": true,
+      "paused": false,
+      "hidden": false,
+      "audioPaused": false,
+      "title": false,
+      "overlay": false,
+      "prompt": "tide:procession",
+      "mode": "foot",
+      "pos": [
+        -233.5003670665282,
+        250.5300859073393,
+        2.1975408280223547
+      ],
+      "elapsed": 0.10010000000000008,
+      "count": 1,
+      "riding": false,
+      "mood": "explore",
+      "tide": "eclipse",
+      "triggers": [
+        "coin",
+        "bell_toll"
+      ],
+      "tracks": [
+        {
+          "mood": "explore",
+          "bar": 1,
+          "next": 2.9171428571428573,
+          "tide": false,
+          "g": null
+        }
+      ],
+      "score": 0.7742315530776978
+    },
+    {
+      "name": "audible arrangement",
+      "rel": 2.397800000011921,
+      "world": 2.7665999999999973,
+      "now": 2.474666666666667,
+      "audioState": "running",
+      "ready": true,
+      "visible": "visible",
+      "focus": true,
+      "paused": false,
+      "hidden": false,
+      "audioPaused": false,
+      "title": false,
+      "overlay": false,
+      "prompt": "tide:procession",
+      "mode": "foot",
+      "pos": [
+        -233.50036540010694,
+        250.53007968894212,
+        2.1975139955050933
+      ],
+      "elapsed": 1.283399999999998,
+      "count": 1,
+      "riding": false,
+      "mood": "explore",
+      "tide": "eclipse",
+      "triggers": [
+        "coin",
+        "bell_toll"
+      ],
+      "tracks": [
+        {
+          "mood": "explore",
+          "bar": 2,
+          "next": 5.774285714285714,
+          "tide": true,
+          "g": 1
+        }
+      ],
+      "score": 0.7450000047683716
+    },
+    {
+      "name": "physical procession prompt",
+      "rel": 2.399,
+      "world": 2.7665999999999973,
+      "now": 2.474666666666667,
+      "audioState": "running",
+      "ready": true,
+      "visible": "visible",
+      "focus": true,
+      "paused": false,
+      "hidden": false,
+      "audioPaused": false,
+      "title": false,
+      "overlay": false,
+      "prompt": "tide:procession",
+      "mode": "foot",
+      "pos": [
+        -233.50036540010694,
+        250.53007968894212,
+        2.1975139955050933
+      ],
+      "elapsed": 1.283399999999998,
+      "count": 1,
+      "riding": false,
+      "mood": "explore",
+      "tide": "eclipse",
+      "triggers": [
+        "coin",
+        "bell_toll"
+      ],
+      "tracks": [
+        {
+          "mood": "explore",
+          "bar": 2,
+          "next": 5.774285714285714,
+          "tide": true,
+          "g": 1
+        }
+      ],
+      "score": 0.7450000047683716
+    }
+  ]
+}

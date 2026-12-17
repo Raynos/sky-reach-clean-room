@@ -1,0 +1,276 @@
+{
+  "summary": {
+    "wharf": {
+      "update": {
+        "n": 210,
+        "avg": 0.02428571425733112,
+        "p95": 0.09999999403953552,
+        "max": 2.300000011920929,
+        "voices": 3
+      },
+      "play": {
+        "n": 1,
+        "avg": 0.4000000059604645,
+        "p95": 0.4000000059604645,
+        "max": 0.4000000059604645,
+        "voices": 4
+      }
+    },
+    "moving town": {
+      "update": {
+        "n": 355,
+        "avg": 0.020845070103524436,
+        "p95": 0.09999999403953552,
+        "max": 2.800000011920929,
+        "voices": 2
+      },
+      "play": {
+        "n": 2,
+        "avg": 0.3999999910593033,
+        "p95": 0.5,
+        "max": 0.5,
+        "voices": 2
+      }
+    },
+    "deck fight": {
+      "update": {
+        "n": 270,
+        "avg": 0.0214814814152541,
+        "p95": 0.09999999403953552,
+        "max": 1.4000000059604645,
+        "voices": 5
+      },
+      "play": {
+        "n": 6,
+        "avg": 0.28333333134651184,
+        "p95": 0.4000000059604645,
+        "max": 0.4000000059604645,
+        "voices": 5
+      }
+    },
+    "settings": {
+      "update": {
+        "n": 169,
+        "avg": 0.028402366934443368,
+        "p95": 0.09999999403953552,
+        "max": 1.800000011920929,
+        "voices": 2
+      },
+      "play": {
+        "n": 1,
+        "avg": 0.29999998211860657,
+        "p95": 0.29999998211860657,
+        "max": 0.29999998211860657,
+        "voices": 2
+      }
+    }
+  },
+  "trace": [
+    {
+      "name": "wharf",
+      "hostMs": 8496.5,
+      "relative": 0,
+      "world": 4.799800000000003,
+      "time": 4.746666666666667,
+      "ready": true,
+      "title": false,
+      "overlay": false,
+      "stage": "Turn a road ram with your fan or defeat it",
+      "npc": null,
+      "prompt": null,
+      "scheme": "touch",
+      "pos": [
+        -71.00006709401833,
+        252.82999522914034,
+        20.00001871535309
+      ],
+      "yaw": 0,
+      "oda": [
+        -229.5,
+        250.5,
+        -1.45
+      ],
+      "speed": 0,
+      "mode": "foot",
+      "hp": 484,
+      "upcoming": [
+        false
+      ],
+      "mood": "village",
+      "tracks": [
+        {
+          "mood": "title",
+          "bar": 1,
+          "stopAt": 1.8433333333333335,
+          "fade": true
+        },
+        {
+          "mood": "explore",
+          "bar": 1,
+          "stopAt": 3.3933333333333335,
+          "fade": true
+        },
+        {
+          "mood": "village",
+          "bar": 3,
+          "stopAt": null,
+          "fade": false
+        }
+      ],
+      "score": 0.9996315836906433,
+      "bed": 1,
+      "muted": false,
+      "reach": 0,
+      "reachAt": null,
+      "hasCall": null,
+      "chimeMask": 0
+    },
+    {
+      "name": "moving town",
+      "hostMs": 15106.299999982119,
+      "relative": 0,
+      "world": 11.41619999999999,
+      "time": 11.36,
+      "ready": true,
+      "title": false,
+      "overlay": false,
+      "stage": "Ride the wind to Kitewick (from the map)",
+      "npc": null,
+      "prompt": null,
+      "scheme": "touch",
+      "pos": [
+        -108.7008481762561,
+        265.53489451623557,
+        19.186299119131505
+      ],
+      "yaw": 0.0029344697262150277,
+      "oda": [
+        -229.5,
+        250.5,
+        -1.45
+      ],
+      "speed": 0,
+      "mode": "foot",
+      "hp": 484,
+      "upcoming": [
+        false
+      ],
+      "mood": "village",
+      "tracks": [
+        {
+          "mood": "village",
+          "bar": 7,
+          "stopAt": null,
+          "fade": false
+        }
+      ],
+      "score": 0.9991679787635803,
+      "bed": 1,
+      "muted": false,
+      "reach": 0,
+      "reachAt": null,
+      "hasCall": null,
+      "chimeMask": 0
+    },
+    {
+      "name": "deck fight",
+      "hostMs": 19610.90000000596,
+      "relative": 0,
+      "world": 15.915999999999926,
+      "time": 15.861333333333333,
+      "ready": true,
+      "title": false,
+      "overlay": false,
+      "stage": "Turn a road ram with your fan or defeat it",
+      "npc": null,
+      "prompt": null,
+      "scheme": "touch",
+      "pos": [
+        -101.22722305473445,
+        290.6217560370511,
+        11.629854110389305
+      ],
+      "yaw": 0.03680038844490241,
+      "oda": [
+        -229.5,
+        250.5,
+        -1.45
+      ],
+      "speed": 0,
+      "mode": "foot",
+      "hp": 479,
+      "upcoming": [
+        false
+      ],
+      "mood": "combat",
+      "tracks": [
+        {
+          "mood": "village",
+          "bar": 8,
+          "stopAt": 13.94888888888889,
+          "fade": true
+        },
+        {
+          "mood": "combat",
+          "bar": 3,
+          "stopAt": null,
+          "fade": false
+        }
+      ],
+      "score": 0.999755859375,
+      "bed": 0.9997929930686951,
+      "muted": false,
+      "reach": 0,
+      "reachAt": null,
+      "hasCall": null,
+      "chimeMask": 0
+    },
+    {
+      "name": "settings over moving deck",
+      "hostMs": 22422.29999998212,
+      "relative": 0,
+      "world": 15.915999999999926,
+      "time": 18.672,
+      "ready": true,
+      "title": false,
+      "overlay": false,
+      "stage": "Turn a road ram with your fan or defeat it",
+      "npc": null,
+      "prompt": null,
+      "scheme": "touch",
+      "pos": [
+        -101.22722305473445,
+        290.6217560370511,
+        11.629854110389305
+      ],
+      "yaw": 0.03680038844490241,
+      "oda": [
+        -229.5,
+        250.5,
+        -1.45
+      ],
+      "speed": 0,
+      "mode": "foot",
+      "hp": 479,
+      "upcoming": [
+        false
+      ],
+      "mood": "combat",
+      "tracks": [
+        {
+          "mood": "combat",
+          "bar": 5,
+          "stopAt": null,
+          "fade": false
+        }
+      ],
+      "score": 0.999913215637207,
+      "bed": 0.9999932646751404,
+      "muted": false,
+      "reach": 0,
+      "reachAt": null,
+      "hasCall": null,
+      "chimeMask": 0
+    }
+  ]
+}
