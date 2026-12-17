@@ -60,7 +60,7 @@ export function buildCottage(k: Kit, p: Plan): number {
     if (p.back) casement(k, p.back, p.back.at, 1.815, -d / 2, PI);
   }
   const fx = (dx > 0 ? -1 : 1) * Math.max(1.507 - Math.abs(dx), w * 0.277);
-  casement(k, p.front, fx, 1.793, d / 2, 0);
+  casement(k, p.front, fx, 1.793, d / 2, 0, p.office);
   door(k, p, dx, d / 2);
   if (p.sign !== undefined) sign(b, p.sign, Math.sign(fx) * (w / 2 - 0.138), d / 2);
   if (p.canopy) porch(k, p.canopy, dx, d / 2);
@@ -292,7 +292,7 @@ function door(k: Kit, p: Plan, dx: number, z: number): void {
   b.beam(V(x, 2.526, z), V(x, 2.526, z + 0.435), 0.07, metal);
 }
 
-function casement(k: Kit, style: WindowStyle, x: number, y: number, z: number, yaw: number): void {
+function casement(k: Kit, style: WindowStyle, x: number, y: number, z: number, yaw: number, office = false): void {
   const b = k.b, paint: Paint = { color: style.shutters, grain: true, ao: [0.7, 1] };
   b.push().translate(x, y, z).rotateY(yaw);
   b.box(0.954, 1.215, 0.169, beam, 0, 0, 0.034);
@@ -317,12 +317,13 @@ function casement(k: Kit, style: WindowStyle, x: number, y: number, z: number, y
     b.pop();
   }
   mid();
-  if (style.flowers) {
+  if (style.flowers || office) {
     const pot = detail(b, 'near');
     b.box(1.01, 0.179, 0.251, redwood, 0, -0.591, 0.264);
     b.box(1.081, 0.054, 0.285, wainscot, 0, -0.506, 0.265);
     for (const s of SIDES) b.box(0.039, 0.205, 0.276, metal, s * 0.394, -0.591, 0.265);
-    for (let j = 0; j < 6; j++) {
+    // The office gets individual stems in westernPorch.
+    if (!office) for (let j = 0; j < 6; j++) {
       const fx = (j - 2.5) * 0.166, fy = -0.499 + 0.051 * Math.sin(j * 16.4);
       const leaf: Paint = { color: [0x365b38, 0x92c44d], kind: KIND.foliage, sway: 0.08, sss: 0.48 };
       b.blob(0.126, 0.117, 0.129, 0, leaf, fx, fy + 0.05, 0.298);

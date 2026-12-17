@@ -480,3 +480,16 @@ The pin uses desktop and portrait movement from the real opening camera at 30 Hz
 | Call Board | 175 / 507 / 13 | 1,636,822 / 2,577,777 / 26 | 151 / 388 / 13 | 1,399,211 / 1,905,268 / 26 |
 
 The final heading differs by 2.99° from due east. The 2.68 m bridge and curved rope returns keep the over-shoulder camera clear. On the straight run, the minimum horizontal distance from the hero between X −219 and −190 went from 0.57 to 5.54 m on desktop, and stayed above 5.40 m on portrait. The real controller crosses both ways at 30 and 60 Hz. I tested through Oda’s opening with a fresh title on both layouts. Entering the talk changes the hero’s facing by almost a quarter turn. Releasing into that facing had sent a steady forward press over the northern cliff. Retaining the player’s initial road view here carried me to Orchard Step in both runs.
+
+### Westgate’s first spring
+
+The near-bank run above is the before measurement for the post-office approach. I used the same timing on desktop and portrait. I checked Oda from either side of the kite string, the view down the road, the office threshold, the inside of its window box, the underside of the old plum and the candles on the shrine step. The first low branch touched the edge of Oda’s hair in the conversation crop. Lifting that bend and shifting a brass bell gave her head room in the portrait view.
+
+| After dressing the post and shrine | Desktop calls | Desktop triangles | Portrait calls | Portrait triangles |
+|---|---|---|---|---|
+| New game | 166 / 584 / 13 | 1,355,010 / 2,557,413 / 26 | 135 / 439 / 13 | 1,146,535 / 2,047,898 / 26 |
+| Passing Oda | 175 / 572 / 13 | 1,443,850 / 2,619,477 / 26 | 143 / 437 / 13 | 1,238,619 / 2,151,568 / 26 |
+| Approaching the bridge | 176 / 552 / 13 | 1,517,239 / 2,664,085 / 26 | 144 / 421 / 13 | 1,278,081 / 2,086,839 / 26 |
+| Call Board | 175 / 507 / 13 | 1,662,270 / 2,602,491 / 26 | 151 / 388 / 13 | 1,424,659 / 1,930,014 / 26 |
+
+The plum adds one leaf draw per pass. The cart blanket, awning, ivy, mail, flowers, rain chain and votives share existing batches. Each wick uses 70 triangles of the moving fire material. The first trial using nine full fires cost another 35,226 triangles here. The crystal is visible from the arch after turning the decorative vanes without changing the recovery position. A separate physical check exercised 24 passes through the office door and eight shrine approaches across 30 and 60 Hz. The two real new-game runs, through the conversation and past it, retained the same camera clearance on both layouts. The opening remains over budget, particularly on the long view between the towers. I traced the opaque batches and shadow submissions at those same camera positions to locate where distance detail would matter most.

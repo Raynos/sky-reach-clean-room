@@ -210,7 +210,8 @@ export function shrineCrown(zone: Zone, parent: Object3D, center: Vector3, siteI
 }
 
 export function buildWindShrine(zone: Zone, k: Kit, siteId: string, yaw: number): void {
-  windShrine(k, yaw);
+  // Turn the vanes to leave the crystal visible between them from the gate.
+  windShrine(k, siteId === 'westgate' ? yaw - .63 : yaw);
   shrineCrown(zone, zone.h.scene, k.world(0, 0, 0), siteId);
 }
 

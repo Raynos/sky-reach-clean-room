@@ -8,7 +8,7 @@ const brick = [0xb76f50, 0xd68254, 0xbd825e, 0xc66948];
 
 /** Six hand-split faces per flagstone. Keep larger chips at opposite
  * corners. Drop the skirt deep enough to sink into a changing slope. */
-function flagstone(b: MeshBuilder, ground: Ground, rng: Rng, x: number, z: number,
+export function flagstone(b: MeshBuilder, ground: Ground, rng: Rng, x: number, z: number,
   yaw: number, width: number, length: number, fired = false) {
   const w = width / 2, d = length / 2, ca = Math.cos(yaw), sa = Math.sin(yaw);
   const top = rng.range(.037, .063);
