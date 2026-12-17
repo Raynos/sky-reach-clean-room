@@ -3,6 +3,8 @@
  * shrines and the Gale Ring that carries you between them, the kite
  * pirates' camp and Crow's Perch.
  */
+import { standard } from './heights/redStandard';
+import { battery } from './heights/battery';
 import { HARP } from './heights/approach';
 import { windHarp } from './heights/strings';
 import { harp } from './heights/harp';
@@ -258,38 +260,17 @@ function galespine(z: Zone): void {
 function highmeadow(z: Zone): void {
   const id = 'highmeadow';
   const rng = z.rng;
-  // earthwork gun pits along the south rim
-  for (let i = 0; i < 4; i++) {
-    const a = 0.75 + i * 0.5;
-    const lx = Math.cos(a) * 24;
-    const lz = Math.sin(a) * 24;
-    const k = z.put(id, lx, lz, Math.PI / 2 - a, 3.4);
-    // gabions either side, the gun between
-    for (const s of [-1, 1]) {
-      k.b.cyl(0.8, 0.9, 1.5, 8, { color: [0x8a6a4a, 0xc8a878], ao: [0.6, 1], jitter: 0.1 }, s * 2.1, -0.2, 0.4);
-      k.solid(s * 2.1, 0.6, 0.4, 0.8, 0.8, 0.8);
-    }
-    k.b.box(1.5, 0.3, 2.3, { color: [C.timberDark, C.timber] }, 0, 0.35, 0);
-    for (const s of [-1, 1]) k.b.torus(0.5, 0.09, 5, 12, { color: C.timberDark }, s * 0.85, 0.5, -0.3);
-    k.b.push().translate(0, 0.9, 0.2).rotateX(-0.22);
-    k.b.cyl(0.24, 0.36, 2.5, 10, { color: [0x3a3440, 0x7a7088], kind: 7 }, 0, 0, 0);
-    k.b.pop();
-    k.barrel(-1.2, 0, -1.6, 0.8).crate(0.6, 1.2, 0, -1.7, 0.3);
-    k.solid(0, 0.6, 0.2, 0.8, 0.7, 1.3);
-  }
+  battery(z);
   // the camp behind them
   z.put(id, -2, 4, 0.6, 7).tent('lookout', 1.7);
   z.put(id, 9, -2, -0.9, 5).tent('smuggler', 1.2);
   z.put(id, -11, -4, 2.1, 5).tent('porter', 1.2);
   z.put(id, 3, -4, 0, 2.4).campfire();
-  const mast = z.put(id, -4, -12, 0, 2);
-  mast.b.cyl(0.14, 0.22, 11, 6, { color: [C.timberDark, C.timber] }, 0, -0.3, 0);
-  mast.banner(1.2, 10.4, 0, 2.2, 2.8, C.red, 0x3a2a34);
-  mast.solid(0, 3, 0, 0.25, 3.2, 0.25);
+  standard(z.put(id, -4, -12, -.38, 2), 11);
   z.put(id, 12, 8, 0.4, 2.8).crate(1).crate(0.8, 1.1, 0, 0.3, 0.4).barrel(-1.1, 0, 0.5).barrel(-1.2, 0, -0.6, 0.85).sack(0.7, 0, -1.0);
   z.put(id, -14, 8, 1.1, 3).lookoutTower(8, 2.2, 'meadow');
   z.put(id, 6, 14, 0.3, 2.4).cart();
-  for (let i = 0; i < 3; i++) z.put(id, -18 + i * 3, 14 + i, rng.range(0, 3), 1).crate(rng.range(0.6, 0.9));
+  for (let i = 0; i < 3; i++) z.put(id, -19.4 + i * 1.28, 11.7 + i * .42, rng.range(0, 3), 1).crate(rng.range(0.6, 0.9));
 }
 
 /** Skyfold: the goatherds' summer fold, emptied by the raiders and stacked with their powder. */
