@@ -44,6 +44,29 @@ function controls() {
   return { player, rig, pad, step };
 }
 
+// Every slow approach used to stop at the 45 cm stair. Start in the
+// middle of each opening between pillars and keep the stick steady.
+it.each([
+  ['shrine_ember',0], ['shrine_gale',.7], ['shrine_echo',1.4],
+] as const)('reaches the altar at %s from all nine entrances at walking speed', (id, yaw) => {
+  const { player, pad, step } = controls();
+  const { zone, physics } = world;
+  const center = zone.pt(id,0,0);
+  for (let i=0; i<9; i++) {
+    const a = yaw+Math.PI/2-(i+.5)*Math.PI*2/9;
+    const p = center.clone().add(new Vector3(Math.sin(a)*10.86,0,Math.cos(a)*10.86));
+    p.y = physics.groundY(p.x,p.z,center.y+2,6)!+.04;
+    pad.move.y = 0;
+    player.resetRide(p,a+Math.PI);
+    for (let frame=0;frame<8;frame++) step();
+    pad.move.y = .37;
+    const radius = () => Math.hypot(player.pos.x-center.x,player.pos.z-center.z);
+    for (let frame=0;frame<550 && radius()>3.8;frame++) step();
+    expect(radius(), 'opening '+i).toBeLessThanOrEqual(3.8);
+    expect(player.pos.y).toBeGreaterThan(center.y+.99);
+  }
+},30_000);
+
 // The old uncut deck blocked ascent through the last two metres.
 // Steer from ordinary ground into the opening and back with no jumps.
 it.each(towers)('climbs and descends the $id spiral with only the movement stick', ({id,kind,x,z,h,r,yaw}) => {

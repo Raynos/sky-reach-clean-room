@@ -3,6 +3,8 @@
  * shrines and the Gale Ring that carries you between them, the kite
  * pirates' camp and Crow's Perch.
  */
+import { terrace } from './heights/pavement';
+import type { Temple } from './heights/palette';
 import { galePosts } from './crown/signal';
 import { Vector3 } from 'three';
 import { bus } from '../core/events';
@@ -69,18 +71,13 @@ function heightsDock(z: Zone): void {
 // ───────────────────────── the three wind shrines ─────────────────────────
 
 /** A shrine the quest lights: dark until used, then a beacon seen across the Heights. */
-function beacon(z: Zone, id: string, name: string, color: number, style: number): void {
+function beacon(z: Zone, id: string, name: string, color: number, style: Temple): void {
   const rng = z.rng;
   const c = z.pt(id, 0, 0);
   const k = z.put(id, 0, 0, style * 0.7, 12.5);
   const b = k.b;
   // a broad stepped dais ringed by tall old stones, lamp-posts and flag lines beyond
-  b.cyl(10.4, 11.2, 0.5, 26, { color: C.stoneCool, kind: 2, ao: [0.55, 1], jitter: 0.05 }, 0, -0.3, 0);
-  b.cyl(7.2, 7.8, 0.45, 22, { color: [0xb8a0a4, 0xdccac0], kind: 2, ao: [0.7, 1], jitter: 0.04 }, 0, 0.2, 0);
-  b.cyl(4.2, 4.6, 0.4, 18, { color: C.stone, kind: 2, ao: [0.7, 1], jitter: 0.04 }, 0, 0.65, 0);
-  b.ring(6.9, 0.12, 5, 36, { color: C.glowCyan, kind: 4, emissive: 1.1 }, 0, 0.66, 0);
-  b.ring(3.9, 0.1, 5, 28, { color: C.glowCyan, kind: 4, emissive: 1.1 }, 0, 1.06, 0);
-  k.walk.cyl(10.4, 11.2, 0.5, 16, { color: 0 }, 0, -0.3, 0).cyl(7.2, 7.8, 0.45, 14, { color: 0 }, 0, 0.2, 0).cyl(4.2, 4.6, 0.4, 12, { color: 0 }, 0, 0.65, 0);
+  terrace(k, style);
   const tops: Vector3[] = [];
   for (let i = 0; i < 9; i++) {
     const a = (i / 9) * TAU;
@@ -92,7 +89,8 @@ function beacon(z: Zone, id: string, name: string, color: number, style: number)
     b.cyl(1.0, 0.7, 0.5, 6, { color: C.stoneCool, kind: 2 }, 0, h, 0);
     b.box(0.14, h * 0.4, 0.7, { color: C.glowCyan, kind: 4, emissive: 1.3 }, -0.72, h * 0.5, 0);
     b.pop();
-    k.solid(x, 3.4, zz, 0.75, 3.8, 0.75, 'stone');
+    b.cyl(.92,1.04,2.172,8,{color:[0x684558,0x947365],kind:2},x,-2.441,zz);
+    k.solid(x, 2.365, zz, 0.75, 4.835, 0.75, 'stone');
     k.banner(Math.cos(a) * 9.7, h - 0.8, Math.sin(a) * 9.7, 0.9, 3.4, i % 2 ? 0xfff0d8 : color, i % 2 ? color : 0xfff0d8, -a + Math.PI / 2);
     tops.push(k.world(x, h - 0.2, zz));
   }
