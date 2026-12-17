@@ -10,6 +10,7 @@ import { Geology } from './geology';
 import { roads } from './trails/routes';
 import { turf } from './banks';
 import { cutCliffs } from './scarps';
+import { walkUp } from './windfall/footpath';
 
 export type Biome =
   | 'meadow'
@@ -233,6 +234,7 @@ export class Island {
         if (dd < 1.25) h -= p.depth * (1 - smoothstep(0.55, 1.25, dd));
       }
     }
+    if(d.id==='windfall')h=walkUp(lx,lz,h);
     // rounded lip
     const lip = smoothstep(0.84, 1, r01);
     h -= lip * lip * (0.5 + d.r * 0.018);
@@ -327,8 +329,8 @@ export class Island {
     const d = this.def;
     const s = d.seed;
     const small = d.r < 6;
-    const segs = clamp(Math.round((TAU * d.r) / 2.1), small ? 10 : 18, 132);
-    const topRings = clamp(Math.round(d.r / 2.0), small ? 2 : 4, 34);
+    const segs = d.id==='windfall'?160:clamp(Math.round((TAU * d.r) / 2.1), small ? 10 : 18, 132);
+    const topRings = d.id==='windfall'?43:clamp(Math.round(d.r / 2.0), small ? 2 : 4, 34);
     const geology = new Geology(d);
     const cliffRings = small ? 2 : d.hole ? 4 : clamp(Math.round(this.cliffH/.94), 5, 16);
     const underRings = d.hole ? clamp(Math.round(d.r / 3.2) + 3, 5, 16)

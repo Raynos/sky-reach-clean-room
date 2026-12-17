@@ -1,3 +1,5 @@
+import { lookoutClimb } from '../windfall/footpath';
+
 export interface Trail {
   pts: [number, number][];
   w: number;
@@ -10,6 +12,10 @@ export interface Trail {
  * inside the lip and the hoisted town has two ramps to the old wharf.
  */
 export const roads: Partial<Record<string, Trail[]>> = {
+  windfall: [
+    lookoutClimb,
+    { pts: [[-19.66, -7.25], [-25, 10], [-29, 17], [-33.5, 23], [-37.5, 33], [-39.08, 36.55]], w: 2.69 },
+  ],
   westgate: [
     { pts: [[-23, 0], [-14, 0], [-8, -.15], [1, .7], [11, 1.44], [20.42, 1.86]], w: 3.15, cart: true },
     { pts: [[-11, 0], [-8.9, -2.4], [-7, -5.96]], w: 1.51 },
