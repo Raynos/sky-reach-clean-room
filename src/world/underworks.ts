@@ -1,7 +1,7 @@
 /** The wood under an inhabited ledge carries the local livelihood. A truss at
  * the wharf, a winch at the trees and wind instruments below the Heights.
  * The collar joints use the actual two ends of a break in the cliff. */
-import type { Vector3 } from 'three';
+import { LatheGeometry, Vector2, type Vector3 } from 'three';
 import { KIND, type MeshBuilder, type Paint } from '../util/meshBuilder';
 import { Rng } from '../util/rng';
 import { clamp } from '../util/noise';
@@ -9,6 +9,9 @@ import type { Island } from './island';
 import { detail } from './artDistance';
 import { stem, V } from './growth';
 import { cliffPoint } from './scarps';
+import { cliffMinerals } from './cliffMinerals';
+import { cliffHarbour } from './cliffHarbour';
+import { cliffGarden } from './cliffGarden';
 import { brass, beam, redwood, P, SIDES, TAU, panel } from './kitewick/craft';
 
 type P3=Vector3;
@@ -33,28 +36,48 @@ function tassel(b:MeshBuilder,at:P3,width:number,length:number,color:number){
     return V(at.x+w*i+length*(.27*t*t+.1*Math.sin(t*4.7)*t),at.y-t*length,
       at.z+length*(.26*t*t+.043*Math.sin(t*7))+i*w*t*.54);
   }
-  for(let i=0;i<8;i++) {
-    const t=i/8,u=(i+1)/8;
+  // A short streamer only needs the three panels of its pattern.
+  const steps=length<2.82?3:7;
+  for(let i=0;i<steps;i++) {
+    const t=i/steps,u=(i+1)/steps;
     const heel=edge(t,-1),tip=edge(u,-1),a=edge(u,1),c=edge(t,1);
-    const dye=i===1||i===6?P.ivory:color;
+    const dye=i===1||i===steps-2?P.ivory:color;
     panel(b,heel,tip,a,c,dye,t*.99,u*.99);
     panel(b,c,a,tip,heel,dye,t*.99,u*.99);
   }
 }
 
+// A few hundred signals share these four sets of rings. Only CPU
+// geometry is reused, with paint and placement baked into each island.
+const shell = (points: [number, number][], n = 6) =>
+  new LatheGeometry(points.map(([x, y]) => new Vector2(x, y)), n);
+const glass = shell([[.38,-.65],[.54,-.36],[.57,.23],[.435,.59]]);
+const hood = shell([[.435,.59],[.71,.62],[.36,.90],[0,.90]]);
+const finial = shell([[0,-.98],[.24,-.98],[.38,-.65]]);
+const distant = shell([[0,-.98],[.55,-.37],[.55,.38],[0,.9]], 4);
+
 function signal(b:MeshBuilder,p:P3,r:number){
   b.push().translate(p.x,p.y,p.z).scale(r);
-  b.lathe([[0,-.78],[.39,-.63],[.54,-.36],[.57,.23],[.46,.56],[.35,.72],[0,.72]],7,lamp);
-  b.cyl(.42,.76,.34,7,iron,0,.56);
-  b.cyl(.61,.24,.32,7,brass,0,-.91);
-  const end=detail(b,'throughMid');
-  b.ring(.72,.069,4,8,brass,0,.59);
-  for(let j=0;j<4;j++){
-    b.push().rotateY(j*TAU/4);
-    b.beam(V(0,.61,.49),V(0,-.71,.46),.085,iron);
+  // One boundary at each seam. Keep the luminous shape at every
+  // distance, with cage ribs and a separate cap on close passes.
+  const close=detail(b,'throughMid');
+  b.add(glass,lamp);
+  b.add(hood,iron);
+  b.add(finial,brass);
+  close();
+  const far=detail(b,'far');
+  b.add(distant,lamp);
+  far();
+  const end=detail(b,'near');
+  b.cyl(.66,.724,.074,6,brass,0,.616,0,true);
+  // Follow alternate corners of the hexagon. The glass hides the back.
+  for(let j=0;j<3;j++){
+    b.push().rotateY(j*TAU/3);
+    b.quad(V(-.044,.63,.62),V(-.044,-.37,.56),V(.044,-.37,.56),V(.044,.63,.62),iron);
+    b.quad(V(-.044,-.37,.56),V(-.044,-.72,.31),V(.044,-.72,.31),V(.044,-.37,.56),iron);
     b.pop();
   }
-  b.cyl(.13,.05,.68,5,vane,0,-1.46);
+  b.cyl(.13,.05,.63,4,vane,0,-1.55);
   end();
   b.pop();
 }
@@ -84,13 +107,14 @@ function woodArc(b:MeshBuilder,isl:Island,r:Rng,s:number,length:number,scale:num
     b.beam(bracket,pin,.68*scale,redwood);
     b.beam(heel,peg,.61*scale,beam);
     b.beam(heel,bracket,.81*scale,beam,.7*scale);
-    b.beam(heel.clone().lerp(bracket,.36),bracket,.38*scale,vane);
+    const ribs=detail(b,'throughMid');
     for(const t of SIDES) {
       const rib=t===1?redwood:beam;
       const lower=heel.clone().addScaledVector(across,t*.42*scale);
       const upper=bracket.clone().addScaledVector(across,t*.47*scale);
       b.beam(lower,upper,.19*scale,rib);
     }
+    ribs();
     if(last&&prev){
       b.beam(heel,last,.42*scale,beam);
       b.beam(bracket,prev,.55*scale,redwood);
@@ -102,14 +126,16 @@ function woodArc(b:MeshBuilder,isl:Island,r:Rng,s:number,length:number,scale:num
         b.beam(half,hook,.13*scale,iron);
         signal(b,hook,scale*.77);
       }
-      const face=detail(b,'throughMid');
+      const face=detail(b,'near');
       b.beam(half.clone().addScaledVector(normal,.18*scale),stripe,.122*scale,beige);
       b.beam(prev,bracket,.12*scale,brass,.63*scale);
       face();
     }
     b.push().translate(bracket.x,bracket.y,bracket.z).rotateY(Math.atan2(normal.x,normal.z));
     b.box(1.19*scale,1.18*scale,1.08*scale,iron);
-    b.pole(V(0,0,.51*scale),V(0,0,.72*scale),.39*scale,7,brass);
+    const stud=detail(b,'near');
+    b.pole(V(0,0,.51*scale),V(0,0,.72*scale),.39*scale,5,brass);
+    stud();
     b.pop();
     const chain=heel.clone().addScaledVector(normal,scale*.41);
     chain.y-=scale*(2.7+(low?4.1:2.52)*Math.sin(Math.PI*u));
@@ -120,12 +146,10 @@ function woodArc(b:MeshBuilder,isl:Island,r:Rng,s:number,length:number,scale:num
       tassel(b,chain.clone().add(V(0,-scale*.96,0)),scale*.95,r.range(2.9,7.68)*scale,pigment);
     }
     const near=detail(b,'near');
-    for(const v of [heel,stripe]) {
-      b.push().translate(v.x,v.y,v.z).rotateY(Math.atan2(normal.x,normal.z));
-      b.box(1.33*scale,.36*scale,1.09*scale,brass);
-      b.box(1.18*scale,.77*scale,.96*scale,iron);
-      b.pop();
-    }
+    b.push().translate(heel.x,heel.y,heel.z).rotateY(Math.atan2(normal.x,normal.z));
+    b.box(1.33*scale,.36*scale,1.09*scale,brass);
+    b.box(1.18*scale,.77*scale,.96*scale,iron);
+    b.pop();
     near();
     prev=bracket;last=heel;
   }
@@ -133,17 +157,17 @@ function woodArc(b:MeshBuilder,isl:Island,r:Rng,s:number,length:number,scale:num
     const a=line[i-1],c=line[i];
     const points:P3[]=[];
     if(a.distanceTo(c)>39)continue;
-    for(let k=0;k<=9;k++){
+    for(const k of [0,1,3,5,7,9]){
       const t=k/9;
       const p=a.clone().lerp(c,t);
       p.y-=4*t*(1-t)*scale*3.35;
       points.push(p);
     }
-    stem(b,points,{r:.126*scale,end:.126*scale,colour:0xd0975a,sides:4});
+    stem(b,points,{r:.126*scale,end:.126*scale,colour:0xd0975a,sides:3});
     const extra=detail(b,'throughMid');
-    for(let k=1;k<=8;k+=2){
+    for(let k=1;k<=4;k++){
       const p=points[k];
-      tassel(b,p,scale*.58,scale*r.range(.92,2.11),k%3===0?P.ivory:pigment);
+      tassel(b,p,scale*.58,scale*r.range(.92,2.11),k===2?P.ivory:pigment);
     }
     extra();
   }
@@ -226,6 +250,9 @@ function resonance(b:MeshBuilder,isl:Island,tint:number) {
 
 export function underworks(b:MeshBuilder,isl:Island) {
   const d=isl.def;
+  cliffMinerals(b,isl);
+  cliffHarbour(b,isl);
+  cliffGarden(b,isl);
   if(timbered.has(d.id)){
     const rng=new Rng(d.seed*2203+191);
     const n=isl.flank.segments;

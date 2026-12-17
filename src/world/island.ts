@@ -6,7 +6,7 @@
 import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
 import { fbm2, noise2, ridge2, smoothstep, clamp } from '../util/noise';
 import { Rng } from '../util/rng';
-import { Geology } from './geology';
+import { Geology, bakeIslandColours } from './geology';
 import { remnant } from './remnant';
 import { roads } from './trails/routes';
 import { turf } from './banks';
@@ -81,20 +81,20 @@ export interface BiomePalette {
 }
 
 export const BIOME_PAL: Record<Biome, BiomePalette> = {
-  meadow: { grass: 0x62a83e, grass2: 0xa9c44c, rock: 0xe6dccb, rock2: 0xb5a394, dirt: 0xe2d2b4, under: 0xa89088 },
-  village: { grass: 0x6cae42, grass2: 0xb4c850, rock: 0xe6dccb, rock2: 0xb5a394, dirt: 0xe2d2b4, under: 0xa89088 },
-  forest: { grass: 0x4f963c, grass2: 0x8fb146, rock: 0xd8cfc0, rock2: 0xa69686, dirt: 0xcdbd9e, under: 0x9c8880 },
-  farm: { grass: 0x8ab646, grass2: 0xd9c858, rock: 0xe6dccb, rock2: 0xb5a394, dirt: 0xe2d2b4, under: 0xa89088 },
-  lake: { grass: 0x5cab4a, grass2: 0xa2c652, rock: 0xe0d8cc, rock2: 0xac9e94, dirt: 0xdccdb2, under: 0xa08c8a },
-  orchard: { grass: 0x74b244, grass2: 0xc0cc56, rock: 0xe6dccb, rock2: 0xb5a394, dirt: 0xe2d2b4, under: 0xa89088 },
-  ruin: { grass: 0x6fa648, grass2: 0xb2bc54, rock: 0xeee6d8, rock2: 0xbcae9e, dirt: 0xe0d2b8, under: 0xa8948e },
-  underglow: { grass: 0x7d9c56, grass2: 0xbea654, rock: 0xc2b0b4, rock2: 0x8e7a88, dirt: 0xae9a8c, under: 0x8a7084 },
-  mushroom: { grass: 0x8a9a5a, grass2: 0xd0a85a, rock: 0xc8b4b8, rock2: 0x927c8c, dirt: 0xb4a090, under: 0x8c7288 },
-  heights: { grass: 0xa9b048, grass2: 0xe6c858, rock: 0xeee2d0, rock2: 0xc0ac9a, dirt: 0xe2d0b0, under: 0xae968c },
-  shrine: { grass: 0x8fb048, grass2: 0xdcc85c, rock: 0xf4ecde, rock2: 0xc8b8a8, dirt: 0xe8dabc, under: 0xb09c94 },
-  crag: { grass: 0xa4a44c, grass2: 0xdcbc5c, rock: 0xe2d4c2, rock2: 0xb09c8c, dirt: 0xd6c4a6, under: 0xa48c84 },
-  storm: { grass: 0x7c8468, grass2: 0xb4a878, rock: 0xc8c0d0, rock2: 0x8e86a4, dirt: 0xbcb0b0, under: 0x7e7496 },
-  pirate: { grass: 0x8ea44c, grass2: 0xcab85c, rock: 0xd6c8b8, rock2: 0xa49284, dirt: 0xc8b698, under: 0x988278 },
+  meadow: { grass: 0x378c47, grass2: 0xbdd04d, rock: 0xf4e3c7, rock2: 0xc5a08c, dirt: 0xe2d2b4, under: 0xb28776 },
+  village: { grass: 0x7bad41, grass2: 0xe3c05d, rock: 0xf9d598, rock2: 0xb47356, dirt: 0xe2d2b4, under: 0xa76555 },
+  forest: { grass: 0x1d6548, grass2: 0x88a73c, rock: 0xded8aa, rock2: 0x978661, dirt: 0xcdbd9e, under: 0x666654 },
+  farm: { grass: 0xc99332, grass2: 0xfbd05b, rock: 0xffe5a2, rock2: 0xc48c54, dirt: 0xe2d2b4, under: 0xc78855 },
+  lake: { grass: 0x227964, grass2: 0x74c486, rock: 0xfff4da, rock2: 0xb4cbc1, dirt: 0xdccdb2, under: 0x88b8ae },
+  orchard: { grass: 0x909845, grass2: 0xfba46d, rock: 0xffd6ae, rock2: 0xd5826b, dirt: 0xe2d2b4, under: 0xc9776d },
+  ruin: { grass: 0x617b4c, grass2: 0xbbbc63, rock: 0xf9f1da, rock2: 0xb9ac94, dirt: 0xe0d2b8, under: 0x938474 },
+  underglow: { grass: 0x876385, grass2: 0xe18c6e, rock: 0xd4c4cc, rock2: 0x977e97, dirt: 0xae9a8c, under: 0x75627e },
+  mushroom: { grass: 0x964066, grass2: 0xfa9e68, rock: 0xe3b1b5, rock2: 0xb46a80, dirt: 0xb4a090, under: 0x854f78 },
+  heights: { grass: 0xbbad76, grass2: 0xf6e491, rock: 0xffefc5, rock2: 0xd4b78d, dirt: 0xe2d0b0, under: 0xd69467 },
+  shrine: { grass: 0xf29741, grass2: 0xffc85c, rock: 0xfff3cb, rock2: 0xebc595, dirt: 0xe8dabc, under: 0xb27564 },
+  crag: { grass: 0x765e69, grass2: 0xc7a467, rock: 0xf8ede0, rock2: 0xac998e, dirt: 0xd6c4a6, under: 0x746682 },
+  storm: { grass: 0x67657a, grass2: 0xa8978d, rock: 0xd0c3d8, rock2: 0x8f80a2, dirt: 0xbcb0b0, under: 0x695586 },
+  pirate: { grass: 0x866e42, grass2: 0xc19153, rock: 0xdbbc99, rock2: 0xa47961, dirt: 0xc8b698, under: 0x76565f },
 };
 
 const TAU = Math.PI * 2;
@@ -341,8 +341,8 @@ export class Island {
     const hole01 = d.hole ? d.hole / d.r : 0;
 
     const P: number[] = [];
-    const C: number[] = []; // tint rgb + ao
-    const M: number[] = []; // rock, path, under, fringe
+    const C: number[] = []; // tint, ao, depth
+    const M: number[] = []; // packed rock, path, fringe
     const idx: number[] = [];
     const rows: { start: number; stitch: boolean }[] = [];
     const rimY: number[] = new Array(segs);
@@ -357,9 +357,13 @@ export class Island {
         x-=Math.max(0,x-3.78)*byPass*smoothstep(250.38,249.81,y);
       }
       P.push(d.x + x, y, d.z + z);
-      // At arm’s length the little outcrops expose a finer weathering seam.
-      C.push(tint, small ? 1 : 0, tint, ao);
-      M.push(rock, path, under, fringe);
+      // Keep the three channels affected by weathering at full precision.
+      // The others fit in one integer until we fill the GPU attributes.
+      C.push(tint, ao, under);
+      const rockMask = Math.round(clamp(rock, 0, 1) * 255);
+      const pathMask = Math.round(clamp(path, 0, 1) * 255);
+      const fringeMask = Math.round(clamp(fringe, 0, 1) * 255);
+      M.push(rockMask | (pathMask << 8) | (fringeMask << 16));
       return P.length / 3 - 1;
     };
     const local = (cosine: number, sine: number, R: number): [number, number] => {
@@ -381,10 +385,17 @@ export class Island {
     let bottom = Infinity;
 
     // ── top: centre (or shaft lip) out to the rim ──
+    // The grass tufts in world.ts use this same patch field. Keep the
+    // body of the sward in register, even on the wide crown of a hill.
+    const grassTint = (x: number, z: number) => .5 + .5 * fbm2(x * .045 + s, z * .045, s + 40, 3);
+    const worn = d.biome === 'crag' || d.biome === 'ruin' || d.biome === 'storm';
+    const salt = d.id === 'goatfell' || d.biome === 'lake';
+    const sheltered = d.biome === 'forest' || d.biome === 'mushroom' || d.biome === 'orchard';
+    const reach = worn ? .26 : salt ? .18 : sheltered ? .065 : .103;
     let centerTop = -1;
     if (!hole01) {
       const h = this.heightLocal(0, 0, 0);
-      centerTop = pushV(0, h, 0, 0.5 + 0.5 * fbm2(0.1, 0.1, s + 40, 2) * 0.5 + 0.25, 1, 0, this.pathMask(0, 0, true), 0, 0);
+      centerTop = pushV(0, h, 0, grassTint(0, 0), 1, 0, this.pathMask(0, 0, true), 0, 0);
       topMax = Math.max(topMax, h);
     }
     for (let i = hole01 ? 0 : 1; i <= topRings; i++) {
@@ -404,9 +415,18 @@ export class Island {
         const slope = Math.hypot(gx, gz) / e;
         let rock = smoothstep(0.75, 1.25, slope);
         rock = Math.max(rock, smoothstep(0.955, 1.0, rr) * 0.9);
-        const tint = 0.5 + fbm2(lx * 0.045 + s, lz * 0.045, s + 40, 3) * 0.5;
+        const tint = grassTint(lx, lz);
+        const path = this.pathMask(lx, lz, true);
+        // The high, exposed side of a ledge loses its soil first.
+        // Let stone break through in tongues between drifts of turf.
+        if (rr > 1 - reach && !small) {
+          const seam = noise2(lx * .094 + s, lz * .094, s + 41);
+          const outcrop = smoothstep(-.21, .55, seam + .41 * slope + .3 * (tint - .5));
+          const edge = smoothstep(1 - reach, 1 - reach * .42, rr);
+          rock = Math.max(rock, edge * outcrop * (1 - path));
+        }
         const lipAo = 1 - smoothstep(0.9, 1, rr) * 0.12;
-        pushV(lx, h, lz, tint, lipAo, rock, this.pathMask(lx, lz, true), 0, 0);
+        pushV(lx, h, lz, tint, lipAo, rock, path, 0, 0);
       }
     }
     const rimRow = rows[rows.length - 1].start;
@@ -564,7 +584,7 @@ export class Island {
     }
 
     const colliderVertCount = P.length / 3;
-    const colliderIdx = idx.slice();
+    this.colliderIndices = new Uint32Array(idx);
 
     turf(this, wall);
 
@@ -593,25 +613,27 @@ export class Island {
       const x = N[i * 3];
       const y = N[i * 3 + 1];
       const z = N[i * 3 + 2];
-      const l = Math.hypot(x, y, z) || 1;
+      const l = Math.sqrt(x * x + y * y + z * z) || 1;
       nor[i * 4] = Math.round((x / l) * 127);
       nor[i * 4 + 1] = Math.round((y / l) * 127);
       nor[i * 4 + 2] = Math.round((z / l) * 127);
     }
-    const col = new Uint8Array(n * 4);
-    const mat = new Uint8Array(n * 4);
-    for (let i = 0; i < n * 4; i++) {
-      col[i] = Math.round(clamp(C[i], 0, 1) * 255);
-      mat[i] = Math.round(clamp(M[i], 0, 1) * 255);
-    }
+    const { col, mat } = bakeIslandColours(d, P, C, M, {
+      small, first: small ? colliderVertCount : rings[0], end: colliderVertCount,
+    });
 
-    if(distant.length) {
-      const full=idx.length-blocks;
-      const count=blocks;
-      const ordered=idx.slice(blocks).concat(idx.slice(0,blocks),distant);
-      idx.length=ordered.length;
-      for(let i=0;i<ordered.length;i++)idx[i]=ordered[i];
-      this.bands={full,light:distant.length,body:count};
+    // Write the overlapping detail ranges straight into the upload
+    // buffer. The unmodified centre is already in the collision copy.
+    const Index = n > 65535 ? Uint32Array : Uint16Array;
+    const ordered = new Index(idx.length + distant.length);
+    if (distant.length) {
+      const full = idx.length - blocks;
+      for (let i = 0; i < full; i++) ordered[i] = idx[blocks + i];
+      ordered.set(this.colliderIndices.subarray(0, blocks), full);
+      ordered.set(distant, idx.length);
+      this.bands = { full, light: distant.length, body: blocks };
+    } else {
+      ordered.set(idx);
     }
     const geo = new BufferGeometry();
     const positions = new Float32Array(P);
@@ -619,14 +641,13 @@ export class Island {
     geo.setAttribute('normal', new BufferAttribute(nor, 4, true));
     geo.setAttribute('color', new BufferAttribute(col, 4, true));
     geo.setAttribute('aMat', new BufferAttribute(mat, 4, true));
-    geo.setIndex(n > 65535 ? new BufferAttribute(new Uint32Array(idx), 1) : new BufferAttribute(new Uint16Array(idx), 1));
+    geo.setIndex(new BufferAttribute(ordered, 1));
     geo.computeBoundingSphere();
     geo.computeBoundingBox();
     this.geometry = geo;
     this.detail(0);
     // The fringe is appended after the solid vertices. Both readers use the same positions.
     this.colliderVerts = positions.subarray(0, colliderVertCount * 3);
-    this.colliderIndices = new Uint32Array(colliderIdx);
     this.bottomY = bottom;
     this.topMaxY = topMax;
   }

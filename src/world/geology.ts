@@ -137,3 +137,55 @@ export class Geology {
     };
   }
 }
+
+/**
+ * A light band can cross an entire island. The same inclined stratum
+ * runs through wall and projecting blocks. Broad mineral stains cut
+ * across it from the rim. Use the existing tint, occlusion and depth
+ * channels, leaving both the walking surface and the geometry alone.
+ */
+export function bakeIslandColours(
+  d: IslandDef, pos: number[], colours: number[], masks: number[],
+  wall: { first: number; end: number; small: boolean },
+) {
+  const wet = d.biome === 'lake' || d.biome === 'forest';
+  const high = d.tier === 'high';
+  const pale = d.id === 'goatfell' || d.biome === 'ruin' || d.id === 'shrine_gale';
+  const spacing = d.r < 11 ? .77 : high ? 1.86 : 2.35;
+  const phase = (d.seed % 71) * .389;
+  const scale = d.r < 11 ? .31 : .084;
+  const breadth = pale ? .46 : wet ? .32 : .235;
+  const light = pale ? .24 : d.biome === 'mushroom' ? .17 : .11;
+  const col = new Uint8Array(masks.length * 4);
+  const mat = new Uint8Array(masks.length * 4);
+  const byte = (v: number) => Math.round(clamp(v, 0, 1) * 255);
+  for (let v = 0; v < masks.length; v++) {
+    const m = v * 4;
+    const fringe = masks[v] >>> 16;
+    let tint = colours[v * 3], ao = colours[v * 3 + 1], under = colours[v * 3 + 2];
+    col[m + 2] = byte(tint);
+    // The shaft and the turf skirt have their own boundaries.
+    if (v >= wall.first && v < wall.end && !fringe) {
+      const x = pos[3 * v], y = pos[3 * v + 1], z = pos[3 * v + 2];
+      const bed = (y - strike(x, z)) / ROCK_BED;
+      const stain = noise2(x * scale + y * .011, z * scale + y * .016, d.seed + 37);
+      const band = Math.sin(bed * Math.PI / spacing + phase + .57 * stain);
+      const lime = smoothstep(-.12, .71, band + stain * .56);
+      const dark = 1 - smoothstep(-.98, -.62, band);
+      // Keep cool stone in the recesses. The lightest bed is dry almost
+      // through to the base, so its cut edge reads on the shady side too.
+      const dry = lime * breadth + .13 * stain + (pale ? .23 : 0);
+      tint += light + .29 * lime - .15 * dark + .18 * stain;
+      ao += under * (.12 + .17 * lime) + .052 * stain - .108 * dark;
+      under = under * (1 - dry) + (wet ? .17 * (1 - lime) : 0);
+    }
+    col[m] = byte(tint);
+    col[m + 1] = wall.small ? 255 : 0;
+    col[m + 3] = byte(ao);
+    mat[m] = masks[v] & 255;
+    mat[m + 1] = (masks[v] >>> 8) & 255;
+    mat[m + 2] = byte(under);
+    mat[m + 3] = fringe;
+  }
+  return { col, mat };
+}
