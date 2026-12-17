@@ -242,3 +242,17 @@ The old door is a board hanging over a fall of 1.1 m, taken from a grid at 1 m s
 Before work on the farm, from (5.808, 7.712, 15.112) relative to the centre of Millstone Shelf at 65° desktop, the counts were 112 / 187 / 12 and 1,013,162 / 1,483,299 / 24. Portrait 79° gave 96 / 168 / 12 and 801,169 / 1,370,394 / 24. At the first field (−9.606, 2.538, 13.169), 59° desktop gave 160 / 187 / 13 and 1,058,425 / 1,457,195 / 26. Portrait 73° gave 115 / 167 / 13 and 735,129 / 1,340,866 / 26.
 
 Above the Goatfell pen at (16.649, 5.482, 17.517) and 61° desktop I saw 116 / 189 / 12 and 979,651 / 1,568,233 / 24. Portrait 75° gave 91 / 175 / 12 and 701,387 / 1,489,870 / 24. Parent work on the rails and shepherd’s chest is already visible. The shed and stone circle show stronger detail than the fence. The slivers still need their broken lines.
+
+At the same Millstone angles after the mill and fields were in, I saw 113 / 188 / 12 and 1,090,048 / 1,591,571 / 24 at the mill on desktop and 97 / 169 / 12 and 873,371 / 1,445,324 / 24 in portrait. Looking along the grain I saw 161 / 188 / 13 and 1,130,627 / 1,560,427 / 26 on desktop and 116 / 168 / 13 and 806,567 / 1,413,044 / 26 in portrait. The windmill turned with the vane and reversed at its second stop. Six walking approaches passed.
+
+## How the road meets the bridges
+
+On the first crossing I saw a broad path that misses the uprights on both sides, then the path continues past the new gangway. The cart and Oda’s office have grass right to the door. Apply §§5.2, 5.4, 5.8–5.9 and 6.1–6.2, 6.4 to lead the eye from the arch through the office stop, the two Orchard passages and along the wharf. Use the bridge directions measured on the built route. Put high wear on the stones at the feet of ramps and posts. Fit paired wheel marks and split courses directly to the slopes. Preserve the seeded trees and boulders, playable widths, early apple view, movement traces and jump gaps. Use §§4.3–4.4 for the hauliers’ knots, tie ends and pennants.
+
+Camera positions in the table are relative to the island’s central ground. Portrait adds 14° to the field of view. The before view is a fresh build with the windmill and its new sound.
+
+| Place, position and desktop FOV | Desktop calls | Desktop triangles | Portrait calls | Portrait triangles |
+|---|---|---|---|---|
+| Westgate (−14.5, 2.814, 0), 62° | 542 / 179 / 13 | 2,227,105 / 1,256,681 / 26 | 380 / 166 / 13 | 1,705,257 / 1,199,836 / 26 |
+| Orchard Steps (−5.371, 2.466, 1.092), 63° | 472 / 199 / 13 | 2,114,960 / 1,564,264 / 26 | 334 / 167 / 13 | 1,465,092 / 1,384,576 / 26 |
+| Kitewick (−55.662, 3.172, −9.122), 64° | 454 / 198 / 13 | 2,080,428 / 1,645,240 / 26 | 317 / 169 / 13 | 1,545,091 / 1,479,917 / 26 |
