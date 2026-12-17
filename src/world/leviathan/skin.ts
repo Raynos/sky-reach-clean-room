@@ -1,8 +1,9 @@
-import { DoubleSide, Mesh, ShaderMaterial, Vector3, type Group } from 'three';
+import { DoubleSide, Mesh, ShaderMaterial, Vector3, type Group, type BufferGeometry } from 'three';
 import { detailPlate, SURFACE } from '../../render/detail';
 import { LAYER_SHADOW } from '../../render/engine';
 import { GLSL_COMMON, withShared } from '../../render/shared';
 import type { World } from '../world';
+import { steadyHinge, tailFit } from './saddle';
 import { whaleSurface } from './shape';
 
 // A full swimming beat travels down each blade before the next begins. The
@@ -10,6 +11,7 @@ import { whaleSurface } from './shape';
 const VERT = /* glsl */ `
 uniform float uSwim;
 uniform float uPace;
+uniform float uHinge;
 attribute vec4 aBody;
 varying vec4 vBody;
 varying vec3 vBind;
@@ -29,7 +31,7 @@ void main(){
     // Open the chest almost imperceptibly. Leave the top of the back fixed.
     float chest=exp(-.0009*(p.z-14.)*(p.z-14.))*(1.-smoothstep(-17.,-8.,p.y));
     p+=n*(sin(wave*.71+position.z*.047)*.32*chest);
-    float a=max(0.,(-p.z-33.)*.0147);
+    float a=max(0.,(-p.z-33.-uHinge)*.0147);
     float pulse=bodyBeat-1.78*a;
     float amp=a*a*uPace;
     p.y+=sin(pulse)*6.4*amp;
@@ -212,10 +214,12 @@ void main(){
 }
 `;
 
-export function growSkin(node: Group, world: World) {
-  const close = whaleSurface(false), distant = whaleSurface(true);
+export function growSkin(node: Group, world: World, shell:BufferGeometry) {
+  const fit=tailFit(shell);
+  const close = whaleSurface(false,fit), distant = whaleSurface(true,fit);
+  const hinge = { value: 0 };
   const clock = { value: 0 }, pace = { value: 1 }, song = { value: 0 };
-  const uniforms = withShared({uSwim:clock, uPace:pace, uSong:song, uDetailPlate:{value:detailPlate()}});
+  const uniforms = withShared({uHinge:hinge, uSwim:clock, uPace:pace, uSong:song, uDetailPlate:{value:detailPlate()}});
   const painted = new ShaderMaterial({uniforms, side:DoubleSide, vertexShader:VERT, fragmentShader:FRAG});
   const depth = new ShaderMaterial({uniforms, side:DoubleSide, vertexShader:VERT, colorWrite:false,
     fragmentShader:'void main(){gl_FragColor=vec4(1.);}'});
@@ -233,7 +237,8 @@ export function growSkin(node: Group, world: World) {
     const next = d < (hide.geometry === close ? 232 : 208) ? close : distant;
     if (next !== hide.geometry) shadow.geometry = hide.geometry = next;
   });
-  return (t: number, speed: number, sing: number) => {
+  return (t: number, speed: number, sing: number, rider?:Vector3) => {
+    hinge.value = rider ? steadyHinge(node.worldToLocal(here.copy(rider))) : 0;
     clock.value = t;
     pace.value = speed;
     song.value = sing;

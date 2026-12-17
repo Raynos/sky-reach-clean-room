@@ -5,7 +5,8 @@
  * rested at for ever (`before <= stop`); and with a rider aboard who is not
  * fighting he swims faster than his cruise.
  */
-import { Matrix4, Vector3 } from 'three';
+import { steadyHinge } from '../../src/world/leviathan/saddle';
+import { Matrix4, Vector3, type Mesh } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Input } from '../../src/core/input';
 import { createRpg } from '../../src/game/rpg';
@@ -60,6 +61,34 @@ beforeAll(async () => {
 }, 120_000);
 
 describe('Old Mossback', () => {
+  it('supports the heels on the swimming stock while the blades keep beating', () => {
+    const skin=him.object.getObjectByName('Old Mossback • beneath the garden') as Mesh;
+    const field=skin.geometry.getAttribute('position');
+    const tags=skin.geometry.getAttribute('aBody');
+    const w=new Vector3(),p=new Vector3();
+    const col=him.body.collider(0);
+    let sampled=0,worst=0;
+    for(let i=0;i<field.count;i++){
+      p.fromBufferAttribute(field,i);
+      if(tags.getX(i)!==0||tags.getZ(i)<1.15||p.z> -41.3||p.z< -77)continue;
+      const hinge=steadyHinge(p);
+      expect(Math.max(0,-p.z-33-hinge)).toBe(0);
+      him.object.localToWorld(w.copy(p));
+      const hit=B.physics.world.castRay(new RAPIER.Ray({x:w.x,y:w.y+1,z:w.z},{x:0,y:-1,z:0}),
+        3,false,undefined,undefined,undefined,undefined,c=>c.handle===col.handle);
+      if(!hit)throw new Error('Missing tail support at '+p.toArray());
+      worst=Math.max(worst,Math.abs(1-hit.timeOfImpact));
+      sampled++;
+    }
+    expect(sampled).toBeGreaterThan(150);
+    expect(worst).toBeLessThan(.024);
+    expect(steadyHinge(new Vector3(0,0,0))).toBe(0);
+    expect(steadyHinge(new Vector3(0,30,-64))).toBe(0);
+    expect(steadyHinge(new Vector3(0,-9,-64))).toBe(38);
+    expect(steadyHinge(new Vector3(48,-9,-64))).toBe(0);
+    printOut(`  Tail stock: ${sampled} samples, worst gap ${(1000*worst).toFixed(2)} mm`);
+  });
+
   it('lets the player step onto the keeper’s moving threshold and walk back out', () => {
     const DT = 1 / 60;
     const { physics } = B;

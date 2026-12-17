@@ -131,12 +131,13 @@ function bodyLoft(rings: number, seg: number): BufferGeometry {
 function mossback(z: Zone): void {
   const rng = new Rng(4477);
   const blow = V(0, backY(0, 17), 17);
+  const shell = bodyLoft(16, 12);
 
   const { node, plat } = z.mover('mossback', (k) => {
     const b = k.b;
     backGarden(b, backY);
     k.walk.reset().blob(BACK.rx, BACK.ry, BACK.rz, 3, { color: 0 }, 0, BACK.cy, BACK.cz);
-    k.walk.reset().add(bodyLoft(16, 12), { color: 0 });
+    k.walk.reset().add(shell, { color: 0 });
     const halfThickness = 0.12;
     for (let i = 1; i < MOSSBACK_TAIL_WALK.length; i++) {
       const [z0, y0] = MOSSBACK_TAIL_WALK[i - 1];
@@ -186,7 +187,7 @@ function mossback(z: Zone): void {
   const gills = breathe(node, blow, z.h.world);
   node.rotation.order = 'YXZ';
 
-  const swim = growSkin(node, z.h.world);
+  const swim = growSkin(node, z.h.world, shell);
   const eyes = letHimSee(node, z.h.world);
   let beat = 0;
   let song = 0;
@@ -245,12 +246,12 @@ function mossback(z: Zone): void {
   let puff = 0;
   let blowCool = 0;
   let pace = 1;
-  const place = (t: number) => {
+  const place = (t: number, rider?:Vector3) => {
     swimPath(u, _p);
     swimPath(u + 0.004, _q);
     node.position.set(_p.x, _p.y + Math.sin(t * 0.33) * 1.6, _p.z);
     node.rotation.y = Math.atan2(_q.x - _p.x, _q.z - _p.z);
-    swim(beat, .81 + .2 * pace, song);
+    swim(beat, .81 + .2 * pace, song, rider);
   };
   // West of the wharf the pilot can see his eye turn towards the
   // rising street. All three departures use the same physical whale.
@@ -401,7 +402,7 @@ function mossback(z: Zone): void {
       phrase = 11.6;
       audio.play('whale_song', { pos: node.position, volume: 1.19 });
     } else if (!singing) phrase = 0;
-    place(z.time);
+    place(z.time,player.pos);
     eyes(dt, z.time, player.pos);
     plat.sync(Math.max(dt, 1e-3));
 

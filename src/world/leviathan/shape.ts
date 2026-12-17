@@ -94,11 +94,13 @@ class Hide {
   }
 }
 
-export function whaleSurface(far: boolean) {
+export function whaleSurface(far: boolean, fit?:(p:Vector3,latitude:number)=>void) {
   const b = new Hide();
   b.rings(0, far ? 52 : 124, far ? 36 : 128, false, (t, a, out) => {
     const s = Math.pow(t, 1.56);
-    out.copy(skinPoint(s, Math.asin(Math.sin(a)), Math.cos(a) >= 0 ? 1 : -1));
+    const latitude=Math.asin(Math.sin(a));
+    out.copy(skinPoint(s, latitude, Math.cos(a) >= 0 ? 1 : -1));
+    fit?.(out,latitude);
   });
   for (const side of [-1, 1]) {
     // A long, load-bearing leading arm. The scalloped trailing edge follows
