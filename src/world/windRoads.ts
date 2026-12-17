@@ -1,5 +1,6 @@
 import { CatmullRomCurve3, Vector3 } from 'three';
 import { bus } from '../core/events';
+import { KITE_RUN_ARRIVAL } from '../game/data/journey';
 import { clamp } from '../util/noise';
 import type { River } from './flow';
 import { MillstoneJob } from './millstoneJob';
@@ -166,6 +167,7 @@ export class WindRoads {
         id: 'practice', name: 'The Kite Run', pennant: 'kite_run_pennant', from: 'kitewick', to: 'windfall', start, end,
         lanes: [makeLane('skyward', 'post', pts, 1.6, 7.8)],
       });
+      this.zone.site(KITE_RUN_ARRIVAL, end, 0);
     }
 
     this.add({

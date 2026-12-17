@@ -2,7 +2,7 @@ import type { Emitter, GameEvents } from '../../core/events';
 import { audio } from '../../core/audio';
 import type { Vector3 } from 'three';
 import { smoothstep } from '../../util/noise';
-import { SIDE_ENDINGS, WINDGLASS_LINES } from '../data/journey';
+import { KITE_RUN_ARRIVAL, SIDE_ENDINGS, WINDGLASS_LINES } from '../data/journey';
 import { FERRY_SALVAGE } from '../rpg/ferry';
 import { objectiveNeed } from '../rpg/quests';
 import type { Interactable } from '../../world/sites';
@@ -164,6 +164,7 @@ export class Campaign {
   }
 
   flagTarget(flag: string): string | null {
+    if (flag === 'first_road_passenger' && this.host.rpg.flag('first_road_drawn')) return KITE_RUN_ARRIVAL;
     if (flag === 'oda_last_ride' && this.odaRide) return this.odaPassedOrchard ? 'oda_ride_finish' : 'oda_ride_watch';
     return this.galleryControl(flag);
   }

@@ -170,8 +170,10 @@ export function buildRoadTier(z: Zone): void {
     z.shrine(id, -24, -8, 'windfall', 50, 1.4, 'Windfall Shrine');
     // an updraft off the lake shore lifts you to the lookout's hill
     const up = z.pt(id, 15, -5);
-    z.updraft('windfall_updraft', up.x, up.z, up.y - 1, up.y + 17, 4.6, 15, true, { from: 'windfall', to: 'windfall' });
+    const top = up.clone().add(V(0, 17, 0));
+    z.updraft('windfall_updraft', up.x, up.z, up.y - 1, top.y, 4.6, 15, true, { from: 'windfall', to: 'windfall' });
     z.site('hint_updraft_ridden', up, 0);
+    z.site('windfall_updraft_top', top, 0);
     windCup(z,15,-5);
     homeward(z);
     // a fisher's jetty and a rowboat on the lake

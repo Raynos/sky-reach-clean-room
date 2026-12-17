@@ -70,6 +70,7 @@ export class ReachTravel {
   private readonly motionSources = new Map<string, (dt: number) => Readonly<ReachMotion> | null>();
   private readonly shipment: ShipmentWork;
   private state: Rpg['core']['state'];
+  private lookoutHold = 0;
 
   constructor(private readonly rpg: Rpg, private readonly sites: Sites, private readonly physics: Physics,
       private readonly roads?: Pick<WindRoads, 'rides'>, rescue?: BrisaRescueMotion | null) {
@@ -84,6 +85,25 @@ export class ReachTravel {
 
   pose(npc: string): Readonly<ReachActorPose> | null {
     return this.residents.get(npc)?.pose ?? null;
+  }
+
+  /** Resume a completed first delivery at the lookout after loading the chapter. */
+  resumeLookout(): boolean {
+    const resident = this.residents.get('brisa');
+    const post = this.sites.get(BRISA_LOOKOUT_POST);
+    if (!resident || !post || !this.rpg.flag('first_road_passenger') || !this.rpg.quests.isActive('mq03')) return false;
+    const { pose } = resident;
+    routePoint(post.pos, pose.pos, this.physics);
+    resident.target = post.id;
+    resident.route = null;
+    resident.rest = { pos: pose.pos.clone(), anchor: null };
+    pose.motion = 'idle';
+    pose.canTalk = true;
+    pose.job = null;
+    const pim = this.sites.interactable('pim')?.pos;
+    if (pim) pose.yaw = Math.atan2(pim.x - pose.pos.x, pim.z - pose.pos.z);
+    resident.it.pos.copy(pose.pos);
+    return true;
   }
 
   /** Temporarily lead the same resident through a committed crossing. A null
@@ -122,11 +142,20 @@ export class ReachTravel {
   update(dt: number, phase: KitewickPhase = 'moored'): void {
     const reset = this.state !== this.rpg.core.state;
     this.state = this.rpg.core.state;
-    if (reset) this.shipment.reset();
+    if (reset) {
+      this.shipment.reset();
+      this.lookoutHold = 0;
+    }
     this.shipment.prepare(phase);
+    const atLookout = this.residents.get('brisa')?.target === BRISA_LOOKOUT_POST;
+    if (atLookout && this.rpg.dialog.current?.npcId === 'pim') this.lookoutHold = 3;
+    else this.lookoutHold = Math.max(0, this.lookoutHold - dt);
     const calls = this.rpg.reach.calls;
     for (const [id, resident] of this.residents) {
-      if (reset) this.reset(resident);
+      if (reset) {
+        this.reset(resident);
+        if (id === 'brisa') this.resumeLookout();
+      }
       const request = calls.find((call) => call.npc === id && call.active && call.reply !== null);
       const motion = this.motionSources.get(id)?.(dt);
       const rejoiningWork = !!resident.pose.motionOverride && !motion;
@@ -222,7 +251,8 @@ export class ReachTravel {
       (phase === 'moored' && (this.rpg.quests.isActive('mq07') || this.rpg.flag('kitewick_home'))))) return null;
     if (npc === 'corwin' && phase !== 'moored' && this.onKitewick(resident.pose.pos)) return CORWIN_CLOTH_POST;
     if (npc === 'brisa') {
-      if (this.rpg.flag('first_road_passenger') && this.rpg.quests.isActive('mq03')) {
+      if (this.rpg.flag('first_road_passenger') && (this.rpg.quests.isActive('mq03') ||
+        (resident.target === BRISA_LOOKOUT_POST && this.lookoutHold > 0))) {
         return this.sites.get(BRISA_LOOKOUT_POST) ? BRISA_LOOKOUT_POST : 'windfall_lookout';
       }
       if (this.sites.get(BRISA_CREW_POST) && (this.rpg.quests.isActive('mq08') || (phase !== 'moored' &&
@@ -328,7 +358,9 @@ export class ReachTravel {
     if (dst) resident.rest = { pos: support?.worldToLocal(to.clone()) ?? to.clone(), anchor: support };
     if (span < 0.5) return;
     const walkAnchor = fromTown && !mixed ? town : anchor;
-    const points = crossSky ? this.flight(from, to) : mixed ? this.wharfWalk(from, to, fromTown, town!) : this.walk(from, to, walkAnchor, id);
+    const firstLookout = id === BRISA_LOOKOUT_POST && resident.firstRide !== null;
+    const points = crossSky ? (firstLookout ? this.lookoutFlight(from, to) : this.flight(from, to))
+      : mixed ? this.wharfWalk(from, to, fromTown, town!) : this.walk(from, to, walkAnchor, id);
     const path = new CatmullRomCurve3(points);
     resident.route = { path, length: Math.max(0.5, path.getLength()), anchor: crossSky ? null : walkAnchor,
       motion: crossSky ? 'board' : 'walk', elapsed: 0, end: crossSky && support ? to : null };
@@ -370,6 +402,17 @@ export class ReachTravel {
     second.z += 36;
     const landing = from.clone().lerp(to, 0.97).setY(to.y + 12);
     return [from, rise, first, second, landing, to];
+  }
+
+  private lookoutFlight(from: Vector3, to: Vector3): Vector3[] {
+    const foot = this.sites.pos('hint_updraft_ridden');
+    const top = this.sites.pos('windfall_updraft_top');
+    if (!foot || !top) return this.flight(from, to);
+    const approach = from.clone().lerp(foot, 0.65).setY(Math.max(foot.y, from.y) + 2.4);
+    const mouth = foot.clone().add(new Vector3(0, 2.4, 0));
+    const climb = mouth.clone().lerp(top, 0.54);
+    const bank = top.clone().lerp(to, 0.55).setY(top.y - 1);
+    return [from, approach, mouth, climb, top.clone(), bank, to];
   }
 }
 

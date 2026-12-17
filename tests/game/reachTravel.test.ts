@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ReachTravel } from '../../src/game/director/reachTravel';
 import { BRISA_CREW_POST, RESIDENT_WORKERS } from '../../src/game/director/reachWork';
+import { KITE_RUN_ARRIVAL } from '../../src/game/data/journey';
 import { MAIN_QUEST_IDS } from '../../src/game/data/quests';
 import { FERRY_SALVAGE } from '../../src/game/rpg/ferry';
 import { bindStandIn, buildRealWorld } from '../world/harness';
@@ -147,7 +148,7 @@ describe('Reach rendezvous use the real residents and their live talk points', (
 
   it('takes the actual first delivery to Windfall and meets the player at Pim’s after the call closes', async () => {
     const world = await buildRealWorld();
-    const { rpg, run, director } = bindStandIn(world);
+    const { rpg, run, director, player } = bindStandIn(world);
     const roads = world.zone.windRoads;
     const travel = new ReachTravel(rpg, world.sites, world.physics, roads);
     const brisa = world.sites.interactable('brisa')!;
@@ -160,13 +161,29 @@ describe('Reach rendezvous use the real residents and their live talk points', (
       roads.restore([{ id: 'practice', mode: 'branch', lane: lane.id, points: lane.points.map((p) => p.toArray()) }]);
       expect(roads.get('practice')).toBeDefined();
       rpg.flagEvent('first_road_drawn');
+      const arrival = world.sites.pos(KITE_RUN_ARRIVAL)!;
+      player.teleport(arrival);
+      run(0.3);
+      expect(director!.waypoint?.target?.distanceTo(arrival)).toBeLessThan(0.01);
+      expect(director!.waypoint?.wayId).toBeNull();
       const ride = roads.send('practice')!;
       const tick = () => travel.update(1 / 60);
       run(2, tick);
       expect(travel.ownsRide(ride)).toBe(true);
       expect(brisa.pos.distanceTo(ride.pos)).toBeLessThan(0.85);
       expect(brisa.canUse?.()).toBe(false);
-      run(14, tick);
+      const mouth = world.sites.pos('hint_updraft_ridden')!;
+      const top = world.sites.pos('windfall_updraft_top')!;
+      let lifted = false;
+      const clipped: number[][] = [];
+      run(14, () => {
+        tick();
+        if (!ride.arrived || travel.pose('brisa')?.motion !== 'board') return;
+        if (Math.hypot(brisa.pos.x - mouth.x, brisa.pos.z - mouth.z) < 2 && brisa.pos.y > top.y - 4) lifted = true;
+        if (world.physics.embeddedSpot(brisa.pos)) clipped.push(brisa.pos.toArray());
+      });
+      expect(lifted).toBe(true);
+      expect(clipped).toEqual([]);
       expect(rpg.flag('first_road_passenger')).toBe(1);
       expect(rpg.reach.calls.find((call) => call.id === 'first_road')?.active).toBe(false);
       expect(rpg.quests.isActive('mq03')).toBe(true);
@@ -183,6 +200,19 @@ describe('Reach rendezvous use the real residents and their live talk points', (
       rpg.dialog.close();
       run(5, tick);
       expect(brisa.pos.distanceTo(lookout)).toBeLessThan(4);
+      const landed = brisa.pos.clone();
+      expect(director!.save()).toBe(true);
+      expect(director!.load()).toBe(true);
+      run(0.2, tick);
+      expect(brisa.pos.distanceTo(landed)).toBeLessThan(0.01);
+      expect(brisa.canUse?.()).toBe(true);
+      rpg.dev.completeStep('mq03');
+      rpg.dialog.open('pim');
+      run(5, tick);
+      expect(brisa.pos.distanceTo(landed)).toBeLessThan(0.01);
+      rpg.dialog.close();
+      run(2, tick);
+      expect(brisa.pos.distanceTo(landed)).toBeLessThan(0.01);
     } finally {
       director!.dispose();
       rpg.dispose();

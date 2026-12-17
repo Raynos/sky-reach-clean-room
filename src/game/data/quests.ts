@@ -179,7 +179,7 @@ const MAIN: QuestDef[] = [
         id: 'mount', title: 'Leave a road behind', hint: 'kite_run_pennant',
         objectives: [
           { type: 'flag', flag: 'first_road_drawn', remember: true, text: 'Draw a road at the Kite Run pennant' },
-          { type: 'flag', flag: 'first_road_passenger', remember: true, text: 'See the first rider use your road' },
+          { type: 'flag', flag: 'first_road_passenger', remember: true, text: 'Watch the rider reach the far end of your road' },
         ],
       },
     ],
@@ -197,7 +197,7 @@ const MAIN: QuestDef[] = [
           { type: 'flag', flag: 'glowbridge_ridden', remember: true, optional: true, text: 'Ride a glow bridge' },
           { type: 'flag', flag: 'windriver_ridden', remember: true, optional: true, text: 'Ride a wind river' },
           { type: 'flag', flag: 'updraft_ridden', remember: true, optional: true, text: 'Catch an updraft' },
-          { type: 'reach', location: 'windfall_lookout', text: 'Follow the waiting rider to Windfall lookout' },
+          { type: 'reach', location: 'windfall_lookout', text: 'Follow Brisa up to Pim’s lookout' },
         ],
       },
       {
