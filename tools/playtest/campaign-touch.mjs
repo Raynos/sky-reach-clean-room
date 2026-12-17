@@ -187,7 +187,7 @@ const SAMPLE = `(() => {
   const heskRoad = heskWind ? { mouth: heskWind.pts[0].toArray(), dockSide: heskWind.pts.at(-1).toArray(), dock: get('hesk') } : null;
   const gullWind = route?.wayId?.startsWith('gull_departure') ? g.flows.river(route.wayId) : null;
   // A second boarding can put us one floor below the last gunner.
-  const returnToDeck = q?.id === 'mq09' && q.stepIndex === 1 && route?.target?.y > p.pos.y + 1;
+  const returnToDeck = q?.id === 'mq09' && (q.stepIndex === 1 || q.stepIndex === 2) && route?.target?.y > p.pos.y + 1;
   const gull = (gullWind || returnToDeck) && p.platform?.id === 'cinder_gull' ? p.platform.object : null;
   const gullExit = gull ? (() => {
     const local = gull.worldToLocal(p.pos.clone());
@@ -1174,6 +1174,13 @@ async function move(state) {
       }
       return 'move:climb-gull-stairs';
     }
+    if (ramp && state.mode === 'board' && state.support === 'cinder_gull' && !onStage &&
+        state.floor !== null && state.position[1] - state.floor < 2 && state.time - lastHop > .9) {
+      // A missed launch can return us to the wrong side of the rail.
+      // Stow the board before walking back to the jump stage.
+      if (await tap('.actions .b-board')) lastHop = state.time;
+      return 'move:stow-on-gull';
+    }
     if (ramp && state.mode === 'foot') {
       const target = walkStalls > 0 ? await safeFootHeading(state, ramp) ?? ramp : ramp;
       if (walkStalls > 2 && state.time - lastHop > 1.6 && await tap('.actions .b-jump')) lastHop = state.time;
@@ -1324,6 +1331,19 @@ async function move(state) {
     target = [Math.max(state.position[0], glass[0] + 4.4), glass[1], glass[2] - 0.4];
   }
   if (route.kind === 'rope' && route.entry) {
+    // Back away from a side rail before rounding its post. Repeated
+    // diagonal steps into the same corner cannot reach the approach.
+    if (state.support === 'kitewick_deck' && state.mode === 'foot' &&
+        route.id === 'kitewick:gangway_west' && !state.airborne &&
+        Math.abs(state.position[2] - route.entry[2]) > 1.15 &&
+        state.position[0] < route.entry[0] + 2.75 && state.position[0] > route.entry[0] - 3.5) {
+      const [x,y] = route.entry;
+      const inside = [x + 4.1, y, state.position[2]];
+      if (walkStalls > 0 && state.time - lastHop > 1 && await tap('.actions .b-jump')) lastHop = state.time;
+      footPlan = [];
+      await stick(state, inside, 425, .84);
+      return 'move:inside-wharf-rail';
+    }
     const [sx, sy, sz] = route.entry;
     const [ex, ey, ez] = route.exit;
     const dx = ex - sx, dz = ez - sz;
