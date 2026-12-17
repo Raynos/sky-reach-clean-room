@@ -1,4 +1,4 @@
-/** A clean start against a single live opponent. The local herd or
+/** A clean start against live opponents. The local herd or
  * the Galespine flock rests until the player leaves the trial. The trial uses real attacks, collision,
  * hit-stop, gear, loot and the same fence as the campaign. */
 import { EYE } from '../player/player';
@@ -6,7 +6,7 @@ import { bus } from '../core/events';
 import type { Enemy } from '../game/contracts';
 import type { Game } from '../game/game';
 
-export const meadowTakes={ram:'Turn the ram',puff:'Return the puff',fence:'Old Butterhorn',apple:'Oda’s kite',storm:'Galecaller'};
+export const meadowTakes={ram:'Turn the ram',puff:'Return the puff',fence:'Old Butterhorn',apple:'Oda’s kite',storm:'Galecaller',trio:'Three on the hill'};
 export type MeadowTake=keyof typeof meadowTakes;
 const GROUP='studio_goatfell';
 const ORCHARD='westgate_duel';
@@ -15,6 +15,9 @@ const normalHerd=['goatfell_goats','goatfell_wisps','goatfell_butterhorn'];
 export class Meadow {
   private active=false;
   private opponent?:Enemy;
+  private round=new Set<Enemy>();
+  private turned=false;
+  private returned=false;
   private take:MeadowTake='ram';
   private success=false;
   private done=false;
@@ -25,11 +28,13 @@ export class Meadow {
         this.achieved('A clean hit. Follow the wings as they open.');
       }
       if(this.opponent===enemy&&tag==='fan_reversal'){
+        if(this.take==='trio')this.turned=true;
         if(this.take==='ram')this.achieved('Charge turned. Close in while the ram skids.');
         if(this.take==='apple')this.achieved('The kite is free.');
       }
     });
     bus.on('puffReversed',({source})=>{
+      if(this.take==='trio'&&source&&this.round.has(source))this.returned=true;
       if(this.opponent===source&&this.take==='puff'){
         this.achieved('Returned. Follow the puff and close in.');
       }
@@ -38,6 +43,14 @@ export class Meadow {
       if(this.opponent===enemy)this.achieved('The rails are down. Open the shepherd’s cache.');
     });
     bus.on('enemyKilled',({enemy})=>{
+      if(this.take==='trio'){
+        if(!this.round.delete(enemy)||this.round.size)return;
+        this.done=true;
+        this.cue(this.turned&&this.returned?'You turned the ram and sent a puff home. The hill is yours.':
+          this.turned?'Ram turned. Try sending a puff back too.':this.returned?'Puff returned. Try turning the charge too.':'Hill cleared. Can you turn both kinds of attack?',9);
+        this.refresh();
+        return;
+      }
       if(enemy!==this.opponent)return;
       this.done=true;
       this.cue(this.take==='storm'?'The high pass is clear.':this.take==='apple'?'Carry on up the stairs to Kitewick.':this.take==='fence'&&this.success?'Through the fence, then open the cache.':
@@ -56,7 +69,7 @@ export class Meadow {
   }
   get ready(){return this.active&&!this.released}
   get finished(){return this.done&&this.active}
-  get next():MeadowTake{return this.take==='ram'?'puff':this.take==='puff'?'fence':this.take==='fence'?'apple':this.take==='apple'?'storm':'ram'}
+  get next():MeadowTake{return this.take==='ram'?'puff':this.take==='puff'?'fence':this.take==='fence'?'apple':this.take==='apple'?'storm':this.take==='storm'?'trio':'ram'}
   private rests(id:string){return this.take==='storm'?id==='galespine_crows':normalHerd.includes(id)}
   private get group(){return this.take==='apple'?ORCHARD:GROUP}
 
@@ -65,6 +78,7 @@ export class Meadow {
     const g=this.game;
     this.active=false;
     this.opponent=undefined;
+    this.round.clear();
     g.holdCombat=false;
     g.combat.removeSpawnGroup(GROUP);
     if(this.take==='apple')g.combat.resetGroup(ORCHARD);
@@ -80,6 +94,7 @@ export class Meadow {
     this.take=take;
     this.active=true;
     this.done=this.success=this.released=false;
+    this.turned=this.returned=false;
     const storm=take==='storm',old=take==='fence',puff=take==='puff',apple=take==='apple';
     const defId=storm?'elite_gale':old?'elite_butterhorn':puff?'wisp':'goat';
     const level=storm?10:old?4:apple?1:2;
@@ -121,6 +136,22 @@ export class Meadow {
     }else combat.addSpawnGroup({id:GROUP,defId,level,center,count:1,radius:0,leash:22,respawn:0,rareChance:0,dormant:true,hold:22});
     combat.activateGroup(this.group);
     const e=this.opponent=combat.enemies.find(n=>n.spawnId===this.group&&n.alive)!;
+    if(take==='trio'){
+      this.round.add(e);
+      // The group's own add prefix makes reset retire both wisps and any
+      // puffs still in flight. All three run on the ordinary attack clock.
+      for(const side of [-1,1]){
+        const pos=center.clone();
+        pos.x+=side*2.68*Math.cos(yaw);
+        pos.z-=side*2.68*Math.sin(yaw);
+        const wing=combat.spawnOne('wisp',pos,level,{spawnId:GROUP+':wing'+side,engaged:true});
+        wing.yaw=yaw-Math.PI;
+        wing.state='chase';
+        wing.stateTime=0;
+        wing.stateDur=1;
+        this.round.add(wing);
+      }
+    }
     if(apple){
       // A new wild spawn can wander 2.5 m. Give rehearsal the same
       // starting distance on every retry, while keeping the live ram,
@@ -141,7 +172,8 @@ export class Meadow {
     e.stateDur=1;
     g.holdCombat=true;
     const pad=g.hud.layout!=='desk';
-    this.cue(storm?pad?'Hold the bolt for three pumps. Drag to aim and release.':'Hold K for three pumps. Release to fire.':
+    this.cue(take==='trio'?pad?'Watch the closing wings. Tap the fan to turn the ram or send a puff back.':'G to start. Watch the wings close. K turns a charge or sends a puff back.':
+      storm?pad?'Hold the bolt for three pumps. Drag to aim and release.':'Hold K for three pumps. Release to fire.':
       apple?pad?'Tap Start. Fan the ram as it charges.':'G to start. Tap K when the ram charges.':
       take==='ram'?pad?'Move to start. Tap the fan as the horns come at you.':'G to start. Tap K as the horns reach you.':
       puff?pad?'Tap the fan as the puff reaches you.':'G to start. Tap K as the puff reaches you.':
@@ -163,7 +195,7 @@ export class Meadow {
     if(this.ready&&(Math.hypot(input.move.x,input.move.y)>.11||input.pressed('attack')||input.pressed('dodge')||input.pressed('jump')||input.pressed('skill')))this.release();
     const e=this.opponent;
     if(!e)return;
-    const follow=!this.done&&!e.fx.shoulderRest&&e.alive&&player.alive&&!player.firstPerson&&player.mode==='foot';
+    const follow=this.take!=='trio'&&!this.done&&!e.fx.shoulderRest&&e.alive&&player.alive&&!player.firstPerson&&player.mode==='foot';
     rig.focus=follow?e.pos:null;
     rig.focusWeight=follow&&rig.idleLook>.49?(this.ready?.21:e.state==='attack'?.46:1.22):0;
     rig.extraDist=follow?(this.take==='fence'?1.1:.184):0;

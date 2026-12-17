@@ -45,7 +45,8 @@ export function openStudio(game: Game, params: URLSearchParams) {
   document.body.append(bar);
   const requested = params.get('studio') ?? '';
   let wh: keyof typeof whaleTakes = params.get('variant')==='camp'?'camp':params.get('variant')==='wake'?'wake':'alongside';
-  let trial:MeadowTake=params.get('variant')==='storm'?'storm':params.get('variant')==='apple'?'apple':params.get('variant')==='puff'?'puff':params.get('variant')==='fence'?'fence':'ram';
+  const spar=params.get('variant')??'';
+  let trial:MeadowTake=Object.hasOwn(meadowTakes,spar)?spar as MeadowTake:'ram';
   let high = highTakeFromURL(params.get('variant'));
   let encounter:Encounter=params.get('variant')==='suli'?'suli':params.get('variant')==='pim'?'pim':params.get('variant')==='ring'?'ring':params.get('variant')==='step'?'step':'bell';
   let crownTake: CrownTake = params.get('variant') === 'harrow' ? 'harrow' : params.get('variant') === 'gale' ? 'gale' : 'locks';
