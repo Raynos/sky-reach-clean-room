@@ -173,8 +173,8 @@ export function openStudio(game: Game, params: URLSearchParams) {
   }
   function huntActions(action:(id:string,name:string)=>string):string {
     const tracked=rpg.bounties.tracked;
-    return (!inField && tracked && !tracked.done ? action('trail','To the hunt') : '') +
-      action('wick',tracked?.done?'Collect at Wick’s':inField?'Back to Wick':'Open book');
+    return (!inField && tracked && !tracked.done ? action('trail',(mobile()?'':'G · ')+'To the hunt') : '') +
+      action('wick',(mobile()?'':'V · ')+(tracked?.done?'Collect at Wick’s':inField?'Back to Wick':'Open book'));
   }
   // Only this workshop offers a lift. Combat, proof, bounty contracts,
   // equipment, collection and the island populations stay on the normal path.
@@ -369,7 +369,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
       rpg.dev.setLevel(9);
       for(const flag of ['starter_ram','zephra_freed','kitewick_home','shrine_order:ember','shrine_order:gale','shrine_order:echo'])rpg.core.setFlag(flag);
       for(const unlock of ['board','gust','threaded_line','great_updraft'] as const)rpg.core.unlock(unlock);
-      for(const id of ['board_swift','fan_storm','xbow_bellows'])rpg.core.inventory.add(id,1,{required:true,silent:true,equip:true});
+      for(const id of ['board_swift','fan_storm','xbow_thunder'])rpg.core.inventory.add(id,1,{required:true,silent:true,equip:true});
       rpg.core.inventory.add('tonic_major',5,{silent:true});
       rpg.bounties.refresh();
       visitWick();
@@ -455,6 +455,14 @@ export function openStudio(game: Game, params: URLSearchParams) {
   function act(name:string){
     if(name==='nav'){menu(!open);return}
     if(name==='hide'){setHidden();return}
+    // Keep the pointer released across a direct transfer from the
+    // workshop picker to the book. The browser can grant a late lock.
+    if(stage==='hunts'&&(name==='wick'||name==='trail')&&(rpg.dead||game.director.respawning))return;
+    if(stage==='hunts'&&name==='wick'){
+      visitWick();
+      if(open)menu(false);
+      return;
+    }
     if(open)menu(false);
     if(stage==='boards'&&['coat','cloth','fit','lens','ride','bench','outside','sail'].includes(name)){
       if(name==='bench'){restart();return}
@@ -462,7 +470,6 @@ export function openStudio(game: Game, params: URLSearchParams) {
       cue('');paintActions();remember();return;
     }
     switch(name){
-      case 'wick':if(stage==='hunts')visitWick();return;
       case 'trail':if(stage==='hunts')followHunt();return;
       case 'inspect':
         if(stage==='range'){dock.equip();game.menus.inspect('ranged');}
@@ -527,6 +534,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
     if(game.menus.isOpen||e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;
     const keys: Record<string,string>={KeyZ:'again',KeyH:'hide',KeyG:stage==='encounters'?'begin':stage==='meadow'?meadow.finished?'round':'begin':stage==='crown'?crown.finished?'again':'begin':'sail',KeyV:stage==='range'?'swap-kit':stage==='light'?'next':'outside',KeyT:'nav'};
     if(stage==='range')keys.KeyI='inspect';
+    if(stage==='hunts'){keys.KeyG='trail';keys.KeyV='wick'}
     if(open&&e.code==='Escape')keys.Escape='nav';
     if(e.code==='BracketLeft'||e.code==='BracketRight'){
       const opts=options();
@@ -606,6 +614,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
     if(locked!==!!document.pointerLockElement){
       locked=!!document.pointerLockElement;
       if(locked&&stage==='range')cue('[ ] family · V next weapon · I inspect · H hide',4);
+      else if(locked&&stage==='hunts')cue(inField?'':'G to the hunt · V for Wick’s book',4);
       else if(locked&&stage!=='boards'&&stage!=='world'&&stage!=='meadow'&&stage!=='crown'&&stage!=='encounters')cue('T scenes · [ ] take · Z restart · H hide · G launch · V view',4);
     }
     if(stage==='launch'&&lastPhase!==town.state.phase){lastPhase=town.state.phase;paintActions()}
