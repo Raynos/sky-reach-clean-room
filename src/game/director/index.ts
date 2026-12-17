@@ -35,12 +35,14 @@ import {
 import { LootOrbs, Starfall } from './loot';
 import { islandPoint, Spawner, type GroupRec } from './spawner';
 import { Campaign } from './campaign';
+import { describeChart, type ChartPlan, type ChartRoute } from './chart';
 import { killMatches } from '../rpg/quests';
 import type {
   DirectorHost, DirectorOptions, LootOrb, QuestMarker, QuestMarkerKind, StarShard, Waypoint,
 } from './types';
 
 export type * from './types';
+export type { ChartLeg, ChartPoint, ChartRoute } from './chart';
 export type { RespawnReason } from './events';
 export { Spawner } from './spawner';
 export { LootOrbs, Starfall, ORB_MAGNET_R, ORB_COLLECT_R, ORB_AUTO_COLLECT } from './loot';
@@ -131,6 +133,7 @@ export class Director {
   private readonly done: string[] = [];
 
   private waypointT = 0;
+  private chartPlan: ChartPlan | null = null;
   private readonly suliMarkerLocal = new Vector3();
   private followSuliOnDeck = false;
   private readonly wp: Required<Waypoint> = {
@@ -144,7 +147,7 @@ export class Director {
   /** She has been to the top of the updraft she is on. */
   private legTop = false;
   /** Adrift on the board: the place to come down on (looked for again every so many frames). */
-  private airLand: { pos: Vector3; label: string; kind: Leg['kind']; legs: number } | null = null;
+  private airLand: { pos: Vector3; label: string; kind: Leg['kind']; legs: number; chart: Extract<ChartPlan, { kind: 'air' }> } | null = null;
   private airTick = 0;
 
   private readonly markers: QuestMarker[] = [];
@@ -908,8 +911,24 @@ export class Director {
 
   // ───────────────────────── waypoint ─────────────────────────
 
+  /** A detached snapshot of the live waypoint and its known itinerary. */
+  chartRoute(): ChartRoute | null {
+    const wp = this.waypoint;
+    if (!wp) return null;
+    const { player, rpg, ways, sites } = this.host;
+    return describeChart(wp, player.pos, ways, this.chartPlan, (leg) => {
+      if (!leg.way.open() || (leg.way.needs === 'board' && !rpg.unlocked('board'))) return false;
+      if (leg.kind !== 'shrine') return true;
+      return !rpg.inCombat && rpg.shrines.some((id) => {
+        const at = sites.pos(id);
+        return !!at && Math.hypot(at.x - leg.to.pos.x, at.z - leg.to.pos.z) < 0.15;
+      });
+    });
+  }
+
   private refreshWaypoint(): void {
     const rpg = this.host.rpg;
+    this.chartPlan = null;
     this.wp.near = WAYPOINT_NEAR;
     this.followSuliOnDeck = false;
     const trial = rpg.courier.active;
@@ -1075,6 +1094,7 @@ export class Director {
     wp.legs = 0;
     wp.onWay = false;
     wp.hold = '';
+    this.chartPlan = { kind: 'wait' };
     return true;
   }
 
@@ -1105,6 +1125,7 @@ export class Director {
         wp.kind = 'mover';
         wp.wayId = 'rootvault_return_lift';
         wp.label = 'Cross the gangway onto Anchorhold';
+        this.chartPlan = { kind: 'gangway' };
         return;
       }
     }
@@ -1129,6 +1150,8 @@ export class Director {
     if (!here && standing && !(this.leg && ways.onSpan(this.leg, p, span))) here = ways.nearestPlace(p, false);
     let leg: Leg | null = null;
     let legs = 1;
+    let onward: readonly Leg[] = [];
+    let onwardFrom = 0;
     if (here) {
       const dest = ways.targetPlaces(wp.target);
       const homeGangway = here === 'kitewick_deck' && dest.includes('westgate') && this.host.rpg.flag('kitewick_home')
@@ -1141,6 +1164,7 @@ export class Director {
       }) : null;
       leg = route?.[0] ?? (board && dest.includes(here) ? ways.localLift(here, p, wp.target) : null);
       legs = route?.length || (leg ? 1 : 0);
+      if (route) { onward = route; onwardFrom = 1; }
       if (!leg || leg.way !== this.leg?.way || leg.reversed !== this.leg.reversed) this.legRode = false;
       this.leg = leg;
     } else if (this.leg && this.leg.way.open()) {
@@ -1148,15 +1172,18 @@ export class Director {
       leg = this.leg;
       // carried straight from one way into the next without setting down (a glide that ends in an updraft): follow the next
       const dest = ways.targetPlaces(wp.target);
-      const next = dest.length && leg.to.place ? ways.route(leg.to.place, dest, {
+      const route = dest.length && leg.to.place ? ways.route(leg.to.place, dest, {
         board,
         shrines: this.host.rpg.shrines,
         inCombat: this.host.rpg.inCombat,
-      })?.[0] : null;
+      }) : null;
+      const next = route?.[0];
+      if (route) onward = route;
       if (!finishRiver && next && next.kind !== 'glide' && ways.onSpan(next, p, span)) {
         leg = next;
         this.leg = next;
         this.legRode = true;
+        onwardFrom = 1;
       }
     }
     // adrift on the board: with no way under her (the objective changed in the air), or too far below or wide of the
@@ -1182,9 +1209,14 @@ export class Director {
             inCombat: this.host.rpg.inCombat,
           });
           const on = r?.legs[0];
-          // (the wind carries her from the map wherever she is: no need to come down for that first)
-          if (on?.kind === 'shrine') this.airLand = { pos: on.from.pos, label: ways.label(on), kind: 'shrine', legs: r!.legs.length };
-          else this.airLand = on ? { pos: r!.land.pos, label: ways.landLabel(r!.land), kind: 'glide', legs: r!.legs.length + 1 } : null;
+          this.airLand = null;
+          if (r && on) {
+            const chart = { kind: 'air', landing: r.land, legs: r.legs } as const;
+            // A shrine wind is available from the map without landing first.
+            this.airLand = on.kind === 'shrine'
+              ? { pos: on.from.pos, label: ways.label(on), kind: 'shrine', legs: r.legs.length, chart }
+              : { pos: r.land.pos, label: ways.landLabel(r.land), kind: 'glide', legs: r.legs.length + 1, chart };
+          }
         }
         const a = this.airLand;
         if (!a) return;
@@ -1193,6 +1225,7 @@ export class Director {
         wp.kind = a.kind;
         wp.exit.copy(a.pos);
         wp.legs = a.legs;
+        this.chartPlan = a.chart;
         return;
       }
     }
@@ -1224,6 +1257,7 @@ export class Director {
       wp.wayId = leg.way.id;
       wp.exit.copy(end.pos);
       wp.legs = legs;
+      this.chartPlan = { kind: 'way', first: leg, onward, onwardFrom, onWay: true, exit: end.pos };
       return;
     }
     wp.pos.copy(on ? leg.to.pos : leg.from.pos);
@@ -1233,6 +1267,7 @@ export class Director {
     wp.exit.copy(leg.to.pos);
     wp.legs = legs;
     wp.onWay = on;
+    this.chartPlan = { kind: 'way', first: leg, onward, onwardFrom, onWay: on };
     if (!on && here && leg.kind === 'glow') {
       this.guideGlowBridge(wp, leg, pl.mode === 'foot', p);
     }
