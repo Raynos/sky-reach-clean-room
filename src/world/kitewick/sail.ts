@@ -114,7 +114,7 @@ export function canopy(parent: Group, chosen: () => BoardPatch | null = () => nu
   const dress = lines(points, pos.array as Float32Array, nm.array as Float32Array);
   const colors = geo.getAttribute('color') as BufferAttribute;
   const workshop = shade(pos.array as Float32Array, nm.array as Float32Array, colors);
-  geo.boundingSphere = new Sphere(V(0, 15, 0), 39);
+  geo.boundingSphere = new Sphere(V(0, 15, 0), 41);
   geo.boundingBox = null;
   const mesh = new Mesh(geo, propMaterialDouble());
   mesh.name = 'Kitewick • four quarters of the sun';

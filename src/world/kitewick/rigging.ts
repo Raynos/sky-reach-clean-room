@@ -139,15 +139,18 @@ export function rigging(b: MeshBuilder, index: (panel: number, u: number, v: num
       const spread = ease(center ? 0.59 : 0.41, 0.96, f);
       const scale = 0.17 + spread * 0.83;
       const length = p.span * spread;
+      // The wind turns the streamers along the outer spar. Keep their
+      // sweep in the vertical plane, inside the shipping channel.
+      const sweep = center ? 0 : PI - (p.width < 1 ? .61 : .29) * ease(.38, .803, wind);
       for (let i = 0; i <= n; i++) {
         const t = i / n;
         const wave = 3.85 * time - t * 9 + phase;
         const flutter = sin(wave * 1.87 - 2.4 * t);
-        const dx = center ? 6.2 * t : 2.75 * sin(PI * t) + t * 4.72;
+        const dx = center ? 6.2 * t : 1.18 * sin(PI * t) + t * 1.19;
         const fx = tip.x + side * (spread * dx + 0.71 * sin(wave) * wind * t * scale);
-        const fy = tip.y - (1 - spread) * t * 1.18 + (center ? 1.28 : -4.2) * t * spread
+        const fy = tip.y - (1 - spread) * t * 1.18 + (center ? 1.28 : -2.3 + length * sin(sweep)) * t * spread
           + (1.38 * sin(wave + 2.14) + 0.28 * flutter) * t * wind * scale;
-        const fz = tip.z + length * t + t * 0.26 * (1 - spread) * (0.6 + sin(wave + 1.63));
+        const fz = tip.z + length * t * cos(sweep) + t * 0.26 * (1 - spread) * (0.6 + sin(wave + 1.63));
         const roll = (center ? 0.42 : 1.12) + t * (1.42 * sin(phase + 4.5 * t + 2.9 * time) + 0.35 * flutter) * wind;
         const nx = sin(roll), ny = cos(roll);
         const width = 0.5 * p.width * scale * (0.34 + 0.69 * ease(0, 0.24, t) - 0.47 * ease(0.8, 1, t));
