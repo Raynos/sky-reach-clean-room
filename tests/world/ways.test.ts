@@ -489,9 +489,14 @@ describe('the ways across (real world, headless)', () => {
             at = route.length ? route[route.length - 1].to.place! : at;
             // the waypoint itself: the first leg's entry, named, or the objective once there
             if (route.length) {
-              // (an entry on a moving back has moved on a little since the last refresh)
-              expect(wp.pos.distanceTo(route[0].from.pos), `${key} waypoint at the first leg's entry`).toBeLessThan(0.5);
-              expect(wp.label, key).toBe(W.label(route[0]));
+              if (route[0].kind === 'glow') {
+                expect(wp.pos.distanceTo(route[0].from.pos)).toBeCloseTo(6, 1);
+                expect(wp.label).toBe('Line up at the glow bridge');
+              } else {
+                // An entry on a moving deck may have moved since the last refresh.
+                expect(wp.pos.distanceTo(route[0].from.pos), `${key} waypoint at the first leg's entry`).toBeLessThan(0.5);
+                expect(wp.label, key).toBe(W.label(route[0]));
+              }
               expect(wp.kind, key).toBe(route[0].kind);
             } else {
               expect(wp.kind ?? null, key).toBe(null);
@@ -501,6 +506,21 @@ describe('the ways across (real world, headless)', () => {
         }
         if (key === 'mq05/anchorhold') {
           const bridge = W.ways.find((way) => way.id === 'glow:kitewick-anchorhold')!;
+          const approach = director.waypoint!.pos.clone();
+          const axis = bridge.path[1].clone().sub(bridge.from.pos).setY(0).normalize();
+          player.teleport(approach.clone().addScaledVector(new Vector3(axis.z, 0, -axis.x), 3));
+          player.mode = 'board';
+          run(0.3);
+          expect(director.waypoint!.pos.distanceTo(approach)).toBeLessThan(0.1);
+          player.teleport(approach);
+          player.mode = 'foot';
+          run(0.3);
+          expect(director.waypoint!.label).toBe('Face the glow bridge, then mount to cross');
+          expect(director.waypoint!.pos.distanceTo(bridge.to.pos)).toBeLessThan(0.1);
+          player.mode = 'board';
+          run(0.3);
+          expect(director.waypoint!.label).toBe('Ride straight along the glow bridge');
+          expect(director.waypoint!.pos.distanceTo(bridge.to.pos)).toBeLessThan(0.1);
           const mid = bridge.path[Math.floor(bridge.path.length * 0.35)].clone().add(new Vector3(0, 0.6, 0));
           player.teleport(mid);
           player.mode = 'board';

@@ -831,8 +831,8 @@ function takeWay(wp: Waypoint, step: string): void {
   const way = W.ways.find((w) => w.id === id) ?? null;
   const from = here() ?? '?';
   const exit = wp.exit!.clone();
-  // a two-way way taken backwards starts at its far end
-  const reversed = !!way && !way.oneWay && way.to.pos.distanceTo(wp.pos) < way.from.pos.distanceTo(wp.pos);
+  // The waypoint can show an approach or a crossing, but its exit names the end of the leg.
+  const reversed = !!way && !way.oneWay && way.from.pos.distanceTo(exit) < way.to.pos.distanceTo(exit);
   const dest = (way ? (reversed ? way.from.place : way.to.place) : null) ?? W.targetPlaces(exit)[0] ?? W.nearestPlace(exit, true) ?? '?';
   const entry = way ? (reversed ? way.to.pos : way.from.pos) : wp.pos.clone();
   trace(`${step}: ${wp.label} [${id}] ${from} -> ${dest}, entry ${fmt(entry)}`);

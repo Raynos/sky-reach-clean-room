@@ -52,6 +52,7 @@ export const RESPAWN_SECONDS: Readonly<Record<RespawnReason, number>> = { fell: 
 /** Interactable ids of wind shrines: `windshrine_<siteId>`. */
 export const SHRINE_PREFIX = 'windshrine_';
 export const AUTOSAVE_EVERY = 60;
+const WAYPOINT_NEAR = 5;
 /** Flags the player controller raises; the waypoint points at a `hint_<flag>` site when one exists. */
 export const HINT_FLAGS: readonly string[] = ['windriver_ridden', 'glowbridge_ridden', 'updraft_ridden', 'mossback_landed'];
 
@@ -131,7 +132,7 @@ export class Director {
 
   private waypointT = 0;
   private readonly wp: Required<Waypoint> = {
-    pos: new Vector3(), label: '', finalLabel: '', target: new Vector3(), kind: null, wayId: null, exit: new Vector3(), legs: 0, onWay: false, hold: '',
+    pos: new Vector3(), label: '', near: WAYPOINT_NEAR, finalLabel: '', target: new Vector3(), kind: null, wayId: null, exit: new Vector3(), legs: 0, onWay: false, hold: '',
   };
   /** The way the waypoint is routing through (kept while she is between places). */
   private leg: Leg | null = null;
@@ -906,6 +907,7 @@ export class Director {
 
   private refreshWaypoint(): void {
     const rpg = this.host.rpg;
+    this.wp.near = WAYPOINT_NEAR;
     const trial = rpg.courier.active;
     if (!trial && this.refreshBountyWaypoint()) return;
     const tq = trial ? null : rpg.trackedQuest;
@@ -1163,10 +1165,34 @@ export class Director {
     wp.exit.copy(leg.to.pos);
     wp.legs = legs;
     wp.onWay = on;
+    if (!on && here && leg.kind === 'glow') {
+      this.guideGlowBridge(wp, leg, pl.mode === 'foot', p);
+    }
     if (!on && leg.way.id.startsWith('gull_departure')) {
       const ascent = this.campaign.gullDepartureGuide(wp.pos);
       if (ascent) wp.label = ascent;
     }
+  }
+
+  /** Line up on level ground before the shelf drops below the glow bridge. */
+  private guideGlowBridge(wp: Required<Waypoint>, leg: Leg, onFoot: boolean, player: Vector3): void {
+    const entry = leg.from.pos;
+    const path = leg.way.path;
+    const next = path[leg.reversed ? path.length - 2 : 1];
+    const direction = _v.copy(next).sub(entry).setY(0).normalize();
+    const dx = player.x - entry.x;
+    const dz = player.z - entry.z;
+    const along = dx * direction.x + dz * direction.z;
+    const across = Math.abs(dx * direction.z - dz * direction.x);
+    if (along >= -8 && across < 1.4) {
+      wp.pos.copy(leg.to.pos);
+      wp.label = onFoot ? 'Face the glow bridge, then mount to cross' : 'Ride straight along the glow bridge';
+      return;
+    }
+    wp.pos.copy(entry).addScaledVector(direction, -6);
+    wp.pos.y = this.host.world.groundY(wp.pos.x, wp.pos.z, entry.y + 1, 3) ?? entry.y;
+    wp.near = 1.1;
+    wp.label = 'Line up at the glow bridge';
   }
 
   private resolve(o: Objective, prog: number, hint: string | null, out: Vector3): boolean {

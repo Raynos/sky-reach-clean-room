@@ -124,6 +124,8 @@ export interface StarShard {
 export interface Waypoint {
   readonly pos: Vector3;
   label: string;
+  /** Distance at which the world marker disappears, in metres. */
+  near?: number;
   /** The objective's own text. */
   finalLabel?: string;
   /** The objective's own position. */

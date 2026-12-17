@@ -48,7 +48,7 @@ export interface HudDirector {
   prompt: Interactable | null;
   boss: Enemy | null;
   /** With `kind` set, `pos` is the way to take next (a bridge, a wind) and `label` names it. */
-  waypoint: { pos: Vector3; label: string; kind?: string | null; wayId?: string | null; onWay?: boolean; hold?: string } | null;
+  waypoint: { pos: Vector3; label: string; near?: number; kind?: string | null; wayId?: string | null; onWay?: boolean; hold?: string } | null;
   use(it: Interactable): void;
   questMarkers(): readonly { pos: Vector3; npcId: string; kind: string }[];
 }
@@ -1049,7 +1049,7 @@ export class Hud {
     // face. Keep other objectives, e.g. a collar on the dragon.
     const fightingHere = this.bossShown?.kind === 'grask' && !wp.kind &&
       this.d.rpg.trackedActivity?.id === 'mq09' && dist < 24;
-    if (dist < 5 || fightingHere) {
+    if (dist < (wp.near ?? 5) || fightingHere) {
       this.wp.classList.add('hidden');
       return;
     }
