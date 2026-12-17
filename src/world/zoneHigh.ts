@@ -3,6 +3,7 @@
  * shrines and the Gale Ring that carries you between them, the kite
  * pirates' camp and Crow's Perch.
  */
+import { resident } from './heights/fledgling';
 import { cliffNests, highCradle } from './heights/rookery';
 import { homeSignal } from './heights/perch';
 import { hearth } from './hearth';
@@ -351,6 +352,7 @@ function aerie(z: Zone): void {
     highCradle(k, i, h);
   }
   cliffNests(z);
+  resident(z);
   // the raiders' ladder camp under the great nest: they are stealing eggs
   z.put(id, -6, 6, 0.8, 4).tent('smuggler', 1.1);
   z.put(id, -3, 9, 0, 2).campfire();

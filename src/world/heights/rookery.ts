@@ -215,7 +215,7 @@ export function cliffNests(z: Zone) {
   flutes(b, r, toe, 0.713, 29, shell, 0);
   fault(b, r, toe, 3, shell, 0.831);
   fault(b, r, toe, 7, basalt, 0.539);
-  onCliff(k, V(22.02, -7.008, -38.69), -2.24, 19, 1.21, 2);
+  onCliff(k, V(22.02, -7.008, -38.69), -1.369, 19, 1.21, 1);
   for (let i = 0; i < 10; i++) {
     const a = (TAU * i) / 10;
     const from = round(a, -3.371, 1.971).add(far);

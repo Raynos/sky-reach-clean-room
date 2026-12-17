@@ -1,6 +1,7 @@
-import { Ray, Vector3 } from 'three';
+import { Ray, Scene, Vector3 } from 'three';
 import { expect, it } from 'vitest';
 import { packDetails } from '../../src/world/artDistance';
+import { resident } from '../../src/world/heights/fledgling';
 import { cliffNests, highCradle } from '../../src/world/heights/rookery';
 import { Kit } from '../../src/world/kit';
 import type { Zone } from '../../src/world/zone';
@@ -54,4 +55,32 @@ it('keeps the eight landable nests and their willow roots together at all distan
     expect(top).toBeCloseTo(y, 4);
   }
   g.dispose();
+});
+
+it('animates a single fledgling near the viewer and releases the skinned mesh with its zone', () => {
+  const scene = new Scene(),
+    onView: ((p: Vector3) => void)[] = [],
+    ticks: Array<(dt: number, ctx: { player: { pos: Vector3 } }) => void> = [],
+    disposers: (() => void)[] = [];
+  resident({
+    h: { scene, world: { onView } },
+    ticks,
+    pt: () => new Vector3(),
+    onDispose: (release: () => void) => disposers.push(release),
+  } as unknown as Zone);
+  const bird = scene.children[0],
+    bill = bird.getObjectByName('mandible')!;
+  onView[0](new Vector3(0, 150, 0));
+  expect(bird.visible).toBe(false);
+  const pos = bird.position.clone().add(new Vector3(-4, 3, -3));
+  onView[0](pos);
+  expect(bird.visible).toBe(true);
+  let call = 0;
+  for (let i = 0; i < 210; i++) {
+    ticks[0](1 / 30, { player: { pos } });
+    call = Math.max(call, bill.rotation.x);
+  }
+  expect(call).toBeGreaterThan(0.57);
+  disposers[0]();
+  expect(scene.children).toHaveLength(0);
 });

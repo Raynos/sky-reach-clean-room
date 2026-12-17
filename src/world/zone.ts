@@ -139,7 +139,7 @@ export class Zone {
   startYaw = Math.PI / 2;
   ctx: ZoneCtx | null = null;
   private vents: Vent[] = [];
-  private readonly offBus: (() => void)[] = [];
+  private readonly disposers: (() => void)[] = [];
   private targets: Target[] = [];
   private glowLines: Vector3[][] = [];
   /** Per-frame hooks from the bigger pieces (movers, dungeons). */
@@ -527,12 +527,16 @@ export class Zone {
   }
 
   listen<K extends keyof GameEvents>(type: K, fn: (event: GameEvents[K]) => void): void {
-    this.offBus.push(bus.on(type, fn));
+    this.disposers.push(bus.on(type, fn));
+  }
+
+  onDispose(release: () => void): void {
+    this.disposers.push(release);
   }
 
   dispose(): void {
-    for (const off of this.offBus) off();
-    this.offBus.length = 0;
+    for (const off of this.disposers) off();
+    this.disposers.length = 0;
     this.ctx = null;
     this.ticks.length = 0;
     this.onBind.length = 0;
