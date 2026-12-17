@@ -65,6 +65,9 @@ const MARKER_KIND: Record<Exclude<NpcMarker, null>, QuestMarkerKind> = {
 /** Gallery trigger radius when its site is a plain point. */
 const POINT_TRIGGER_R = 14;
 const CHEST = 0.9;
+const BELFRY_BELL = 'belfry_bell';
+const BELFRY_RUNG = 'belfry_bell_rung';
+const BELFRY_RESPONSE_SECONDS = 1.2;
 
 interface ZoneRt {
   site: Site;
@@ -113,6 +116,7 @@ export class Director {
 
   private froze = false;
   private enteredKeel = false;
+  private belfryAnswer = 0;
   private resp = { active: false, reason: 'fell' as RespawnReason, t: 0, dur: 0, shrine: null as string | null, retryKeel: false };
 
   private stepDirty = true;
@@ -298,6 +302,7 @@ export class Director {
       this.campaign.update(dt, this.canStartHappening());
       this.startCrewHappening();
     }
+    this.updateBelfryAnswer(dt);
     if (this.stepDirty) {
       this.stepDirty = false;
       this.gateDirty = true;
@@ -498,6 +503,7 @@ export class Director {
       let bd = Infinity;
       for (const it of sites.interactables) {
         if (!it.enabled) continue;
+        if (it.id === BELFRY_BELL && rpg.flag(BELFRY_RUNG)) continue;
         const dy = it.pos.y - p.y;
         if (dy > 2.5 || dy < -2.5) continue;
         const dx = it.pos.x - p.x;
@@ -528,6 +534,14 @@ export class Director {
   use(it: Interactable): void {
     const rpg = this.host.rpg;
     if ((it.canUse && !it.canUse()) || !this.campaign.canUse(it)) return;
+    if (it.id === BELFRY_BELL) {
+      if (rpg.flag(BELFRY_RUNG)) return;
+      it.onUse?.();
+      rpg.flagEvent(BELFRY_RUNG);
+      this.belfryAnswer = BELFRY_RESPONSE_SECONDS;
+      this.saveSoon(.25);
+      return;
+    }
     it.onUse?.();
     this.campaign.use(it);
     switch (it.kind) {
@@ -548,6 +562,15 @@ export class Director {
         this.bus.emit('interacted', { id: it.id });
     }
     this.markerT = 0;
+  }
+
+  private updateBelfryAnswer(dt: number): void {
+    const { rpg } = this.host;
+    if (!rpg.flag(BELFRY_RUNG)) return;
+    const quest = rpg.quests.progress('mq06');
+    if (!quest || rpg.quests.currentStep(quest)?.id !== 'bell') return;
+    this.belfryAnswer = Math.max(0, this.belfryAnswer - dt);
+    if (this.belfryAnswer === 0) this.bus.emit('interacted', { id: BELFRY_BELL });
   }
 
   private updateFreeze(): void {
@@ -1501,6 +1524,7 @@ export class Director {
     this.boss = null;
     this.resp.active = false;
     this.enteredKeel = false;
+    this.belfryAnswer = 0;
     this.stepDirty = true;
     this.gateDirty = true;
     this.markerT = -1e9;
