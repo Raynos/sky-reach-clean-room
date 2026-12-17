@@ -1,3 +1,4 @@
+import type { Object3D, Vector3 } from 'three';
 import { lineCoil, hammock, winch, gangwayRail, belay, grating } from './waist';
 import { carronade, DECK_GUNS, ROW, roundShot, powder } from './battery';
 import { spars } from './spars';
@@ -24,6 +25,30 @@ export const HOLD_Y = -11;
 export const GUN_Y = -5.5;
 export const MAIN_Y = 0;
 export const RIG_Y = 13;
+
+const RISERS = [
+  { width: 19, z: -8.2, bottom: GUN_Y },
+  { width: 26.5, z: -30.2, bottom: HOLD_Y },
+];
+const localFoot = V(0, 0, 0);
+
+/** The character controller sweeps the rider's movement, not the ship's.
+ * Between steps a drifting bulkhead can overtake a falling rider. Resolve
+ * that small overlap on the exposed face before the next sweep. A rider
+ * on the ramp itself is already above this band. */
+export function clearGullRisers(hull: Object3D, feet: Vector3, radius: number): void {
+  if (feet.y > hull.position.y || feet.y < hull.position.y + HOLD_Y - .3 ||
+      feet.distanceToSquared(hull.position) > 40 * 40) return;
+  const at = hull.worldToLocal(localFoot.copy(feet));
+  for (const { width, z, bottom } of RISERS) {
+    const clear = z - .25 - radius - .02;
+    if (at.y < bottom - .3 || at.y > bottom + 5.5 - .72 ||
+        Math.abs(at.x) > width / 2 || at.z <= clear || at.z > z + .25) continue;
+    at.z = clear;
+    feet.copy(hull.localToWorld(at));
+    return;
+  }
+}
 
 /**
  * The jump stage each side of the main deck: where it stands along her, how high (just over the
@@ -154,12 +179,13 @@ export function buildGull(z: Zone) {
     floor(k, -13, 13, -30, -24, GUN_Y, true);
     floor(k, -9.5, 9.5, -8, 44, MAIN_Y);
     // risers where one deck drops to the next
-    b.box(19, 5.5, 0.5, { color: HULL, jitter: 0.04 }, 0, GUN_Y + 2.75, -8.2);
-    b.box(26.5, 5.5, 0.5, { color: HULL, jitter: 0.04 }, 0, HOLD_Y + 2.75, -30.2);
-    k.walk.box(19, 5.5, 0.5, { color: 0 }, 0, GUN_Y + 2.75, -8.2).box(26.5, 5.5, 0.5, { color: 0 }, 0, HOLD_Y + 2.75, -30.2);
+    for (const { width, z, bottom } of RISERS) {
+      b.box(width, 5.5, .5, { color: HULL, jitter: .04 }, 0, bottom + 2.75, z);
+      k.walk.box(width, 5.5, .5, { color: 0 }, 0, bottom + 2.75, z);
+    }
     // stairs down, deck to deck
-    ramp(k, 0, 4.6, -8, MAIN_Y, -15.5, GUN_Y);
-    ramp(k, 0, 4.6, -30, GUN_Y, -37.5, HOLD_Y);
+    ramp(k, 0, 4.6, -8, MAIN_Y, -15.5, GUN_Y, true);
+    ramp(k, 0, 4.6, -30, GUN_Y, -37.5, HOLD_Y, true);
     // bulwarks
     rails(k, halfW, -62, -30, HOLD_Y);
     rails(k, halfW, -30, -24, GUN_Y);

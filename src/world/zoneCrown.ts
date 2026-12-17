@@ -14,7 +14,7 @@ import { windheart } from './crown/windheart';
 import { paveCrown } from './crown/pavement';
 import { crownGuides } from './crown/winches';
 import { installGullGear } from './gull/machinery';
-import { buildGull, HOLD_Y, GUN_Y, MAIN_Y, RIG_Y, STAGE_Z0, STAGE_Z1, STAGE_TOP, STAGE_OUT } from './gull/ship';
+import { buildGull, clearGullRisers, HOLD_Y, GUN_Y, MAIN_Y, RIG_Y, STAGE_Z0, STAGE_Z1, STAGE_TOP, STAGE_OUT } from './gull/ship';
 import { bus } from '../core/events';
 import { galeRoad, gullPath } from './layout';
 import { GULL_BROADSIDE_U, GULL_PORT_SHIFT } from './kitewickRoutes';
@@ -153,6 +153,7 @@ function cinderGull(z: Zone): void {
     plat.sync(Math.max(dt, 1e-3));
     gear(dt);
     if (!shown && !wasMeeting) return;
+    if (ctx.player.platform !== plat) clearGullRisers(node, ctx.player.pos, z.h.physics.playerRadius);
     // forge smoke from her stack, cinders off the pods
     smoke -= dt;
     if (smoke <= 0 && ctx.player.pos.distanceToSquared(node.position) < 220 * 220) {

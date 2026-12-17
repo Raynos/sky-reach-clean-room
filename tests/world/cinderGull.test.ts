@@ -20,6 +20,7 @@ import { CameraRig } from '../../src/player/camera';
 import { Player } from '../../src/player/player';
 import type { Engine } from '../../src/render/engine';
 import { foreZ } from '../../src/world/gull/forecastle';
+import { clearGullRisers } from '../../src/world/gull/ship';
 import { buildRealWorld, bindStandIn, type Bound, type BuiltWorld } from './harness';
 
 // her deck heights, in her own frame (zoneCrown.ts)
@@ -206,6 +207,57 @@ describe('the marker on her decks with the Storm Crown to reach (mq10)', () => {
     } finally {
       rider.dispose();
     }
+  });
+
+  it('keeps a fighter circling back from the side of a moving stair out of the bilge', () => {
+    // Turn across the waist of the ramp, leave its side, then push back
+    // up towards the upper landing as the bulkhead moves into her back.
+    const hull = gull.object;
+    const camera = new PerspectiveCamera(56, 874 / 402, .12, 6000);
+    const rig = new CameraRig({ camera, baseFov: 56, applyFov() {} } as unknown as Engine, B.physics);
+    const pad = { move: { x: 0, y: 1 }, look: { x: 0, y: 0 }, scheme: 'touch', held: () => false, pressed: () => false };
+    const rider = new Player(B.physics, pad as unknown as Input, rig, S.rpg);
+    const home = hull.position.clone(), yaw = hull.rotation.y;
+    const local = new Vector3();
+    const faults: string[] = [];
+    try {
+      for (const side of [-1, 1]) for (const dt of [1/60, 1/30]) for (let i = 0; i < 20; i++) {
+        const n = i % 10, fromDeck = i >= 10;
+        const place = (t: number) => {
+          const age = 58.105 + t;
+          hull.position.set(-60 + Math.sin(age * .26) * .7,
+            448 + .5 * Math.sin((1628.455 + t) * .4) + Math.sin(age * .54) * .18,
+            -10 + Math.sin(age * .2) * 2.2);
+          hull.rotation.y = 3.1281287;
+          gull.sync(dt, t !== 0);
+          if (t > 0 && rider.platform !== gull) clearGullRisers(hull, rider.pos, B.physics.playerRadius);
+          B.physics.step(dt);
+        };
+        place(0);
+        const start = fromDeck ? new Vector3((3 + n * .14) * side, -5.44, -29.47) : new Vector3(1.48 * side, -6.89, -32.1);
+        rider.resetRide(hull.localToWorld(start), hull.rotation.y + side * 1.15);
+        for (let frame = 1; frame * dt <= 4.4; frame++) {
+          const t = frame * dt;
+          place(t);
+          const turn = fromDeck ? (t < .195 + n * .01 ? 3.14 : -.69)
+            : (t < .12 + n * .026 ? 1.15 : t < .88 ? .1 : -.69);
+          rig.yaw = hull.rotation.y + side * turn;
+          rider.update(dt);
+          hull.worldToLocal(local.copy(rider.pos));
+          if (local.y < HOLD_Y - .2 || (local.z > -29.7 && local.y < GUN_Y - .4)) {
+            faults.push([side, dt, i, t, ...local.toArray()].map(v => v.toFixed(3)).join(' '));
+            break;
+          }
+        }
+      }
+    } finally {
+      rider.dispose();
+      hull.position.copy(home);
+      hull.rotation.y = yaw;
+      gull.sync(1/60, false);
+      B.physics.step(1/60);
+    }
+    expect(faults).toEqual([]);
   });
 
   it('in the hold: the stairs up to the gun deck (gull_hold_way)', () => {

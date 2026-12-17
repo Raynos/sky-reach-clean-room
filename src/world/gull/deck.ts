@@ -63,12 +63,18 @@ export function floor(k: Kit, x0: number, x1: number, z0: number, z1: number, y:
 
 /** Always build toward +Z. The underside sits 60 cm below the incline.
  * Keep the top of each board on the measured slope of the stairs. */
-export function ramp(k: Kit, x: number, w: number, z0: number, y0: number, z1: number, y1: number): void {
-  if (z1 < z0) return ramp(k, x, w, z1, y1, z0, y0);
+export function ramp(k: Kit, x: number, w: number, z0: number, y0: number, z1: number, y1: number, solidRails = false): void {
+  if (z1 < z0) return ramp(k, x, w, z1, y1, z0, y0, solidRails);
   const len = Math.hypot(z1 - z0, y1 - y0);
   const pitch = -Math.atan2(y1 - y0, z1 - z0);
   for (const b of [k.b, k.walk]) b.push().translate(x, (y0 + y1) / 2, (z0 + z1) / 2).rotateX(pitch);
-  k.walk.box(w, 0.6, len, { color: 0 }, 0, -0.3, 0).pop();
+  k.walk.box(w, 0.6, len, { color: 0 }, 0, -0.3, 0);
+  // The lower two flights have a deep drop beside the moving bulkhead.
+  // Give the handrail and lashing the same bearing as the visible posts.
+  if (solidRails) {
+    for (const s of SIDES) k.walk.box(.16, 1.05, len - .3, { color: 0 }, s * (w / 2 + .019), .38, 0);
+  }
+  k.walk.pop();
   const b = k.b;
   b.box(w, 0.381, len, tar, 0, -0.271, 0);
   const close = detail(b, 'near');
