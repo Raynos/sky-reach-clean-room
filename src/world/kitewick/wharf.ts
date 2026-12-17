@@ -15,8 +15,19 @@ function approach(z: Zone, side: number): void {
   const bank = z.isl('kitewick');
   const b = k.b, rise = 258 - start.y;
   const run = 14.08, w = KITEWICK_RAMP_HALF_WIDTH;
-  const left = V(-w, 0, 0), right = V(w, 0, 0), endL = V(-w, rise, run), endR = V(w, rise, run);
-  k.walk.quad(left, endL, endR, right, { color: P.oak });
+  const length = Math.hypot(rise, run);
+  // Match the planks' depth so a side approach meets a face and the wharf keeps its tall underpass.
+  const timber = { color: P.oak };
+  k.walk.push().rotateX(-Math.atan2(rise, run)).box(2 * w, 0.16, length, timber, 0, -0.08, length / 2);
+  k.walk.pop();
+  // The stone climbs further under the west ramp. Close the taper up to
+  // the first cross-section with full standing clearance.
+  const open = side < 0 ? 8.5 : 5.5;
+  const bottom = -2;
+  const underside = rise * open / run - 0.12;
+  k.walk.quad(V(-w, bottom, 0), V(-w, bottom, open), V(-w, underside, open), V(-w, -0.12, 0), timber);
+  k.walk.quad(V(w, -0.12, 0), V(w, underside, open), V(w, bottom, open), V(w, bottom, 0), timber);
+  k.walk.quad(V(w, underside, open), V(-w, underside, open), V(-w, bottom, open), V(w, bottom, open), timber);
   treads(b, rise, run, w);
   for (const s of SIDES) {
     const x = s * (w - 0.12);
