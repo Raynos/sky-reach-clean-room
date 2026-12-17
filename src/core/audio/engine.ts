@@ -205,11 +205,12 @@ export class Engine {
     this.bedBus.connect(this.sfxBus);
     this.bedBus.connect(g(0.12)).connect(this.sfxRevIn);
 
-    this.musicBus = g();
+    // The first volume ramp starts at silence, including a saved zero slider.
+    this.musicBus = g(0);
     this.musicBus.connect(preComp);
-    this.musicRevIn = g();
+    this.musicRevIn = g(0);
     this.musicRevIn.connect(reverb);
-    this.musicDlyIn = g();
+    this.musicDlyIn = g(0);
     this.musicDlyIn.connect(this.musicDelay);
 
     this.scoreBus = g();
