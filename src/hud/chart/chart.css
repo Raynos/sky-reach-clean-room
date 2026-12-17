@@ -1,0 +1,96 @@
+/* A folding chart. The compass fits the whole sheet. The bearing ticket
+ * goes to the actual next span, including a rider already on a current. */
+#hud .map-stage { background:#f3d9a7; }
+#hud .map-stage::after {
+  content:''; position:absolute; inset:0; pointer-events:none;
+  box-shadow:inset 0 0 7px #71332b58, inset 0 0 40px #94422730;
+}
+#hud .map-stage .map-chips {
+  gap:0; width:max-content; max-width:calc(100% - 75px);
+  padding:3px; border-radius:6px; flex-wrap:nowrap;
+  background:linear-gradient(#53304d,#371d36); box-shadow:0 2px 8px #69263364;
+  border:1px solid #ffe0a4a1;
+}
+#hud .map-stage .map-chips .chip {
+  border:0; border-radius:4px; margin:0;
+  min-height:34px; padding:0 13px; letter-spacing:.018em;
+  background:transparent; box-shadow:none; font-size:12.5px;
+}
+#hud .map-stage .chip[data-id]:not([data-id="all"])::before {
+  content:''; width:7px; height:7px; border:1px solid #ffeac1b0;
+  transform:rotate(45deg); margin-right:2px;
+}
+#hud .map-stage .chip[data-id="low"]::before { background:#b185bc; }
+#hud .map-stage .chip[data-id="road"]::before { background:#83b054; }
+#hud .map-stage .chip[data-id="high"]::before { background:#b2ded7; }
+#hud .map-stage .map-chips .chip.on { color:#482436; background:linear-gradient(#fff2c0,#f5bb60); }
+#hud .map-stage .map-chips .chip.on::before { border-color:#6a3041ba; }
+#hud .map-stage .chart-rose {
+  position:absolute; top:4px; right:5px; width:58px; height:64px; display:block;
+  box-shadow:none; border:0; padding:0; background:transparent; border-radius:50%;
+}
+#hud .map-stage .chart-rose b {
+  display:block; position:absolute; left:0; width:100%; top:0; text-align:center;
+  font:800 14px/1 var(--serif); color:#592337;
+  text-shadow:1px 0 2px #fff3c5,-1px 0 2px #fff3c5;
+}
+#hud .map-stage .chart-rose:hover b { color:#a3222d; }
+#hud .map-stage .map-zoom { gap:6px; }
+#hud .map-stage .map-zoom .mbx {
+  border-radius:9px; color:#ffefc0;
+  background:linear-gradient(145deg,#562e49ef,#391e37f5);
+  border:1px solid #fff1c6cb;
+}
+#hud .map-stage .chart-key {
+  display:flex; align-items:stretch; flex-direction:column; position:absolute;
+  bottom:calc(13px + var(--sab)); left:13px; z-index:1;
+  width:min(330px,calc(100% - 92px)); max-height:55%; text-align:left;
+  gap:4px; padding:11px 15px; min-height:0; white-space:normal;
+  background:linear-gradient(135deg,#44243df2,#341932f0); border:1px solid #ffe4b3;
+  border-radius:8px; box-shadow:0 3px 9px #58304366, inset 0 0 0 3px #461f38,inset 0 0 0 4px #bd875398;
+  text-shadow:0 1px 2px #361634; color:#fff2d9;
+}
+#hud .chart-key .chart-line {
+  display:flex; align-items:center; gap:8px; padding:0;
+  font:700 10px/1.2 system-ui,sans-serif; letter-spacing:.115em;
+  text-transform:uppercase; color:#ffd890;
+}
+#hud .chart-key .gem {
+  display:block; width:8px; height:8px; transform:rotate(45deg); background:#ffca61; border:1px solid #fff9de;
+}
+#hud .chart-key .chart-line small { margin-left:auto; color:#fff1c8; font-size:10px; letter-spacing:.03em; }
+#hud .chart-key strong { font:700 17px/1.15 var(--serif); letter-spacing:.01em; }
+#hud .chart-key .chart-section { width:100%; height:35px; overflow:visible; display:block; }
+#hud .chart-key .chart-rise {
+  display:flex; justify-content:space-between; align-items:center;
+  color:#ffebcd; font:500 12px/1.2 system-ui,sans-serif; letter-spacing:0;
+}
+#hud .chart-key .chart-rise b { color:#a3ebe2; font-size:11px; }
+#hud .mapsplit :is(.map-track,.course-leg) {
+  width:100%; display:flex; gap:10px; font:inherit; color:inherit; cursor:pointer;
+  align-items:center; text-align:left; padding:11px; border-radius:7px;
+}
+#hud .mapsplit .map-track small { white-space:normal; font-size:13px; color:#ffe3c4; }
+#hud .mapsplit .course-leg { background:#ffedcd09; border:1px solid #ffda991c; margin-bottom:4px; }
+#hud .mapsplit .course-leg i {
+  display:grid; place-content:center; flex:none; width:24px; height:24px; border:1px solid currentColor;
+  border-radius:50%; color:#ffe4ac; font:600 14px/1 var(--serif);
+}
+#hud .mapsplit .course-leg small { display:block; margin-top:3px; color:#bce6df; font:500 12px/1.25 system-ui,sans-serif; }
+#hud .mapsplit :is(.map-track,.course-leg):hover { border-color:var(--gold); background:#ffcf9226; }
+#hud.portrait .map-stage .map-chips .chip { min-height:39px; }
+#hud.landscape .map-stage .chart-key { width:min(261px,calc(100% - 82px)); padding:9px 12px; gap:3px; bottom:calc(8px + var(--sab)); }
+#hud.landscape .chart-key .chart-section { height:23px; }
+#hud.landscape .chart-key strong { font-size:15px; }
+#hud.landscape .chart-key .chart-rise { font-size:11px; }
+@media(max-width:970px) {
+  #hud .map-stage .map-chips .chip { padding:0 9px; font-size:12px; gap:4px; }
+}
+@media(max-width:765px) {
+  #hud .map-stage .map-chips .chip { padding:0 8px; font-size:12px; }
+  #hud .map-stage .chip[data-id]:not([data-id="all"])::before { display:none; }
+  #hud .chart-key strong { font-size:16px; }
+}
+@media(max-width:370px) {
+  #hud .map-stage .map-chips .chip { font-size:11px; padding:0 6px; }
+}

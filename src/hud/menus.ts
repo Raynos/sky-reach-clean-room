@@ -10,6 +10,13 @@
  *   hud.onMenu = (n) => menus.toggle(n); hud.onShop = (id) => menus.open('shop', id); hud.onBounty = () => menus.open('bounty');
  */
 import './menus.css';
+import './chart/chart.css';
+import { ChartPaint, rim, skyChart } from './chart/terrain';
+import { windRose } from './chart/miniatures';
+import { bearingText, bridges, itinerary, legText, routeState, section } from './chart/course';
+import type { Way } from '../world/ways';
+import type { IslandDef } from '../world/island';
+import type { ChartRoute } from '../game/director/chart';
 import { Inspection } from './inspection';
 import { Vector3, type WebGLRenderer } from 'three';
 import type { Rpg, InvSlotView, QuestLogEntry, BountyView, ShopItemView } from '../game/rpg';
@@ -32,7 +39,7 @@ export type QualityName = 'low' | 'mid' | 'high';
 
 /** What the map needs from an island (the real world Island satisfies it). */
 export interface MenuIsland {
-  readonly def: {
+  readonly def: Partial<Pick<IslandDef,'hole' | 'paths' | 'biome' | 'ponds'>> & {
     readonly id: string;
     readonly name?: string;
     readonly x: number;
@@ -46,6 +53,7 @@ export interface MenuIsland {
 }
 
 export interface MenuDirector {
+  chartRoute?(): ChartRoute | null;
   readonly discovered: ReadonlySet<string>;
   readonly waypoint: { readonly pos: Vector3; label: string } | null;
   readonly respawning?: boolean;
@@ -87,6 +95,7 @@ export interface MenuDeps {
   rpg: Rpg;
   director: MenuDirector;
   world: { readonly islands: readonly MenuIsland[] };
+  ways?: readonly Way[];
   sites: MenuSites;
   player: MenuPlayer;
   input: MenuInput;
@@ -1294,9 +1303,23 @@ class MenuSystem implements Menus {
     // the list: wind shrines (+ the tracked goal)
     const wp = this.d.director.waypoint;
     const tracked = this.d.rpg.trackedActivity;
-    if (tracked) {
+    const route=m.route;
+    if (tracked||route) {
       s.append(this.secHead('Tracking'));
-      s.append(h('div', 'map-track', `<i class="gem"></i><div><b>${esc(tracked.title)}</b><small>${esc(tracked.stepTitle)}${wp ? ` · ${Math.round(wp.pos.distanceTo(p))} m` : ''}</small></div>`));
+      const track=h('button','map-track',`<i class="gem"></i><div><b>${esc(tracked?.title??'Next stop')}</b><small>${esc(wp?.label??tracked?.stepTitle??'')}${wp?` · ${Math.round(wp.pos.distanceTo(p))} m`:''}</small></div>`);
+      track.addEventListener('click',()=>{m.focusLeg(0);this.hideDetail()});
+      s.append(track);
+    }
+    if(route?.legs.length){
+      s.append(this.secHead('Crossings',route.legs.length===1?'Next leg':route.legs.length+' legs'));
+      for(const [i,l] of route.legs.entries()){
+        const step=h('button','course-leg',`<i>${i+1}</i><div><b>${esc(l.label)}</b><small>${esc(legText(l))}</small></div>`);
+        step.addEventListener('click',()=>{
+          m.focusLeg(i);this.hideDetail();
+        });
+        s.append(step);
+      }
+      if(route.recovery==='landing')s.append(h('p','q-sum','Land here first. Check the route again once your feet touch down.'));
     }
     s.append(this.secHead('Wind shrines', `${shrines.filter((x) => x.unlocked).length} attuned`));
     if (!shrines.length) s.append(h('p', 'mn-none', 'No wind shrines attuned yet.'));
@@ -1804,42 +1827,8 @@ const TIER_INFO: Record<'low' | 'road' | 'high', { name: string; range: string }
   road: { name: 'The Road Isles', range: '≈250 m' },
   high: { name: 'The Gale Heights', range: '300–440 m' },
 };
-/** Darker = lower: a painted height tint. [edge, centre] */
-const TIER_FILL: Record<string, [string, string]> = {
-  low: ['#7a63a8', '#a28dcf'],
-  road: ['#94bf68', '#c6e19a'],
-  high: ['#ead9c2', '#fff7ea'],
-  crown: ['#e3a93f', '#ffe08e'],
-};
 const TIER_SWATCH: Record<string, string> = { low: '#8f78bc', road: '#aed183', high: '#f5ead8', crown: '#f0c35a' };
 const SERIF = "'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif";
-const OUTLINE_N = 30;
-
-let grainCanvas: HTMLCanvasElement | null = null;
-function grain(): HTMLCanvasElement {
-  if (grainCanvas) return grainCanvas;
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const g = c.getContext('2d')!;
-  let seed = 7;
-  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < 900; i++) {
-    const a = rnd() * 0.07;
-    g.fillStyle = rnd() < 0.5 ? `rgba(140,82,64,${a})` : `rgba(255,248,232,${a * 1.4})`;
-    g.fillRect(rnd() * 128, rnd() * 128, 1 + rnd() * 2, 1 + rnd() * 2);
-  }
-  g.strokeStyle = 'rgba(150,96,70,0.05)';
-  for (let i = 0; i < 26; i++) {
-    const x = rnd() * 128;
-    const y = rnd() * 128;
-    g.beginPath();
-    g.moveTo(x, y);
-    g.quadraticCurveTo(x + rnd() * 20 - 10, y + rnd() * 10, x + rnd() * 30 - 15, y + rnd() * 18 - 9);
-    g.stroke();
-  }
-  grainCanvas = c;
-  return c;
-}
 
 class MapView {
   readonly el: HTMLElement;
@@ -1855,6 +1844,10 @@ class MapView {
   private h = 1;
   private dpr = 1;
   private placed = false;
+  route: ChartRoute | null = null;
+  private chosen = 0;
+  private paints = new ChartPaint();
+  private readonly overlook: HTMLElement;
   private filter: TierFilter = 'all';
   private outlines = new Map<string, Float32Array>();
   private order: MenuIsland[] = [];
@@ -1874,26 +1867,31 @@ class MapView {
     this.chips = h('div', 'chips map-chips');
     for (const [id, label] of [['all', 'All'], ['low', 'Underglow'], ['road', 'Road'], ['high', 'Heights']] as [TierFilter, string][]) {
       const c = btn(`chip${id === this.filter ? ' on' : ''}`, label, () => {
-        this.filter = id;
-        this.chips.querySelectorAll('.chip').forEach((e) => e.classList.toggle('on', (e as HTMLElement).dataset.id === id));
-        this.redraw();
+        this.changeFilter(id);
       });
       c.dataset.id = id;
       this.chips.append(c);
     }
     const zoom = h('div', 'map-zoom');
-    zoom.append(
-      btn('ghost sq', ICON.plus, () => this.zoomBy(1.5)),
-      btn('ghost sq', ICON.minus, () => this.zoomBy(1 / 1.5)),
-      btn('ghost sq', ICON.target, () => this.centerOnPlayer()),
-      btn('ghost sq list', ICON.shrine, () => this.onList()),
-    );
-    const legend = h('div', 'map-legend', (['crown', 'high', 'road', 'low'] as const).map((t) => {
-      const info = t === 'crown' ? { name: 'Storm Crown', range: '460 m+' } : { name: TIER_INFO[t].name.replace('The ', ''), range: TIER_INFO[t].range };
-      return `<div><i style="background:${TIER_SWATCH[t]}"></i><span>${info.name}</span><small>${info.range}</small></div>`;
-    }).join(''));
-    const compass = h('div', 'map-compass', '<svg viewBox="0 0 40 40"><path d="M20 3 24 20 20 37 16 20Z" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.4"/><path d="M20 3 24 20H16Z" fill="currentColor"/><path d="M3 20h8M29 20h8" stroke="currentColor" stroke-width="1.4"/></svg><b>N</b>');
-    this.el.append(this.cv, this.chips, compass, zoom, legend);
+    const commands:[string,string,string,()=>void][]=[
+      ['plus','Zoom in',ICON.plus,()=>this.zoomBy(1.5)],
+      ['minus','Zoom out',ICON.minus,()=>this.zoomBy(1/1.5)],
+      ['locate','Find my position',ICON.target,()=>this.centerOnPlayer()],
+      ['list','Wind shrines',ICON.shrine,()=>this.onList()],
+    ];
+    for(const [id,title,mark,action] of commands){
+      const command=btn('ghost sq '+id,mark,action);
+      command.setAttribute('aria-label',title); command.title=title; zoom.append(command);
+    }
+    this.overlook=btn('chart-key','',()=>this.focusLeg(0));
+    this.overlook.title='Show the next crossing';
+    const compass=btn('chart-rose','<b>N</b>',()=>{
+      this.v={cx:0,cz:0,s:mapFit(this.w,this.h)};
+      this.changeFilter('all');
+    });
+    compass.title='Fit the whole Reach';
+    compass.setAttribute('aria-label',compass.title);
+    this.el.append(this.cv, this.chips, compass, zoom, this.overlook);
 
     this.cv.addEventListener('pointerdown', this.onDown);
     this.cv.addEventListener('pointermove', this.onMove);
@@ -1906,17 +1904,21 @@ class MapView {
 
   attach(host: HTMLElement): void {
     host.append(this.el);
+    this.selected=null;
     this.prepare();
     this.ro?.disconnect();
     if (typeof ResizeObserver !== 'undefined') {
       this.ro = new ResizeObserver(() => this.resize());
       this.ro.observe(this.el);
     }
-    // phones reopen on the player (keeping the zoom); the desk keeps its view
-    if (this.placed && this.d.layout() !== 'desk') {
-      this.v.cx = this.d.player.pos.x;
-      this.v.cz = this.d.player.pos.z;
-    }
+    // The player may have taken a ferry or an elevator since last
+    // opening the chart. Always begin on the current floor.
+    this.v.cx=this.d.player.pos.x;
+    this.v.cz=this.d.player.pos.z;
+    this.changeFilter(this.homeBand());
+    this.chosen=0;
+    this.route=this.d.director.chartRoute?.()??null;
+    this.updateKey();
     this.resize();
     this.draw();
   }
@@ -1927,6 +1929,7 @@ class MapView {
     cancelAnimationFrame(this.raf);
     this.raf = 0;
     this.ptrs.clear();
+    this.paints.release();
   }
 
   dispose(): void {
@@ -1943,6 +1946,8 @@ class MapView {
     if (p && center) {
       const pos = this.pickPos(p);
       if (pos) {
+        const height = p.kind==='shrine'?this.shrineList().find(s=>s.id===p.id)?.pos.y:this.order.find(i=>i.def.id===p.id)?.def.y;
+        if(height!==undefined)this.changeFilter(this.homeBand(height));
         this.v.cx = pos.x;
         this.v.cz = pos.z;
         clampMapView(this.v, this.w, this.h);
@@ -1965,19 +1970,7 @@ class MapView {
     if (this.order.length !== isl.length) this.order = [...isl].sort((a, b) => a.def.y - b.def.y);
     for (const i of isl) {
       if (this.outlines.has(i.def.id)) continue;
-      const arr = new Float32Array(OUTLINE_N * 2);
-      for (let k = 0; k < OUTLINE_N; k++) {
-        let p: { x: number; z: number };
-        try {
-          p = i.pointAt((k / OUTLINE_N) * Math.PI * 2, 1);
-        } catch {
-          const a = (k / OUTLINE_N) * Math.PI * 2;
-          p = { x: i.def.x + Math.cos(a) * i.def.r, z: i.def.z + Math.sin(a) * i.def.r };
-        }
-        arr[k * 2] = p.x;
-        arr[k * 2 + 1] = p.z;
-      }
-      this.outlines.set(i.def.id, arr);
+      this.outlines.set(i.def.id,rim(i));
     }
     const disc = this.d.director.discovered;
     const pts: Vector3[] = [this.d.player.pos];
@@ -2021,8 +2014,8 @@ class MapView {
     if (!this.placed && w > 40 && hh > 40) {
       this.placed = true;
       const fit = mapFit(w, hh);
-      const phone = this.d.layout() !== 'desk';
-      this.v = { cx: phone ? this.d.player.pos.x : 0, cz: phone ? this.d.player.pos.z : 0, s: fit * (phone ? 1.35 : 1) };
+      const zoom=this.d.layout()==='portrait'?3.15:this.d.layout()==='landscape'?3.05:2.84;
+      this.v.s = fit*zoom;
     }
     clampMapView(this.v, w, hh);
     this.draw();
@@ -2041,13 +2034,64 @@ class MapView {
     this.redraw();
   }
 
+  private changeFilter(tier:TierFilter){
+    this.filter=tier;
+    for(const e of this.chips.querySelectorAll<HTMLElement>('.chip')){
+      const on=e.dataset.id===tier;
+      e.classList.toggle('on',on);e.setAttribute('aria-pressed',String(on));
+    }
+    this.redraw();
+  }
+
+  private homeBand(y=this.d.player.pos.y):TierFilter{
+    return y<210?'low':y<300?'road':'high';
+  }
+
+  private updateKey(){
+    const r=this.route;
+    const p=this.d.player.pos;
+    const a=Math.round(p.y);
+    const player='You · '+a+' m';
+    if(!r){
+      this.overlook.innerHTML=`<strong>${player}</strong><small>${TIER_INFO[tierGroup(this.homeBand())].name}</small>`;
+      this.overlook.title='Find my position';
+      return;
+    }
+    const on=r.legs[this.chosen];
+    const line=this.chosen>0&&on?on.label:r.label;
+    const text=on?legText(on):bearingText(r.origin,r.waypoint);
+    const caption=this.chosen>0?'Crossing '+(this.chosen+1):routeState(r);
+    this.overlook.innerHTML=`<span class="chart-line"><i class="gem"></i>${esc(caption)}<small>${esc(player)}</small></span>
+      <strong>${esc(line)}</strong>${section(r)}
+      <span class="chart-rise">${esc(text)}<b>${r.legs.length>1?r.legs.length+' legs':''}</b></span>`;
+    this.overlook.title='Show '+line;
+  }
+
+  focusLeg(i:number){
+    const route=this.route;
+    if(!route)return this.centerOnPlayer();
+    const leg=route.legs[i];
+    this.chosen=i;
+    const pts=leg?[...leg.points]:[route.origin,route.waypoint];
+    if(i===0)pts.push(route.waypoint);
+    const xs=pts.map(p=>p[0]),zs=pts.map(p=>p[2]);
+    const x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs);
+    this.v.cx=(x0+x1)*.5;this.v.cz=(z0+z1)*.5;
+    this.v.s=Math.min((this.w-90)/Math.max(34,x1-x0),(this.h-92)/Math.max(34,z1-z0),mapFit(this.w,this.h)*4.35);
+    const base=this.homeBand(pts[0][1]);
+    this.changeFilter(pts.every(p=>this.homeBand(p[1])===base)?base:'all');
+    this.updateKey();
+    clampMapView(this.v,this.w,this.h);
+    this.redraw();
+  }
+
   private centerOnPlayer(): void {
     const p = this.d.player.pos;
     this.v.cx = p.x;
     this.v.cz = p.z;
-    this.v.s = Math.max(this.v.s, mapFit(this.w, this.h) * 1.8);
+    this.v.s = Math.max(this.v.s, mapFit(this.w, this.h) * 2.9);
     clampMapView(this.v, this.w, this.h);
-    this.redraw();
+    this.changeFilter(this.homeBand());
   }
 
   // ── input ──
@@ -2151,6 +2195,7 @@ class MapView {
     let best: MapPick | null = null;
     let bd = 26 * 26;
     for (const s of this.shrineList()) {
+      if(!this.visible(this.homeBand(s.pos.y)))continue;
       const dx = this.sx(s.pos.x) - x;
       const dy = this.sy(s.pos.z) - y;
       const d2 = dx * dx + dy * dy;
@@ -2166,7 +2211,7 @@ class MapView {
         const isl = this.order[i];
         if (!this.visible(isl.def.tier)) continue;
         const o = this.outlines.get(isl.def.id);
-        if (o && pointInPoly(o, wx, wz)) {
+        if (o && pointInPoly(o, wx, wz) && Math.hypot(wx-isl.def.x,wz-isl.def.z)>=(isl.def.hole??0)) {
           best = { kind: 'island', id: isl.def.id };
           break;
         }
@@ -2178,165 +2223,73 @@ class MapView {
   }
 
   // ── painting ──
-  private path(o: Float32Array): void {
-    const g = this.g;
-    const n = o.length / 2;
-    const px = (k: number) => this.sx(o[(k % n) * 2]);
-    const pz = (k: number) => this.sy(o[(k % n) * 2 + 1]);
-    g.beginPath();
-    g.moveTo((px(n - 1) + px(0)) / 2, (pz(n - 1) + pz(0)) / 2);
-    for (let k = 0; k < n; k++) g.quadraticCurveTo(px(k), pz(k), (px(k) + px(k + 1)) / 2, (pz(k) + pz(k + 1)) / 2);
-    g.closePath();
-  }
-
   private draw(): void {
-    const g = this.g;
-    const { w, h: hh } = this;
-    g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    // the cloud sea around the chart
-    const sea = g.createLinearGradient(0, 0, 0, hh);
-    sea.addColorStop(0, '#f0bf9c');
-    sea.addColorStop(1, '#e2a58c');
-    g.fillStyle = sea;
-    g.fillRect(0, 0, w, hh);
-    // parchment square of the zone
-    const x0 = this.sx(-250);
-    const y0 = this.sy(-250);
-    const x1 = this.sx(250);
-    const y1 = this.sy(250);
-    const pr = g.createRadialGradient((x0 + x1) / 2, (y0 + y1) / 2, 10, (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) * 0.75);
-    pr.addColorStop(0, '#f8e4c4');
-    pr.addColorStop(0.7, '#f1d3ab');
-    pr.addColorStop(1, '#e6bb8f');
-    g.save();
-    g.shadowColor = 'rgba(120,52,72,0.35)';
-    g.shadowBlur = 18;
-    g.fillStyle = pr;
-    roundRect(g, x0, y0, x1 - x0, y1 - y0, 14 * Math.min(1, this.v.s * 2));
-    g.fill();
-    g.restore();
-    g.save();
-    roundRect(g, x0, y0, x1 - x0, y1 - y0, 14 * Math.min(1, this.v.s * 2));
-    g.clip();
-    const pat = g.createPattern(grain(), 'repeat');
-    if (pat) {
-      g.fillStyle = pat;
-      g.fillRect(x0, y0, x1 - x0, y1 - y0);
+    const g=this.g, w=this.w, h=this.h, s=this.v.s;
+    if(w<2 || h<2)return;
+    const X=(x:number)=>this.sx(x),Y=(z:number)=>this.sy(z);
+    g.setTransform(this.dpr,0,0,this.dpr,0,0);
+    skyChart(g,w,h,X(0),Y(0),s);
+    const tier=this.homeBand();
+    const all=this.filter==='all';
+    const drawOrder=all?
+      this.order.slice().sort((a,b)=>Number(tierGroup(a.def.tier)===tier)-Number(tierGroup(b.def.tier)===tier)):
+      this.order;
+    // Unseen coasts have been sketched in by other riders. The Warden
+    // adds local names and colour when she lands or passes nearby.
+    for(const isl of drawOrder){
+      const d=isl.def,line=this.outlines.get(d.id);
+      if(!line||!this.visible(d.tier))continue;
+      const x=X(d.x),y=Y(d.z),r=(d.r*1.52+14)*s;
+      if(x<-r||x>w+r||y<-r||y>h+r)continue;
+      const selected=this.selected?.kind==='island'&&this.selected.id===d.id;
+      g.globalAlpha=all&&!selected&&tierGroup(d.tier)!==tier ? .61 : 1;
+      this.paints.draw(g,isl,line,x,y,s,this.disc.has(d.id),selected);
     }
-    // faint survey lines every 50 m
-    g.strokeStyle = 'rgba(150,88,76,0.10)';
-    g.lineWidth = 1;
-    g.beginPath();
-    for (let m = -200; m <= 200; m += 50) {
-      g.moveTo(this.sx(m), y0);
-      g.lineTo(this.sx(m), y1);
-      g.moveTo(x0, this.sy(m));
-      g.lineTo(x1, this.sy(m));
-    }
-    g.stroke();
-
-    // the Great Updraft, once it wakes
-    if (this.d.rpg.unlocked('great_updraft')) {
-      const ux = this.sx(106);
-      const uy = this.sy(106);
-      const ur = Math.max(6, 15 * this.v.s);
-      g.strokeStyle = 'rgba(64,170,190,0.55)';
-      g.lineWidth = 1.6;
-      g.beginPath();
-      for (let a = 0; a < Math.PI * 5; a += 0.2) {
-        const rr = (ur * a) / (Math.PI * 5);
-        const px = ux + Math.cos(a) * rr;
-        const py = uy + Math.sin(a) * rr;
-        if (a === 0) g.moveTo(px, py);
-        else g.lineTo(px, py);
-      }
-      g.stroke();
-    }
-
-    // islands, lowest first so the heights sit on top
-    const lw = Math.max(0.8, Math.min(1.6, this.v.s * 1.4));
-    for (const isl of this.order) {
-      const df = isl.def;
-      const o = this.outlines.get(df.id);
-      if (!o) continue;
-      const vis = this.visible(df.tier);
-      const known = this.disc.has(df.id);
-      g.globalAlpha = vis ? 1 : 0.13;
-      if (known) {
-        // height shadow: higher isles float further above the paper
-        const off = (2 + (df.y / 500) * 7) * Math.min(1.6, Math.max(0.6, this.v.s));
-        g.save();
-        g.translate(off * 0.6, off);
-        this.path(o);
-        g.fillStyle = 'rgba(112,52,78,0.22)';
-        g.fill();
-        g.restore();
-        const [edge, mid] = TIER_FILL[df.tier] ?? TIER_FILL.road;
-        const cx = this.sx(df.x);
-        const cy = this.sy(df.z);
-        const gr = g.createRadialGradient(cx - df.r * this.v.s * 0.25, cy - df.r * this.v.s * 0.3, 0, cx, cy, df.r * this.v.s * 1.15);
-        gr.addColorStop(0, mid);
-        gr.addColorStop(1, edge);
-        this.path(o);
-        g.fillStyle = gr;
-        g.fill();
-        g.lineWidth = lw;
-        g.strokeStyle = df.tier === 'high' ? 'rgba(122,74,92,0.7)' : 'rgba(98,52,72,0.55)';
-        g.stroke();
-      } else {
-        this.path(o);
-        g.fillStyle = 'rgba(255,246,228,0.22)';
-        g.fill();
-        g.setLineDash([3, 3]);
-        g.lineWidth = 1;
-        g.strokeStyle = 'rgba(128,78,82,0.42)';
-        g.stroke();
-        g.setLineDash([]);
-      }
-      if (this.selected?.kind === 'island' && this.selected.id === df.id) {
-        this.path(o);
-        g.lineWidth = 2.5;
-        g.strokeStyle = '#fff4e2';
-        g.stroke();
-        g.lineWidth = 1.2;
-        g.strokeStyle = '#cf9a44';
-        g.stroke();
-      }
-    }
-    g.globalAlpha = 1;
-    g.restore();
-
+    g.globalAlpha=1;
+    bridges(g,this.d.ways??[],X,Y,s,y=>this.visible(this.homeBand(y)));
+    if(this.route)itinerary(g,this.route,X,Y,this.chosen);
     this.drawLabels();
     this.drawMarks();
+    windRose(g,w-34,42,22.5);
   }
 
   private drawLabels(): void {
-    const g = this.g;
-    const placed: [number, number, number, number][] = [];
-    const seen = new Set<string>();
-    const size = Math.round(clamp(10 + this.v.s * 3, 11, 16));
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.lineJoin = 'round';
-    const list = this.order.filter((i) => this.disc.has(i.def.id) && this.visible(i.def.tier)).sort((a, b) => b.def.r - a.def.r);
-    for (const isl of list) {
-      const name = PLACE_NAMES[isl.def.id]?.name ?? isl.def.name;
-      if (!name || seen.has(name)) continue;
-      const big = isl.def.r > 30;
-      g.font = `${big ? 700 : 600} ${big ? size : size - 1}px ${SERIF}`;
-      const tw = g.measureText(name).width;
-      const x = this.sx(isl.def.x);
-      const y = this.sy(isl.def.z);
-      const box: [number, number, number, number] = [x - tw / 2 - 3, y - size / 2 - 2, x + tw / 2 + 3, y + size / 2 + 2];
-      if (box[2] < 0 || box[0] > this.w || box[3] < 0 || box[1] > this.h) continue;
-      if (placed.some((p) => box[0] < p[2] && box[2] > p[0] && box[1] < p[3] && box[3] > p[1])) continue;
-      placed.push(box);
-      seen.add(name);
-      g.lineWidth = 3.5;
-      g.strokeStyle = 'rgba(255,244,226,0.92)';
-      g.strokeText(name, x, y);
-      g.fillStyle = isl.def.tier === 'low' ? '#3a1f4a' : '#4a2546';
-      g.fillText(name, x, y);
+    const g=this.g;
+    const placed:[number,number,number,number][]=[];
+    const seen=new Set<string>();
+    const size=Math.round(clamp(11.5+this.v.s*1.55,12,18));
+    g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
+    const avoid=(p:Vector3,r:number)=>{
+      const x=this.sx(p.x),y=this.sy(p.z);
+      placed.push([x-r,y-r,x+r,y+r]);
+    };
+    avoid(this.d.player.pos,18);
+    if(this.d.director.waypoint)avoid(this.d.director.waypoint.pos,14);
+    for(const s of this.shrineList())if(this.visible(this.homeBand(s.pos.y)))avoid(s.pos,12);
+    for(const mark of this.d.director.questMarkers())if(mark.kind!=='questActive')avoid(mark.pos,11);
+    placed.push([0,0,Math.min(this.w,355),57],[this.w-68,0,this.w,69],
+      [this.w-61,this.h-(this.d.layout()==='portrait'?220:165),this.w,this.h],
+      [0,this.h-this.overlook.offsetHeight-20,this.overlook.offsetWidth+15,this.h]);
+    const list=this.order.filter(i=>this.disc.has(i.def.id)&&this.visible(i.def.tier)).sort((a,b)=>b.def.r-a.def.r);
+    for(const {def:d} of list){
+      const name=PLACE_NAMES[d.id]?.name??d.name;
+      if(!name||seen.has(name))continue;
+      const big=d.r>=28;
+      g.font=`${big?700:600} ${big?size:size-1}px ${SERIF}`;
+      const tw=g.measureText(name).width;
+      const x=clamp(this.sx(d.x),tw/2+10,this.w-tw/2-10),y=this.sy(d.z),r=d.r*this.v.s;
+      if(Math.abs(x-this.sx(d.x))>r+14 || y<-r || y>this.h+r)continue;
+      const offsets=[r*.62+size,-r-size,r+size*1.7,-r*.43,0];
+      for(const off of offsets){
+        const yy=y+off;
+        const b:[number,number,number,number]=[x-tw/2-4,yy-size/2-3,x+tw/2+4,yy+size/2+3];
+        if(b[0]<1||b[1]<4||b[2]>this.w-1||b[3]>this.h-3)continue;
+        if(placed.some(a=>b[0]<a[2]&&b[2]>a[0]&&b[1]<a[3]&&b[3]>a[1]))continue;
+        placed.push(b);seen.add(name);
+        g.lineWidth=size*.3;g.strokeStyle='#fff2cb';g.strokeText(name,x,yy);
+        g.fillStyle=d.tier==='low'?'#452648':'#4c2434';g.fillText(name,x,yy);
+        break;
+      }
     }
   }
 
@@ -2345,6 +2298,7 @@ class MapView {
     const dir = this.d.director;
     // quest givers / turn-ins
     for (const m of dir.questMarkers()) {
+      if(!this.visible(this.homeBand(m.pos.y)))continue;
       const x = this.sx(m.pos.x);
       const y = this.sy(m.pos.z);
       const turn = m.kind === 'questTurnIn';
@@ -2362,6 +2316,7 @@ class MapView {
     }
     // wind shrines
     for (const s of this.shrineList()) {
+      if(!this.visible(this.homeBand(s.pos.y)))continue;
       const x = this.sx(s.pos.x);
       const y = this.sy(s.pos.z);
       const sel = this.selected?.kind === 'shrine' && this.selected.id === s.id;
@@ -2432,17 +2387,6 @@ class MapView {
     g.stroke();
     g.restore();
   }
-}
-
-function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
-  const rr = Math.max(0, Math.min(r, w / 2, h / 2));
-  g.beginPath();
-  g.moveTo(x + rr, y);
-  g.arcTo(x + w, y, x + w, y + h, rr);
-  g.arcTo(x + w, y + h, x, y + h, rr);
-  g.arcTo(x, y + h, x, y, rr);
-  g.arcTo(x, y, x + w, y, rr);
-  g.closePath();
 }
 
 /** Even-odd test against an outline of x,z pairs. */

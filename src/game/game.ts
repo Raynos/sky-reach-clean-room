@@ -194,12 +194,13 @@ export class Game {
       if(enemy===this.orchardGuest)this.orchardGuest=null;
     });
     this.player.respawnPoint = (out) => this.director.shrinePoint(out);
-    this.hud = new Hud({ root: root.querySelector('#hud') as HTMLElement, input: this.input, rpg: this.rpg, player: this.player, rig: this.rig, combat: this.combat, physics: this.physics, world: this.world, sites: this.sites });
+    this.hud = new Hud({ root: root.querySelector('#hud') as HTMLElement, input: this.input, rpg: this.rpg, player: this.player, rig: this.rig, combat: this.combat, physics: this.physics, world: this.world, sites: this.sites, ways: this.zone.ways.ways });
     this.hud.director = this.director;
     guideLift(this);
     this.onUpdate.push(listen(this));
     lureBells(this.zone);
     this.menus = createMenus({
+      ways: this.zone.ways.ways,
       renderer: this.engine.renderer,
       root: this.hud.root, rpg: this.rpg, director: this.director, world: this.world, sites: this.sites, player: this.player, input: this.input, audio,
       quality: () => this.engine.quality.name,

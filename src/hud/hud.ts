@@ -19,6 +19,7 @@ import { ITEMS } from '../game/data/items';
 import type { CameraRig } from '../player/camera';
 import type { Player } from '../player/player';
 import type { World } from '../world/world';
+import type { Way } from '../world/ways';
 import type { Interactable, Sites } from '../world/sites';
 import { PLACE_NAMES } from '../world/names';
 import { ICON } from './icons';
@@ -63,6 +64,7 @@ export interface HudDeps {
   combat: Combat;
   physics: Pick<Physics, 'occludesCamera'>;
   world: World;
+  ways?: readonly Way[];
   sites: Sites;
 }
 
