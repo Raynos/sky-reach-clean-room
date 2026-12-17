@@ -74,7 +74,7 @@ const DOORS = [0x3f9aa0, 0xd9553f, 0xe6ae3c, 0x6a8f4a, 0x94608e];
 
 export class Kit {
   /** Opaque props. */
-  readonly b = new MeshBuilder();
+  constructor(readonly b = new MeshBuilder()) {}
   /** Thin two-sided things: cloth, sails, flags, kites. */
   readonly cloth = new MeshBuilder();
   /** Walkable extras that need exact shapes (stairs, ramps, decks). */

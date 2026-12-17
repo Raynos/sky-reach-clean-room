@@ -13,6 +13,7 @@ import { growLeaves } from '../render/canopy';
 import { LAYER_SHADOW } from '../render/engine';
 import { underworks } from './underworks';
 import { gardens } from './hangingGardens';
+import { SceneryBuilder } from './skyline';
 import { stageIslandArt, tierAt, type ViewTier } from './artDistance';
 import { MeshBuilder } from '../util/meshBuilder';
 import { Rng } from '../util/rng';
@@ -112,7 +113,7 @@ export class World {
       const clear = this.clearings.get(def.id) ?? [];
       let props: Mesh | null = null;
       if (!def.bare) {
-        const b = new MeshBuilder();
+        const b = new SceneryBuilder();
         dressIsland(isl, b, rng, clear, this.trunkColliders);
         b.reset();
         gardens(b,isl);

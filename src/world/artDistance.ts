@@ -1,5 +1,6 @@
-import type { BufferGeometry, Object3D } from 'three';
+import { BufferAttribute, type BufferGeometry, type Object3D } from 'three';
 import type { MeshBuilder } from '../util/meshBuilder';
+import { SceneryBuilder } from './skyline';
 import type { World } from './world';
 
 export type ViewTier = 0 | 1 | 2;
@@ -13,10 +14,16 @@ const slices = new WeakMap<MeshBuilder, Slice[]>();
  * bench and the street at a distance can share the same draw call. */
 export function detail(b: MeshBuilder, layer: Range): () => void {
   let list = slices.get(b);
-  if (!list) slices.set(b, list = []);
+  if (!list) slices.set(b, (list = []));
   const part = { start: b.vertexCount, end: b.vertexCount, slot: range[layer] };
   list.push(part);
-  return () => { part.end = b.vertexCount; };
+  return () => {
+    part.end = b.vertexCount;
+  };
+}
+
+function staged(b: MeshBuilder) {
+  return slices.has(b) || (b instanceof SceneryBuilder && b.skyline);
 }
 
 /**
@@ -32,22 +39,36 @@ export function detail(b: MeshBuilder, layer: Range): () => void {
 export function packDetails(b: MeshBuilder, geo: BufferGeometry): TierSwitch {
   const marks = slices.get(b);
   const indices = geo.index?.array;
-  if (!marks || !indices) return () => {};
-  const flags = new Uint8Array(b.vertexCount).fill(range.always);
-  for (const mark of marks) flags.fill(mark.slot, mark.start, mark.end);
+  if (!staged(b) || !indices) return () => {};
+  // A hand-authored 'always' must also override automatic reduction.
+  const automatic = 255;
+  const flags = new Uint8Array(b.vertexCount).fill(automatic);
+  for (const mark of marks ?? []) flags.fill(mark.slot, mark.start, mark.end);
+  const extra = b instanceof SceneryBuilder ? b.complete(flags, automatic, range.throughMid) : [];
+  const slotOf = (v: number) => (flags[v] === automatic ? range.always : flags[v]);
   const end = [0, 0, 0, 0, 0];
-  for (let j = 0; j < indices.length; j += 3) end[flags[indices[j]]] += 3;
+  for (let j = 0; j < indices.length; j += 3) end[slotOf(indices[j])] += 3;
   for (let i = 1; i < end.length; i++) end[i] += end[i - 1];
   const start = [0, ...end.slice(0, 4)];
   const cursor = start.slice();
-  const copy = indices.slice();
+  const copy = extra.length ? indices : indices.slice();
+  const sorted = !extra.length
+    ? indices
+    : indices instanceof Uint32Array
+      ? new Uint32Array(indices.length + extra.length)
+      : new Uint16Array(indices.length + extra.length);
   for (let j = 0; j < copy.length; j += 3) {
-    const slot = flags[copy[j]];
+    const slot = slotOf(copy[j]);
     const dst = cursor[slot];
-    indices[dst] = copy[j];
-    indices[dst + 1] = copy[j + 1];
-    indices[dst + 2] = copy[j + 2];
+    sorted[dst] = copy[j];
+    sorted[dst + 1] = copy[j + 1];
+    sorted[dst + 2] = copy[j + 2];
     cursor[slot] += 3;
+  }
+  if (extra.length) {
+    sorted.set(extra, indices.length);
+    geo.setIndex(new BufferAttribute(sorted, 1));
+    end[range.far] += extra.length;
   }
   const set: TierSwitch = (tier) => geo.setDrawRange(start[tier], end[tier + 2] - start[tier]);
   set(0);
@@ -61,9 +82,9 @@ export function tierAt(last: ViewTier, meters: number, first: number, second: nu
   return 2;
 }
 
-/** Keep existing static island batches. Ignore unmarked kits entirely. */
+/** Keep existing static island batches. Skip kits with no distance-dependent details. */
 export function stageIslandArt(world: World, id: string, b: MeshBuilder, geo: BufferGeometry): void {
-  if (!slices.has(b) || !geo.boundingSphere) return;
+  if (!staged(b) || !geo.boundingSphere) return;
   const { radius } = geo.boundingSphere;
   const footprint = world.byId.get(id)?.def.r ?? radius;
   stageArt(world, b, geo, Math.max(footprint, radius));
@@ -72,18 +93,18 @@ export function stageIslandArt(world: World, id: string, b: MeshBuilder, geo: Bu
 /** Keep the range test centred on a moving deck even if the hull is
  * parented to another moving object. Collision indices never change. */
 export function stageMobileArt(world: World, anchor: Object3D, b: MeshBuilder, geo: BufferGeometry): void {
-  if (slices.has(b) && geo.boundingSphere) stageArt(world, b, geo, geo.boundingSphere.radius, anchor);
+  if (staged(b) && geo.boundingSphere) stageArt(world, b, geo, geo.boundingSphere.radius, anchor);
 }
 
 function stageArt(world: World, b: MeshBuilder, geo: BufferGeometry, footprint: number, anchor?: Object3D): void {
   const center = geo.boundingSphere!.center;
   const worldCenter = center.clone();
-  const first = 48 + Math.min(75, footprint);
+  const first = 36 + Math.min(75, footprint);
   const view = packDetails(b, geo);
   let tier: ViewTier = 0;
   world.onView.push((camera) => {
     if (anchor) anchor.localToWorld(worldCenter.copy(center));
-    const next = tierAt(tier, camera.distanceTo(worldCenter), first, first + 80);
+    const next = tierAt(tier, camera.distanceTo(worldCenter), first, Math.max(107, first + 49));
     if (tier === next) return;
     view(next);
     tier = next;

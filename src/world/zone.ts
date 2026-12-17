@@ -25,6 +25,7 @@ import { Rng } from '../util/rng';
 import type { Flows } from './flow';
 import type { Island } from './island';
 import { C, Kit } from './kit';
+import { SceneryBuilder } from './skyline';
 import { stageIslandArt, stageMobileArt } from './artDistance';
 import { buildWindShrine } from './kitewick/shrine';
 import { practiceBird } from './kitewick/practiceBird';
@@ -163,7 +164,7 @@ export class Zone {
   /** Kit for an island's structures (one mesh per island, so it culls). */
   kit(id: string): Kit {
     let k = this.kits.get(id);
-    if (!k) this.kits.set(id, (k = new Kit()));
+    if (!k) this.kits.set(id, (k = new Kit(new SceneryBuilder())));
     return k;
   }
 
@@ -400,7 +401,7 @@ export class Zone {
   }
 
   pieceKit(build: (k: Kit) => void, shadow = true): { node: Group; kit: Kit } {
-    const k = new Kit();
+    const k = new Kit(new SceneryBuilder());
     k.at(0, 0, 0, 0);
     build(k);
     const g = new Group();

@@ -493,3 +493,19 @@ The near-bank run above is the before measurement for the post-office approach. 
 | Call Board | 175 / 507 / 13 | 1,662,270 / 2,602,491 / 26 | 151 / 388 / 13 | 1,424,659 / 1,930,014 / 26 |
 
 The plum adds one leaf draw per pass. The cart blanket, awning, ivy, mail, flowers, rain chain and votives share existing batches. Each wick uses 70 triangles of the moving fire material. The first trial using nine full fires cost another 35,226 triangles here. The crystal is visible from the arch after turning the decorative vanes without changing the recovery position. A separate physical check exercised 24 passes through the office door and eight shrine approaches across 30 and 60 Hz. The two real new-game runs, through the conversation and past it, retained the same camera clearance on both layouts. The opening remains over budget, particularly on the long view between the towers. I traced the opaque batches and shadow submissions at those same camera positions to locate where distance detail would matter most.
+
+### Holding the distant skyline
+
+I traced the long view from Westgate again. At the start, 707,000 of the desktop scene’s triangles belonged to a single opaque prop material more than 225 m away. The view included distant harps, rigging and iron. I kept the existing paint and vertex positions. Round fittings use fewer columns around their circumference in the last distance band. Small closed fittings drop from the final range, with exceptions for emissive pieces and hand-marked art. The segments of both the sides and caps of a tapered post must meet without cracks. The tests also exercise the two seams on a ring and a return to its full geometry.
+
+I compared both versions in the same browser frame, under one clock and camera. I moved through the title, the first bridge, the low Orchard line and the sailing village with the camera following the player. The table gives submitted triangles before and after, shadow / scene, leaving out the unchanged 26 post triangles. Both layouts ran in the desktop browser with quality fixed for the comparison.
+
+| Scene | Desktop before | Desktop after | Portrait before | Portrait after |
+|---|---|---|---|---|
+| Title | 1,439,188 / 2,481,660 | 1,269,918 / 2,203,092 | 1,193,653 / 1,921,304 | 1,090,151 / 1,722,030 |
+| After Begin | 1,355,010 / 2,557,419 | 1,227,320 / 2,299,397 | 1,147,431 / 2,048,790 | 1,047,841 / 1,859,160 |
+| First bridge | 1,502,475 / 2,586,851 | 1,391,827 / 2,369,903 | 1,253,873 / 2,021,884 | 1,172,839 / 1,869,298 |
+| Wharf approach | 1,758,713 / 2,618,777 | 1,473,154 / 2,253,170 | 1,413,677 / 1,908,018 | 1,215,314 / 1,652,453 |
+| Launch, 14.9 s | 1,694,169 / 2,465,232 | 1,507,350 / 2,205,283 | 1,537,817 / 2,039,201 | 1,370,598 / 1,818,092 |
+
+On the wharf approach, taking the largest absolute RGB channel difference at each pixel gave an average of 0.052 on desktop and 0.079 on portrait, both out of 255. The paired images still showed individual differences on thin wires and tiny fittings. Reducing the distant leaf cards in an earlier trial shifted the title foliage more visibly, so I kept the fuller canopy. In the headless world without grass, the additional prop indices occupied 2,055,348 bytes. This remains above the original mobile triangle budget.
