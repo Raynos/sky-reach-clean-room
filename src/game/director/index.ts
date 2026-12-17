@@ -217,7 +217,7 @@ export class Director {
       this.gateDirty = true;
     });
     on('encounterStarted', ({ id }) => {
-      if (id === 'windfall_raid') this.host.rpg.core.toast('Red kites on the wind! Knock them off the Windfall.', 'quest');
+      if (id === 'windfall_raid') this.host.rpg.core.toast('Red kites on the wind! Turn their sail or drive them off.', 'quest');
     });
     on('interacted', () => (this.gateDirty = true));
     on('playerGust', (event) => this.campaign.practiceGust(event));
@@ -501,12 +501,19 @@ export class Director {
     return !g || this.host.combat.groupAlive(g) === 0;
   }
 
+  private canTalkHere(includeArmed = true): boolean {
+    const { combat, player } = this.host;
+    return !this.spawner.encounterThreatNear(player.pos, includeArmed) &&
+      !combat.enemies.some((enemy) => enemy.alive && enemy.engaged && enemy.pos.distanceToSquared(player.pos) < 25 ** 2);
+  }
+
   private updateInteract(): void {
     const { rpg, player: pl, sites } = this.host;
     let best: Interactable | null = null;
     if (pl.mode === 'foot' && pl.alive && !rpg.dead && !this.resp.active && rpg.dialog.current === null) {
       const p = pl.pos;
       let bd = Infinity;
+      let canTalk: boolean | undefined;
       for (const it of sites.interactables) {
         if (!it.enabled) continue;
         if (it.id === BELFRY_BELL && rpg.flag(BELFRY_RUNG)) continue;
@@ -518,7 +525,7 @@ export class Director {
         if (d2 > it.radius * it.radius || d2 >= bd) continue;
         if (it.canUse && !it.canUse()) continue;
         if (!this.heldOk(it) || !this.campaign.canUse(it)) continue;
-        if (it.kind === 'npc' && this.host.combat.enemies.some((e) => e.alive && e.engaged && e.pos.distanceToSquared(p) < 25 * 25)) continue;
+        if (it.kind === 'npc' && !(canTalk ??= this.canTalkHere())) continue;
         if (it.kind === 'shrine') {
           // a shrine you already woke at is a place to rest, and nobody rests in the middle of a fight
           const mine = it.id === SHRINE_PREFIX + rpg.lastShrine;
@@ -540,6 +547,7 @@ export class Director {
   use(it: Interactable): void {
     const rpg = this.host.rpg;
     if ((it.canUse && !it.canUse()) || !this.campaign.canUse(it)) return;
+    if (it.kind === 'npc' && (rpg.dialog.current || !this.canTalkHere())) return;
     if (it.id === BELFRY_BELL) {
       if (rpg.flag(BELFRY_RUNG)) return;
       it.onUse?.();
@@ -581,8 +589,11 @@ export class Director {
   }
 
   private updateFreeze(): void {
-    const pl = this.host.player;
-    const want = this.host.rpg.dialog.current !== null || this.resp.active;
+    const { player: pl, rpg } = this.host;
+    // A briefing can arm an encounter; let the already open conversation finish
+    // unless enemies are actually on the scene. An armed encounter blocks reopening it.
+    if (rpg.dialog.current && !this.campaign.showingLookout && !this.canTalkHere(false)) rpg.dialog.close();
+    const want = rpg.dialog.current !== null || this.resp.active;
     if (want) {
       if (!pl.frozen) {
         pl.frozen = true;

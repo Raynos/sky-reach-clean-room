@@ -64,6 +64,10 @@ export const ENCOUNTER_HOLD_MARGIN = 10;
 /** A gallery's groups hold her this far past its site's radius (one room: not the deck above). */
 export const GALLERY_HOLD_MARGIN = 4;
 
+function encounterRadius(encounter: EncounterRt, siteRadius: number): number {
+  return encounter.def.startRadius ?? (siteRadius > 0 ? siteRadius : 30);
+}
+
 /** Find a ground height near an island point, shrinking the offset toward the centre if needed. */
 export function islandPoint(isl: DirectorIsland, fx: number, fz: number, out: Vector3): boolean {
   const d = isl.def;
@@ -423,6 +427,19 @@ export class Spawner {
     }
   }
 
+  /** The space in which an encounter can reach the player. */
+  encounterThreatNear(position: Vector3, includeArmed: boolean): boolean {
+    for (const encounter of this.encounters.values()) {
+      if (encounter.state !== 'running' && !(includeArmed && encounter.state === 'armed')) continue;
+      const site = this.host.sites.get(encounter.def.site);
+      if (!site) continue;
+      const margin = encounter.state === 'running' ? ENCOUNTER_HOLD_MARGIN : 0;
+      const radius = encounterRadius(encounter, site.radius) + margin;
+      if (site.pos.distanceToSquared(position) <= radius * radius) return true;
+    }
+    return false;
+  }
+
   /** Returns ids of encounters cleared this call (pushed to `out`). */
   updateEncounters(dt: number, canStart: boolean, out: string[]): void {
     const pp = this.host.player.pos;
@@ -431,7 +448,7 @@ export class Spawner {
         if (!canStart) continue;
         const site = this.host.sites.get(e.def.site);
         if (!site) continue;
-        const r = e.def.startRadius ?? (site.radius > 0 ? site.radius : 30);
+        const r = encounterRadius(e, site.radius);
         if (tmp.copy(site.pos).sub(pp).lengthSq() > r * r) continue;
         // every wave's groups need the site; add them all dormant up front
         let ok = true;

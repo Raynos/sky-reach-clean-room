@@ -82,6 +82,12 @@ export class Campaign {
     return this.lookoutAge !== null && this.lookoutAge < WINDFALL_RAID_CUE;
   }
 
+  /** Only the first lookout conversation holds the raiders in their opening formation. */
+  get showingLookout(): boolean {
+    return this.lookoutAge !== null && this.host.rpg.dialog.current?.npcId === 'pim' &&
+      this.spawner.encounters.get('windfall_raid')?.state === 'armed';
+  }
+
   get windfallStillness(): number {
     const age = this.lookoutAge;
     return age === null ? 0 : smoothstep(0, 1.15, age) * (1 - smoothstep(WINDFALL_RAID_CUE, WINDFALL_WIND_RETURN, age));

@@ -322,6 +322,68 @@ it('plays Pim’s quiet beat after a short talk and restores the pending raid on
   expect(rig.of('encounterStarted').map(({ id }) => id)).toEqual(['windfall_raid']);
 });
 
+it('keeps nearby conversations out of both the approach and active raid, while leaving the sail usable', () => {
+  const rig = r = makeRig();
+  layout(rig);
+  rig.npc('brisa', 7, -150);
+  rig.npc('dell', 80, -150);
+  advanceTo(rig, 'mq03', 'pim');
+  rig.use('pim');
+  const firstTalk = rig.rpg.dialog.current;
+  const pim = rig.sites.interactable('pim')!;
+  const raid = rig.director.spawner.encounters.get('windfall_raid')!;
+  expect(firstTalk?.npcId).toBe('pim');
+  expect(rig.player.frozen).toBe(true);
+
+  rig.rpg.dialog.close();
+  rig.press();
+  rig.run(.1);
+  expect(raid.state).toBe('armed');
+  expect(rig.director.prompt).toBeNull();
+  expect(rig.rpg.dialog.current).toBeNull();
+  expect(rig.player.frozen).toBe(false);
+
+  const raiders = () => rig.combat.enemies.filter((enemy) => enemy.alive && enemy.spawnId.startsWith('windfall_raid'));
+  for (let i = 0; i < 180 && !raiders().length; i++) rig.run(1 / 60);
+  expect(raiders()).toHaveLength(3);
+  expect(raiders().every((enemy) => enemy.pos.distanceTo(rig.player.pos) > 25)).toBe(true);
+  rig.director.use(pim);
+  rig.run(1 / 60);
+  expect(rig.director.prompt).toBeNull();
+  expect(rig.rpg.dialog.current).toBeNull();
+  rig.at(7, -150);
+  rig.run(.1);
+  expect(rig.director.prompt).toBeNull();
+
+  rig.talk('dell');
+  expect(raid.state).toBe('running');
+  rig.npc('windfall_raider_sail', 8, -150, 'object');
+  rig.use('windfall_raider_sail');
+  expect(raid.state).toBe('done');
+  expect(rig.rpg.flag('windfall_raider_sail')).toBe(1);
+  expect(step(rig)).toBe('mq04/ilse');
+  rig.talk('pim');
+  expect(rig.of('npcTalked').map(({ npcId }) => npcId)).toEqual(['pim', 'dell', 'pim']);
+});
+
+it('dismisses an ordinary conversation when a live enemy closes in', () => {
+  const rig = r = makeRig();
+  layout(rig);
+  rig.use('pim');
+  expect(rig.rpg.dialog.current?.npcId).toBe('pim');
+  expect(rig.player.frozen).toBe(true);
+
+  const foe = rig.combat.spawnOne('kite_raider', rig.player.pos.clone().add(new Vector3(0, 0, 10)), 2, { engaged: true });
+  rig.run(.06);
+  expect(rig.rpg.dialog.current).toBeNull();
+  expect(rig.player.frozen).toBe(false);
+  expect(rig.director.prompt).toBeNull();
+
+  foe.pos.x += 50;
+  rig.run(.06);
+  expect(rig.director.prompt?.id).toBe('pim');
+});
+
 it.each([0, 3.05, 8.15, 33.3])('takes the exact three airborne riders into combat after %s s of reading', seconds => {
   const rig = r = makeRig();
   layout(rig);
