@@ -98,7 +98,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
   function setHidden(){
     hidden = !hidden;
     bar.classList.toggle('st-hidden',hidden);
-    hud.root.classList.toggle('st-launch-hidden',hidden);
+    hud.root.classList.toggle('st-launch-hidden',hidden&&stage==='launch');
     menu(false);
   }
   function options():[string,string][]{
@@ -230,7 +230,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
     roads.setMode(mode);
     const touch=mobile();
     rig.launch.leave(true);
-    previewWake(zone, stage==='launch');
+    previewWake(zone, stage==='encounters'&&encounter==='bell'?'belfry':stage==='launch');
     if(stage==='launch'){
       rpg.core.unlock('threaded_line');
       if(launch==='pilot')place(-89.5,258.09,20,east,true);

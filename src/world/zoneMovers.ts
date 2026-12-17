@@ -18,8 +18,9 @@ import { TAU, V, type Zone } from './zone';
 
 // Only the comparison workshop may reset a lap. Campaign departures
 // use the handoff from the Chime of Tides below.
-const trial = new WeakMap<Zone, (start: boolean) => void>();
-export function previewWake(z: Zone, start: boolean): void {
+type WorkshopWake = boolean | 'belfry';
+const trial = new WeakMap<Zone, (start: WorkshopWake) => void>();
+export function previewWake(z: Zone, start: WorkshopWake): void {
   trial.get(z)?.(start);
 }
 
@@ -255,25 +256,33 @@ function mossback(z: Zone): void {
   // West of the wharf the pilot can see his eye turn towards the
   // rising street. All three departures use the same physical whale.
   const restAt = .356;
+  // While Nan and the Warden clear the belfry, the Chime of Depths
+  // draws him near the eastern shoals, a single glide from the tower.
+  const shoal = .067;
+  let heard = false;
   let calledWest = false;
   let comparing = false;
   let answering = false;
-  const ready = () => {
-    u = restAt;
+  const ready = (lap=restAt) => {
+    u = lap;
     pace = beat = dwell = puff = 0;
     place(0);
     plat.sync(1 / 60, false);
   };
   trial.set(z, (start) => {
-    comparing = calledWest = start;
-    answering = false;
-    if (start) ready();
+    comparing = calledWest = start===true;
+    answering = heard = false;
+    if (start) ready(start==='belfry'?shoal:restAt);
   });
   // A Continue after visiting Maren starts with his homeward swim
   // already complete. On a live lap only pace changes, never position.
   z.onBind.push(({ rpg }) => z.listen('rpgRestored', () => {
-    calledWest = comparing = answering = false;
+    calledWest = comparing = answering = heard = false;
     if (rpg.flag('kitewick_launch_ready') && !rpg.flag('kitewick_launched')) ready();
+    else if(!rpg.flag('mossback_landed')){
+      if(rpg.flag('mossback_called'))ready(STOP_UP-.006);
+      else if(rpg.quests.progress('mq06'))ready(shoal);
+    }
   }));
   place(0);
   plat.sync(1 / 60, false);
@@ -284,6 +293,9 @@ function mossback(z: Zone): void {
     const everLanded = rpg.flag('mossback_landed') > 0;
     // he waits over the Great Updraft until the Warden has caught him once
     const holdUp = called && !everLanded;
+    const listening = !everLanded && !called && !comparing && player.platform!==plat &&
+      player.pos.y < 273 && !!rpg.quests.progress('mq06');
+    if(listening)dwell=0;
     if (holdUp && dwell > 0 && Math.abs(u - STOP_UP) > 1e-6) dwell = 0;
     // Leaving Heights Dock on the homeward wind calls him over. The
     // usual lap goes on if the Warden leaves or catches him instead.
@@ -309,6 +321,12 @@ function mossback(z: Zone): void {
       const before = u;
       // he hurries to the updraft when called, and stretches out with a rider aboard who is not fighting (it is a long lap to the dock)
       let want = holdUp ? 2.2 : player.platform === plat && !rpg.inCombat ? 1.9 : 1;
+      if(listening){
+        // Keep swimming if the bell finds him just beyond the inlet.
+        // Settle anywhere along the inlet, never snap backwards.
+        const toInlet = u>=shoal&&u<.085 ? 0 : (shoal-u+1)%1;
+        want = Math.min(2.64,toInlet*LAP/12);
+      }
       if (escort) {
         // He can beat the rider home but must let the town catch up.
         // Ease into a stop, then match the first bank by swimming
@@ -320,7 +338,7 @@ function mossback(z: Zone): void {
       const speed = CRUISE * pace;
       u = (u + (speed * dt) / LAP) % 1;
       for (const stop of [STOP_DOCK, STOP_UP]) {
-        if (escort || (holdUp && stop === STOP_DOCK)) continue;
+        if (escort || listening || (holdUp && stop === STOP_DOCK)) continue;
         const crossed = before < stop ? u >= stop && u - before < 0.5 : before > 0.9 && u >= stop && u < 0.5;
         if (crossed) {
           u = stop;
@@ -331,6 +349,14 @@ function mossback(z: Zone): void {
     if (holdUp && Math.abs(u - STOP_UP) < 1e-6) dwell = Math.max(dwell, 1);
     tow.active = dwell > 0 && Math.abs(u - STOP_UP) < 1e-6 && rpg.unlocked('great_updraft');
     const singing = rpg.happenings?.isActive('mossback_song');
+    if(holdUp&&!heard&&player.pos.distanceToSquared(node.position)<196**2){
+      heard=true;
+      if(!singing){
+        node.localToWorld(_p.set(0,-16,51)).sub(player.pos);
+        if (_p.lengthSq()>144) _p.normalize().multiplyScalar(12);
+        audio.play('whale_answer',{pos:_p.add(player.pos),pitch:.879});
+      }
+    }
     const passing = escort && village.state.progress >= .09 && u > restAt;
     if (passing && !answering) {
       answering = true;

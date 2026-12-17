@@ -103,6 +103,15 @@ export class EncounterTrial {
         this.started=true;
         this.cue('');
       }
+      if(this.started&&!this.resolved&&this.g.player.pos.y>351){
+        this.resolved=true;
+        this.cue(this.g.hud.layout==='desk'?'Hold W toward the island on his back. Release W over the flags.':'Push forward to the island on his back. Let go over the flags.',5.6);
+      }
+      if(this.resolved&&rpg.flag('mossback_landed')){
+        this.active=this.resolved=false;
+        this.g.holdCombat=false;
+        this.cue(this.g.hud.layout==='desk'?'Press R to step down among the kites.':'Tap the board to step down among the kites.',5);
+      }
       return;
     }
     if(this.waiting){

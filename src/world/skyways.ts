@@ -214,6 +214,7 @@ uniform float uSpeed;
 uniform float uOn;
 uniform float uLen;
 uniform vec3 uColor;
+uniform float uSpire;
 varying vec4 vInfo;
 varying vec3 vWpos;
 void main(){
@@ -221,14 +222,30 @@ void main(){
   float x = abs(vInfo.y);
   // long streaks sliding down the river, each ribbon out of phase
   float f = fract(u / 46.0 - uTime * uSpeed / 46.0 + vInfo.z);
-  float streak = smoothstep(0.0, 0.5, f) * smoothstep(1.0, 0.62, f);
+  float streak = smoothstep(0.0, 0.5, f) * (1.0 - smoothstep(0.62, 1.0, f));
   streak *= streak;
   float soft = (1.0 - x * x);
   float ends = smoothstep(0.0, 14.0, u) * smoothstep(0.0, 14.0, uLen - u);
   float d = length(vWpos - cameraPosition);
   float near = smoothstep(1.5, 9.0, d);
   float a = streak * soft * ends * near * uOn * 0.55;
-  gl_FragColor = vec4(uColor * a, a);
+  vec3 hue = uColor;
+  if (uSpire > 0.0) {
+    // Keep the broad column as a route marker from the road. Inside
+    // it, let each strip resolve into a silk thread and a tiny crest
+    // of spray. At the top a rider can see across to the landing.
+    float across = length(vWpos.xz - cameraPosition.xz);
+    float breath = smoothstep(0.0, uSpire*.65, across);
+    float lifted = smoothstep(3.0, 30.0, u);
+    float wide = smoothstep(uSpire*1.89,uSpire*4.57,across);
+    float fine = 1.0 - smoothstep(.012, .063+fwidth(x),abs(vInfo.y-.57));
+    float fringe = 1.0 - smoothstep(0.,.22,abs(vInfo.y+.38));
+    float froth = pow(max(0.0, 1.0 - abs(f-.579)*7.8), 3.0);
+    float response = (.084 + .37*fine + .041*fringe + froth*.217) * breath;
+    a *= mix(1.0, response, (1.0-wide)*(.38+.62*lifted));
+    hue=mix(uColor,vec3(2.34,1.73,.67),smoothstep(.816,.942,vInfo.z)*.94);
+  }
+  gl_FragColor = vec4(hue * a, a);
 }
 `;
 
@@ -240,11 +257,11 @@ export interface WindVisual {
   target: number;
 }
 
-function windMaterial(speed: number, len: number, color: Vector3): ShaderMaterial {
+function windMaterial(speed: number, len: number, color: Vector3, spire=0): ShaderMaterial {
   return new ShaderMaterial({
     vertexShader: WIND_VERT,
     fragmentShader: WIND_FRAG,
-    uniforms: withShared({ uSpeed: { value: speed }, uOn: { value: 1 }, uLen: { value: len }, uColor: { value: color } }),
+    uniforms: withShared({ uSpeed: { value: speed }, uOn: { value: 1 }, uLen: { value: len }, uColor: { value: color }, uSpire:{value:spire} }),
     transparent: true,
     depthWrite: false,
     blending: AdditiveBlending,
@@ -345,7 +362,7 @@ export function updraftVisual(scene: Scene, x: number, z: number, y0: number, y1
     }
     lines.push({ pts, sides, width: (0.3 + rnd() * 0.6) * (great ? 1.9 : 1), phase: rnd(), u0: 0, du: hgt / n });
   }
-  const mat = windMaterial(speed, hgt, new Vector3(0.6, 2.0, 2.3));
+  const mat = windMaterial(speed, hgt, new Vector3(0.6, 2.0, 2.3),great?radius:0);
   const mesh = new Mesh(ribbonGeometry(lines), mat);
   mesh.renderOrder = 1890;
   scene.add(mesh);
