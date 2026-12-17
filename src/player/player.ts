@@ -1333,7 +1333,10 @@ export class Player implements PlayerPort {
   /** The wind where she is. An updraft does not blow through a deck or the leviathan's back under her. */
   private wind(): void {
     if (!this.flow) return;
-    const diving = this.mode === 'board' && this.rig.pitch < -0.48 && this.input.move.y > 0.45;
+    // A dip of the nose makes a choice at the fork. Holding it
+    // through the climb must not override the passing shoulder wind.
+    const diving = this.mode === 'board' && this.rig.pitch < -0.48 && this.input.move.y > 0.45 &&
+      this.inFlow !== 'orchard_shoulder';
     const onBoard = this.mode === 'board';
     const heading = _flowRider.heading;
     heading.copy(onBoard && _move.lengthSq() > 0.16 ? _move : this.vel).setY(0);

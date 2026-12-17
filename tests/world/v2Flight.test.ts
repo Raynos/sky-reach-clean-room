@@ -579,6 +579,37 @@ describe('Kitewick in flight', () => {
 });
 
 describe('First Orchard flight', () => {
+  // A fresh Warden walks up the centre of the road from Oda. The hint
+  // sign sits several metres before the workshop take-off marker.
+  it.each([30, 60])('clears the wheel from the road sign on both stories of the bridge at %s Hz', async hz => {
+    const { player, pad, rig, run, zone, sites } = await flightWorld(1 / hz);
+    rpg!.flagEvent('westgate_departed');
+    const landing = sites.pos('orchard_shoulder_landing')!;
+    for (const lane of ['orchard_overpass', 'orchard_underpass']) {
+      player.resetRide(zone.start, zone.startYaw);
+      rpg!.core.setFlag('opening_orchard_ride', 0);
+      pad.move.y = 1;
+      rig.pitch = -0.12;
+      run(12, () => player.pos.x >= -191.2);
+      expect(player.pos.x).toBeCloseTo(-191.1, 0);
+      rig.pitch = lane === 'orchard_underpass' ? -0.66 : -0.12;
+      player.toggleBoard();
+      const seen = new Set<string>();
+      let clearance = Infinity;
+      run(4, () => {
+        seen.add(player.currentRiver);
+        if (Math.abs(player.pos.x + 175.4) < 2.4) clearance = Math.min(clearance, player.pos.z);
+        if (player.pos.x > -171) pad.move.y = 0;
+        return player.boardHold;
+      });
+      expect(clearance).toBeGreaterThan(2.8);
+      expect(clearance).toBeLessThan(Infinity);
+      expect(seen).toContain(lane);
+      expect(player.boardHold).toBe(true);
+      expect(player.pos.distanceTo(landing)).toBeLessThan(1.5);
+    }
+  }, WORLD_TEST_TIMEOUT);
+
   it.each([
     ['orchard_overpass', 30], ['orchard_overpass', 60], ['orchard_underpass', 30], ['orchard_underpass', 60],
   ] as const)('parks at the ram shoulder from %s at %s Hz, then restores the usual landing', async (lane, hz) => {

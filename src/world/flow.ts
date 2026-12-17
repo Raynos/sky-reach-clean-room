@@ -55,6 +55,8 @@ export interface River {
   exitFade: number;
   /** Give another crossing priority at the mouth unless the rider selects this one. */
   secondaryMouth: boolean;
+  /** Blend into the next straight before a tight elbow. Metres before the corner. */
+  turnLead?: number;
   /** A return lane beside an opposing departure only takes riders moving with it. */
   alignedEntry: boolean;
 }
@@ -84,6 +86,7 @@ export class Flows implements FlowField {
   addRiver(id: string, points: Vector3[], radius = 7, speed = 26, active = true, options: {
     curve?: CatmullRomCurve3; draft?: boolean; exitSpeed?: number; exitFade?: number; secondaryMouth?: boolean; alignedEntry?: boolean;
     localIsland?: string;
+    turnLead?: number;
   } = {}): River {
     const closed = points.length > 3 && points[0].distanceToSquared(points[points.length - 1]) < 1;
     const curve = options.curve ?? new CatmullRomCurve3(closed ? points.slice(0, -1) : points, closed, 'catmullrom', 0.5);
@@ -102,6 +105,7 @@ export class Flows implements FlowField {
       id, curve, radius, speed, length, pts, active, closed, min, max,
       draft: options.draft ?? false, exitSpeed: options.exitSpeed ?? speed, exitFade: options.exitFade ?? 0,
       secondaryMouth: options.secondaryMouth ?? false,
+      turnLead: options.turnLead,
       alignedEntry: options.alignedEntry ?? false,
       localIsland: options.localIsland,
     };
@@ -191,7 +195,7 @@ export class Flows implements FlowField {
             const landing = !r.closed && r.exitFade > 0 ? smoothstep(0, r.exitFade, (1 - along) * r.length) : 1;
             const s = k * Math.max(0, ends) * landing;
             const secondary = r.secondaryMouth ? Math.max(0, 1 - along * 5) * 0.5 : 0;
-            const candidatePriority = s - secondary + (r.draft && s > 0.15 ? 1 : 0) + (r.id === preferred && s > 0.06 ? 2 : 0);
+            const candidatePriority = s - secondary + (r.draft && s > 0.15 ? 1 : 0) + (r.id === preferred && (!r.secondaryMouth || along < .36) && s > 0.06 ? 2 : 0);
             if (candidatePriority > priority) {
               priority = candidatePriority;
               out.strength = s;
@@ -201,7 +205,12 @@ export class Flows implements FlowField {
               out.top = undefined;
               const slow = Math.max(0, (along - 0.78) / 0.22);
               const speed = r.speed + (r.exitSpeed - r.speed) * slow;
-              out.vel.copy(_a).normalize().multiplyScalar(speed);
+              out.vel.copy(_a).normalize();
+              if (r.turnLead && i < last) {
+                const ease = smoothstep(r.turnLead, 0, Math.sqrt(len2) * (1-t));
+                if (ease > 0) out.vel.lerp(_b.subVectors(pts[i+2],pts[i+1]).normalize(), ease).normalize();
+              }
+              out.vel.multiplyScalar(speed);
               out.center.copy(_c);
               if (out.lookAhead) {
                 // Read the existing polyline, including the wrap at a circuit's seam.

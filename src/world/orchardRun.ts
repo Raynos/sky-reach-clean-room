@@ -47,8 +47,12 @@ export class OrchardRun {
       new Vector3(-153, 259.6, 12.5), ...roof,
     ];
     const coast = { exitSpeed: 8.5 };
-    const under = zone.h.flows.addRiver('orchard_underpass', [...this.low], 2.8, 17.5, true, { ...coast, secondaryMouth: true });
-    const over = zone.h.flows.addRiver('orchard_overpass', [...this.easy], 4.2, 19, true, coast);
+    // The line from Oda reaches the launch post near z=2.5. Start the
+    // climb on the grass and sweep the board around the rim, keeping the
+    // deliberate dive at the lip and both landings on their original lines.
+    const lead = [new Vector3(-192.7, 251.59, 2.8), new Vector3(-187.5, 252.17, 4.97)];
+    const under = zone.h.flows.addRiver('orchard_underpass', [...this.low], 2.8, 17.5, true, { ...coast, secondaryMouth: true, turnLead: 1.4 });
+    const over = zone.h.flows.addRiver('orchard_overpass', [...lead, ...this.easy], 4.2, 19, true, coast);
     for (const run of [under, over]) zone.ways.add({
       id: run.id, kind: 'river', oneWay: true, needs: 'board',
       from: { place: 'orchard1', pos: this.start }, to: { place: 'kitewick', pos: this.landing },
