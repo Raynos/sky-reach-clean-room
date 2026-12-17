@@ -1574,7 +1574,7 @@ export class Player implements PlayerPort {
       if (this.reloadT > 0) {
         this.reloadT -= dt;
         if (this.reloadT <= 0) this.ammo = st.magazine || 6;
-      } else if (inp.held('attack') && this.fireCd <= 0) {
+      } else if ((trigger || inp.held('attack')) && this.fireCd <= 0) {
         if (this.ammo > 0) {
           this.ammo--;
           this.fire('spark', 1);

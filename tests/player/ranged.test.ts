@@ -17,7 +17,7 @@ afterEach(() => {
   cleanup = null;
 });
 
-async function range(hz: number, wall = false) {
+async function range(hz: number, wall = false, itemId = 'xbow_reed') {
   const dt = 1 / hz;
   const physics = await Physics.create(-100);
   physics.addBox(0, -1, 0, 20, 1, 20);
@@ -33,8 +33,8 @@ async function range(hz: number, wall = false) {
   };
   const rpg = createRpg({ storage: memoryStorage(), autoload: false });
   rpg.dev.setLevel(6);
-  rpg.dev.give('xbow_reed');
-  expect(rpg.equipped.ranged?.itemId).toBe('xbow_reed');
+  rpg.dev.give(itemId);
+  expect(rpg.equipped.ranged?.itemId).toBe(itemId);
   const player = new Player(physics, pad as unknown as Input, rig, rpg);
   const combat = createCombat({ world: physics, player, stats: () => rpg.combatStats() });
   player.combat = combat;
@@ -93,6 +93,20 @@ it('clears an early tap when a menu interrupts the draw', async () => {
   expect(shots).toHaveLength(0);
   run(1, 'attack');
   expect(shots.map((shot) => shot.charge)).toEqual([0.12]);
+});
+
+it.each([30, 60])('fires a tapped flintlock during the draw and repeats on a hold at %s Hz', async (hz) => {
+  const { pad, shots, run } = await range(hz, false, 'pistol_spark');
+  run(1, 'swap');
+  pad.attack = true;
+  run(1, 'attack');
+  pad.attack = false;
+  expect(shots).toHaveLength(0);
+  run(Math.ceil(0.55 * hz));
+  expect(shots.map((shot) => shot.kind)).toEqual(['spark']);
+  pad.attack = true;
+  run(Math.ceil(0.65 * hz), 'attack');
+  expect(shots.filter((shot) => shot.kind === 'spark').length).toBeGreaterThan(2);
 });
 
 it('uses the look movement on the same update as release', async () => {
