@@ -1,6 +1,7 @@
 // Play the workshop through its own controls. Supply a disposable local
 // origin. Optional fit-ITEM steps give a level 12 fixture that item at
-// the dock. Swapping, aiming, pumping and firing still use game inputs.
+// the dock. gate-M-D puts a stationary rider D metres inland of bridge
+// mouth M (0–5). Movement, aiming and firing still use game inputs.
 // Set SKY_AUDIO=1 to render and include the game's stereo audio in each film.
 import {connect,browserUrlAsync,closeSession} from '../media/cdp.mjs';
 import {execFileSync} from 'node:child_process';
@@ -163,7 +164,23 @@ try {
       await p.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
      }
     };
-    if(/^fit-\w+$/.test(act))await p.eval(`(()=>{
+    if(/^gate-[0-5]-\d+$/.test(act))await p.eval(`(()=>{
+      const g=__dbg.game,n=${Number(act.split('-')[1])},distance=${Number(act.split('-')[2])};
+      const route=g.zone.ways.ways.filter(w=>w.kind==='glow')[Math.floor(n/2)];
+      const end=n%2?route.to:route.from;
+      const target=route.path.at(n%2?-2:1);
+      const along=target.clone().sub(end.pos).setY(0).normalize();
+      const p=end.pos.clone().addScaledVector(along,-distance);
+      const yaw=Math.atan2(along.x,along.z);
+      p.y=(g.zone.isl(end.place).topY(p.x,p.z)??p.y)+.096;
+      g.rpg.core.unlock('board');
+      if(!g.rpg.core.inventory.owned('board_plank'))g.rpg.core.inventory.add('board_plank',1,{required:true,silent:true,equip:true});
+      g.player.resetRide(p,yaw);
+      g.player.toggleBoard();
+      g.player.boardHold=true;
+      g.rig.snapBehind(yaw,-.208);
+    })()`);
+    else if(/^fit-\w+$/.test(act))await p.eval(`(()=>{
       const g=__dbg.game,id='${act.slice(4)}';
       g.rpg.dev.setLevel(12);g.rpg.dev.give(id);g.rpg.equip(id);
       const at=g.sites.pos('kitewick_dock').clone();

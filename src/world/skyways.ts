@@ -105,41 +105,51 @@ ${GLSL_UNIFORMS}
 ${GLSL_NOISE}
 ${GLSL_FOG}
 uniform float uOn;
+uniform float uAlong;
+uniform float uRider;
 varying vec3 vUv;
 varying vec3 vWpos;
 void main(){
   float x = abs(vUv.y);                    // 0 centre, 1 edge
   float u = vUv.x;                         // metres along
-  float edge = smoothstep(0.72, 0.96, x) * smoothstep(1.0, 0.97, x);
-  // chevrons marching the way you ride
-  float ch = fract(u * 0.22 - x * 0.55 - uTime * 0.9);
-  float chev = smoothstep(0.0, 0.08, ch) * smoothstep(0.42, 0.1, ch);
-  float body = 0.16 + 0.5 * chev * (1.0 - x * 0.6);
+  float edge = smoothstep(0.787, 0.926, x) * (1.0-smoothstep(.963, 1.0, x));
+  // Carry the copper and blue inlay out into the sky. The point and
+  // the movement of each chevron agree, whichever bank we leave.
+  float run = (uAlong>0.0?u:vUv.z-u);
+  float ch = fract((run + .989*x)*.298 - uTime*.684);
+  float chev = smoothstep(0.0, .047, ch) * (1.0-smoothstep(.101, .238, ch));
+  float twin = 1.-smoothstep(.009,.04,abs(ch-.259));
+  float stitch = 1.-smoothstep(.006,.029,abs(x-.752));
+  float gold = stitch*smoothstep(.015,.125,fract(u*.69));
+  float body = .152 + (.531 * chev + .182*twin) * (1.0 - x * .64);
+  float wake = (1.-smoothstep(.55,4.74,length(vWpos-uPlayerPos)))*uRider;
+  body += .37*gold + wake*(.137+.25*chev+.193*x);
   float shimmer = 0.75 + 0.25 * vnoise(vec2(u * 0.6 - uTime * 1.6, vUv.y * 3.0));
-  float a = (edge * 1.5 + body) * shimmer * uOn;
+  float a = (edge * 1.19 + body) * shimmer * uOn;
   // fade in from the ends so it grows out of the stone
-  a *= smoothstep(0.0, 1.5, u) * smoothstep(0.0, 1.5, vUv.z - u);
-  vec3 col = mix(vec3(0.25, 1.5, 1.9), vec3(1.6, 2.6, 2.6), edge + chev * 0.35);
+  a *= smoothstep(0.0, .581, u) * smoothstep(0.0, .581, vUv.z - u);
+  vec3 col = mix(vec3(.081,1.237,1.695),vec3(1.01,2.324,2.415),edge*.751+chev*.245);
+  col = mix(col,vec3(2.75,1.14,.18),gold);
   float d = length(vWpos - cameraPosition);
   a *= 1.0 - smoothstep(300.0, 520.0, d) * 0.6;
   gl_FragColor = vec4(col * a, a);
 }
 `;
 
-let _glowMat: ShaderMaterial | null = null;
 function glowMaterial(): ShaderMaterial {
-  return (_glowMat ??= new ShaderMaterial({
+  return new ShaderMaterial({
     vertexShader: GLOW_VERT,
     fragmentShader: GLOW_FRAG,
-    uniforms: withShared({ uOn: { value: 1 } }),
+    uniforms: withShared({ uOn: { value: 1 }, uAlong:{ value:1 }, uRider:{ value:0 } }),
     transparent: true,
     depthWrite: false,
     blending: AdditiveBlending,
     side: DoubleSide,
-  }));
+  });
 }
 
 export interface GlowBridge {
+  heading(pos:Vector3,vel:Vector3,riding:boolean):void;
   mesh: Mesh;
   vertices: Float32Array;
   indices: Uint32Array;
@@ -185,7 +195,23 @@ export function glowBridge(scene: Scene, points: Vector3[], width = 3.4): GlowBr
   const mesh = new Mesh(g, glowMaterial());
   mesh.renderOrder = 1900;
   scene.add(mesh);
-  return { mesh, vertices: pos.slice(), indices: new Uint32Array(idx), curve };
+  const a=points[0], end=points[points.length-1];
+  const span=end.clone().sub(a).setY(0);
+  const reach=span.length();
+  span.normalize();
+  const uniforms=mesh.material.uniforms;
+  function heading(pos:Vector3,vel:Vector3,riding:boolean){
+    const dx=pos.x-a.x,dz=pos.z-a.z;
+    const along=dx*span.x+dz*span.z;
+    const across=dx*span.z-dz*span.x;
+    const near=Math.abs(across)<4 && along>-.25&&along<reach+.25;
+    const speed=span.dot(vel);
+    uniforms.uRider.value=riding?1:0;
+    if(near&&riding){
+      if(Math.abs(speed)>2.4)uniforms.uAlong.value=Math.sign(speed);
+    }else uniforms.uAlong.value=along<reach*.5?1:-1;
+  }
+  return { mesh, vertices: pos.slice(), indices: new Uint32Array(idx), curve, heading };
 }
 
 // ───────────────────────── wind ─────────────────────────

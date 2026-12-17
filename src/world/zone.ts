@@ -35,6 +35,7 @@ import { NpcActors } from './npcs';
 import type { Sites } from './sites';
 import { glowBridge, haloMesh, ropeBridge, updateWind, updraftVisual, windRiverVisual, type WindVisual, softLights } from './skyways';
 import type { World } from './world';
+import { lightway } from './trails/lightway';
 import { buildCrown } from './zoneCrown';
 import { buildDeep } from './zoneDeep';
 import { buildExtras } from './zoneExtras';
@@ -236,10 +237,13 @@ export class Zone {
     this.h.physics.addTrimesh(gb.vertices, gb.indices, { group: G.GLOW, surface: 'glow' });
     const a = points[0];
     const b = points[points.length - 1];
-    this.ways.add({
+    const way = this.ways.add({
       id: o.id ?? `glow:${o.from ?? 'a'}-${o.to ?? 'b'}:${this.ways.ways.length}`, kind: 'glow',
       from: { place: o.from, pos: a }, to: { place: o.to, pos: b }, needs: 'board', path: line, speed: 14, width: width / 2 + 0.5,
     });
+    lightway(this, way, false);
+    lightway(this, way, true);
+    this.ticks.push((_,{ player })=>gb.heading(player.pos, player.vel, player.mode==='board'));
   }
 
   /** A wind river: carries the board one way along `pts` (a loop when it ends where it starts). */

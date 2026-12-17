@@ -46,8 +46,6 @@ export function buildRoadTier(z: Zone): void {
     z.glow([a, m, b], 3.4, { from: 'kitewick', to: 'anchorhold', id: 'glow:kitewick-anchorhold' });
     // the lesson's marker stands a couple of strides onto the light, not on its very first edge
     z.site('hint_glowbridge_ridden', a.clone().lerp(m, 0.1), 0);
-    glowGate(z, 'kitewick', a, b);
-    glowGate(z, 'anchorhold', b, a);
   }
   // glow bridge: Kitewick → Lanternwood, dipping south
   {
@@ -59,8 +57,6 @@ export function buildRoadTier(z: Zone): void {
     const m = a.clone().lerp(b, 0.5);
     m.y += 1.2;
     z.glow([a, m, b], 3.4, { from: 'kitewick', to: 'lanternwood', id: 'glow:kitewick-lanternwood' });
-    glowGate(z, 'kitewick', a, b);
-    glowGate(z, 'lanternwood', b, a);
   }
   // the Kite Run: a river of wind from Kitewick's north-east shore up to the Windfall
   {
@@ -263,20 +259,6 @@ export function buildRoadTier(z: Zone): void {
 }
 
 /** Two glowing pylons where a glow bridge leaves the ground. */
-function glowGate(z: Zone, isl: string, at: Vector3, toward: Vector3): void {
-  const yaw = Math.atan2(toward.x - at.x, toward.z - at.z);
-  const k = z.kit(isl).at(at.x - Math.sin(yaw) * 0.6, at.y - 0.3, at.z - Math.cos(yaw) * 0.6, yaw);
-  z.h.world.addClearing(isl, at.x, at.z, 3.2);
-  for (const s of [-1, 1]) {
-    k.b.cyl(0.26, 0.42, 3.4, 6, { color: C.stoneCool, kind: 2, ao: [0.6, 1] }, s * 2.2, -0.3, 0);
-    k.b.box(0.14, 2.0, 0.3, { color: C.glowCyan, kind: 4, emissive: 2.2 }, s * 1.94, 1.6, 0);
-    k.b.cone(0.3, 0.7, 5, { color: [0x9af4ff, 0xffffff], kind: 4, emissive: 3 }, s * 2.2, 3.3, 0);
-    k.light(s * 2.2, 3.5, 0, 2, C.glowCyan);
-    k.solid(s * 2.2, 1.5, 0, 0.35, 1.8, 0.35, 'stone');
-  }
-}
-
-/** A dark lamp that a quest lights; glows from then on. */
 /** An edge gate: arch, a road off the edge barred a little way out. */
 function gate(z: Zone, id: string, dx: number, dz: number, color: number): void {
   const d = z.isl(id).def;
