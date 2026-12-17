@@ -40,7 +40,7 @@ export class Campaign {
     private readonly spawner: Spawner,
     private readonly bus: Emitter<GameEvents>,
   ) {
-    this.ferryWatch = new FerryWatch(host, spawner);
+    this.ferryWatch = new FerryWatch(host, spawner, bus);
   }
 
   resetAttempt(): void {
@@ -323,7 +323,7 @@ export class Campaign {
     this.listening = null;
     const replied = answered && rpg.crew.answerSong();
     if (replied) {
-      audio.play('bell_toll', { pos: at, volume: 0.5, pitch: 0.82 });
+      audio.play('echo_whisper', { pos: at, volume: 0.75, power: 0.5 });
       rpg.core.toast('The pipe sends your answer out over the cloud.', 'discovery');
     } else if (site === 'crew_song_pipe') rpg.crew.doTask(site);
     if (rpg.happenings.isActive('mossback_song')) rpg.flagEvent('mossback_song_heard');

@@ -545,9 +545,9 @@ function zephraThink(sim: Sim, m: Mob, dt: number): void {
 }
 
 /** A player projectile hit chain-lock `i`. */
-export function damageLock(sim: Sim, z: Mob, i: number, amount: number, crit: boolean, pos: Vector3, dx: number, dz: number, tag: string): void {
+export function damageLock(sim: Sim, z: Mob, i: number, amount: number, crit: boolean, pos: Vector3, dx: number, dz: number, tag: string): 'closed' | 'struck' | 'broken' {
   const b = z.boss!;
-  if (b.freed || i !== z.fx.openLock || b.locks[i] <= 0) return;
+  if (b.freed || i !== z.fx.openLock || b.locks[i] <= 0) return 'closed';
   // old iron: a lock gives way in three or four good bolts
   amount *= 2;
   b.locks[i] = Math.max(0, b.locks[i] - amount);
@@ -560,10 +560,10 @@ export function damageLock(sim: Sim, z: Mob, i: number, amount: number, crit: bo
   bus.emit('enemyHit', {
     enemy: z, amount, crit, pos: pos.clone(), dir: new Vector3(dx, 0, dz), tag, killed: false, fromPlayer: true, shove: 0,
   });
-  if (!broke) return;
+  if (!broke) return 'struck';
   z.fx.openLock = b.locks.findIndex((hp) => hp > 0);
   sim.clearThreats(z);
-  bus.emit('zephraLockBroken', { enemy: z, index: i });
+  bus.emit('zephraLockBroken', { enemy: z, index: i, pos: pos.clone() });
   if (all) {
     b.freed = true;
     special(sim, z, 'roar', 0);
@@ -578,4 +578,5 @@ export function damageLock(sim: Sim, z: Mob, i: number, amount: number, crit: bo
     special(sim, z, 'roar', 1.5);
     z.kinematic = true;
   }
+  return 'broken';
 }

@@ -578,7 +578,10 @@ export function createCombat(deps: CombatDeps): Combat {
     const m = arenaActor(action, point);
     if (!m) return false;
     if (action === 'crown_gale_vane') m.fx.galeTurned = 1;
-    if (action !== 'gull_louvers') sim.arenaOpening(m, action, action === 'crown_gale_vane' ? 6 : 4);
+    if (action !== 'gull_louvers') {
+      sim.arenaOpening(m, action, action === 'crown_gale_vane' ? 6 : 4);
+      bus.emit('arenaMechanismOpened', { action, enemy: m, point: point.clone() });
+    }
     return true;
   }
 

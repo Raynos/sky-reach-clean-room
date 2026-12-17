@@ -4,6 +4,7 @@
  * movement rules. Writes desired velocity into `m.mv`; physics integrates.
  */
 import { Vector3 } from 'three';
+import { bus } from '../../core/events';
 import type { AttackDef } from '../data/enemies';
 import { activeStep, facePlayer, windupStep } from './attacks';
 import { bossThink } from './bosses';
@@ -97,8 +98,10 @@ function spawnStep(sim: Sim, m: Mob): void {
         m.leftGroundY = m.pos.y;
         m.airPeakY = m.pos.y;
       }
-      if (m.grounded) sim.setState(m, 'recover', 0.7, 'glide');
-      else toCombat(sim, m);
+      if (m.grounded) {
+        sim.setState(m, 'recover', 0.7, 'glide');
+        bus.emit('kiteRaiderLanded', { enemy: m, point: m.pos.clone() });
+      } else toCombat(sim, m);
     }
     return;
   }

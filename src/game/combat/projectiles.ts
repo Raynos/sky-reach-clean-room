@@ -478,6 +478,7 @@ export class ProjectileSystem {
         p.life = p.fuse + 0.1;
         p.fx.armed = 1;
         sim.telegraph(p.owner, 'circle', p.pos.x, p.pos.y, p.pos.z, p.aoe, KEG_FUSE);
+        bus.emit('projectileArmed', { p, pos: p.pos.clone(), duration: KEG_FUSE });
       } else {
         const vn = p.vel.dot(tmpN);
         p.vel.addScaledVector(tmpN, (p.bounced ? -1 : -1.4) * vn);
@@ -497,9 +498,10 @@ export class ProjectileSystem {
     let dx = p.vel.x, dz = p.vel.z;
     const dl = Math.hypot(dx, dz);
     if (dl > 1e-4) { dx /= dl; dz /= dl; } else { dx = 0; dz = 1; }
+    let lock: ReturnType<typeof damageLock> | undefined;
     if (lockIdx >= 0) {
       const hs = sim.playerHitSpec(m, p.mul, st.rangedPower);
-      damageLock(sim, m, lockIdx, hs.amount, hs.crit, tmpHit, dx, dz, p.kind);
+      lock = damageLock(sim, m, lockIdx, hs.amount, hs.crit, tmpHit, dx, dz, p.kind);
     } else {
       this.applyPlayerShot(p, m, p.mul, p.knock, p.lift, dx, dz, p.big);
       if (p.splash > 0) {
@@ -516,7 +518,7 @@ export class ProjectileSystem {
         }
       }
     }
-    bus.emit('projectileHit', { p, pos: tmpHit.clone(), normal: new Vector3(-dx, 0, -dz), enemy: m, hitPlayer: false });
+    bus.emit('projectileHit', { p, pos: tmpHit.clone(), normal: new Vector3(-dx, 0, -dz), enemy: m, hitPlayer: false, lock });
     this.kill(p);
   }
 

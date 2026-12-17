@@ -1,3 +1,4 @@
+import type { Emitter, GameEvents } from '../../core/events';
 import { HAPPENINGS } from '../data/quests';
 import { REACH_CALLS } from '../data/reach';
 import { happeningNeed } from '../rpg/happenings';
@@ -34,7 +35,7 @@ export class FerryWatch {
   private away = 0;
   private disperse = false;
 
-  constructor(private readonly host: DirectorHost, private readonly spawner: Spawner) {}
+  constructor(private readonly host: DirectorHost, private readonly spawner: Spawner, private readonly bus: Emitter<GameEvents>) {}
 
   get view(): Readonly<Rigging> { return this.rigging; }
   get pending(): boolean { return this.offered > 0; }
@@ -102,6 +103,8 @@ export class FerryWatch {
     else this.rigging.sternTied = true;
     this.tied++;
     this.rigging.nextTie = this.round?.ties[this.tied]?.side ?? null;
+    const at = this.host.sites.interactable(id)?.pos;
+    if (at) this.bus.emit('ferryTieSecured', { at: at.clone(), final: this.tied === 2 });
     if (this.tied === 2) {
       rpg.happenings.advance('ferry_watch', happeningNeed(HAPPENINGS.ferry_watch));
     } else if (this.target) rpg.core.toast(`First tie firm. ${this.target.label}.`, 'info');

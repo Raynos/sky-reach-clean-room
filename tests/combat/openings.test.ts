@@ -187,11 +187,14 @@ describe('keg fuse', () => {
     h.run(4.4, () => {
       time += 1 / 60;
       const warn = h!.of('aoeTelegraph')[0];
+      const armed = h!.of('projectileArmed')[0];
       const hit = h!.of('projectileHit').find((event) => event.p.kind === 'enemyBomb');
       if (warn && armedAt < 0) {
         const keg = combat.projectiles.find((p) => p.kind === 'enemyBomb')!;
         armedAt = time;
         expect(keg.pos.distanceTo(warn.pos)).toBeLessThan(0.001);
+        expect(armed.pos.distanceTo(warn.pos)).toBeLessThan(0.001);
+        expect(armed.duration).toBe(0.85);
         expect(keg.fx.armed).toBe(1);
         expect(player.hits).toHaveLength(0);
         player.pos.x = warn.pos.x;
@@ -202,5 +205,6 @@ describe('keg fuse', () => {
     expect(armedAt).toBeGreaterThan(0);
     expect(detonatedAt).toBeGreaterThan(armedAt + 0.84);
     expect(h.of('projectileHit')[0].hitPlayer).toBe(true);
+    expect(h.of('projectileArmed')).toHaveLength(1);
   });
 });

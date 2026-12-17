@@ -4,6 +4,7 @@
  */
 import type { Vector3 } from 'three';
 import type { Enemy, Projectile } from '../contracts';
+import type { ArenaAction } from './types';
 
 export type TelegraphShape = 'circle' | 'ring' | 'line' | 'arc';
 
@@ -57,16 +58,21 @@ declare module '../../core/events' {
     aoeTelegraph: AoeTelegraph;
     /** A starter fan or Gust caught an incoming puff. Use direction for the returned trail. */
     puffReversed: { p: Projectile; source: Enemy | null; origin: Vector3; direction: Vector3 };
+    kiteRaiderLanded: { enemy: Enemy; point: Vector3 };
     projectileSpawned: { p: Projectile };
-    projectileHit: { p: Projectile; pos: Vector3; normal: Vector3; enemy: Enemy | null; hitPlayer: boolean };
+    /** A keg hit an upward-facing surface and started its ground fuse. */
+    projectileArmed: { p: Projectile; pos: Vector3; duration: number };
+    projectileHit: { p: Projectile; pos: Vector3; normal: Vector3; enemy: Enemy | null; hitPlayer: boolean;
+      lock?: 'closed' | 'struck' | 'broken' };
     projectileRemoved: { p: Projectile };
     /** Boss phase change. 0 = boss reset / disengaged, 1 = engaged … */
     bossPhase: { enemy: Enemy; phase: number };
-    zephraLockBroken: { enemy: Enemy; index: number };
+    zephraLockBroken: { enemy: Enemy; index: number; pos: Vector3 };
     /** Something was launched off an island (knock-off flourish). */
     enemyLeftEdge: { enemy: Enemy };
     ramFenceBroken: { enemy: Enemy; point: Vector3 };
     graskAnchorCaught: { enemy: Enemy; point: Vector3 };
+    arenaMechanismOpened: { action: Exclude<ArenaAction, 'gull_louvers'>; enemy: Enemy; point: Vector3 };
   }
 }
 

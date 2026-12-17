@@ -22,6 +22,7 @@ import type { Enemy } from './contracts';
 import { Vector3 } from 'three';
 import { zephraLockPos } from './combat/bosses';
 import './combat/events';
+import './director/events';
 import './rpg/events';
 import '../world/worldEvents';
 
@@ -38,7 +39,7 @@ const GAP: Partial<Record<SfxName, number>> = {
   fan_hit: 0.035, glaive_hit: 0.035, hit_crit: 0.05, hit_stone: 0.05, bolt_hit: 0.04, hawk_hit: 0.04,
   enemy_die: 0.05, knock_off: 0.1, explosion: 0.06, wisp_puff: 0.08, lightning: 0.1, chain_break: 0.2,
   pirate_shout: 1.4, goat_bleat: 0.6, bat_squeak: 0.25, root_burst: 0.15, golem_step: 0.3, crow_caw: 0.6,
-  kite_flap: 0.3, elite_roar: 2, boss_roar: 1, eel_cry: 1, gun_fire: 0.06, bomb_fuse: 0.15, thunder: 0.15,
+  kite_flap: 0.3, elite_roar: 2, boss_roar: 1, eel_cry: 1, gun_fire: 0.06, bomb_fuse: 0, thunder: 0.15,
   xp: 0.35, level_up: 0.5, coin: 0.12, loot: 0.08, loot_rare: 0.15, hurt: 0.15, quest_update: 0.4,
   ui_equip: 0.1, talk_blip: 0.08, tonic: 0.2,
 };
@@ -57,29 +58,34 @@ const ATTACK_SFX: Record<string, { windup?: Cue; active?: Cue }> = {
   'goat:butt': { windup: { name: 'goat_bleat', volume: 0.6, pitch: 1.1 } },
   'wisp:puff': { windup: { name: 'wisp_chime' }, active: { name: 'wisp_puff', volume: 0.7 } },
   'kiteRaider:combo': { windup: { name: 'pirate_shout', volume: 0.8 } },
+  'kiteRaider:crosscut': { windup: { name: 'gale_draw', volume: 0.58 }, active: { name: 'glaive_swing', pitch: 0.82 } },
   'deckhand:slash2': { windup: { name: 'pirate_shout', volume: 0.7 } },
   'gunner:bash': { windup: { name: 'pirate_shout', volume: 0.6 } },
-  'gunner:shot': { active: { name: 'gun_fire' } },
-  'bombardier:bomb': { windup: { name: 'bomb_fuse' } },
+  'gunner:shot': { windup: { name: 'rifle_ready' }, active: { name: 'gun_fire' } },
+  'gunner:bomb': { windup: { name: 'powder_lift', pitch: 0.85 } },
+  'bombardier:bomb': { windup: { name: 'powder_lift' } },
   'brute:slam': { windup: { name: 'pirate_shout', pitch: 0.75 }, active: { name: 'golem_slam', power: 0.7 } },
   'brute:swing': { active: { name: 'maul_swing', pitch: 0.85 } },
   'skyray:swoop': { windup: { name: 'ray_whoosh' } },
   'gloomwing:bite': { windup: { name: 'bat_squeak' } },
+  'gloomwing:brood_screech': { windup: { name: 'bat_squeak', volume: 1.15, pitch: 0.68 }, active: { name: 'ray_whoosh', pitch: 1.18, volume: 0.72 } },
   'rootling:hop': { windup: { name: 'root_burst', volume: 0.5 } },
   'sentinel:punch': { windup: { name: 'golem_step' } },
   'sentinel:slam': { windup: { name: 'golem_step' }, active: { name: 'golem_slam' } },
   'stormcrow:dive': { windup: { name: 'crow_caw' } },
   'stormcrow:spit': { windup: { name: 'crow_caw', volume: 0.5 }, active: { name: 'thunder', volume: 0.7 } },
+  'stormcrow:shrine_gust': { windup: { name: 'crow_caw', pitch: 0.81 }, active: { name: 'gale_burst', volume: 0.77 } },
   'keelwarden:fist': { windup: { name: 'golem_step', pitch: 0.7 }, active: { name: 'boss_slam' } },
   'keelwarden:sweep': { windup: { name: 'golem_step', pitch: 0.7 }, active: { name: 'boss_slam', power: 0.6 } },
-  'grask:anchor': { windup: { name: 'pirate_shout', pitch: 0.7 }, active: { name: 'maul_swing', pitch: 0.7 } },
+  'grask:anchor': { windup: { name: 'rigging_pull' }, active: { name: 'maul_swing', pitch: 0.7 } },
   'grask:chain': { windup: { name: 'pirate_shout', pitch: 0.7 }, active: { name: 'whirl', pitch: 0.8 } },
   'grask:leap': { windup: { name: 'pirate_shout', pitch: 0.7 }, active: { name: 'boss_slam' } },
-  'grask:kegs': { windup: { name: 'bomb_fuse' } },
-  'vane:dash': { active: { name: 'dodge', pitch: 0.9 } },
-  'vane:whirl': { active: { name: 'whirl' } },
-  'vane:hawks': { active: { name: 'hawk_cry' } },
+  'grask:kegs': { windup: { name: 'powder_lift', volume: 1.13, pitch: 0.76 } },
+  'vane:dash': { windup: { name: 'gale_draw', pitch: 1.16, power: 0.25 }, active: { name: 'gale_burst', pitch: 1.18, volume: 0.66 } },
+  'vane:whirl': { windup: { name: 'rigging_pull', volume: 0.57, pitch: 1.28 }, active: { name: 'whirl' } },
+  'vane:hawks': { windup: { name: 'hawk_cry', volume: 0.74 }, active: { name: 'thunder', pitch: 1.1, volume: 0.47 } },
   'vane:gust': { windup: { name: 'boss_roar', volume: 0.6 }, active: { name: 'gust', power: 1 } },
+  'vane:gale_sweep': { windup: { name: 'gale_draw', power: 1 }, active: { name: 'gale_burst', power: 1 } },
   'zephra:breath': { windup: { name: 'eel_cry' }, active: { name: 'thunder' } },
   'zephra:rain': { windup: { name: 'eel_cry', volume: 0.6 }, active: { name: 'lightning' } },
   'zephra:tail': { windup: { name: 'eel_cry', volume: 0.5 }, active: { name: 'boss_slam' } },
@@ -101,11 +107,7 @@ export function bindAudio(audio: AudioSink, bus: Emitter<GameEvents> = defaultBu
   const now = opts.now ?? (() => performance.now() / 1000);
   const last: Partial<Record<SfxName, number>> = {};
   const knocked = new WeakSet<Enemy>();
-  const locksBroken = new WeakMap<Enemy, number>();
   const latch = new Vector3();
-  function brokenCount(e: Enemy): number {
-    return CHIMES.reduce((n, _, i) => n + Number((e.fx['lock'+i] ?? 1) <= 0), 0);
-  }
   function whistle(e: Enemy) {
     const i = e.fx.openLock;
     if (i >= 0 && i < CHIMES.length) play('captive_wind', zephraLockPos(e, i, latch), {power:i*.5});
@@ -151,15 +153,9 @@ export function bindAudio(audio: AudioSink, bus: Emitter<GameEvents> = defaultBu
   // ───────────────────────── combat ─────────────────────────
   on('enemyHit', (p) => {
     const e = p.enemy;
+    if (!p.fromPlayer || e.kind === 'zephra') return;
     const power = Math.min(1, Math.max(0.2, p.amount / Math.max(1, e.maxHp) * 3 + p.shove / 40));
-    if (e.kind === 'zephra') {
-      const broken = brokenCount(e);
-      if (broken > (locksBroken.get(e) ?? 0)) {
-        locksBroken.set(e, broken);
-        play('chain_break', p.pos, { power: 1 });
-      }
-    }
-    if (!p.fromPlayer) return; // friendly-fire bombs: the explosion is the sound
+    if (p.tag === 'fan_reversal' || p.tag === 'harrow_reversal') play('wind_return', p.pos);
     const melee = MELEE_HIT[p.tag];
     if (STONE.has(e.kind)) play('hit_stone', p.pos, { power, volume: melee ? 1 : 0.6 });
     else if (melee) play(melee.name, p.pos, { pitch: melee.pitch, power: melee.power ?? power });
@@ -173,8 +169,8 @@ export function bindAudio(audio: AudioSink, bus: Emitter<GameEvents> = defaultBu
       knocked.add(e);
       play('knock_off', p.pos);
     }
-    if (e.rank === 'boss') audio.sting('victory');
     if (e.kind === 'vane') play('three_winds');
+    else if (e.rank === 'boss') audio.sting('victory');
   });
 
   on('enemyLeftEdge', (p) => {
@@ -185,8 +181,11 @@ export function bindAudio(audio: AudioSink, bus: Emitter<GameEvents> = defaultBu
 
   on('ramFenceBroken',({point})=>play('rail_split',point));
   on('puffReversed',({origin})=>play('wind_return',origin,{pitch:1.126}));
-  on('enemyHit',({tag,pos})=>{
-    if(tag==='fan_reversal'||tag==='harrow_reversal')play('wind_return',pos);
+  on('kiteRaiderLanded', ({enemy, point}) => play('kite_touchdown', point, { power: enemy.platform ? 1 : 0.25 }));
+  on('arenaMechanismOpened', ({action, point}) => {
+    const gale = action === 'crown_gale_vane';
+    play('rigging_latch', point, { power: 1, pitch: gale ? 1.05 : 0.72 });
+    play('wind_return', point, { power: 1, pitch: gale ? 0.8 : 0.67, volume: 0.75 });
   });
   on('enemyAttack', (p) => {
     if (p.enemy.kind==='zephra' && p.phase==='windup') whistle(p.enemy);
@@ -201,7 +200,12 @@ export function bindAudio(audio: AudioSink, bus: Emitter<GameEvents> = defaultBu
     else if (e.kind === 'rootling' && e.attackId === 'burst') play('root_burst', e.pos);
   });
 
+  on('projectileArmed', ({pos}) => play('bomb_fuse', pos));
   on('projectileHit', (p) => {
+    if (p.lock) {
+      if (p.lock !== 'broken') play('collar_impact', p.pos, { power: p.lock === 'closed' ? 0.2 : 0.82 });
+      return;
+    }
     switch (p.p.kind) {
       case 'bolt':
         play('bolt_hit', p.pos, { power: Math.max(0.3, p.p.charge) });
@@ -231,12 +235,7 @@ export function bindAudio(audio: AudioSink, bus: Emitter<GameEvents> = defaultBu
     const e = p.enemy;
     if (p.phase <= 0) return;
     if (e.kind === 'zephra') {
-      if (p.phase===2) {
-        // Restored collars are already off. The next hit must not replay
-        // the sound of breaking a chain from an earlier visit.
-        locksBroken.set(e,brokenCount(e));
-        whistle(e);
-      }
+      if (p.phase === 2) whistle(e);
       play('eel_cry', e.pos, { power: 1, volume: .73 });
       return;
     }
@@ -248,8 +247,9 @@ export function bindAudio(audio: AudioSink, bus: Emitter<GameEvents> = defaultBu
   on('itemAdded', ({itemId}) => {
     for(const chime of CHIMES)if(chime===itemId)play(chime);
   });
-  on('zephraLockBroken', ({index}) => {
-    if(CHIMES[index])play(CHIMES[index]);
+  on('zephraLockBroken', ({index, pos}) => {
+    play('chain_break', pos, { power: 1 });
+    if (CHIMES[index]) play(CHIMES[index], pos, { volume: 1.15 });
   });
   on('levelUp', () => {
     audio.sting('levelUp');
@@ -310,6 +310,7 @@ export function bindAudio(audio: AudioSink, bus: Emitter<GameEvents> = defaultBu
   on('happeningStarted', () => audio.sting('discover'));
 
   // ───────────────────────── world ─────────────────────────
+  on('ferryTieSecured', ({at, final}) => play('rigging_latch', at, { power: final ? 1 : 0.45, volume: final ? 1.15 : 1 }));
   on('kitewickPhase', ({phase}) => {
     if (phase === 'unfurling') play('kitewright');
     else if (phase === 'sailing') play('village_lift');

@@ -127,11 +127,70 @@ export const SFX: Record<SfxName, Recipe> = {
   three_winds:{
     vol:.634,rev:.48,dly:.091,vary:0,
     fn(v){
+      v.duck(0.22, 4.45, 1.5);
+      v.noise({kind:'pink',ft:'bandpass',f:420,f2:720,a:.18,d:.85,g:.12});
       chime(v,0,1.18);
       chime(v,1,1.49,.91);
       chime(v,2,1.971,.76);
       v.tone({f:mf(50),at:2.343,a:.163,d:2.44,g:.167});
       v.noise({kind:'pink',ft:'bandpass',f:610,f2:2680,at:1.46,a:.74,d:2.21,g:.18});
+    },
+  },
+  gale_draw: {
+    vol: 0.62, rev: 0.16, vary: 0.028,
+    fn(v, p) {
+      const low = 190 + p * 84;
+      v.noise({ kind: 'pink', ft: 'bandpass', f: low, f2: 1260, glide: 0.44, q: 1, a: 0.15, hold: 0.18, d: 0.31, g: 0.47 });
+      v.noise({ kind: 'crackle', ft: 'bandpass', f: 1750, f2: 820, q: 1.2, a: 0.025, d: 0.18, g: 0.2 });
+      v.tone({ f: 165, f2: 222, glide: 0.37, type: 'triangle', a: 0.11, d: 0.45, g: 0.1 + 0.09 * p });
+      v.duck(0.79, 0.63);
+    },
+  },
+  gale_burst: {
+    vol: 0.73, rev: 0.24, vary: 0.03,
+    fn(v, p) {
+      snap(v, 2080, 0.055, 0.65);
+      thump(v, 132 + p * 16, 55, 0.35, 0.66);
+      whoosh(v, 830, 2050, 330, 0.045, 0.64, 0.75, 0.85);
+      v.noise({ kind: 'brown', ft: 'bandpass', f: 135, f2: 330, q: 0.8, a: 0.1, d: 0.77, g: 0.37 * p });
+    },
+  },
+  // The first click is the pawl. The strain and stop of the rope follow it.
+  rigging_latch: {
+    vol: 0.52, rev: 0.1, vary: 0.025,
+    fn(v, p) {
+      click(v, 1850 + 460 * p, 0.034, 0.61);
+      v.noise({ kind: 'crackle', ft: 'bandpass', f: 1220, f2: 460, q: 1.6, a: 0.028, d: 0.15, g: 0.44 });
+      thump(v, 181, 68, 0.14, 0.48, 0.13);
+      click(v, 2460 + p * 620, 0.03, 0.44, 0.16);
+    },
+  },
+  rigging_pull: {
+    vol: 0.55, rev: 0.13, vary: 0.035,
+    fn(v, p) {
+      for (let i = 0; i < 3; i++) {
+        const at = i * (0.17 + 0.035 * i);
+        click(v, 1770 + 410 * i, 0.033, 0.63 - i * 0.1, at);
+        v.noise({ kind: 'crackle', ft: 'bandpass', f: 980 + i * 320, q: 1.4, a: 0.012, d: 0.075, g: 0.3, at });
+      }
+      v.noise({ kind: 'pink', ft: 'bandpass', f: 160, f2: 520, q: 2.1, a: 0.17, d: 0.42, g: 0.35 + 0.1 * p });
+    },
+  },
+  kite_touchdown: {
+    vol: 0.41, rev: 0.12, vary: 0.073,
+    fn(v, p) {
+      thump(v, 153 + p * 83, 67, 0.16, 0.54);
+      v.noise({ kind: 'pink', ft: 'bandpass', f: 740 + p * 640, f2: 720, q: 1.45, d: 0.13, g: 0.61 });
+      whoosh(v, 1610, 970, 540, 0.04, 0.22, 0.44, 1, 0.05);
+      click(v, 2700, 0.03, 0.27, 0.14);
+    },
+  },
+  collar_impact: {
+    vol: 0.51, rev: 0.18, vary: 0.035,
+    fn(v, p) {
+      click(v, 3480, 0.021, 0.54);
+      v.bell(346 + p * 170, [1, 0.6, 0.19, 2.02, 0.45, 0.14, 3.17, 0.23, 0.087], 0.25);
+      v.noise({ kind: 'crackle', ft: 'bandpass', f: 2230, q: 2.1, d: 0.08, g: 0.19 });
     },
   },
   // ── movement ──
@@ -727,13 +786,32 @@ export const SFX: Record<SfxName, Recipe> = {
       v.duck(0.85, 0.12);
     },
   },
+  powder_lift: {
+    vol: 0.43, rev: 0.12, vary: 0.05,
+    fn(v) {
+      thump(v, 157, 90, 0.13, 0.54);
+      click(v, 1390, 0.033, 0.43, 0.045);
+      v.noise({ kind: 'crackle', ft: 'bandpass', f: 742, f2: 1540, q: 1.7, a: 0.03, hold: 0.11, d: 0.25, g: 0.42 });
+    },
+  },
   bomb_fuse: {
-    vol: 0.28, cool: 0.2,
-    fn: (v) => {
-      v.noise({ kind: 'crackle', ft: 'highpass', f: 3500, a: 0.05, hold: 1.0, d: 0.2, g: 0.6 });
+    vol: 0.58, rev: 0.08,
+    fn(v, p) {
+      thump(v, 202 + p * 35, 81, 0.17, 0.73);
+      click(v, 2070, 0.04, 0.54, 0.024);
+      v.noise({ kind: 'crackle', ft: 'highpass', f: 2500, f2: 3900, at: 0.08, a: 0.06, hold: 0.47, d: 0.13, g: 0.72 });
       const fl = v.gainNode(0.7);
-      v.noise({ kind: 'white', ft: 'highpass', f: 6000, a: 0.05, hold: 1.0, d: 0.2, g: 0.18, dest: fl });
-      v.lfo(fl.gain, 17, 0.3, 0, 1.3);
+      v.noise({ kind: 'white', ft: 'bandpass', f: 3700, f2: 6100, q: 1.1, at: 0.11, a: 0.12, hold: 0.45, d: 0.1, g: 0.31, dest: fl });
+      v.lfo(fl.gain, 23, 0.36, 0.1, 0.7);
+    },
+  },
+  rifle_ready: {
+    vol: 0.53, rev: 0.09, vary: 0.038,
+    fn(v) {
+      v.noise({ kind: 'crackle', ft: 'bandpass', f: 1850, f2: 3700, q: 1.65, a: 0.017, d: 0.14, g: 0.58 });
+      click(v, 2290, 0.036, 0.52, 0.014);
+      click(v, 3620, 0.044, 0.65, 0.25);
+      thump(v, 242, 129, 0.104, 0.39, 0.24);
     },
   },
   explosion: {

@@ -93,7 +93,8 @@ describe('bindAudio: combat', () => {
     expect(audio.names().slice(2)).toEqual(['enemy_die', 'knock_off']);
     tick();
     bus.emit('enemyKilled', { enemy: enemy('vane', { rank: 'boss' }), pos: new Vector3(), knockedOff: true, byPlayer: true });
-    expect(audio.stings).toEqual(['victory']);
+    expect(audio.names().at(-1)).toBe('three_winds');
+    expect(audio.stings).toEqual([]);
   });
 
   it('per-kind attack tells and active sounds', () => {
@@ -101,8 +102,12 @@ describe('bindAudio: combat', () => {
     const cases: [EnemyKind, string, 'windup' | 'active', SfxName][] = [
       ['goat', 'ram', 'windup', 'goat_bleat'],
       ['goat', 'ram', 'active', 'goat_charge'],
+      ['gunner', 'shot', 'windup', 'rifle_ready'],
       ['gunner', 'shot', 'active', 'gun_fire'],
-      ['bombardier', 'bomb', 'windup', 'bomb_fuse'],
+      ['bombardier', 'bomb', 'windup', 'powder_lift'],
+      ['grask', 'anchor', 'windup', 'rigging_pull'],
+      ['vane', 'gale_sweep', 'windup', 'gale_draw'],
+      ['vane', 'gale_sweep', 'active', 'gale_burst'],
       ['sentinel', 'slam', 'active', 'golem_slam'],
       ['keelwarden', 'fist', 'active', 'boss_slam'],
       ['stormcrow', 'spit', 'active', 'thunder'],
@@ -131,8 +136,11 @@ describe('bindAudio: combat', () => {
     tick();
     z.fx.lock1=0;
     bus.emit('enemyHit',hit(z,{tag:'bolt'}));
-    bus.emit('zephraLockBroken',{enemy:z,index:1});
+    const pos = new Vector3(4, 103, -14);
+    bus.emit('zephraLockBroken', { enemy: z, index: 1, pos });
+    bus.emit('projectileHit', { p: proj('bolt'), pos, normal: new Vector3(), enemy: z, hitPlayer: false, lock: 'broken' });
     expect(audio.names().slice(-2)).toEqual(['chain_break','chime_tides']);
+    expect(audio.calls.at(-1)?.opts.pos).toEqual(pos);
   });
   it('spawns, boss phases, Zephra chain-locks', () => {
     const { bus, audio, tick } = rig();
@@ -149,9 +157,22 @@ describe('bindAudio: combat', () => {
     const z = enemy('zephra', { rank: 'boss', fx: { lock0: 1, lock1: 1, lock2: 1 } });
     bus.emit('enemyHit', hit(z, { tag: 'bolt' }));
     expect(audio.names()).not.toContain('chain_break');
-    z.fx.lock1 = 0;
-    bus.emit('enemyHit', hit(z, { tag: 'bolt' }));
-    expect(audio.names().at(-1)).toBe('chain_break');
+    const pos = new Vector3(2, 105, 3);
+    bus.emit('projectileHit', { p: proj('bolt'), pos, normal: new Vector3(), enemy: z, hitPlayer: false, lock: 'closed' });
+    expect(audio.names().at(-1)).toBe('collar_impact');
+    expect(audio.calls.at(-1)?.opts.power).toBe(0.2);
+    bus.emit('enemyKilled', { enemy: enemy('grask', { rank: 'boss' }), pos, knockedOff: false, byPlayer: true });
+    expect(audio.stings).toEqual(['bossIntro', 'victory']);
+  });
+
+  it('plays each fuse from its own resting point, including two kegs that land together', () => {
+    const { bus, audio } = rig();
+    const first = new Vector3(-2, 102, 3);
+    const second = new Vector3(3, 102, 1);
+    bus.emit('projectileArmed', { p: proj('enemyBomb'), pos: first, duration: 0.85 });
+    bus.emit('projectileArmed', { p: proj('enemyBomb'), pos: second, duration: 0.85 });
+    expect(audio.names()).toEqual(['bomb_fuse', 'bomb_fuse']);
+    expect(audio.calls.map(call => call.opts.pos)).toEqual([first, second]);
   });
 });
 
