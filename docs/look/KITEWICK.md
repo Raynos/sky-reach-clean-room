@@ -432,3 +432,17 @@ The forward pair now stands 5.955 m from the centreline at station 35.7. The muz
 | Bow | 77 / 57 / 12 | 583,931 / 435,556 / 24 | 68 / 46 / 12 | 552,905 / 520,420 / 24 |
 
 The old bow lens now looks down alongside the elevated barrel. I also checked the side of the carriage at the jump stage, the cast rim, coil, capstan, belaying pins, shutters and hammocks separately. The ship stays at 15 calls. Sharing turns of rope, opening the collars and simplifying trucks cut the first complete pass from 210,421 to 200,725 triangles on the forward deck, still 32,770 over the old ship. At 143 m the cost is 60,665 versus 60,483. The portrait limit remains exceeded. These are render submissions from the Studio build. The four actual boarding routes, lower stairs and platform, machinery and sail tests passed. One new test measures the vertices against the rail as well as the hull against each solid.
+
+### Kite Camp
+
+I returned to §§2.10, 4.9, 5.9 and 11 and read Suli’s request for six bundles from the raiders. The island presents its east gate to riders coming across the light bridge. The only piece of flyable silk visible on approach is a flat standard. The three drying racks behind the tents carry single triangles. A row of identical triplets of logs floats above the slope in places. A player should recognise where the raiders come from across a moving sky, and see where Suli’s silk went from the ground. Keep the sun on the red silk. Fit the stockade to the slope, give it cut ends and lashings, keep its gaps, and keep a clear approach from the light gate. No new solid in Pell’s or the landing party’s reach. Use the existing cloth batch and keep the battens, pegs and tied ends local to the camp.
+
+| Kite Camp before, eye to target relative to centre | Desktop calls | Desktop triangles | Portrait calls | Portrait triangles |
+|---|---|---|---|---|
+| (38.43, 4.42, 1.651) to (2.511, 2.097, −.914), 61° | 142 / 342 / 12 | 1,074,063 / 1,636,483 / 24 | 116 / 196 / 12 | 872,612 / 1,083,479 / 24 |
+| (8.16, 6.28, 16.374) to (−.132, 2.51, −.298), 63° | 141 / 428 / 12 | 1,058,887 / 1,753,105 / 24 | 115 / 287 / 12 | 873,214 / 1,379,790 / 24 |
+| (−5.511, 1.882, −6.672) to (−9.162, 1.291, −11.307), 60° | 148 / 337 / 12 | 1,214,936 / 1,667,182 / 24 | 121 / 269 / 12 | 938,392 / 1,370,837 / 24 |
+
+The stills use the game’s Studio renderer on a fixed clock with the player at Westgate. Portrait adds 14°. These long views pass the full Heights chain, and both desktop and phone already exceed their triangle targets. Recheck on an actual rider.
+
+The first board run also exposes the back of the plum sleeping tent. By (70.4, 345.9, 94.7) it fills much of the left side of the frame. Put a drying wing there, rigged to the actual tent, so the camp’s purpose is visible the moment the rider reaches it.
