@@ -123,3 +123,21 @@
 
 #hud.st-inspect .actions{visibility:hidden}
 #hud.st-inspect .joy{opacity:.56}
+
+/* Keep all ten entrances in thumb reach on a sideways phone. */
+@media (min-width:558px) and (max-height:520px){
+ #studio .st-list:not([hidden]){
+   left:50%;
+   transform:translateX(-50%);
+   width:min(590px,calc(100vw - 86px));
+   padding:9px 16px;
+   max-height:calc(100dvh - 90px);
+   display:grid;
+   grid-template-columns:repeat(2,minmax(0,1fr));
+   column-gap:19px;
+   overscroll-behavior:contain;
+ }
+ #studio .st-list small{grid-column:1/-1;margin:3px 9px 7px}
+ #studio .st-list button{min-height:42px;padding:7px 9px;font-size:15px}
+ #studio .st-list p,#studio .st-list a{margin:6px 9px 4px}
+}
