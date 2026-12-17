@@ -186,7 +186,9 @@ const SAMPLE = `(() => {
   const heskWind = q?.id === 'mq08' && beat === 'hesk' ? g.flows.river('gale_ring_4') : null;
   const heskRoad = heskWind ? { mouth: heskWind.pts[0].toArray(), dockSide: heskWind.pts.at(-1).toArray(), dock: get('hesk') } : null;
   const gullWind = route?.wayId?.startsWith('gull_departure') ? g.flows.river(route.wayId) : null;
-  const gull = gullWind && p.platform?.id === 'cinder_gull' ? p.platform.object : null;
+  // A second boarding can put us one floor below the last gunner.
+  const returnToDeck = q?.id === 'mq09' && q.stepIndex === 1 && route?.target?.y > p.pos.y + 1;
+  const gull = (gullWind || returnToDeck) && p.platform?.id === 'cinder_gull' ? p.platform.object : null;
   const gullExit = gull ? (() => {
     const local = gull.worldToLocal(p.pos.clone());
     const vent = g.sites.interactable('gull_vent');
@@ -210,6 +212,7 @@ const SAMPLE = `(() => {
       else approach.set(stairs.x, upper.y, highZ + 1.6);
       break;
     }
+    if (!gullWind) return approach ? { stairs: gull.localToWorld(approach).toArray() } : null;
     const mouth = gull.worldToLocal(routeWay.from.pos.clone());
     const rail = g.sites.get(mouth.x < 0 ? 'gull_off_port' : 'gull_off_starboard').local;
     const side = Math.sign(rail.x);
@@ -930,6 +933,10 @@ async function move(state) {
     const aimingInward = (enemy) => (enemy.x - state.shrineCenter[0]) * (enemy.x - state.position[0]) +
       (enemy.z - state.shrineCenter[2]) * (enemy.z - state.position[2]) < 0;
     const ranged = state.actors.filter((enemy) => enemy.visible && (!galeWarden(enemy) || !outsideGale(enemy) || aimingInward(enemy)) && (
+      // The rare gunner can hold the far side of a gun carriage while the
+      // Warden strafes against it. Shoot across the deck once it's clear.
+      (state.step === 'mq09/1' && state.support === 'cinder_gull' && !closeThreat &&
+        enemy.kind === 'gunner' && enemy.engaged && enemy.group === 'gull_deck_1') ||
       (state.beat === 'gloomwings' && state.place === 'sunken_belfry' && enemy.def === 'gloomwing' && enemy.y > state.position[1] + 4) ||
       (state.beat === 'shrines' && state.place?.startsWith('shrine_') && !state.beforeEmberTow && !closeThreat && enemy.engaged &&
         (['bombardier', 'gunner'].includes(enemy.kind) || enemy.group.startsWith('ember_tow_defense') ||
@@ -951,9 +958,9 @@ async function move(state) {
         await wait(420);
       } else {
         const travel = horizontal(state.position, [ranged.x, ranged.y, ranged.z]) / 72;
-        const chest = atGale ? ranged.aim : [ranged.x, ranged.y + 0.8, ranged.z];
+        const chest = atGale || state.support === 'cinder_gull' ? ranged.aim : [ranged.x, ranged.y + 0.8, ranged.z];
         const target = chest.map((axis, i) => axis + ranged.velocity[i] * (travel + 0.12));
-        if (atGale) {
+        if (atGale || state.support === 'cinder_gull') {
           // Full pumps can send the light Warden over the edge and refill its health as it flees.
           const hold = ranged.kind === 'gunner' ? 1180 : galeWarden(ranged) && aimingInward(ranged) ? 920 : 520;
           if (await aimCrossbow(state, target, 0.62)) await trackChargedShot(ranged.id, hold);
@@ -1146,7 +1153,7 @@ async function move(state) {
     }
     if (state.mode === 'foot') route = { ...route, kind: null, pos: inside };
   }
-  if (state.gullExit && state.river !== route.id) {
+  if (state.gullExit && (!route.id || state.river !== route.id)) {
     const { vent, gallery, stairs, ramp, lane, onStage, rail, wind } = state.gullExit;
     if (vent) {
       if (state.prompt?.id === 'gull_vent' && await tap('.prompt:not(.hidden)')) return 'use:gull_vent';
