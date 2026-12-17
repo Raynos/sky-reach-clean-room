@@ -5,9 +5,10 @@
  * and crossfade, so nothing ever hard-cuts.
  */
 import type { Engine, Lib } from '../engine';
-import type { MusicMood, StingKind } from '../types';
+import type { LanternTideArrangement, MusicMood, StingKind } from '../types';
 import { chimeAnswer } from './chimes';
 import { type MusicOut, playBass, playDrum, playLead, playPad, playPluck, playStacc } from './instruments';
+import { lanternArrangement, playLanternPhrase } from './lantern';
 import { type ChordEv, type DrumKind, drumVel, getSong, type NoteEv, type Song } from './score';
 import { STINGS } from './stings';
 
@@ -37,6 +38,8 @@ class Track implements MusicOut {
   private lastLeadMidi = -1;
   private lastLeadEnd = -1;
   private lastScheduledEnd = 0;
+  private tideOut: (MusicOut & { out: GainNode }) | null = null;
+  private tideAudible = false;
 
   constructor(private eng: Engine, readonly mood: MusicMood, readonly song: Song, start: number, fadeIn: number) {
     const ctx = (this.ctx = eng.ctx);
@@ -103,14 +106,18 @@ class Track implements MusicOut {
   }
 
   /** Returns false once the track is finished and disposed. */
-  update(now: number, chimes: number): boolean {
+  update(now: number, chimes: number, mode: LanternTideArrangement): boolean {
     if (this.dead) return false;
+    if (this.tideOut && this.tideAudible !== (mode !== 'off')) {
+      this.tideAudible = mode !== 'off';
+      this.tideOut.out.gain.setTargetAtTime(this.tideAudible ? 1 : 0, now, 0.07);
+    }
     if (this.nextBar < now - 0.05 && !this.fading) {
       // we stalled (tab throttled); resync to the clock rather than cramming
       this.nextBar = now + 0.05;
     }
     while (this.nextBar < now + LOOKAHEAD && this.nextBar < this.stopAt) {
-      this.scheduleBar(this.nextBar, chimes);
+      this.scheduleBar(this.nextBar, chimes, mode);
       this.nextBar += this.barDur;
       this.bar++;
       if (this.bar >= this.song.bars) {
@@ -134,6 +141,7 @@ class Track implements MusicOut {
       this.wet.disconnect();
       this.rev.disconnect();
       this.dly.disconnect();
+      this.tideOut?.out.disconnect();
     } catch {
       /* ignore */
     }
@@ -145,7 +153,7 @@ class Track implements MusicOut {
     return c;
   }
 
-  private scheduleBar(t0: number, chimes: number): void {
+  private scheduleBar(t0: number, chimes: number, mode: LanternTideArrangement): void {
     const s = this.song;
     const d = s.def;
     const spb = s.spb;
@@ -183,7 +191,7 @@ class Track implements MusicOut {
     }
 
     // arpeggios / ostinati
-    if (d.arps) {
+    if (d.arps && mode === 'off') {
       for (const a of d.arps) {
         const stepBeats = d.beats / a.per;
         const dest = a.wet ? this.wet : this.out;
@@ -225,12 +233,21 @@ class Track implements MusicOut {
 
     // lead
     const lead = d.lead;
-    if (lead && this.lead !== 'r') {
+    const tideAnswer = mode !== 'off' && d.chimeAnswers ? chimeAnswer(this.bar, chimes) : undefined;
+    if (mode !== 'off' && !tideAnswer) {
+      if (!this.tideOut) {
+        const gain = this.ctx.createGain();
+        gain.connect(this.wet);
+        this.tideOut = { ctx: this.ctx, lib: this.lib, out: gain, wet: gain };
+        this.tideAudible = true;
+      }
+      playLanternPhrase(this.tideOut, mode, t0, this.bar, d.beats, spb, chords);
+    } else if (lead && (this.lead !== 'r' || tideAnswer)) {
       const line: NoteEv[][] | null = this.lead === 'c' ? s.counter : s.melody;
-      const answer = d.chimeAnswers && this.lead !== 'c' ? chimeAnswer(this.bar, chimes) : undefined;
+      const answer = tideAnswer ?? (d.chimeAnswers && this.lead !== 'c' ? chimeAnswer(this.bar, chimes) : undefined);
       const notes = answer ?? line?.[this.bar];
       if (notes) {
-        const shift = 12 * (lead.oct ?? 0) + (this.lead === 'u' ? 12 : 0);
+        const shift = 12 * (lead.oct ?? 0) + (!tideAnswer && this.lead === 'u' ? 12 : 0);
         for (const n of notes) {
           const t = t0 + n.t * spb + (rnd() - 0.5) * 0.01;
           const dur = n.d * spb * 0.94;
@@ -246,7 +263,7 @@ class Track implements MusicOut {
     // drums
     if (d.drums && (d.drumsUntil === undefined || this.bar < d.drumsUntil)) {
       const pat = d.fill && this.bar % 4 === 3 ? d.fill : d.drums;
-      const dg = d.drumGain ?? 0.6;
+      const dg = (d.drumGain ?? 0.6) * (mode === 'eclipse' ? 0.38 : mode === 'voyage' ? 0.75 : 1);
       for (const kind of DRUM_KINDS) {
         const str = pat[kind];
         if (!str) continue;
@@ -262,7 +279,7 @@ class Track implements MusicOut {
     }
 
     // sparkles: soft high kalimba notes drifting into the echo
-    if (d.sparkle) {
+    if (d.sparkle && mode === 'off') {
       for (let b = 0; b < d.beats; b++) {
         if (rnd() >= d.sparkle) continue;
         const ev = this.chordAt(chords, b);
@@ -278,6 +295,7 @@ export class Sequencer {
   private tracks: Track[] = [];
   mood: MusicMood = 'none';
   chimes = 0;
+  lanternTide: LanternTideArrangement = 'off';
   private stingOut: MusicOut;
 
   constructor(private eng: Engine) {
@@ -350,8 +368,11 @@ export class Sequencer {
   }
 
   update(now: number): void {
+    const mode = lanternArrangement(this.mood, this.lanternTide);
     for (let i = this.tracks.length - 1; i >= 0; i--) {
-      if (!this.tracks[i].update(now, this.chimes)) this.tracks.splice(i, 1);
+      const track = this.tracks[i];
+      const trackMode = lanternArrangement(track.mood, mode);
+      if (!track.update(now, this.chimes, trackMode)) this.tracks.splice(i, 1);
     }
   }
 

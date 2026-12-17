@@ -15,6 +15,7 @@ export type MusicMood =
   | 'victory';
 
 export type StingKind = 'discover' | 'questComplete' | 'levelUp' | 'bossIntro' | 'death' | 'victory' | 'vista' | 'homecoming';
+export type LanternTideArrangement = 'off' | 'eclipse' | 'voyage';
 
 export interface PlayOpts {
   volume?: number;

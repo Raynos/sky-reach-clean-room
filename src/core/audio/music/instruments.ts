@@ -2,7 +2,7 @@
  * Synthesised orchestral-folk instruments. Each call schedules one note on
  * the audio clock and cleans itself up when it ends.
  */
-import type { Lib } from '../engine';
+import type { Lib, PluckKind } from '../engine';
 import { midiToFreq } from '../util';
 import type { DrumKind, LeadInst, PadInst } from './score';
 
@@ -89,8 +89,8 @@ export function playPad(c: MusicOut, t: number, dur: number, notes: readonly num
   if (first) cleanup(first, g);
 }
 
-/** Plucked / struck sample (harp, kalimba, pizzicato, bass pluck). */
-export function playPluck(c: MusicOut, t: number, midi: number, kind: 'harp' | 'tine' | 'pizz' | 'bass', gain: number, dest: AudioNode, maxDur = 4): void {
+/** Plucked or struck sample. */
+export function playPluck(c: MusicOut, t: number, midi: number, kind: PluckKind, gain: number, dest: AudioNode, maxDur = 4): void {
   const src = c.ctx.createBufferSource();
   src.buffer = c.lib.pluck(midi, kind);
   src.playbackRate.value = Math.pow(2, (rnd() - 0.5) * 0.004);

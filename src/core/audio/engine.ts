@@ -12,7 +12,7 @@ import { makeDriveCurve, makeRng, renderCrackle, renderImpulse, renderNoise, ren
 import { midiToFreq } from './util';
 
 export type NoiseKind = 'white' | 'pink' | 'brown' | 'crackle';
-export type PluckKind = 'harp' | 'tine' | 'bass' | 'pizz';
+export type PluckKind = 'harp' | 'tine' | 'bass' | 'pizz' | 'zither';
 
 function bufferFrom(ctx: BaseAudioContext, data: Float32Array[]): AudioBuffer {
   const b = ctx.createBuffer(data.length, data[0].length, ctx.sampleRate);
@@ -62,7 +62,7 @@ export class Lib {
   /** Lazily rendered, cached pluck sample for a midi note. */
   pluck(midi: number, kind: PluckKind): AudioBuffer {
     const m = Math.round(midi);
-    const key = m * 4 + (kind === 'harp' ? 0 : kind === 'tine' ? 1 : kind === 'bass' ? 2 : 3);
+    const key = kind === 'zither' ? -m - 1 : m * 4 + (kind === 'harp' ? 0 : kind === 'tine' ? 1 : kind === 'bass' ? 2 : 3);
     let b = this.plucks.get(key);
     if (b) return b;
     const sr = this.ctx.sampleRate;
@@ -72,6 +72,7 @@ export class Lib {
     if (kind === 'tine') data = renderTine(f, sr, Math.min(2.6, 1.2 + 200 / f));
     else if (kind === 'bass') data = renderPluck(f, sr, 1.6, 0.25, 1.4, rnd);
     else if (kind === 'pizz') data = renderPluck(f, sr, 0.7, 0.45, 0.35, rnd);
+    else if (kind === 'zither') data = renderPluck(f, sr, 0.66, 0.83, 0.55, rnd);
     else {
       const dec = Math.max(0.9, Math.min(4, 900 / f));
       data = renderPluck(f, sr, Math.min(4, dec + 0.3), 0.55, dec, rnd);

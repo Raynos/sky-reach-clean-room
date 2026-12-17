@@ -17,11 +17,11 @@ import { Beds } from './audio/beds';
 import { Engine } from './audio/engine';
 import { Sequencer } from './audio/music/sequencer';
 import { SFX } from './audio/sfx';
-import type { AudioSettings, MusicMood, PlayOpts, SfxName, StingKind } from './audio/types';
+import type { AudioSettings, LanternTideArrangement, MusicMood, PlayOpts, SfxName, StingKind } from './audio/types';
 import { clamp01, sanitizeSettings, sliderGain, type Spatial, spatialize } from './audio/util';
 import { Voice, type VoiceHost } from './audio/voice';
 
-export type { AudioSettings, MusicMood, PlayOpts, SfxName, StingKind } from './audio/types';
+export type { AudioSettings, LanternTideArrangement, MusicMood, PlayOpts, SfxName, StingKind } from './audio/types';
 export { SFX_NAMES } from './audio/types';
 
 const STORAGE_KEY = 'skyreach.audio';
@@ -57,6 +57,7 @@ export class GameAudio {
   private lfz = -1;
   private sp: Spatial = { gain: 1, pan: 0, dist: 0, behind: 0 };
   private mood: MusicMood = 'none';
+  private lanternTide: LanternTideArrangement = 'off';
   private userPaused = false;
   private hidden = false;
   private dialogue = false;
@@ -127,6 +128,7 @@ export class GameAudio {
     const eng = (this.eng = new Engine(ctx));
     this.seq = new Sequencer(eng);
     this.seq.chimes = this.chimes;
+    this.seq.lanternTide = this.lanternTide;
     this.beds = new Beds(eng);
     this.host = {
       ctx,
@@ -365,6 +367,13 @@ export class GameAudio {
 
   get currentMood(): MusicMood {
     return this.mood;
+  }
+
+  /** Trade the current song's ornaments on its next bar, without resetting the score. */
+  setLanternTide(mode: LanternTideArrangement): void {
+    if (mode === this.lanternTide) return;
+    this.lanternTide = mode;
+    if (this.seq) this.seq.lanternTide = mode;
   }
 
   /** One-shot musical stinger on top of the score (ducks the score while it plays). */
