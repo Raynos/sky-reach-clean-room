@@ -92,6 +92,21 @@ export const zephyrling=(gold:boolean,meg:boolean):Builder=>(b,bone,near)=>{
     if(gold){
       b.torus(.061,.012,5,12,brass,s*.389,.603,-.048);
       b.blob(.039,.057,.034,1,pearl,s*.389,.519,-.046);
+      // Gleamlings unfold paired kite fins. Keep the air between the
+      // forked tips so they read even against a pale afternoon sky.
+      for(let j=0;j<2;j++){
+        const start=V(s*.242,.626,.032-j*.041);
+        const hinge=V(s*(.683+.113*j),.644+.189*j,-.082);
+        const tip=V(s*(.816-.187*j),.566+.571*j,-.39+.226*j);
+        curl(b,start,hinge,tip,.114,.005,{color:0xda6730,tip:0xffeb93,
+          underside:0x9b3838,axis:V(0,1,0),aspect:.329,twist:.915*s,sides:near?10:6,
+          finish:feather,sss:.59},near?13:7);
+        curl(b,start,hinge.clone().add(V(0,.057,.136)),tip,.024,.006,
+          {color:rim,tip:ivory,emissive:.426,sides:5},near?9:5);
+      }
+      curl(b,V(s*.26,.529,.018),V(s*.61,.243,.072),V(s*.653,.32,-.176),.018,.01,
+        {color:0xa9522b,tip:ivory,sides:5,finish:nacre});
+      b.blob(.051,.053,.048,near?1:0,glow(0x7cfff8,.58),s*.653,.32,-.176);
     }
   }
   // Three orbital planes, each with one bright seed and a tapered contrail.

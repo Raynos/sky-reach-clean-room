@@ -133,6 +133,35 @@ export function keelstone(kind:StoneKind):Builder{
       block(b,.248*j,2.137,-.559,.191,.63-(j*j)*.054,.149,j%2?dark:face);
       if(near)b.box(.053,.252,.024,bronze,j*.248,2.231,-.635);
     }
+    if(fired)for(const s of sides){
+      // Paired inscription stones ride with the torso. Leave a gap
+      // between them for the gaze and the two moving gates below.
+      b.push().translate(.543*s,2.356,-.516).rotateZ(-.221*s).rotateY(.307*s);
+      block(b,0,.417,0,.388,1.176,.307,dark,'pier');
+      for(const y of [.107,.879]){
+        block(b,0,y,0,.461,.117,.366,bronze,'cap');
+        b.box(.417,.032,.355,brass,0,y+.071,0);
+      }
+      block(b,0,1.015,0,.354,.162,.335,face,'cap');
+      // The lintel's little diamonds are cut right through, with
+      // a different number of strokes on the two uprights.
+      for(const side of sides){
+        b.push().translate(0,.481,side*.163).rotateY(side===1?0:Math.PI);
+        b.box(.261,.634,.037,coal);
+        b.box(.046,.487,.051,light);
+        for(let j=0;j<(s===1?2:1);j++){
+          b.push().translate(0,s===1?.119-j*.247:0,.029).rotateZ(.7854);
+          b.box(.164,.164,.045,light).box(.094,.094,.046,coal,0,0,.023);
+          b.pop();
+        }
+        if(near)for(const hand of sides)b.box(.017,.613,.036,brass,hand*.149,.014,.004);
+        b.pop();
+      }
+      b.push().translate(0,1.13,0).rotateZ(Math.PI*.25);
+      block(b,0,0,0,.199,.199,.226,bronze);
+      b.box(.108,.108,.235,star).pop();
+      b.pop();
+    }
     if(old){
       // A crescent of glass and broken arches rises behind the shoulders.
       b.push().translate(0,2.473,-.54).rotateZ(-.29);

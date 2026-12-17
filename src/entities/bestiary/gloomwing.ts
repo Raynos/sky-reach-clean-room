@@ -130,6 +130,29 @@ export function gloomwing(ember:boolean,mother:boolean):Builder{
         return {x,y,z,color,sss:.86,light:.111*tension+.07*blaze+.47*lunar,ao:.876+.124*t};
       };
       wing(b,s,near?60:18,near?24:10,feather,section);
+      if(ember){
+        // Two slender hindwings like a comet moth. The tips curve down
+        // below the membrane on a downstroke, clear of the false ears.
+        for(let j=0;j<2;j++){
+          const t=j?.642:.329,q=section(t,Math.PI),reach=j?.52:.842;
+          wing(b,s,near?28:12,near?18:8,feather,(u,a)=>{
+            const v=Math.cos(a),sail=Math.sin(Math.PI*u);
+            const width=(.044+.073*sail+.021*Math.cos(3.35*Math.PI*u))*(1-u**4)+.003;
+            const x=q.x+.082*sail-.037*u*u+width*v;
+            const y=q.y-.317*sail-.124*u*u+.52*width*v+.014*Math.sin(a);
+            const z=q.z+.073-reach*u+.04*v*sail;
+            const r=Math.hypot((u-.497)*3.56,v);
+            const rim=1-smoothstep(.08,.244,Math.abs(r-.531));
+            const border=smoothstep(.62,.956,Math.abs(v));
+            const base=tint(tint(dark,edge,.08+.525*sail),dark,Math.max(border,1-smoothstep(.328,.51,r)));
+            return {x,y,z,color:tint(base,frost,rim),light:.58*rim,sss:.66};
+          });
+        }
+        // The three unlit ribs of the wing are echoed by one hooked spur.
+        const q=section(.573,0);
+        curl(b,V(q.x*s,q.y,q.z-.039),V(.727*s,.529,.237),V(.776*s,.361,.312),
+          .053,.004,{color:dark,tip:light,finish:nacre,sides:near?9:6});
+      }
       // Knuckles project through the top of the membrane. Fingers follow
       // its front edge and separate where each concave trailing edge ends.
       for(const t of [1/3,2/3,1]){

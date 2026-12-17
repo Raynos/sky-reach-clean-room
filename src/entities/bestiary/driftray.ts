@@ -43,6 +43,23 @@ export function driftray(sun:boolean,elder:boolean):Builder{
         curl(b,V(.137*s,.178,z),V(.213*s,.173,z-.061),V(.291*s,.208,z-.02),.008,.003,
           {color:lip,tip:back,axis:V(0,0,1),aspect:.51,sides:5});
       }
+      if(sun){
+        // One pleated fan on each side of the keel. A high first ray,
+        // two little scallops and a trailing edge rolled out of the wake.
+        wing(b,s,near?38:15,near?12:6,nacre,(u,a)=>{
+          const t=.5+.5*Math.cos(a),sin=Math.sin(Math.PI*u);
+          const sail=Math.pow(Math.max(0,sin),.63);
+          const rib=Math.cos(6*Math.PI*u-.73);
+          const h=sail*(.502+.075*rib+.088*(1-u));
+          const y=.414-.174*u+t*h;
+          const z=.52-u*1.082-.502*t*sin;
+          const x=.126+.061*u+t*(.228+.028*rib)*sin-.022*Math.sin(a);
+          const line=smoothstep(.53,1,rib);
+          const trim=smoothstep(.78,.97,t);
+          const color=tint(tint(dark,back,.56*t+.29*line),seam,trim+.15*line*(1-trim));
+          return {x,y,z,color,light:.35*trim+.09*line,sss:.822};
+        });
+      }
       // Two ribbon-shaped dorsal flaps bend away from the slipstream.
       for(let j=0;j<(elder?3:1);j++){
         const x=s*(.144+.051*j),y=.47-.047*j,z=.32-.134*j;
@@ -110,6 +127,14 @@ export function driftray(sun:boolean,elder:boolean):Builder{
     loft(b,[[0,.31,-.693,.129,.68],[0,.31,-.849,.096,.64],[0,.302,-1.072,.047],[0,.298,-1.343,.033],
       [0,.3,-1.627,.029]],{color:back,tip:side,underside:milk,finish:nacre,sides:near?12:6});
     bone('t2');
+    if(sun)for(const s of sides){
+      const fin:Joint[]=[[0,.298,-1.628,.02],[.154*s,.313,-1.811,.083],
+        [.372*s,.362,-1.989,.119],[.518*s,.437,-2.272,.094],
+        [.553*s,.387,-2.491,.043],[.497*s,.312,-2.656,.005]];
+      loft(b,fin,{color:back,tip:seam,underside:side,aspect:.22,axis:V(1,0,0),
+        twist:.446*s,sss:.52,finish:nacre,sides:near?11:7});
+      pebble(b,.442*s,.419,-2.123,.067,.029,.114,glow(star,.719),near?10:6);
+    }
     loft(b,[[0,.299,-1.57,.031],[0,.303,-1.82,.027],[0,.28,-2.092,.017],[0,.305,-2.34,.013],
       [0,.393,-2.62,.001]],{color:side,tip:star,finish:nacre,emissive:.21,sides:near?9:5});
     for(const s of sides){

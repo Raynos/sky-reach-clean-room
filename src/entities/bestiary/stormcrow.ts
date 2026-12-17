@@ -98,6 +98,15 @@ export function stormcrow(thunder:boolean,id:string):Builder{
         }
       }
     }
+    if(thunder)for(const s of sides){
+      // Two bolt-shaped brow plumes. The dark outer edge holds
+      // against the high sun as the bird folds into its dive.
+      loft(b,[[s*.073,.68,.486,.043],[s*.158,.789,.402,.086],[s*.237,.979,.29,.063],
+        [s*.148,.952,.252,.051],[s*.22,1.173,.086,.004]],
+        {color:base,tip:flash,aspect:.44,axis:V(1,0,0),sides:near?9:6,finish:feather});
+      plume(b,V(s*.131,.644,.531),V(s*.342,.784,.292),V(s*.462,.842,.047),
+        .075,base,fire,flash,V(0,0,1),near,true);
+    }
     const steps=crest?3:2;
     for(let i=-steps;i<=steps;i++){
       const d=Math.abs(i);
@@ -116,6 +125,12 @@ export function stormcrow(thunder:boolean,id:string):Builder{
       {color:base,tip:beak,sides:near?11:6,finish:nacre});
     pebble(b,0,.551,.623,.079,.015,.095,{color:[ink,0xd75652]},near?10:6);
     bone('tail');
+    if(thunder)for(const s of sides){
+      plume(b,V(s*.07,.431,-.321),V(s*.41,.61,-1.046),
+        V(s*.511,.103,-1.684),.107,edge,fire,flash,up,near,true);
+      plume(b,V(s*.128,.402,-.429),V(s*.48,.505,-.831),
+        V(s*.692,.324,-1.235),.086,base,back,flash,up,near,true);
+    }
     for(let i=-4;i<=4;i++){
       if(!near&&Math.abs(i)%2)continue;
       const x=i/4,stretch=1.046+(crest?.25:.087),span=crest?.511:.336;

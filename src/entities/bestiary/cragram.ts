@@ -45,6 +45,28 @@ function spiral(b:MeshBuilder,side:number,gold:boolean,elder:boolean,near:boolea
     b.blob(.034,.041,.022,1,opal);
     b.pop();
   }
+  if(gold){
+    // The old horn curls in on itself. A second, younger tine sweeps
+    // outside that curl. The turquoise rings follow the head on a charge.
+    const tine:Joint[]=[];
+    const steps=near?22:11;
+    for(let i=0;i<=steps;i++){
+      const t=i/steps;
+      tine.push([side*(.264+.397*Math.sin(2.02*t)),1.314+.421*t*t,
+        .536-.364*t+.096*Math.sin(5.6*t),.008+.103*(1-t)**.73,1.214-.36*t]);
+    }
+    loft(b,tine,{color:0x9a3922,tip:0xffed97,sides:near?12:7,axis:V(0,1,0),
+      finish:nacre,flutes:.121,ribs:5,twist:-1.28*side});
+    for(const f of [.21,.47,.68]){
+      const j=Math.floor(steps*f),a=tine[j],c=tine[j+1];
+      b.pole(V(a[0],a[1],a[2]),V(c[0],c[1],c[2]),a[3]*1.32,near?10:6,
+        f===.47?{color:0x178584,kind:KIND.metal}:brass,c[3]*1.35);
+    }
+    if(near)for(let j=0;j<3;j++){
+      const c=tine[6+j*3];
+      b.blob(.026,.019,.025,1,glow(0xb2fff2,.28),c[0],c[1]+.011,c[2]+c[3]*1.21);
+    }
+  }
 }
 
 export const cragram=(gold:boolean,elder:boolean):Builder=>(b,bone,near)=>{

@@ -441,6 +441,134 @@ function lampTender(b:MeshBuilder,bone:BoneSetter,rare:boolean,close:boolean){
   b.pole(v(.106,1.762,.129),v(.096,1.74,.129),.003,4,pearl);
 }
 
+// A raider may be read from beneath the hull, from behind on a board,
+// or head on, when there's a wind-up pose and very little time. Keep the
+// big pieces at both distances. Thread, clasps and fuse stars are local.
+function huntKit(b:MeshBuilder,bone:BoneSetter,id:string,close:boolean){
+  const ivory=metal(0xffeabf),red=cloth(0xa11731),copper=metal(0xb34931);
+  if(id==='gunner_rare'){
+    bone('head');
+    // Egret quills above a three-draw eyepiece.
+    for(let j=0;j<2;j++){
+      plume(b,v(-.101,1.79,.043),v(-.234,2.271-j*.159,.015),
+        v(-.463-j*.04,2.041-j*.199,-.218),.063-j*.009,j?0x1899af:0xffe8b7,0xfff5de,close);
+    }
+    badge(b,-.142,1.808,.093,.044,glass,close);
+    b.push().translate(-.044,1.613,.137).rotateX(PI/2);
+    for(let i=0;i<3;i++){
+      const r=.028+.006*i;
+      b.cyl(r,r-.002,.029,close?14:8,i===1?steel:old,0,i*.028,0);
+      b.cyl(r+.003,r+.003,.006,close?14:8,rim,0,.022+i*.028,0);
+    }
+    b.pop();
+    stud(b,-.044,1.613,.222,.034,glass,.28);
+    if(close){
+      b.torus(.025,.002,4,14,brass,-.044,1.613,.23);
+      b.box(.064,.002,.002,rim,-.044,1.613,.232);
+      b.box(.002,.064,.002,rim,-.044,1.613,.232);
+    }
+  }else if(id==='kiteRaider_rare'){
+    bone('chest');
+    // Swept, overlapping vanes lashed to the two lift rings.
+    for(const s of S){
+      const ring=v(s*.181,1.404,-.112);
+      for(let j=0;j<3;j++){
+        const reach=.323+.075*j, height=.51-.123*j;
+        const at=(u:number,t:number)=>{
+          const w=Math.pow(sin(PI*t),.53)*(.132-.05*t);
+          return v(s*(.172+reach*t+(u-.5)*w-.088*t*t),
+            1.378+t*height+.07*sin(PI*t)-(u-.5)*w*.71,
+            -.104-(.132+j*.041)*t*t-.066*sin(PI*t)+.018*cos(PI*(u-.5)));
+        };
+        patch(b,4,close?18:9,red,(_i,_j,u,t)=>({
+          p:at(u,t),color:t>.88||u===0?0xffd268:t>.74?0x611831:mix(0x8a102d,0xff3827,u),
+        }),true,s===1);
+        sweep(b,Array.from({length:9},(_,i)=>at(.071,i/8)),t=>({w:.011*(1-t)+.002}),brass,5);
+      }
+      b.torus(.057,.012,5,13,rim,ring.x,ring.y,ring.z);
+      badge(b,ring.x,ring.y,ring.z+.02,.051,fire,close);
+      if(close)roped(b,curve(ring,v(.244*s,1.6,-.088),v(.15*s,1.403,.114)),.008,true,0xec5934);
+    }
+  }else if(id==='bombardier_rare'){
+    bone('chest');
+    // Lacquered signalling rockets. The fuses fan out clear of his hat.
+    for(let j=-1;j<=1;j++){
+      b.push().translate(j*.09,1.316,-.315).rotateZ(-j*.568).rotateX(-.208);
+      const length=j?.527:.544;
+      b.cyl(.056,.056,length,10,red);
+      for(const t of [.15,.72,.93])b.cyl(.063,.063,.034,10,brass,0,length*t,0);
+      b.cyl(.004,.087,.149,10,copper,0,length,0);
+      b.cyl(.086,.088,.021,10,rim,0,length,0);
+      for(const s of S){
+        b.tri(v(.045*s,.221,0),v(.107*s,-.018,0),v(.041*s,.009,0),brass,true);
+      }
+      const tip=v(.148,length+.038,.043);
+      piping(b,v(.043,length-.091,.028),v(.153,length-.15,.055),tip,.009,ink);
+      stud(b,tip.x,tip.y,tip.z,.029,fire,1);
+      if(close)for(let i=0;i<6;i++){
+        const a=TAU*i/6;
+        b.pole(tip,tip.clone().add(v(.047*cos(a),.057*sin(a),.027*cos(2*a))),.004,4,fire);
+      }
+      b.pop();
+    }
+  }else if(id==='deckhand_rare'){
+    bone('armL');
+    // A sawn-down jawbone on the boarding shoulder. The three deep
+    // notches in the varnish continue through the brass rim.
+    const arc=curve(v(.153,1.388,.139),v(.445,1.644,.053),v(.306,1.38,-.188),close?21:11);
+    sweep(b,arc,t=>({w:.027+.023*sin(PI*t),d:.033,color:t>.86?0xb2814d:0xe3c084}),ivory,8);
+    for(let j=0;j<5;j++){
+      const t=(j+.5)/5,base=arc[Math.round(t*(arc.length-1))];
+      const h=.123+.142*sin(PI*t);
+      const point=base.clone().add(v(.117+.044*t,h,-.121*t));
+      sweep(b,curve(base,base.clone().add(v(.041,h*.73,.041)),point,7),
+        u=>({w:.047*(1-u**1.25)+.002,d:.032*(1-u)+.001,
+          color:u<.21?0x5f2831:u<.31?0xeaae53:u<.53?0xa16438:0xffebc7}),ivory,close?9:6);
+    }
+    badge(b,.271,1.39,.162,.073,copper,close);
+    if(close)for(let j=-1;j<2;j++){
+      const a=v(.19+j*.022,1.36,.171);
+      b.pole(a,a.clone().add(v(.079,.095,-.011)),.006,4,old);
+    }
+    bone('head');
+    sweep(b,curve(v(.036,1.684,.114),v(.068,1.615,.117),v(.088,1.55,.077),9),
+      t=>({w:.006*sin(PI*t)+.0006}),leather(0x873837),5);
+  }else if(id==='brute_rare'){
+    bone('chest');
+    for(let j=0;j<4;j++){
+      const y=1.053+j*.087;
+      const arc=curve(v(-.181,y,-.097),v(0,y-.103,-.306-.007*j),v(.181,y,-.097),close?14:8);
+      sweep(b,arc,t=>({w:.044,d:.019,color:t<.13||t>.87?0xb48657:0x414460}),steel,6,v(0,1,0));
+      sweep(b,arc.map(q=>q.clone().add(v(0,-.036,-.014))),.008,brass,5);
+    }
+    b.push().translate(0,1.256,-.226).rotateY(PI);
+    badge(b,0,0,0,.079,glass,close);
+    b.pop();
+    bone('head');
+    // Fluted iron muzzle. The eyes and forehead insignia stay uncovered.
+    loft(b,[[1.43,.098,.111,0,.042],[1.466,.132,.155,0,.03],[1.511,.144,.163,0,.029],
+      [1.574,.138,.141,0,.037]],close?24:16,steel,(p,a,t,i)=>{
+        p.y+=.032*(1-cos(a))*(1-t);
+        return {color:i===0||i===3?0xeabd74:0x34314a};
+      });
+    for(let j=-3;j<=3;j++){
+      const a=j*.277;
+      piping(b,v(.133*sin(a),1.454,.036+.145*cos(a)),v(.151*sin(a),1.502,.044+.167*cos(a)),
+        v(.139*sin(a),1.576,.037+.145*cos(a)),.009,j%2?brass:pearl);
+    }
+    for(const s of S){
+      bone(s>0?'armL':'armR');
+      // Turned flukes over the armoured shoulders.
+      const p=v(.294*s,1.432,-.026), bend=v(.619*s,1.521,-.051), tip=v(.547*s,1.746,-.127);
+      sweep(b,curve(p,bend,tip,close?15:9),
+        t=>({w:.069*(1-t*t)+.004,d:.091*(1-t)+.007,
+          color:t>.87?0xf2cd81:t>.76?0xb17436:t>.65?0xffdc9a:t>.38?0x393346:0xb48657}),steel,8);
+      b.torus(.061,.014,6,13,brass,.405*s,1.424,.038);
+      stud(b,.356*s,1.481,.077,.027,rim);
+    }
+  }
+}
+
 export function gullDress(b:MeshBuilder,bone:BoneSetter,L:HumanLook,k:Features,close:boolean){
   const id=k.name;
   if(!kinds.has(id))return;
@@ -455,5 +583,6 @@ export function gullDress(b:MeshBuilder,bone:BoneSetter,L:HumanLook,k:Features,c
   if(id.startsWith('brute')||id==='grask'||id==='emberjaw')suit(b,bone,k,close);
   else if(id.startsWith('bombardier'))lampTender(b,bone,rare,close);
   else if(!officer)hands(b,bone,k,L,close);
+  if(rare)huntKit(b,bone,id,close);
 }
 

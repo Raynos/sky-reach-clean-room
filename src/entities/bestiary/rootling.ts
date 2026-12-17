@@ -63,6 +63,18 @@ export function rootling(bloom:boolean):Builder{
       loft(b,[[.041*s,.41,.352,.016],[.041*s,.399,.354,.015],[.036*s,.382,.354,.003]],
         {color:ivory,tip:0xffe7a1,finish:nacre,sides:near?9:5});
     }
+    if(bloom){
+      // A trailing collar below the leaves. The petals stay on the
+      // bulb as it burrows and part around the elbows and lip.
+      for(let i=0;i<9;i++){
+        const a=.99+i*(TAU-1.98)/8,x=Math.sin(a),z=Math.cos(a);
+        const y=.459-.168*(1-z)*.5+.03*(i%2);
+        loft(b,[[.169*x,.666,.169*z,.032],[.283*x,.659,.285*z,.084],
+          [.362*x,.589,.364*z,.113],[.401*x,y+.046,.411*z,.075],
+          [.446*x,y,.477*z,.004]],{color:0x9e1c4d,tip:i%2?0xffaa94:0xffdfb5,
+          axis:V(z,0,-x),aspect:.198,sides:near?10:6,twist:.195,sss:.84,finish:25});
+      }
+    }
     bone('lip');
     curl(b,V(-.074,.354,.319),V(0,.387,.379),V(.074,.354,.319),.009,.009,
       {color:peel,tip:tip,sides:near?8:5,finish:17});
