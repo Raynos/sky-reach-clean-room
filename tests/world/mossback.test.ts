@@ -7,6 +7,11 @@
  */
 import { Matrix4, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
+import type { Input } from '../../src/core/input';
+import { createRpg } from '../../src/game/rpg';
+import { memoryStorage } from '../../src/game/rpg/save';
+import type { CameraRig } from '../../src/player/camera';
+import { Player } from '../../src/player/player';
 import { G, RAPIER, type MovingPlatform } from '../../src/core/physics';
 import { leviathanPath } from '../../src/world/layout';
 import { STOP_DOCK, STOP_UP, swimPath } from '../../src/world/zoneMovers';
@@ -49,6 +54,65 @@ beforeAll(async () => {
 }, 120_000);
 
 describe('Old Mossback', () => {
+  it('lets the player step onto the keeper’s moving threshold and walk back out', () => {
+    const DT = 1 / 60;
+    const { physics } = B;
+    const platform = him;
+    const deck = him.object;
+    const originalPos = deck.position.clone();
+    const originalRotation = deck.quaternion.clone();
+    const rpg = createRpg({ storage: memoryStorage(), autoload: false });
+    const pad = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, scheme: 'kbm', pressed: () => false, held: () => false };
+    const rig = {
+      yaw: 0, pitch: 0, ads: 0, adsTarget: 0,
+      position: new Vector3(0, -1e4, 0), camera: { fov: 60, aspect: 1 },
+      look() {}, shake() {}, dip() {}, recoil() {}, snapBehind(yaw: number) { this.yaw = yaw; },
+    };
+    const player = new Player(physics, pad as unknown as Input, rig as unknown as CameraRig, rpg);
+    try {
+      const offset = new Vector3(-9, -5 + 5 * Math.sqrt(1 - (9 / 24) ** 2 - (3 / 32) ** 2), -5);
+      const up = new Vector3(0, 1, 0);
+      const local = new Vector3();
+      platform.sync(DT, false);
+      physics.step(DT);
+      const step = () => {
+        deck.position.x += .047;
+        deck.position.z += .038;
+        deck.rotation.y += .0017;
+        rig.yaw = deck.rotation.y + .9;
+        platform.sync(DT);
+        physics.step(DT);
+        player.update(DT);
+        deck.worldToLocal(local.copy(player.pos)).sub(offset).applyAxisAngle(up, -.9);
+      };
+      for (const x of [0, -.39, .39]) {
+        pad.move.y = 0;
+        player.resetRide(deck.localToWorld(new Vector3(x, .45, 3.86).applyAxisAngle(up, .9).add(offset)), deck.rotation.y);
+        for (let i = 0; i < 26; i++) step();
+        pad.move.y = -1;
+        for (let i = 0; i < 57; i++) step();
+        // The curtain hangs at z=1.96, the table ends at z=.60.
+        expect(local.z).toBeLessThan(1.54);
+        expect(local.z).toBeGreaterThan(.86);
+        expect(local.y).toBeCloseTo(.22, 1);
+        expect(player.platform).toBe(platform);
+        expect(physics.embeddedSpot(player.pos)).toBe(false);
+        pad.move.y = 1;
+        for (let i = 0; i < 57; i++) step();
+        expect(local.z).toBeGreaterThan(3.14);
+        expect(player.platform).toBe(platform);
+        expect(physics.embeddedSpot(player.pos)).toBe(false);
+      }
+    } finally {
+      player.dispose();
+      rpg.dispose();
+      deck.position.copy(originalPos);
+      deck.quaternion.copy(originalRotation);
+      platform.sync(DT, false);
+      physics.step(DT);
+    }
+  });
+
   it('rests at the dock, leaves it, and reaches his stop by the Great Updraft (he used to stay at the dock for ever)', () => {
     // a full lap at his cruise is under two minutes, and he rests 34 s at the dock and 26 s by the updraft
     const s = swim(200);

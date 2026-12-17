@@ -87,6 +87,9 @@ function green(b:MeshBuilder,rng:Rng,surface:Height) {
     const x=rng.range(-24,24),z=rng.range(-34,30);
     const r=(x/24)**2+((z+2)/32)**2;
     if(r>.971||Math.abs(x-spine(z))<1.35||Math.hypot(x,z-4)<3.4||Math.hypot(x,z-17)<2.87)continue;
+    // The hearth is swept clean. Suli and her porters weave inside,
+    // so clip tufts growing through either bed or prayer mat.
+    if(Math.hypot(x+9,z+5)<2.96||Math.hypot(x-7.5,z+9)<2.774||Math.hypot(x-2,z+8)<1.226)continue;
     const y=surface(x,z)-.096;
     const cloud=noise2(x*.29,z*.29,52);
     const h=rng.range(.32,.83)*(.86+.58*cloud);
