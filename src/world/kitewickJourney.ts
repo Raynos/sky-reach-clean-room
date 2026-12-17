@@ -100,6 +100,8 @@ export class KitewickJourney {
   }
 
   get time(): number { return this.age; }
+  /** Seconds on the dock knock and Tam's hammer clock, before the ascent. */
+  get unfurlAge(): number { return this.journey.phase === 'unfurling' ? this.wait : 0; }
 
   /** The Gull can prepare while Kitewick is still on the approach. */
   get meetingGull(): boolean {
