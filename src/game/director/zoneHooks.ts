@@ -105,7 +105,7 @@ export function installCampaignHooks(zone: Zone): Site[] {
   onIsland('storm_crown', 4.5, -27, { id: 'crown_practice', name: 'Corwin’s Practice Kit', verb: 'Take' });
   onIsland('westgate', 5.5, 3.5, { id: 'oda_ride_start', name: 'Oda’s Kite', verb: 'Fly with' });
   fixed.push(sites.set('oda_ride_watch', zone.orchardRun.start.clone().add(new Vector3(2, 0, 1.8)), { radius: 10, halfHeight: 7 }));
-  fixed.push(sites.set('oda_ride_finish', shoulder.clone().add(new Vector3(8, 0, 2)), { radius: 9, halfHeight: 7 }));
+  fixed.push(sites.set('oda_ride_finish', zone.orchardRun.landing, { radius: 8, halfHeight: 3 }));
   installBrisaHomeRoad(zone);
   beside('ferry_deck', -1.4, -3.4, { id: 'ferry_cargo', name: 'Ferry Sailcloth', verb: 'Secure' });
   onIsland('orchard1', 2, 3.4, { id: 'ferry_salvage_1', name: 'Sailcloth Parcel', verb: 'Salvage' });
