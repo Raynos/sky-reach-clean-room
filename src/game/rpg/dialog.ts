@@ -93,6 +93,9 @@ export class DialogEngine {
     if (this.canAskMarenHome(npcId)) {
       out.push({ id: 'maren_home', label: 'Take us home, Maren', kind: 'more' });
     }
+    if (npcId === 'dell' && this.core.state.unlocks.includes('threaded_line')) {
+      out.push({ id: 'millstone_vane', label: 'Ask how the mill sends freight and post', kind: 'more' });
+    }
     if (npcId === 'ilse' && this.ferry.status === 'lost' && this.ferry.salvageCount === FERRY_SALVAGE.length) {
       out.push({ id: 'ferry_salvage', label: 'Return the ferry’s sailcloth', kind: 'turnin' });
     }
@@ -262,6 +265,12 @@ export class DialogEngine {
       case 'maren_home':
         this.core.setFlag('kitewick_maren_home');
         return this.set(null);
+      case 'millstone_vane':
+        return this.set(this.make(npcId, [
+          'Fan the sail beside the wheel, then call your board into the wind. I’ll send a load along the line you leave.',
+          'Take the wide arc over the wheel for sacks, or bank through the hollow for letters. Freight keeps its own slower road.',
+          'Sign for the load when it arrives. Turn Kitewick’s return vane to bring the next one back to me.',
+        ], this.menuChoices(npcId)));
       case 'ferry_salvage': {
         if (!this.ferry.deliver()) return cur;
         return this.set(this.make(npcId, ['You found all three. I’ll leave the seam where everyone can see it.'], this.menuChoices(npcId)));

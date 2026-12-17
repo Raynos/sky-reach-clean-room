@@ -78,6 +78,20 @@ describe('dialog & side quests', () => {
     h.rpg.dispose();
   });
 
+  it('lets a rider who knows Threaded Line ask Dell about the two Millstone courses', () => {
+    const { rpg } = makeHarness();
+    rpg.dev.completeQuest('mq01');
+    expect(rpg.dialog.open('dell')?.choices.map(({ id }) => id)).not.toContain('millstone_vane');
+    rpg.core.unlock('threaded_line');
+    const choices = rpg.dialog.open('dell')?.choices.map(({ id }) => id);
+    expect(choices).toEqual(expect.arrayContaining(['accept:sq_goats', 'millstone_vane']));
+    const explanation = rpg.dialog.choose('millstone_vane')?.lines.join(' ');
+    expect(explanation).toContain('the hollow for letters');
+    expect(explanation).toContain('Kitewick’s return vane');
+    expect(rpg.flag('millstone_vane')).toBe(0);
+    rpg.dispose();
+  });
+
   it('timed courier run fails back to the giver when the clock runs out', () => {
     const h = makeHarness();
     const { rpg, bus } = h;
