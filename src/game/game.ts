@@ -80,6 +80,8 @@ export class Game {
   private talkSide = 1;
   private talkAt = new Vector3();
   private titleT = 0;
+  private titleWasOpen = false;
+  private titleHandoff = false;
   readonly menus: ReturnType<typeof createMenus>;
   readonly orbView: OrbView;
   readonly happenView: HappeningView;
@@ -273,6 +275,7 @@ export class Game {
     this.time += dt;
 
     this.input.update(real);
+    if (!this.titleCam && (this.titleWasOpen || this.titleHandoff)) this.updateTitleHandoff();
     if (dt > 0) {
       for (const f of this.onUpdate) f(dt);
       this.physics.step(dt);
@@ -290,6 +293,7 @@ export class Game {
     this.rig.fpTarget = p.firstPerson ? 1 : 0;
     this.rig.mode = p.mode === 'board' ? 'board' : p.mode === 'dive' ? 'dive' : p.mode === 'vehicle' ? 'vehicle' : 'follow';
     if (this.titleCam) {
+      this.titleWasOpen = true;
       // a slow crane from over the gate up to a view of the whole sky, sun ahead; it eases down behind the hero on Begin
       const u = 0.5 - 0.5 * Math.cos(this.titleT * 0.09);
       this.rig.cinePos.set(p.pos.x - 42 - 15 * u, p.pos.y + 21.5 + 28 * u, p.pos.z - 30 + 70 * u);
@@ -297,12 +301,6 @@ export class Game {
       this.rig.cineTarget = 1;
       if (this.titleT === 0) this.rig.cine = 1;
       this.titleT += real;
-    } else if (this.titleT > 0) {
-      // Begin: a long, deliberate glide from the vista down to the hero's shoulder
-      this.titleT = 0;
-      this.rig.cine = 1;
-      this.rig.cineRate = 1.5;
-      this.rig.cineTarget = 0;
     }
     // talking: the view comes round over the hero's shoulder onto whoever is speaking, and the hero turns to them
     const actor = this.talkingTo ? this.zone.npcs.get(this.talkingTo) : undefined;
@@ -431,5 +429,20 @@ export class Game {
     if (audio.ready) audio.setMood(this.moods.update(real, mc));
     audio.update(real);
     this.engine.render(real);
+  }
+
+  private updateTitleHandoff(): void {
+    if (this.titleWasOpen) {
+      this.titleWasOpen = false;
+      this.titleHandoff = true;
+      this.titleT = 0;
+      this.rig.cineRate = 1.5;
+      this.rig.cineTarget = 0;
+    }
+    const { move, look } = this.input;
+    const playing = Math.hypot(move.x, move.y) > 0.06 || look.x !== 0 || look.y !== 0 ||
+      (['jump', 'board', 'interact', 'attack', 'dodge', 'skill', 'swap', 'use'] as const).some((action) => this.input.pressed(action));
+    if (playing) this.rig.cine = 0;
+    if (playing || this.rig.cine < 0.005) this.titleHandoff = false;
   }
 }

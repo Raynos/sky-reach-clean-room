@@ -25,8 +25,8 @@ export function buildWestgate(z: Zone): void {
   z.put(id, -13, 5.1, 0).lampPost();
   z.put(id, -13, -5.1, Math.PI).lampPost();
   z.put(id, 13, 5.5, 0).lampPost();
-  z.h.world.addClearing(id, z.isl(id).def.x - 2.5, z.isl(id).def.z - 3.2, 1.89);
-  z.npc('oda', id, -2.5, -3.2, 0.5);
+  z.h.world.addClearing(id, z.isl(id).def.x - 2.5, z.isl(id).def.z - 1.45, 1.89);
+  z.npc('oda', id, -2.5, -1.45, 0.5);
   // where a new warden first stands: just inside the arch, looking east
   z.start.copy(z.pt(id, -14.5, 0, 0.05));
   z.startYaw = Math.PI / 2;

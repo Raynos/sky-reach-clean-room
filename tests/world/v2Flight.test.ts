@@ -55,6 +55,26 @@ async function flightWorld(dt = DT) {
   return { ...world, player, pad, rig, run, combat, town: zone.kitewick! };
 }
 
+it('finds Oda’s talk prompt by walking straight along the opening road', async () => {
+  const { physics, world, zone, sites, combat, player, pad, run } = await flightWorld();
+  const director = createDirector({
+    rpg: rpg!, combat, player, sites, islands: world.byId, world: physics, ways: zone.ways,
+    input: { pressed: () => false },
+  }, { storage: memoryStorage(), happenings: false, ambient: [] });
+  try {
+    player.resetRide(zone.start, zone.startYaw);
+    pad.move.y = 0.82;
+    run(2.6, () => {
+      director.update(DT);
+      return director.prompt?.id === 'oda';
+    });
+    expect(director.prompt?.id).toBe('oda');
+    expect(Math.abs(player.pos.z - zone.start.z)).toBeLessThan(0.2);
+  } finally {
+    director.dispose();
+  }
+});
+
 it('carries a neutral board from Gale’s vane through both signal marks', async () => {
   const { physics, world, zone, sites, flows, combat, player, pad, run } = await flightWorld();
   const director = createDirector({
