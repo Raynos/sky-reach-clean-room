@@ -15,8 +15,8 @@ import {
   type Scene,
 } from 'three';
 import { GLSL_FOG, GLSL_NOISE, GLSL_UNIFORMS, withShared } from '../render/shared';
-import { KIND } from '../util/meshBuilder';
-import { C, type Kit } from './kit';
+import { crossing } from './trails/crossing';
+import type { Kit } from './kit';
 
 const V = (x: number, y: number, z: number) => new Vector3(x, y, z);
 
@@ -39,7 +39,6 @@ export interface BridgeSpan {
  */
 export function ropeBridge(kit: Kit, a: Vector3, b: Vector3, o: { width?: number; sag?: number; lanterns?: boolean } = {}): BridgeSpan {
   kit.at(0, 0, 0, 0);
-  const bb = kit.b;
   const w = o.width ?? 2.0;
   const len = a.distanceTo(b);
   const sag = o.sag ?? Math.min(1.6, len * 0.055);
@@ -48,20 +47,10 @@ export function ropeBridge(kit: Kit, a: Vector3, b: Vector3, o: { width?: number
   const side = V(-flat.z, 0, flat.x);
   const yaw = Math.atan2(flat.x, flat.z);
   const at = (t: number, out = new Vector3()) => out.copy(a).lerp(b, t).setY(a.y + (b.y - a.y) * t - sag * 4 * t * (1 - t));
-  const n = Math.max(6, Math.round(len / 0.46));
+  crossing(kit, at, w, len, yaw, o.lanterns ?? true);
   const verts: number[] = [];
   const idx: number[] = [];
   const p = new Vector3();
-  const q = new Vector3();
-  for (let i = 0; i < n; i++) {
-    at((i + 0.5) / n, p);
-    at((i + 1) / n, q);
-    const pitch = Math.atan2(q.y - p.y, Math.hypot(q.x - p.x, q.z - p.z));
-    bb.push().translate(p.x, p.y, p.z).rotateY(yaw).rotateX(-pitch);
-    const wob = ((i * 7919) % 13) / 13 - 0.5;
-    bb.box(w + wob * 0.16, 0.09, len / n - 0.07, { color: i % 5 === 2 ? C.woodPale : C.plank, ao: 0.95, jitter: 0.1 }, wob * 0.05, -0.05, 0);
-    bb.pop();
-  }
   // collider ribbon (a little wider than the planks, double sided)
   const m = Math.max(4, Math.round(len / 1.2));
   for (let i = 0; i <= m; i++) {
@@ -72,45 +61,9 @@ export function ropeBridge(kit: Kit, a: Vector3, b: Vector3, o: { width?: number
       idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
     }
   }
-  // extend the ribbon into each bank so there is never a lip
   const rails: BridgeSpan['rails'] = [];
-  // side ropes: two hand ropes and two under ropes, tied with droppers
-  const postH = 1.5;
-  const rope = { color: C.rope };
   for (const s of [-1, 1]) {
     const off = side.clone().multiplyScalar(s * (w / 2 + 0.02));
-    let prevTop: Vector3 | null = null;
-    let prevLow: Vector3 | null = null;
-    const steps = Math.max(5, Math.round(len / 1.5));
-    for (let i = 0; i <= steps; i++) {
-      const t = i / steps;
-      at(t, p).add(off);
-      const hand = p.clone().setY(p.y + 1.02 + 0.42 * Math.pow(Math.abs(t - 0.5) * 2, 2.2));
-      const low = p.clone().setY(p.y - 0.1);
-      if (prevTop && prevLow) {
-        bb.beam(prevTop, hand, 0.06, rope);
-        bb.beam(prevLow, low, 0.07, rope);
-      }
-      if (i > 0 && i < steps) bb.beam(low, hand, 0.03, rope);
-      prevTop = hand;
-      prevLow = low;
-    }
-    // end posts
-    for (const [end, t] of [[a, 0], [b, 1]] as const) {
-      const base = end.clone().add(off).addScaledVector(flat, t === 0 ? -0.2 : 0.2);
-      bb.cyl(0.14, 0.18, postH + 0.9, 6, { color: [C.timberDark, C.timber], ao: [0.6, 1] }, base.x, base.y - 0.6, base.z);
-      bb.cyl(0.2, 0.2, 0.12, 6, { color: C.rope }, base.x, base.y + postH - 0.05, base.z);
-      bb.cone(0.2, 0.3, 6, { color: C.timber }, base.x, base.y + postH + 0.3, base.z);
-      if (o.lanterns ?? true) {
-        if (s === 1) {
-          kit.lantern(base.x + side.x * 0.36, base.y + postH - 0.25, base.z + side.z * 0.36, 0.95);
-          bb.beam(V(base.x, base.y + postH + 0.1, base.z), V(base.x + side.x * 0.36, base.y + postH + 0.05, base.z + side.z * 0.36), 0.04, { color: C.iron });
-        } else {
-          // a ribbon on the other post
-          kit.cloth.quad(V(base.x, base.y + postH + 0.2, base.z), V(base.x, base.y + postH - 0.5, base.z), V(base.x + flat.x * 0.5, base.y + postH - 0.6, base.z + flat.z * 0.5), V(base.x + flat.x * 0.5, base.y + postH + 0.1, base.z + flat.z * 0.5), { color: C.red, kind: KIND.foliage, sway: 0.5, sss: 0.5, ao: 1 }, true);
-        }
-      }
-    }
     const mid = at(0.5).add(off);
     rails.push({ x: mid.x, y: mid.y + 0.6 + sag * 0.3, z: mid.z, hx: 0.06, hy: 0.9 + sag * 0.5, hz: len / 2, yaw });
   }
