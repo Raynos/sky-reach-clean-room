@@ -1,7 +1,7 @@
 /**
  * Draws what the combat simulation simulates: one view per live enemy.
  */
-import { Group, Mesh, Object3D, Vector3, type Scene } from 'three';
+import { Group, Object3D, Vector3, type Scene } from 'three';
 import { bus } from '../core/events';
 import type { Enemy, EnemyKind } from '../game/contracts';
 import { ZephraView } from './zephra';
@@ -10,8 +10,9 @@ import { P } from '../fx/particles';
 import { clamp, damp } from '../util/noise';
 import { attackT, Creature, Gloomwing, Goat, Golem, Rootling, Skyray, Stormcrow, Wisp } from './creatures';
 import { Humanoid, type HumanLook } from './humanoid';
+import { RaiderSail } from './raiderSail';
 import type { Rig } from './rig';
-import { FAN_STYLES, makeBomb, makeCutlass, makeFan, makeFlintlock, makeKite, makeMaul } from './weapons';
+import { FAN_STYLES, makeBomb, makeCutlass, makeFan, makeFlintlock, makeMaul } from './weapons';
 
 // ───────────────────────── pirates ─────────────────────────
 
@@ -79,7 +80,7 @@ class HumanView implements EnemyView {
   hurt = 9;
   flash = 0;
   readonly h: Humanoid;
-  private kite: Mesh | null = null;
+  private kite: RaiderSail | null = null;
   private weapon: Object3D | null = null;
   private thrown: Object3D | null = null;
 
@@ -114,9 +115,7 @@ class HumanView implements EnemyView {
     }
     if (this.weapon) this.h.gripR.add(this.weapon);
     if (k === 'kiteRaider') {
-      this.kite = makeKite(id === 'redJory' ? 0xc83319 : rare ? 0x95274a : 0xc8443c);
-      this.kite.position.set(0, 2.05, 0.1);
-      this.kite.visible = false;
+      this.kite = new RaiderSail(id === 'redJory' ? 0xc83319 : rare ? 0x95274a : 0xc8443c);
       this.root.add(this.kite);
     }
   }
@@ -135,8 +134,7 @@ class HumanView implements EnemyView {
     a.wind = 0.4 + sp * 0.08;
     a.stride = 1;
     if (this.kite) {
-      this.kite.visible = kite;
-      if (kite) this.kite.rotation.z = Math.sin(performance.now() * 0.002 + e.id) * 0.1;
+      if (this.weapon) this.weapon.visible = !kite;
     }
     const map = HUMAN_ATK[e.attackId];
     const k = attackT(e, 0.45, 0.66);
@@ -204,6 +202,7 @@ class HumanView implements EnemyView {
       this.root.visible = !e.fx.untargetable || e.state === 'special';
     }
     this.h.update(dt);
+    this.kite?.fly(this.h,dt,e.yaw,e.stateTime,e.stateDur,kite);
   }
 
   dispose(): void {

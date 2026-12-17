@@ -246,24 +246,6 @@ export function makeFlintlock(): RangedModel {
 
 export { BOARD_STYLES, makeBoard, turnBoard, type BoardStyle } from './board';
 
-/** Pirate glider kite: a bar to hang from under a patched delta wing. */
-export function makeKite(color = 0xc8443c): Mesh {
-  const b = new MeshBuilder();
-  const y = 1.05;
-  b.beam(V(-0.45, 0, 0), V(0.45, 0, 0), 0.03, { color: 0x6a4634 });
-  b.beam(V(0, 0, 0), V(0, y, 0.2), 0.02, { color: 0x6a4634 });
-  b.beam(V(-0.4, 0, 0), V(-0.9, y, -0.2), 0.008, { color: 0xf2e6c8 });
-  b.beam(V(0.4, 0, 0), V(0.9, y, -0.2), 0.008, { color: 0xf2e6c8 });
-  const dark = ((color >> 1) & 0x7f7f7f) + 0x202020;
-  for (const s of [-1, 1]) {
-    b.tri(V(0, y + 0.05, 1.3), V(s * 2.3, y - 0.05, -0.9), V(0, y + 0.12, -0.5), { color: [dark, color], sss: 0.7, sway: 0.05 }, true);
-    b.tri(V(0, y + 0.12, -0.5), V(s * 2.3, y - 0.05, -0.9), V(s * 0.9, y, -1.3), { color: [color, 0xf2e6c8], sss: 0.7, sway: 0.1 }, true);
-    b.beam(V(0, y + 0.05, 1.3), V(s * 2.3, y - 0.05, -0.9), 0.025, { color: 0x6a4634 });
-  }
-  b.beam(V(0, y + 0.05, 1.3), V(0, y + 0.12, -0.9), 0.03, { color: 0x6a4634 });
-  return finish(b);
-}
-
 export function makeBomb(): Mesh {
   const b = new MeshBuilder();
   b.sphere(0.2, 10, 8, { color: [0x2c2a3a, 0x5a566e], kind: KIND.metal });

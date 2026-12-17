@@ -154,3 +154,16 @@ The [orchard take](https://wildshard-sky-reach-v2.raynos.chatgpt.site/#orchard) 
 
 The [twelve fans](https://wildshard-sky-reach-v2.raynos.chatgpt.site/#fans) keep a physical spread instead of scaling flat in X. The arc narrows onto the sling, snaps open before contact and closes partway during guard. The paintings follow each fold. Read a packed normal through its signed, normalized components. The fourth byte is padding. Copying the buffer as if it were XYZ turned part of the metal black. A reverse angle, a sharp bend and the half-float scene buffer caught the error. The corrected reverse of Galewing had zero non-finite samples at 1360 × 820. The [gear fixture](../tools/v2/gear.mjs) equips the actual item on a disposable character and uses the market light for all 12 models. Their prints, radius and normal lengths are checked through four openings in [fan.test.ts](../tests/render/fan.test.ts).
 
+
+## A string close to the lens
+
+§§2.10, 6 and 8. The camera used to cut to an empty glove as Oda said “Hold this.” She now lifts the reel by the red handgrip and casts it to the Warden. Both wrists solve to the load. The reel spins once and gravity pulls its arc down into the waiting palm. The flax narrows in dialogue. Its normals follow the line. The prop uses the same close material as the things the Warden carries, so scenery fading no longer eats the thread.
+
+In a new game on desktop and portrait, both conversations completed with the starter kit intact. On emulated touch a walker passed Oda without speaking, rode the Orchard wind and landed on the shoulder beside the ram. The same approach with a 120 px upward swipe and forward stick kept the Warden on the high road. A jump tap did not count as steering upward. Both input layouts also finished a ride with Oda from a prepared final quest. The two focused suites passed all 20 checks.
+
+## Read a kite from below
+
+§§5.9, 6 and 11. The [Red Kite study](../tools/v2/field-guide.mjs) uses the same enemy view as Bessa’s watch. The first four triangles have become scalloped silk over five reed bows per side. Gold and cream follow cut edges of the cloth. Set the eight-point eyes between the poles, with turquoise for Red Jory. The grips and sleeve contacts are solved in the banking frame. Both wings hinge to the bar on landing. Test the palm error through the bank, the view from the ground, the view straight down and the first frames on foot.
+
+After saving the first shipment, a staged arrival on the wharf let a level-five Warden step aboard, ring the bell, wait for both red sails to descend, lash the indicated cloth skids and receive 28 marks. The deck travelled 15.15 m on desktop at 60 Hz and 15.65 m on emulated touch at 30 Hz. A fast touch run caught the HUD waiting 200 ms to expose its button. The button now follows the live interaction every frame. The second tie appeared immediately on both runs. The next end and the number of ties secured also follow the job in the corner of the screen.
+
