@@ -26,6 +26,12 @@ export function clearing(x: number, z: number): number {
     hypot(x + 9, z + 5) - 2.547,
     hypot(x - 7.5, z + 9) - 2.273,
     hypot(x - 2, z + 8) - .924,
+    // A winding way to the paper birds. The direct line from the
+    // Great Updraft touches the corner of the shrine.
+    track(x, z, -6.35, 12.09, 2.90, -11.34) - 1.12,
+    track(x, z, -3.45, .75, 6.65, -2.25) - 1.06,
+    track(x, z, -4.89, 7.32, 8.47, -.13) - .891,
+    track(x, z, 3.58, 7.19, -.38, -8.69) - .921,
     track(x, z, -7.213, -3.65, 7.5, 3.93) - .722,
     track(x, z, .24, -3.94, 6.173, -3.3) - .568,
     track(x, z, 1.64, -.44, 5.61, -3.47) - .681

@@ -367,7 +367,7 @@ const MAIN: QuestDef[] = [
           lines: [
             'The bell rang and the old one came, and with him, you. The wind does not waste its gifts.',
             'I am Suli. I fold kites, and the kites tell me things. Today they say red sails are coming.',
-            'They want the chime that sleeps in my shrine. Stand with me, warden. Hold the back.',
+            'They want the chime that sleeps in my shrine. Hold them here, warden, or cut the red line when their hook lands.',
           ],
         }],
       },

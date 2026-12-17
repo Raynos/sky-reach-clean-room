@@ -136,6 +136,28 @@ export function backGarden(b:MeshBuilder,surface:Height){
   far();
   shore(b,rng);
   green(b,rng,surface);
+  // Small blue shell fragments follow the landing path toward Suli.
+  // Keep these in the meadow's moving frame, in the same soil as the
+  // original stepping stones. The shrine stands inside the fork.
+  const walk=new Rng(4971);
+  for(const [x0,z0,dx,dz,n] of [[-6.35,12.09,2.90,-11.34,11],[-3.45,.75,6.65,-2.25,7],
+    [-4.89,7.32,8.47,-.13,9],[3.58,7.19,-.38,-8.69,8]]){
+    for(let i=0;i<n;i++){
+      const t=i/n;
+      const x=x0+t*dx+walk.range(-.171,.171),z=z0+t*dz+walk.range(-.132,.132);
+      if(Math.abs(x-spine(z))<1.17)continue;
+      const y=surface(x,z);
+      const slope=Math.atan((surface(x,z-1)-surface(x,z+1))*.5);
+      b.push().translate(x,y-.068,z).rotateX(slope).rotateZ(-Math.atan(x/113)).rotateY(Math.atan2(dx,dz)+walk.range(-.278,.278));
+      b.blob(walk.range(.63,.864),.13,walk.range(.443,.609),1,
+        {color:[0x98785a,i%2===0?0xdcaf7b:0xd7b997],kind:KIND.rock,lump:[.061,1.93]});
+      if(!(i%3))for(const s of [-1,1]){
+        b.blob(.081,.061,.227,1,{color:[0x305760,0x58a8ae],kind:KIND.rock},s*.146,.022,.037);
+        b.blob(.101,.072,.117,1,{color:[0x75514c,0xf3dcc1],kind:KIND.rock},s*.342,.006,.071);
+      }
+      b.pop();
+    }
+  }
   // Worn flagstones take the slope of the meadow. Keep the blowhole clear.
   for(let j=0;j<42;j++){
     const z=-25.5+1.19*j;
