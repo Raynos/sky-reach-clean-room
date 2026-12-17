@@ -139,7 +139,7 @@ export class Director {
   private readonly suliMarkerLocal = new Vector3();
   private followSuliOnDeck = false;
   private readonly wp: Required<Waypoint> = {
-    pos: new Vector3(), label: '', near: WAYPOINT_NEAR, finalLabel: '', target: new Vector3(), kind: null, wayId: null, exit: new Vector3(), legs: 0, onWay: false, hold: '',
+    pos: new Vector3(), label: '', near: WAYPOINT_NEAR, finalLabel: '', target: new Vector3(), kind: null, wayId: null, exit: new Vector3(), legs: 0, onWay: false, hold: '', instruction: '',
   };
   /** The way the waypoint is routing through (kept while she is between places). */
   private leg: Leg | null = null;
@@ -518,6 +518,7 @@ export class Director {
 
   /** Set by resolve(): who holds the objective it just placed. */
   private holder = '';
+  private instruction = '';
 
   private heldOk(it: Interactable): boolean {
     const g = HELD_BY[it.id];
@@ -938,6 +939,7 @@ export class Director {
   }
 
   private refreshWaypoint(): void {
+    this.wp.instruction = '';
     const rpg = this.host.rpg;
     this.chartPlan = null;
     this.wp.near = WAYPOINT_NEAR;
@@ -996,6 +998,8 @@ export class Director {
           wp.pos.copy(_w);
           wp.label = o.text;
           wp.hold = this.holder;
+          wp.instruction = this.instruction;
+          if (wp.instruction) wp.label = wp.instruction;
           found = true;
         }
       }
@@ -1334,6 +1338,7 @@ export class Director {
 
   private resolve(o: Objective, prog: number, hint: string | null, out: Vector3): boolean {
     this.holder = '';
+    this.instruction = '';
     switch (o.type) {
       case 'talk': {
         if (o.npc === 'tam' && hint === 'kitewick_boardwright') {
@@ -1384,7 +1389,8 @@ export class Director {
             bd = d;
             out.copy(pos);
             found = true;
-            this.holder = raiders ? 'the raiders at the towline' : this.holderName(id);
+            this.instruction = raiders ? '' : this.campaign.interactionCue(target);
+            this.holder = raiders ? 'the raiders at the towline' : this.instruction ? '' : this.holderName(id);
           }
         }
         return found || this.placePos(hint, out);

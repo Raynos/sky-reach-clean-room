@@ -26,6 +26,7 @@ export interface DirectorPlayer {
   readonly currentRiver?: string;
   /** Input freeze (dialog, respawn fade). */
   frozen: boolean;
+  mountBoard?(yaw?: number): boolean;
   teleport(p: Vector3, yaw?: number): void;
   revive(p: Vector3, yaw: number): void;
   die(): void;
@@ -142,6 +143,8 @@ export interface Waypoint {
   onWay?: boolean;
   /** The objective is held by a live elite (a shrine's warden): its name, else ''. */
   hold?: string;
+  /** The next local control or manoeuvre at a multi-part objective. */
+  instruction?: string;
 }
 
 export type QuestMarkerKind = 'questAvailable' | 'questTurnIn' | 'questActive' | 'questLater';

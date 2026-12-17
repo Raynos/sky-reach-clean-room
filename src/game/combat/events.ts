@@ -75,6 +75,7 @@ declare module '../../core/events' {
     enemyLeftEdge: { enemy: Enemy };
     ramFenceBroken: { enemy: Enemy; point: Vector3 };
     graskAnchorCaught: { enemy: Enemy; point: Vector3 };
+    galeSignal: { point: Vector3; stage: 'vane' | 'wing' };
     arenaMechanismOpened: { action: Exclude<ArenaAction, 'gull_louvers'>; enemy: Enemy; point: Vector3 };
   }
 }

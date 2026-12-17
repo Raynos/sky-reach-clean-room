@@ -161,6 +161,17 @@ export class Campaign {
     }
   }
 
+  interactionCue(target: string): string {
+    switch (target) {
+      case 'shrine_gale_vane': return 'Turn the vane to sweep away the guns';
+      case 'shrine_gale_check': return 'Ride the blue current past the first pennant';
+      case 'shrine_gale_finish': return 'Lead the kites past the second pennant';
+      case 'shrine_echo_answer': return 'Answer the pipe downwind';
+      case 'shrine_ember_tow': return this.host.rpg.flag('shrine_ember_tow_started') ? '' : 'Fasten the towline for the crew';
+      default: return '';
+    }
+  }
+
   interactionTarget(id: string): string {
     const { rpg, sites } = this.host;
     const control = SHRINE_CONTROL[id];
@@ -315,7 +326,12 @@ export class Campaign {
         rpg.flagEvent('shrine_ember_tow_started');
         this.spawner.arm('ember_tow_defense');
         break;
-      case 'shrine_gale_vane': rpg.flagEvent('shrine_gale_aligned'); break;
+      case 'shrine_gale_vane':
+        rpg.flagEvent('shrine_gale_aligned');
+        this.host.player.mountBoard?.(Math.atan2(-1.7, 5.2));
+        combat.galeSignal(it.pos, 'vane');
+        rpg.core.toast('Lead the kites past both pennants.', 'quest');
+        break;
       case 'shrine_echo_false': rpg.core.toast('The call repeats before yours can reach it. Try the pipe downwind.', 'info'); break;
       case 'shrine_echo_answer': rpg.flagEvent('shrine_echo_ready'); break;
       case 'crown_gale_vane':
@@ -535,7 +551,11 @@ export class Campaign {
     if (!onBoard) return;
     if (rpg.flag('shrine_gale_aligned') && !rpg.flag('shrine_gale_ready')) {
       if (!rpg.flag('shrine_gale_check') && this.at('shrine_gale_check')) rpg.flagEvent('shrine_gale_check');
-      if (rpg.flag('shrine_gale_check') && this.at('shrine_gale_finish')) rpg.flagEvent('shrine_gale_ready');
+      if (rpg.flag('shrine_gale_check') && this.at('shrine_gale_finish')) {
+        rpg.flagEvent('shrine_gale_ready');
+        combat.galeSignal(this.host.sites.pos('shrine_gale_catch') ?? player.pos, 'wing');
+        if (combat.groupAlive('shrine_gale_warden')) rpg.core.toast('The flock breaks. Strike Galecaller!', 'quest');
+      }
     }
     if (this.step('mq10', 'epilogue') && !rpg.flag('brisa_home_road_taken')) {
       if (this.at('brisa_home_road_start') && player.vel.x < -2) this.homewardRide = true;

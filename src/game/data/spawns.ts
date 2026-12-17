@@ -176,9 +176,11 @@ export const AMBIENT_SPAWNS: readonly AmbientSpawn[] = [
   A('shrine_ember_crew', 'shrine_ember', 'deckhand', 3, 9, 8, [0.5, 0.3], { untilFlag: 'shrine_order:ember' }),
   A('shrine_ember_powder', 'shrine_ember', 'bombardier', 2, 9, 8, [-0.45, -0.35], { untilFlag: 'shrine_order:ember' }),
   A('shrine_ember_retreat', 'shrine_ember', 'elite_ember', 1, 9, 2, [-0.41, -0.64], { fromFlag: 'shrine_order:ember', leash: 8 }),
-  A('shrine_gale_warden', 'shrine_gale', 'elite_gale', 1, 10, 6, [0, 0], { untilFlag: 'shrine_order:gale' }),
-  A('shrine_gale_flock', 'shrine_gale', 'stormcrow', 3, 9, 10, [0.4, -0.3], { untilFlag: 'shrine_order:gale' }),
-  A('shrine_gale_guns', 'shrine_gale', 'gunner', 2, 10, 8, [-0.45, 0.35], { untilFlag: 'shrine_order:gale' }),
+  A('shrine_gale_warden', 'shrine_gale', 'elite_gale', 1, 10, 2.3, [0.07, 0.17], { untilFlag: 'shrine_order:gale' }),
+  // The battery guards the vane. The noise of the turn flushes the
+  // flock from the north pitch as the rider heads round the south rim.
+  A('shrine_gale_guns', 'shrine_gale', 'gunner', 2, 10, 5, [-0.32, -0.29], { untilFlag: 'shrine_gale_aligned' }),
+  A('shrine_gale_flock', 'shrine_gale', 'stormcrow', 3, 9, 5, [0.34, -0.51], { fromFlag: 'shrine_gale_aligned', untilFlag: 'shrine_gale_ready' }),
   A('shrine_gale_retreat', 'shrine_gale', 'elite_gale', 1, 10, 2, [-0.54, -0.53], { fromFlag: 'shrine_order:gale', leash: 8 }),
   A('shrine_echo_warden', 'shrine_echo', 'elite_echo', 1, 10, 6, [0, 0], { untilFlag: 'shrine_order:echo' }),
   A('shrine_echo_sentinels', 'shrine_echo', 'sentinel', 2, 9, 8, [0.45, 0.35], { untilFlag: 'shrine_order:echo' }),

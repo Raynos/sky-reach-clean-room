@@ -68,6 +68,7 @@ export interface Combat {
   canUseArenaAction(action: ArenaAction, point: Vector3): boolean;
   useArenaAction(action: ArenaAction, point: Vector3): boolean;
   pulseBelfryBell(point: Vector3): number;
+  galeSignal(point: Vector3, stage: 'vane' | 'wing'): number;
   setRamFence(point: Vector3 | null): void;
   setShoulderApple(point: Vector3 | null): void;
   setGraskAnchorRing(point: Vector3 | null): void;

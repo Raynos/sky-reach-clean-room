@@ -198,6 +198,9 @@ export class Spawner {
   // ───────────────────────── add / remove ─────────────────────────
 
   private inSeason(rec: GroupRec): boolean {
+    // Old journeys can already have the beacon lit without ever turning the vane.
+    if ((rec.g.id === 'shrine_gale_guns' || rec.g.id === 'shrine_gale_flock') &&
+        (this.host.rpg?.flag('shrine_gale_ready') || this.host.rpg?.flag('shrine_order:gale'))) return false;
     return (!rec.fromFlag || !!this.host.rpg?.flag(rec.fromFlag)) && (!rec.untilFlag || !this.host.rpg?.flag(rec.untilFlag)) &&
       (!rec.fromBounty || !!this.host.rpg?.bounties.wantsQuarry(rec.fromBounty));
   }
@@ -245,7 +248,9 @@ export class Spawner {
     for (const rec of this.siteAmbient) if (!rec.added && !rec.untilFlag) this.add(rec);
     for (const rec of this.seasonal) {
       if (!this.inSeason(rec)) {
-        if (rec.fromBounty && rec.added && this.alive(rec) === 0 && (rec.removeAt < 0 || rec.removeAt > this.time)) this.removeSoon(rec);
+        // Let a swept battery or flock finish falling before unloading it.
+        const exit = rec.fromBounty || rec.untilFlag === 'shrine_gale_ready' || rec.untilFlag === 'shrine_gale_aligned';
+        if (exit && rec.added && this.alive(rec) === 0 && (rec.removeAt < 0 || rec.removeAt > this.time)) this.removeSoon(rec);
         else this.remove(rec);
       } else if (!rec.added || rec.removeAt >= 0) {
         this.remove(rec);

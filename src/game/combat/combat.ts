@@ -19,7 +19,7 @@ import { getEnemyDef } from '../data/enemies';
 import { think } from './ai';
 import { beginWindup } from './attacks';
 import { DangerReader } from './dangers';
-import { clamp } from './math';
+import { clamp, GRAVITY } from './math';
 import { integrate } from './physics';
 import { ProjectileSystem } from './projectiles';
 import { Sim } from './sim';
@@ -590,6 +590,65 @@ export function createCombat(deps: CombatDeps): Combat {
     return true;
   }
 
+  /** Two passes of the same gust. The rider turns it into the battery,
+   * then tows the flight across the bell. The warden still has to be
+   * beaten. Clear shots already on the way before handing back control. */
+  function galeSignal(point: Vector3, stage: 'vane' | 'wing'): number {
+    const turn = stage === 'vane';
+    const support = turn ? 'shrine_gale_guns' : 'shrine_gale_flock';
+    let hit = 0;
+    for (const m of sim.mobs) {
+      const warden = m.spawnId === 'shrine_gale_warden';
+      if (!warden && m.spawnId !== support) continue;
+      sim.clearThreats(m);
+      if (!m.alive || m.removed || m.pos.distanceToSquared(point) > 61 ** 2) continue;
+      if (!sim.targetable(m)) continue;
+      const hs = sim.playerHitSpec(m, 0, 0);
+      hs.amount = warden ? (turn ? 0 : Math.min(m.hp - 1, .23 * m.maxHp)) : m.hp;
+      hs.crit = false;
+      hs.dx = turn ? .863 : -.543;
+      hs.dz = turn ? -.505 : -.84;
+      hs.knock = warden ? .5 : 5.1;
+      hs.lift = warden ? 0 : 6.4;
+      hs.big = true;
+      hs.tag = 'gale_' + stage;
+      hs.px = m.pos.x;
+      hs.py = m.pos.y + m.height * .47;
+      hs.pz = m.pos.z;
+      if (hs.amount > 0) sim.damageEnemy(m, hs);
+      if (warden) {
+        // The vane buys a moment to mount even if the crow is hanging
+        // too far above the ground to drop straight to the terrace.
+        m.atk = null;
+        m.committed = m.kinematic = false;
+        m.mv.set(0, 0, 0);
+        m.fx.beam = m.fx.reach = m.fx.dash = 0;
+        const window = turn ? 3.8 : 5.6;
+        sim.setState(m, 'stagger', window, 'gale_' + stage);
+        const floor = turn ? null : sim.world.groundY(point.x, point.z, point.y + 3, 6);
+        const dx = point.x - m.pos.x, dz = point.z - m.pos.z;
+        const distance = Math.hypot(dx, dz);
+        if (floor !== null && distance > 1 && distance < 30 && Math.abs(floor - m.pos.y) < 13) {
+          // The arriving wing scoops the bird into the south arch.
+          // The same gravity, pillars and landing test as a fan launch
+          // determine the actual impact. No relocation through masonry.
+          const time = clamp(.86 + distance * .034, 1.13, 1.62);
+          m.kv.set(0, 0, 0);
+          m.vel.set(dx / time, (floor - m.pos.y) / time - .5 * GRAVITY * time, dz / time);
+          m.landingOpening = window;
+          m.groundOpeningUntil = 0;
+          m.fx.groundedOpening = 0;
+          m.tumble = true;
+          m.grounded = false;
+          m.leftGroundY = m.airPeakY = m.pos.y;
+        } else sim.dropToOpening(m, window);
+      }
+      hit++;
+    }
+    bus.emit('galeSignal', { point: point.clone(), stage });
+    return hit;
+  }
+
   function pulseBelfryBell(point: Vector3): number {
     let touched = 0;
     for (const m of sim.mobs) {
@@ -637,6 +696,7 @@ export function createCombat(deps: CombatDeps): Combat {
     },
     useArenaAction,
     pulseBelfryBell,
+    galeSignal,
     setRamFence(point) {
       sim.ramFence = point ? (sim.ramFence ?? new Vector3()).copy(point) : null;
     },

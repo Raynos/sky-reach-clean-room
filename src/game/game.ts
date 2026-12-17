@@ -105,6 +105,8 @@ export class Game {
   readonly happenView: HappeningView;
   private bossT = 0;
   private orchardGuest: Enemy | null = null;
+  private galeTurn = 0;
+  private galeLand = 0;
   private orchardSide = 0;
   private wasFp = false;
   private settleT = 0;
@@ -258,6 +260,10 @@ export class Game {
       this.requestHitStop(big ? 0.085 : 0.045);
       this.rig.shake(big ? 0.32 : 0.14);
     });
+    bus.on('galeSignal', ({ stage }) => {
+      this.galeTurn = stage === 'vane' ? .72 : 0;
+      this.galeLand = stage === 'wing' ? 1.82 : 0;
+    });
     bus.on('playerCatch', () => this.requestSlow(0.35, 0.5));
     bus.on('dialogChanged', (e) => (this.talkingTo = e.view?.npcId ?? null));
     // you wake facing out from the shrine: the view looks back at you with the crystal alight behind,
@@ -330,6 +336,8 @@ export class Game {
     }
     const p = this.player;
     this.rig.fpTarget = p.firstPerson ? 1 : 0;
+    // Focus and menus can cancel aim while the player update is paused.
+    if (!this.input.aiming) this.rig.adsTarget = 0;
     this.rig.mode = p.mode === 'board' ? 'board' : p.mode === 'dive' ? 'dive' : p.mode === 'vehicle' ? 'vehicle' : 'follow';
     if (this.titleCam) {
       this.titleWasOpen = true;
@@ -428,6 +436,36 @@ export class Game {
       this.rig.extraDist = damp(this.rig.extraDist, 0, 4, real);
       this.rig.focus = null;
       this.rig.focusWeight = 0;
+    }
+    // A quiet hand lets the wind set the board down facing the bird.
+    // A look, movement, weapon draw or jump keeps the player's bearing.
+    if (this.galeTurn > 0 || this.galeLand > 0) {
+      const rig = this.rig;
+      if (!p.alive || p.firstPerson || p.mode !== 'board' ||
+          Math.hypot(this.input.move.x, this.input.move.y) > .11 || this.input.pressed('jump')) {
+        this.galeTurn = this.galeLand = 0;
+      } else if (!this.input.uiOpen) {
+        const steer = rig.idleLook > .14 && rig.motionScale > 0;
+        if (this.galeTurn > 0) {
+          this.galeTurn -= real;
+          if (steer) {
+            rig.yaw = dampAngle(rig.yaw, p.yaw, 6.1, real);
+            rig.pitch = damp(rig.pitch, -.056, 5.1, real);
+          }
+        } else {
+          this.galeLand -= real;
+          if (!p.boardHold && this.galeLand > .85) p.holdBoardOnGround();
+          if (p.boardHold && steer) {
+            const at = this.combat.enemies.find(m => m.spawnId === 'shrine_gale_warden' && m.alive)?.pos
+              ?? this.sites.pos('shrine_gale');
+            if (at) {
+              const range = Math.hypot(at.x - p.pos.x, at.z - p.pos.z);
+              rig.yaw = dampAngle(rig.yaw, Math.atan2(at.x - p.pos.x, at.z - p.pos.z), 3.34, real);
+              rig.pitch = damp(rig.pitch, clamp(Math.atan2(at.y - p.pos.y - 1, range) - .08, -.36, .34), 4.16, real);
+            }
+          }
+        }
+      }
     }
     // Leave open space on the side where the ram skidded. The hero
     // stays in view. A look or a step ends the assist for this meeting.

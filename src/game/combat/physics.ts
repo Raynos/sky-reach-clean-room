@@ -177,6 +177,15 @@ function airStep(sim: Sim, m: Mob, dt: number): void {
       }
     }
   }
+  // A deflection off an outer post can carry Galecaller past dry
+  // ground. Let it catch the wind instead of losing the encounter.
+  if (m.flying && m.landingOpening && m.attackId === 'gale_wing' && ny < m.leftGroundY - 15) {
+    m.landingOpening = 0;
+    m.tumble = false;
+    m.vel.set(0, 0, 0);
+    sim.setState(m, 'chase');
+    return;
+  }
   if (m.vel.y <= 0 && !m.noLand && y > world.cloudY) {
     const g = world.groundY(nx, nz, y + 0.3, y - ny + 0.6);
     if (g !== null && ny <= g) {

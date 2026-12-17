@@ -427,7 +427,8 @@ const MAIN: QuestDef[] = [
           type: 'talk', npc: 'hesk', text: 'Speak with Brother Hesk',
           lines: [
             'Breathe. Slowly. The air is thin up here, and so is patience.',
-            'Secure the tow at Ember. Carry a signal around the crosswind at Gale. At Echo, answer the pipe you can hear downwind.',
+            'Secure the tow at Ember. At Echo, answer the pipe you can hear downwind.',
+            'At Gale, turn the vane on the west rim. It’ll sweep the gunners off their feet. Lead our kites around the crosswind and they’ll bring the bird down.',
             'Go in any order. Save Gale for last to cross from our west rail. Leave Ember or Echo last to cross from the east.',
           ],
         }],

@@ -94,7 +94,7 @@ export function installCampaignHooks(zone: Zone): Site[] {
   installTidesWake(zone);
 
   onIsland('shrine_ember', 0, 14, { id: 'shrine_ember_tow', name: 'Ember Towline', verb: 'Secure' });
-  onIsland('shrine_gale', -12, 1, { id: 'shrine_gale_vane', name: 'Gale Signal Vane', verb: 'Turn into the wind' });
+  onIsland('shrine_gale', -12, 1, { id: 'shrine_gale_vane', name: 'Gale Signal Vane', verb: 'Turn and ride' });
   installGaleSignalCircuit(zone);
   onIsland('shrine_echo', 11, -10, { id: 'shrine_echo_false', name: 'Echo in the Cloud', verb: 'Listen at' });
   onIsland('shrine_echo', -12, 12, { id: 'shrine_echo_answer', name: 'Leeward Calling Pipe', verb: 'Answer' });
@@ -129,8 +129,10 @@ function installGaleSignalCircuit(zone: Zone): void {
   const id = 'shrine_gale_circuit';
   const path = [[-12.7, 1.1], [-14.4, 6.3], [-12.9, 9.1], [-9.5, 13.4], [-3.9, 14], [2, 13.5], [8.4, 12.3]]
     .map(([x, z]) => zone.pt('shrine_gale', x, z, 0.85));
+  // The south arch frames the hit from the end of the signal run.
+  zone.h.sites.set('shrine_gale_catch', zone.pt('shrine_gale', 3.22, 6.38));
   zone.h.sites.set('shrine_gale_check', path[3], { radius: 5.4, halfHeight: 5 });
-  zone.h.sites.set('shrine_gale_finish', path[path.length - 1], { radius: 5.4, halfHeight: 5 });
+  zone.h.sites.set('shrine_gale_finish', path[path.length - 1], { radius: 2.85, halfHeight: 5 });
   zone.river(id, path, 3.8, 10, false, { local: true });
   zone.h.flows.river(id)!.draft = true;
   zone.ticks.push((_dt, { rpg }) => zone.setWind(id, !!rpg.flag('shrine_gale_aligned') && !rpg.flag('shrine_gale_ready')));

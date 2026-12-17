@@ -1,7 +1,7 @@
 import type { Game } from '../game/game';
 import { MAIN_QUEST_IDS } from '../game/data/quests';
 
-export const encounters={bell:'Great Bell',suli:'Boarders',ring:'Hauling ring',step:'Sidestep',pim:'Lookout'};
+export const encounters={bell:'Great Bell',suli:'Boarders',ring:'Hauling ring',step:'Sidestep',pim:'Lookout',terns:'Signal flight'};
 export type Encounter=keyof typeof encounters;
 
 /** Start at the actual campaign checkpoint. Keep the last deck unfinished
@@ -51,12 +51,12 @@ export class EncounterTrial {
       this.cue(g.hud.layout==='desk'?'Press F to talk to Pim.':'Tap Talk to hear from Pim.',6);
       return;
     }
-    const bell=shot==='bell',boarding=shot==='suli';
+    const bell=shot==='bell',boarding=shot==='suli',gale=shot==='terns';
     this.waiting=!bell&&!boarding;
     g.holdCombat=!boarding;
     const q=rpg.core.state.quests;
     q.active=[];
-    q.completed=MAIN_QUEST_IDS.slice(0,bell?5:boarding?6:8);
+    q.completed=MAIN_QUEST_IDS.slice(0,bell?5:boarding?6:gale?7:8);
     q.tracked=null;
     rpg.dev.setLevel(bell?7:boarding?8:10);
     if(boarding){
@@ -70,10 +70,19 @@ export class EncounterTrial {
     rpg.core.inventory.add('tonic_major',3,{silent:true});
     rpg.core.unlock('board');
     rpg.core.unlock('gust');
-    const quest=bell?'mq06':boarding?'mq07':'mq09';
-    if(!boarding)for(let i=0;i<2;i++)rpg.dev.completeStep(quest);
+    const quest=bell?'mq06':boarding?'mq07':gale?'mq08':'mq09';
+    if(!boarding)for(let i=0;i<(gale?4:2);i++)rpg.dev.completeStep(quest);
     rpg.quests.track(quest);
-    if(boarding){
+    if(gale){
+      zone.kitewick!.restore({phase:'berth'});
+      sites.update();
+      const lip=sites.pos('shrine_gale_vane')!.clone();
+      lip.y+=.062;
+      const yaw=Math.atan2(-1.7,5.2);
+      player.resetRide(lip,yaw);
+      rig.snapBehind(yaw,-.166);
+      this.cue(g.hud.layout==='desk'?'Start, then press F to turn the vane. Let the wind carry you.':'Start, then tap Turn and ride. Let the wind carry you.',3600);
+    }else if(boarding){
       sites.update();
       const back=sites.get('mossback')!.anchor!;
       const p=back.localToWorld(player.pos.clone().set(1.672,.12,-2.192));
@@ -124,8 +133,10 @@ export class EncounterTrial {
   release(){
     if(!this.ready)return;
     this.waiting=false;
-    this.atRing();
-    this.g.rpg.dev.completeStep('mq09');
+    if(this.shot!=='terns'){
+      this.atRing();
+      this.g.rpg.dev.completeStep('mq09');
+    }
     this.g.holdCombat=false;
     this.cue('');
     this.refresh();
@@ -165,9 +176,11 @@ export class EncounterTrial {
       return;
     }
     if(this.waiting){
-      if(input.pressed('attack')||input.pressed('dodge')||Math.hypot(input.move.x,input.move.y)>.14)this.release();
+      if(input.pressed('attack')||input.pressed('dodge')||Math.hypot(input.move.x,input.move.y)>.14||
+          (this.shot==='terns'&&rpg.flag('shrine_gale_aligned')))this.release();
       return;
     }
+    if(this.shot==='terns')return;
     const boss=director.boss;
     if(!this.resolved&&boss?.kind==='grask'){
       if(boss.attackId==='anchor')this.started=true;

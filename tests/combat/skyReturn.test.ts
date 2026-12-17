@@ -61,3 +61,44 @@ it('still lands a full shot on solid ground and leaves an opening', () => {
   expect(landed).toBe(true);
   expect(crow.hp).toBeLessThan(crow.maxHp);
 });
+
+it('separates the guns from the flock and lands a living Galecaller on the signal run', () => {
+  run = harness({ R: 26, level: 10, px: 8 });
+  const { combat } = run;
+  const place = (def: string, id: string, x: number) =>
+    combat.spawnOne(def, v(x, ISLAND_Y, 0), 10, { engaged: true, spawnId: id });
+  const guns = place('gunner', 'shrine_gale_guns', -5);
+  const bird = place('elite_gale', 'shrine_gale_warden', 2);
+  const other = place('gunner', 'kite_camp', -10);
+  expect(combat.galeSignal(v(-12, ISLAND_Y, 1), 'vane')).toBe(2);
+  expect(guns.alive).toBe(false);
+  expect(bird.state).toBe('stagger');
+  expect(bird.hp).toBe(bird.maxHp);
+  run.run(1.4);
+  const flock = place('stormcrow', 'shrine_gale_flock', -2);
+  const catchAt = v(3.22, ISLAND_Y, 6.38);
+  expect(combat.galeSignal(catchAt, 'wing')).toBe(2);
+  expect(flock.alive).toBe(false);
+  expect(other.hp).toBe(other.maxHp);
+  expect(bird.hp).toBeCloseTo(bird.maxHp * .77);
+  run.run(.44);
+  expect(bird.pos.y).toBeGreaterThan(ISLAND_Y + 2.5);
+  run.run(1.43);
+  expect(bird.pos.distanceTo(catchAt)).toBeLessThan(.75);
+  expect(bird.state).toBe('stagger');
+  expect(bird.fx.groundedOpening).toBe(1);
+  run.run(6.1);
+  expect(bird.fx.groundedOpening).toBe(0);
+});
+
+it('leaves the finishing blow and bounty to the rider', () => {
+  run = harness({ R: 20, level: 10, px: 4 });
+  const at = v(0, ISLAND_Y, 0);
+  const bird = run.combat.spawnOne('elite_gale', at.clone(), 10, { engaged: true, spawnId: 'shrine_gale_warden' });
+  bird.hp = 15;
+  run.combat.galeSignal(at, 'wing');
+  expect(bird.alive).toBe(true);
+  expect(bird.hp).toBe(1);
+  run.combat.galeSignal(at, 'wing');
+  expect(bird.hp).toBe(1);
+});

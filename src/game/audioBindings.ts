@@ -198,6 +198,15 @@ export function bindAudio(audio: AudioSink, bus: Emitter<GameEvents> = defaultBu
   on('practiceKiteHit', ({ pos, index, charge }) => {
     play('practice_kite_hit', pos, { power: 0.45 + charge * 0.55, pitch: 1 + (index % 3) * 0.076 });
   });
+  on('galeSignal', ({point, stage}) => {
+    if (stage === 'vane') {
+      play('rigging_latch', point, { power: 1, pitch: .83 });
+      play('wind_return', point, { power: 1, pitch: 1.146, volume: .82 });
+    } else {
+      play('gale_burst', point, { power: .89, pitch: .736, volume: .84 });
+      play('practice_kite_hit', point, { power: .72, pitch: 1.13, volume: .8 });
+    }
+  });
   on('arenaMechanismOpened', ({action, point}) => {
     const gale = action === 'crown_gale_vane';
     play('rigging_latch', point, { power: 1, pitch: gale ? 1.05 : 0.72 });

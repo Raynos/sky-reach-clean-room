@@ -7,6 +7,7 @@ import { turbine } from '../rootvault/controls';
 import type { Zone } from '../zone';
 import { bronze, enamel, gilt, ink, light, marble, night, slate, verde, type Temple } from './palette';
 import { organPipe } from './spires';
+import { signalWing } from './signalWing';
 
 /** All five prompts settle after the island collision meshes are built.
  * Mount the controls beside the final standing spots, facing the player. */
@@ -255,7 +256,7 @@ function pipe(z:Zone,kind:'answer'|'false'|'song',dx:number,dz:number):void {
 
 export function fittings(z:Zone,style:Temple):void {
   if(style===0)tow(z);
-  else if(style===1)vane(z);
+  else if(style===1){vane(z);signalWing(z);}
   else{
     pipe(z,'answer',-.316,1.117);
     pipe(z,'false',1.079,-.319);
