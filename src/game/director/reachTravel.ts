@@ -9,7 +9,9 @@ import { REACH_CALLS, type ReachCallId } from '../data/reach';
 import type { Rpg } from '../rpg';
 import type { ReachCall } from '../rpg/reach';
 import type { BrisaRescueMotion } from './brisaRescueMotion';
-import { BRISA_CREW_POST, RESIDENT_WORKERS, installWorkPosts, workJob, workPartner, workTarget, type ResidentJob } from './reachWork';
+import {
+  BRISA_CREW_POST, BRISA_LOOKOUT_POST, RESIDENT_WORKERS, installWorkPosts, workJob, workPartner, workTarget, type ResidentJob,
+} from './reachWork';
 import { CORWIN_CLOTH_POST, ShipmentWork, type SailclothPose } from './shipmentWork';
 
 export interface ReachMotion {
@@ -216,7 +218,9 @@ export class ReachTravel {
     if (cargo !== undefined) return cargo;
     if (npc === 'corwin' && phase !== 'moored' && this.onKitewick(resident.pose.pos)) return CORWIN_CLOTH_POST;
     if (npc === 'brisa') {
-      if (this.rpg.flag('first_road_passenger') && this.rpg.quests.isActive('mq03')) return 'windfall_lookout';
+      if (this.rpg.flag('first_road_passenger') && this.rpg.quests.isActive('mq03')) {
+        return this.sites.get(BRISA_LOOKOUT_POST) ? BRISA_LOOKOUT_POST : 'windfall_lookout';
+      }
       if (this.sites.get(BRISA_CREW_POST) && (this.rpg.quests.isActive('mq08') || (phase !== 'moored' &&
           (!this.rpg.flag('kitewick_home') || this.rpg.crewVoyage === 'mail')))) return BRISA_CREW_POST;
     }
@@ -258,6 +262,10 @@ export class ReachTravel {
         pose.pos.copy(resident.rest.pos);
         resident.rest.anchor?.localToWorld(pose.pos);
       } else this.homeWorld(resident, pose.pos);
+      if (!talking && resident.target === BRISA_LOOKOUT_POST) {
+        const lookout = this.sites.interactable('pim')?.pos;
+        if (lookout) pose.yaw = Math.atan2(lookout.x - pose.pos.x, lookout.z - pose.pos.z);
+      }
       pose.canTalk = true;
       pose.motion = 'idle';
       pose.job = this.job(resident);

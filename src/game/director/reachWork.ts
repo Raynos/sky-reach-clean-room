@@ -27,6 +27,7 @@ const WORK_SHIFTS: Readonly<Record<string, WorkShift>> = {
 
 export const RESIDENT_WORKERS = Object.keys(WORK_SHIFTS);
 export const BRISA_CREW_POST = 'crew_brisa_launch_watch';
+export const BRISA_LOOKOUT_POST = 'brisa_windfall_watch';
 
 function workPost(npc: string, job: 'inspection' | 'launch'): string {
   return `crew_${npc}_${job}`;
@@ -44,6 +45,8 @@ export function installWorkPosts(sites: Sites, resident: Interactable): void {
   place(workPost(resident.id, 'inspection'), shift.post);
   if (shift.launch) place(workPost(resident.id, 'launch'), shift.launch);
   if (resident.id === 'brisa') {
+    const lookout = sites.pos('windfall_lookout');
+    if (lookout) sites.set(BRISA_LOOKOUT_POST, lookout.clone().add(new Vector3(-2.45, 0, -0.65)));
     const deck = sites.get('kitewick_square');
     if (deck?.anchor && deck.platform) {
       sites.set(BRISA_CREW_POST, new Vector3(20.4, 0.055, -1.8), { anchor: deck.anchor, platform: deck.platform });

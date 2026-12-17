@@ -177,6 +177,14 @@ export class DialogEngine {
     if (npcId === 'wick' && this.bounties.hasTurnIn) {
       return this.set(this.bountyView(npcId, 'Ah. Proof. I like proof.'))!;
     }
+    if (npcId === 'brisa' && this.quests.isActive('mq03') && this.core.flag('first_road_passenger') &&
+        !this.core.flag('brisa_first_road_thanks')) {
+      this.core.setFlag('brisa_first_road_thanks');
+      return this.set(this.make(npcId, [
+        'The post came through dry. That’s a good road. I’ll fly it again.',
+        'Pim saw something red pass below the clouds on my way in. Come over here and look.',
+      ], this.menuChoices(npcId)))!;
+    }
     const offers = this.quests.offersFor(npcId);
     if (offers.length) return this.set(this.offerView(npcId, offers[0].id))!;
     const progress = this.core.state.quests.active

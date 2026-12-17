@@ -173,6 +173,14 @@ describe('Reach rendezvous use the real residents and their live talk points', (
       expect(brisa.pos.distanceTo(lookout)).toBeLessThan(4);
       expect(brisa.canUse?.()).toBe(true);
       expect(world.physics.isOpenGround(brisa.pos)).toBe(true);
+      expect(brisa.pos.distanceTo(world.sites.interactable('pim')!.pos)).toBeGreaterThan(1.8);
+      const lookoutStep = rpg.quests.progress('mq03')?.step;
+      expect(rpg.dialog.open('brisa')?.lines[0]).toContain('I’ll fly it again.');
+      expect(rpg.flag('brisa_first_road_thanks')).toBe(1);
+      expect(rpg.quests.progress('mq03')?.step).toBe(lookoutStep);
+      rpg.dialog.close();
+      expect(rpg.dialog.open('brisa')?.lines[0]).not.toContain('I’ll fly it again.');
+      rpg.dialog.close();
       run(5, tick);
       expect(brisa.pos.distanceTo(lookout)).toBeLessThan(4);
     } finally {
