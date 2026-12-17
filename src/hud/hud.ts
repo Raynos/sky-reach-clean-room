@@ -678,12 +678,13 @@ export class Hud {
     this.updateCross(dt);
     this.updatePlates();
 
-    // slow things: tracker, prompt, boss bar, minimap
+    // The prompt is also the touch button. Make it tappable on the first
+    // eligible frame, even when an interaction only lasts a few strides.
+    this.updatePrompt();
     this.slowT -= dt;
     if (this.slowT <= 0) {
       this.slowT = 0.2;
       this.updateTracker();
-      this.updatePrompt();
     }
     this.updateBoss();
     this.updateHaps();
