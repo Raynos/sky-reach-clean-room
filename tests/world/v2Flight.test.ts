@@ -4,6 +4,7 @@ import type { Input } from '../../src/core/input';
 import type { MovingPlatform } from '../../src/core/physics';
 import { createCombat } from '../../src/game/combat';
 import { MAIN_QUEST_IDS } from '../../src/game/data/quests';
+import { createDirector } from '../../src/game/director';
 import { createRpg, type Rpg } from '../../src/game/rpg';
 import { memoryStorage } from '../../src/game/rpg/save';
 import type { CameraRig } from '../../src/player/camera';
@@ -51,8 +52,42 @@ async function flightWorld(dt = DT) {
       if (each?.()) break;
     }
   };
-  return { ...world, player, pad, rig, run, town: zone.kitewick! };
+  return { ...world, player, pad, rig, run, combat, town: zone.kitewick! };
 }
+
+it('carries a neutral board from Gale’s vane through both signal marks', async () => {
+  const { physics, world, zone, sites, flows, combat, player, pad, run } = await flightWorld();
+  const director = createDirector({
+    rpg: rpg!, combat, player, sites, islands: world.byId, world: physics, ways: zone.ways,
+    input: { pressed: () => false },
+  }, { storage: memoryStorage(), happenings: false, ambient: [] });
+  try {
+    const vane = sites.pos('shrine_gale_vane')!;
+    const wind = flows.river('shrine_gale_circuit')!;
+    const direction = wind.pts[2].clone().sub(vane);
+    const mouthYaw = Math.atan2(direction.x, direction.z);
+    pad.scheme = 'touch';
+    for (const [offset, yaw] of [[0, mouthYaw], [1.5, mouthYaw], [2.3, -2.53]]) {
+      rpg!.core.setFlag('shrine_gale_check', 0);
+      rpg!.core.setFlag('shrine_gale_ready', 0);
+      rpg!.flagEvent('shrine_gale_aligned');
+      const start = vane.clone().add(new Vector3(offset, 0, 0));
+      start.y = physics.groundY(start.x, start.z, vane.y + 3, 6)! + .06;
+      player.resetRide(start, yaw);
+      run(.1);
+      expect(player.grounded).toBe(true);
+      player.toggleBoard();
+      run(7, () => {
+        director.update(DT);
+        return !!rpg!.flag('shrine_gale_ready');
+      });
+      expect(rpg!.flag('shrine_gale_check'), `${offset}: ${player.pos.toArray()}`).toBe(1);
+      expect(rpg!.flag('shrine_gale_ready'), `${offset}: ${player.pos.toArray()}`).toBe(1);
+    }
+  } finally {
+    director.dispose();
+  }
+});
 
 describe('Kitewick in flight', () => {
   it('keeps the market and roofs out of Mossback’s route throughout both ascents and the descent', async () => {
@@ -432,6 +467,78 @@ describe('Kitewick in flight', () => {
       return player.platform === town.platform;
     });
     expect(player.platform?.id, approaches.join('\n')).toBe(town.platform.id);
+  });
+});
+
+describe('First Orchard flight', () => {
+  it.each([
+    ['orchard_overpass', 30], ['orchard_overpass', 60], ['orchard_underpass', 30], ['orchard_underpass', 60],
+  ] as const)('parks at the ram shoulder from %s at %s Hz, then restores the usual landing', async (lane, hz) => {
+    const { player, run, pad, rig, zone, sites, physics } = await flightWorld(1 / hz);
+    rpg!.flagEvent('westgate_departed');
+    const landing = sites.pos('orchard_shoulder_landing')!;
+    const takeoff = () => {
+      player.resetRide(zone.orchardRun.start, zone.orchardRun.yaw);
+      rig.pitch = lane === 'orchard_underpass' ? -0.65 : -0.12;
+      run(0.15);
+      player.toggleBoard();
+      pad.move.y = 0.75;
+      run(0.68);
+      pad.move.y = 0;
+    };
+    takeoff();
+    const seen = new Set<string>();
+    const trace: string[] = [];
+    let frames = 0;
+    run(7, () => {
+      seen.add(player.currentRiver);
+      if (frames++ % (hz / 5) === 0) trace.push(`${player.pos.toArray().map(n => n.toFixed(1))}, ${player.currentRiver}, ${player.vel.y.toFixed(1)}`);
+      return !!rpg!.flag('opening_orchard_ride') && player.boardHold;
+    });
+    expect(seen).toContain(lane);
+    expect(seen, trace.join('\n')).toContain('orchard_shoulder');
+    expect(player.boardHold, trace.join('\n')).toBe(true);
+    expect(player.pos.distanceTo(landing), trace.join('\n')).toBeLessThan(1.45);
+    expect(physics.feetSunk(player.pos)).toBe(false);
+    expect(rpg!.flag('starter_ram')).toBe(0);
+    run(0.8);
+    expect(Math.hypot(player.vel.x, player.vel.z)).toBeLessThan(0.2);
+
+    takeoff();
+    seen.clear();
+    run(8, () => {
+      seen.add(player.currentRiver);
+      return player.pos.x > -126;
+    });
+    expect(seen).toContain(lane);
+    expect(seen).not.toContain('orchard_shoulder');
+    expect(player.pos.x).toBeGreaterThan(-126);
+  });
+
+  it.each(['climb', 'boost', 'trial'] as const)('takes the full standard line when opting out by %s', async (choice) => {
+    const { player, run, pad, rig, zone } = await flightWorld();
+    rpg!.flagEvent('westgate_departed');
+    if (choice === 'trial') zone.orchardRun.setOpeningArrival(false);
+    player.resetRide(zone.orchardRun.start, zone.orchardRun.yaw);
+    run(0.15);
+    player.toggleBoard();
+    pad.move.y = 0.75;
+    run(2, () => player.pos.x > -174);
+    rig.pitch = choice === 'climb' ? 0.43 : -0.12;
+    pad.boost = choice === 'boost';
+    run(DT);
+    pad.boost = false;
+    run(0.38);
+    pad.move.y = 0;
+    const seen = new Set<string>();
+    run(8, () => {
+      seen.add(player.currentRiver);
+      return player.pos.x > -126;
+    });
+    expect(seen).toContain('orchard_overpass');
+    expect(seen).not.toContain('orchard_shoulder');
+    expect(player.pos.x).toBeGreaterThan(-126);
+    expect(rpg!.flag('opening_orchard_ride')).toBe(choice === 'trial' ? 0 : 1);
   });
 });
 

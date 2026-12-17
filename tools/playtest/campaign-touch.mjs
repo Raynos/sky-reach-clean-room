@@ -112,11 +112,18 @@ const SAMPLE = `(() => {
     pier: town.node.localToWorld(new p.pos.constructor(20, 0.05, -0.2)).toArray(),
     air: town.node.localToWorld(new p.pos.constructor(31, 2.4, 0.9)).toArray() } : null;
   const galeCircuit = beat === 'shrines' && g.flows.river('shrine_gale_circuit');
-  const gale = galeCircuit?.active ? { start: galeCircuit.pts[0].toArray(), approach: galeCircuit.pts[2].toArray() } : null;
+  const gale = galeCircuit?.active ? { start: galeCircuit.pts[0].toArray(), approach: galeCircuit.pts[2].toArray(),
+    check: g.rpg.flag('shrine_gale_check') ? get('shrine_gale_finish') : get('shrine_gale_check') } : null;
   const beforeEmberTow = beat === 'shrines' && place === 'shrine_ember' && !g.rpg.flag('shrine_ember_tow_started');
   const shrineCenter = beat === 'shrines' && place?.startsWith('shrine_') ? g.zone.ways.place(place)?.pos.toArray() : null;
+  const emberDefense = place === 'shrine_ember' && !g.rpg.flag('shrine_ember_ready');
+  const shrineClear = !!shrineCenter && (g.rpg.shrineOrder.includes(place.slice(7)) ||
+    (!emberDefense && g.combat.groupAlive(place + '_warden') === 0));
   const echoDeck = route?.wayId === 'kitewick:echo' ? g.zone.kitewick?.node : null;
-  const echoRail = echoDeck?.localToWorld(new p.pos.constructor(24.1, 0.05, -2.7)).toArray() ?? null;
+  const echoAligned = !!echoDeck && !!g.flows.river('kitewick_echo_return')?.alignedEntry;
+  const echoRail = echoAligned && routeWay
+    ? routeWay.from.pos.clone().addScaledVector(routeWay.to.pos.clone().sub(routeWay.from.pos).setY(0).normalize(), -1.1).toArray()
+    : echoDeck?.localToWorld(new p.pos.constructor(24.1, 0.05, -2.7)).toArray() ?? null;
   const echoAway = echoDeck?.localToWorld(new p.pos.constructor(61, 3, -2.7)).toArray() ?? null;
   const odaActive = beat === 'last_ride' && route?.target && ['oda_ride_watch', 'oda_ride_finish']
     .some((id) => g.sites.pos(id)?.distanceToSquared(route.target) < 1);
@@ -125,10 +132,11 @@ const SAMPLE = `(() => {
   return { time: g.time, layout: g.hud.layout, scheme: g.input.scheme, overlay: g.overlay, title: !!document.querySelector('.tt'),
     position: p.pos.toArray(), velocity: p.vel.toArray(), yaw: g.rig.yaw, pitch: g.rig.pitch, airborne: !p.grounded,
     mode: p.mode, launched: p.launched, support: p.platform?.id ?? null, place, river: p.currentRiver ?? '', onGlow: p.onGlow, hp: g.rpg.hp, maxHp: g.rpg.maxHp,
+    skillReady: p.skillReady >= 1 && !!p.skillName,
     floor: g.physics.groundY(p.pos.x, p.pos.z, p.pos.y + 0.6, 3),
     level: g.rpg.level, marks: g.rpg.marks, board: g.rpg.equipped.board?.itemId ?? '', melee: g.rpg.equipped.melee?.itemId ?? '',
     beat, diversion: diversion ? { id: diversion, pos: get(diversion) } : null, aimTargets, arenaVane, collar: collar ? collar.toArray() : null,
-    launch, gale, echoRail, echoAway, oda, beforeEmberTow, shrineCenter,
+    launch, gale, echoRail, echoAway, echoAligned, oda, beforeEmberTow, shrineCenter, shrineClear,
     firstPerson: p.firstPerson, eye: g.engine.camera.position.toArray(), aimBlend: g.rig.fp,
     step: q ? q.id + '/' + q.stepIndex : '', objective: visible('.tracker'), hint: visible('.hint.show'), dialog: g.rpg.dialog.current?.npcId ?? null,
     prompt: real ? { id: real.id, kind: real.kind, name: real.name, pos: real.pos.toArray() } : null,
@@ -408,8 +416,13 @@ async function move(state) {
     }
   }
   if (state.gale && (state.place === 'shrine_gale' || state.river === 'shrine_gale_circuit')) {
-    if (state.river === 'shrine_gale_circuit') await wait(390);
-    else if (state.mode === 'foot' && horizontal(state.position, state.gale.start) < 3) {
+    if (state.river === 'shrine_gale_circuit') {
+      const target = state.gale.check;
+      if (target && horizontal(state.position, target) > 4) {
+        await stick(state, target, 285, 0.8);
+        if (!state.airborne || (state.floor !== null && state.position[1] - state.floor < 0.5)) await tap('.actions .b-jump');
+      } else await wait(250);
+    } else if (state.mode === 'foot' && horizontal(state.position, state.gale.start) < 3) {
       await face(state, state.gale.approach);
       await tap('.actions .b-board');
     } else {
@@ -517,13 +530,13 @@ async function move(state) {
     await wait(125);
     return 'watch-keelwarden';
   }
-  if (state.shrineCenter && state.mode === 'foot' && state.actors.some((enemy) => enemy.engaged) &&
+  if (state.shrineCenter && !state.shrineClear && state.mode === 'foot' && state.actors.some((enemy) => enemy.engaged) &&
       horizontal(state.position, state.shrineCenter) > 14) {
     if (state.firstPerson) await tap('.actions .b-swap');
     else await stick(state, state.shrineCenter, 435);
     return 'fight-from-shrine-center';
   }
-  if (state.mode === 'foot') {
+  if (!state.shrineClear && state.mode === 'foot') {
     const closeThreat = state.actors.some((enemy) => enemy.engaged && enemy.def !== 'bombardier' &&
       Math.abs(enemy.y - state.position[1]) < 3 && horizontal(state.position, [enemy.x, enemy.y, enemy.z]) < 4.7);
     const ranged = state.actors.filter((enemy) => enemy.visible && (
@@ -532,7 +545,13 @@ async function move(state) {
         (enemy.def === 'bombardier' || enemy.group.startsWith('ember_tow_defense') ||
           (['stormcrow', 'skyray', 'gloomwing'].includes(enemy.kind) && enemy.y > state.position[1] + 1.6)) &&
         horizontal(state.position, [enemy.x, enemy.y, enemy.z]) > 4)
-    )).sort((a, b) => horizontal(state.position, [a.x, a.y, a.z]) - horizontal(state.position, [b.x, b.y, b.z]))[0];
+    )).sort((a, b) => {
+      if (state.beat === 'shrines') {
+        const guard = Number(b.group.endsWith('_warden')) - Number(a.group.endsWith('_warden'));
+        if (guard) return guard;
+      }
+      return horizontal(state.position, [a.x, a.y, a.z]) - horizontal(state.position, [b.x, b.y, b.z]);
+    })[0];
     if (ranged) {
       if (!state.firstPerson) {
         await tap('.actions .b-swap');
@@ -568,8 +587,12 @@ async function move(state) {
       (openingRam ? enemy.group === 'westgate_road' : !walkingIntro && enemy.engaged &&
         (enemy.rank !== 'elite' || (state.beat === 'shrines' && enemy.group.endsWith('_warden'))) &&
         (state.step !== 'mq01/1' || enemy.group === 'westgate_duel')))
-    .sort((a, b) => horizontal([a.x, a.y, a.z], state.position) - horizontal([b.x, b.y, b.z], state.position))[0];
-  if (fight && !state.beforeEmberTow && horizontal([fight.x, fight.y, fight.z], state.position) < (openingRam ? 29 : 13) && state.mode === 'foot') {
+    .map((enemy) => {
+      const distance = horizontal([enemy.x, enemy.y, enemy.z], state.position);
+      const warden = state.beat === 'shrines' && enemy.group.endsWith('_warden') && distance < 9;
+      return { ...enemy, priority: distance - (warden ? 5.5 : 0) };
+    }).sort((a, b) => a.priority - b.priority)[0];
+  if (fight && !state.beforeEmberTow && !state.shrineClear && horizontal([fight.x, fight.y, fight.z], state.position) < (openingRam ? 29 : 13) && state.mode === 'foot') {
     const target = [fight.x, fight.y, fight.z];
     const distance = horizontal(target, state.position);
     if (fight.rank !== 'normal' && fight.state === 'windup' && fight.tell < 0.54 && distance < 9 && state.time - lastDodge > 1.1) {
@@ -588,9 +611,9 @@ async function move(state) {
     const facing = await face(state, aim);
     if (distance > 3.4) await stick(facing, aim, 150, 0.78);
     if (distance < 7 && state.time - lastAttack > 0.32) {
-      const special = fight.kind === 'goat' || fight.kind === 'wisp' || /ram|puff|charge/.test(fight.attack);
-      const usedGust = special && /^mq(0[4-9]|10)/.test(state.step) && await tap('.actions .b-skill', 0, 70);
-      if (usedGust || await tap('.actions .b-attack', 0, 80)) lastAttack = state.time;
+      const special = fight.kind === 'goat' || fight.kind === 'wisp' || fight.group.endsWith('_warden') || /ram|puff|charge/.test(fight.attack);
+      const usedSkill = special && state.skillReady && await tap('.actions .b-skill', 0, 70);
+      if (usedSkill || await tap('.actions .b-attack', 0, 80)) lastAttack = state.time;
     } else if (distance <= 3.4) await wait(100);
     return `fight:${fight.def}`;
   }
@@ -611,8 +634,13 @@ async function move(state) {
   }
   if (route.id === 'kitewick:echo' && state.echoRail && state.support === 'kitewick_deck') {
     if (state.mode === 'board') await tap('.actions .b-board');
-    else if (horizontal(state.position, state.echoRail) > 1.5) await stick(state, state.echoRail, 460);
-    else {
+    else if (horizontal(state.position, state.echoRail) > (state.echoAligned ? 0.85 : 1.5)) await stick(state, state.echoRail, 390);
+    else if (state.echoAligned) {
+      const facing = await face(state, route.exit, -0.18);
+      await tap('.actions .b-board');
+      await stick(facing, route.exit, 200);
+      await tap('.actions .b-jump');
+    } else {
       const facing = await face(state, state.echoAway);
       await tap('.actions .b-jump');
       await stick(facing, state.echoAway, 130);
