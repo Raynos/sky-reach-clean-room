@@ -309,11 +309,21 @@ export class Physics implements WorldQuery {
         this.platforms.has(c.collider.handle) || (c.normal1.y > 0.999 && this.floorRecovery.has(c.collider.handle))
       );
       if (c && c.normal1.y >= OPEN_SLOPE && (count >= JAM_HITS || floorJam)) {
+        const deck = floorJam && count >= JAM_HITS && c.normal1.y > 0.999 && c.collider
+          ? this.platforms.get(c.collider.handle) : null;
         const x = feet.x + c.normal1.x * SKIN;
-        const y = feet.y + c.normal1.y * SKIN;
+        let y = feet.y + c.normal1.y * SKIN;
         const z = feet.z + c.normal1.z * SKIN;
-        const trial = this.playerMovement(x, y + half, z, delta, filter);
-        if (trial.x * delta.x + trial.z * delta.z >= want * want * 0.15) {
+        let trial = this.playerMovement(x, y + half, z, delta, filter);
+        const needed = want * want * 0.15;
+        // At Kitewick’s east fairlead the controller can exhaust all 20 contacts
+        // on the same horizontal plane at both 0 and exactly one skin of clearance.
+        // Only on a stationary deck, try inside that gap with the same progress test.
+        if (deck && trial.x * delta.x + trial.z * delta.z < needed && deck.velocityAt(feet, _v).lengthSq() < 1e-8) {
+          y = feet.y + SKIN * (2 / 3);
+          trial = this.playerMovement(x, y + half, z, delta, filter);
+        }
+        if (trial.x * delta.x + trial.z * delta.z >= needed) {
           feet.set(x, y, z);
           mv = trial;
         } else {
