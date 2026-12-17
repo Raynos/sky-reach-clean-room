@@ -585,8 +585,8 @@ export class Player implements PlayerPort {
   }
 
   /** Park on supported ground at the end of a landing current. */
-  holdBoardOnGround(): boolean {
-    return !this.platform && this.boardSupported && this.parkBoard();
+  holdBoardOnGround(minNeutralTime = 0): boolean {
+    return !this.platform && this.boardSupported && this.boardNeutralTime >= minNeutralTime && this.parkBoard();
   }
 
   private parkBoard(): boolean {
@@ -1713,9 +1713,12 @@ export class Player implements PlayerPort {
     }
 
     // Back-stick brakes in the current direction. A slow board can pivot in place.
-    const wantYaw = mag > 0.12 ? Math.atan2(_move.x, _move.z) : this.boardYaw;
+    const onRay = this.inFlow.startsWith('galespine_ray_');
+    // The ray banks farther than the follow camera. A forward stick stays with the wind.
+    const alongRay = onRay && inp.move.y > 0.2 && Math.abs(inp.move.x) < 0.38;
+    const wantYaw = mag > 0.12 && !alongRay ? Math.atan2(_move.x, _move.z) : this.boardYaw;
     const steer = angleDelta(this.boardYaw, wantYaw);
-    const back = mag > 0.3 && Math.abs(steer) > 2.4;
+    const back = onRay ? inp.move.y < -0.3 : mag > 0.3 && Math.abs(steer) > 2.4;
     if (tune) {
       const finishingStop = this.boardHandling === 'deep-carve' && this.boardBraking && this.boardSupported
         && this.boardSpeed <= 1.1 && mag <= 0.11 && !useBoost && !jump && !attack;
@@ -1799,7 +1802,7 @@ export class Player implements PlayerPort {
         && live && inp.move.y > .34;
       draft = weaving || _flow.id.startsWith('kitewick_gull_wake') || _flow.id.startsWith('kitewick_crown_return')
         || _flow.id.startsWith('kitewick_voyage_') || _flow.id.startsWith('gull_departure')
-        || _flow.id === 'kitewick_brisa_recovery' || _flow.id === 'kitewick_echo_return'
+        || _flow.id === 'kitewick_brisa_recovery' || _flow.id === 'kitewick_echo_return' || _flow.id.startsWith('galespine_ray_')
         || (_flow.id === 'great_updraft' && _flow.kind === 'river');
       orchard = _flow.id.startsWith('orchard_');
       if (tune && _flow.kind === 'river' && _flow.strength > 0.02) {
