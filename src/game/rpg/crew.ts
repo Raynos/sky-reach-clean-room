@@ -5,6 +5,7 @@ const SELECTION = 'crew_voyage';
 const ASHORE = 'crew_voyage_ashore';
 const BONUS = 'crew_voyage_happening';
 const SALVAGE_AIR = 'crew_salvage_air_catches';
+const SONG_ANSWERED = 'crew_song_answered';
 
 /** Short outings can be repeated. The town owns travel and reports actual arrivals. */
 export class CrewOutings {
@@ -37,6 +38,7 @@ export class CrewOutings {
     }
     if (this.hasHappening) this.core.setFlag(BONUS, 0);
     if (this.core.flag(SALVAGE_AIR)) this.core.setFlag(SALVAGE_AIR, 0);
+    if (this.core.flag(SONG_ANSWERED)) this.core.setFlag(SONG_ANSWERED, 0);
     this.core.setFlag(SELECTION, voyage ? CREW_VOYAGES.indexOf(voyage) + 1 : 0);
     this.changed();
     return true;
@@ -56,6 +58,13 @@ export class CrewOutings {
 
   doTask(id: string): boolean {
     return this.finishTask(id, 'shore');
+  }
+
+  answerSong(): boolean {
+    const pipe = 'crew_song_pipe';
+    if (!this.hasTask(pipe)) return false;
+    this.core.setFlag(SONG_ANSWERED);
+    return this.doTask(pipe);
   }
 
   /** Starfall has already supplied the shard. Credit the next part of Corwin's order. */
@@ -80,11 +89,14 @@ export class CrewOutings {
   returnHome(voyage: CrewVoyage): boolean {
     if (voyage !== this.selected || !this.ready) return false;
     const aloft = voyage === 'salvage' ? this.core.flag(SALVAGE_AIR) : 0;
+    const answered = voyage === 'song' && this.core.flag(SONG_ANSWERED) > 0;
     if (aloft >= CREW_JOBS.salvage.sites.length) this.core.addFlag('crew_home:salvage_aloft');
+    if (answered) this.core.addFlag('crew_home:song_answered');
     this.core.setFlag(ASHORE, 0);
     this.core.addFlag(`crew_home:${voyage}`);
     this.select(null);
-    const home = aloft >= CREW_JOBS.salvage.sites.length ? 'Two clean catches from the return wind. Ilse will want to hear about that.'
+    const home = answered ? 'I heard your answer again on the way in. I think Mossback is keeping it.'
+      : aloft >= CREW_JOBS.salvage.sites.length ? 'Two clean catches from the return wind. Ilse will want to hear about that.'
       : aloft > 0 ? 'One from the meadow and one from the wind. Ilse can use both.' : CREW_JOBS[voyage].home;
     this.core.toast(home, 'info');
     return true;

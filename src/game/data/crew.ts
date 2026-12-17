@@ -19,7 +19,7 @@ export const CREW_JOBS = {
   song: {
     title: 'Hear Mossback with Suli', berth: 'kitewick_voyage_song',
     departure: 'The wind pipes hear him before I do. Come out to Echo. There’s one where we can listen together.',
-    welcome: 'The leeward pipe carries a lower note than the Chime. Go still when you hear it.',
+    welcome: 'Hear the low note at the leeward pipe. Stay still to listen, or face the pipe and answer with Gust.',
     home: 'I heard Mossback’s note again when we passed the square. Could be the little kites learning it.',
     sites: [{ id: 'crew_song_pipe', label: 'Stand quietly at the listening pipe' }],
   },

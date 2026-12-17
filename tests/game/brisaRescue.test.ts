@@ -437,6 +437,52 @@ describe('Route rewards', () => {
     }
   }, WORLD_TEST_TIMEOUT);
 
+  it('answers Mossback through Suli’s leeward pipe with the equipped fan', async () => {
+    const { zone, sites, physics, player, rpg, director, input, rig, run } = await rescueWorld();
+    const heard: boolean[] = [];
+    const off = bus.on('mossbackSongHeard', ({ answered }) => heard.push(answered));
+    try {
+      for (const id of MAIN_QUEST_IDS) rpg.dev.completeQuest(id);
+      rpg.core.unlock('gust');
+      rpg.dev.give('fan_gale');
+      expect(rpg.equip('fan_gale').ok).toBe(true);
+      expect(rpg.crew.select('song')).toBe(true);
+      const town = zone.kitewick!;
+      town.restore({ phase: 'berth', voyage: 'song' });
+      const pipe = sites.pos('crew_song_pipe')!;
+      const feet = pipe.clone().add(new Vector3(0, 0, 1.8));
+      const y = physics.groundY(feet.x, feet.z, feet.y + 1.5, 4);
+      expect(y).not.toBeNull();
+      feet.y = y! + 0.05;
+      player.resetRide(feet, Math.PI);
+      run(0.3);
+      expect(director.prompt?.id).toBe('crew_song_pipe');
+      input.interact = true;
+      run(DT);
+      input.interact = false;
+      run(0.4);
+      expect(rpg.crewVoyageReady).toBe(false);
+      expect(heard).toHaveLength(0);
+      input.skill = true;
+      rig.yaw = Math.PI;
+      run(DT);
+      input.skill = false;
+      run(0.7);
+      expect(heard).toEqual([true]);
+      expect(rpg.crewVoyageReady).toBe(true);
+      expect(rpg.flag('crew_song_answered')).toBe(1);
+      expect(rpg.flag('mossback_song_heard')).toBe(1);
+      expect(town.sailHome()).toBe(true);
+      run(39, () => town.state.phase === 'moored');
+      expect(rpg.flag('crew_home:song_answered')).toBe(1);
+      expect(rpg.flag('crew_song_answered')).toBe(0);
+    } finally {
+      off();
+      director.dispose();
+      rpg.dispose();
+    }
+  }, WORLD_TEST_TIMEOUT);
+
   it('boards Bartleby’s shop on foot and travels with the same trader to the other island', async () => {
     const { sites, physics, world, player, rpg, director, input, rig, run } = await rescueWorld();
     const home = sites.pos('merchant_berth_kitewick')!;

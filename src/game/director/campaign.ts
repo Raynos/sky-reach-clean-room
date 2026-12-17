@@ -1,4 +1,5 @@
 import type { Emitter, GameEvents } from '../../core/events';
+import { audio } from '../../core/audio';
 import type { Vector3 } from 'three';
 import { SIDE_ENDINGS, WINDGLASS_LINES } from '../data/journey';
 import { FERRY_SALVAGE } from '../rpg/ferry';
@@ -31,7 +32,7 @@ export class Campaign {
   private ringing = new Map<string, number>();
   private ferryWarning = 75;
   private ferryDefense = 0;
-  private listening: { id: 'mossback_listen' | 'crew_song_pipe'; seconds: number } | null = null;
+  private listening: { id: 'mossback_listen' | 'crew_song_pipe'; seconds: number; sounded: boolean } | null = null;
   private lanternProgress = 0;
 
   constructor(
@@ -62,6 +63,17 @@ export class Campaign {
 
   practiceGust({ origin, dir, air }: GameEvents['playerGust']): void {
     const { rpg, sites } = this.host;
+    if (!air && this.listening?.id === 'crew_song_pipe' && this.listening.sounded && this.onFoot()) {
+      const pipe = sites.pos('crew_song_pipe');
+      if (pipe && pipe.distanceToSquared(this.host.player.pos) <= 4.5 ** 2) {
+        const x = pipe.x - origin.x, z = pipe.z - origin.z;
+        const distance = Math.hypot(x, z);
+        if (Math.abs(pipe.y - origin.y) < 2.4 && (distance < 0.7 || x * dir.x + z * dir.z >= distance * 0.69)) {
+          this.finishListening(pipe, true);
+          return;
+        }
+      }
+    }
     const target = sites.pos('ilse_gust_ribbon');
     if (!target || air || !rpg.unlocked('gust') || rpg.flag('ilse_gust_practiced')) return;
     const x = target.x - origin.x, z = target.z - origin.z;
@@ -272,8 +284,8 @@ export class Campaign {
         break;
       case 'mossback_listen':
       case 'crew_song_pipe':
-        this.listening = { id: it.id, seconds: 0 };
-        rpg.core.toast('Stand quietly and listen.', 'info');
+        this.listening = { id: it.id, seconds: 0, sounded: false };
+        rpg.core.toast(it.id === 'crew_song_pipe' ? 'Stand quietly, or face the pipe and answer the note with Gust.' : 'Stand quietly and listen.', 'info');
         break;
     }
   }
@@ -285,7 +297,7 @@ export class Campaign {
 
   private updateListening(dt: number): void {
     if (!this.listening) return;
-    const { player, rpg, sites } = this.host;
+    const { player, sites } = this.host;
     const { id } = this.listening;
     const listener = sites.interactable(id);
     if (!listener || player.pos.distanceToSquared(listener.pos) > 4.5 ** 2 || !this.onFoot()) {
@@ -297,10 +309,25 @@ export class Campaign {
       return;
     }
     this.listening.seconds += dt;
-    if (this.listening.seconds < 2) return;
+    if (id === 'crew_song_pipe' && !this.listening.sounded && this.listening.seconds >= 0.28) {
+      this.listening.sounded = true;
+      audio.play('whale_song', { pos: listener.pos, volume: 0.85 });
+    }
+    if (this.listening.seconds >= 2) this.finishListening(listener.pos, false);
+  }
+
+  private finishListening(at: Vector3, answered: boolean): void {
+    const { rpg } = this.host;
+    const site = this.listening?.id;
+    if (!site) return;
     this.listening = null;
-    if (id === 'crew_song_pipe') rpg.crew.doTask(id);
+    const replied = answered && rpg.crew.answerSong();
+    if (replied) {
+      audio.play('bell_toll', { pos: at, volume: 0.5, pitch: 0.82 });
+      rpg.core.toast('The pipe sends your answer out over the cloud.', 'discovery');
+    } else if (site === 'crew_song_pipe') rpg.crew.doTask(site);
     if (rpg.happenings.isActive('mossback_song')) rpg.flagEvent('mossback_song_heard');
+    this.bus.emit('mossbackSongHeard', { at: at.clone(), site, answered: replied });
   }
 
   private ferryAtLanding(): boolean {
@@ -346,8 +373,12 @@ export class Campaign {
       this.ferryDefense += dt;
       return;
     }
-    const deck = sites.pos('ferry_deck');
-    const reached = !!deck && deck.distanceToSquared(player.pos) < 14 * 14;
+    const deck = sites.get('ferry_deck');
+    const close = !!deck && deck.pos.distanceToSquared(player.pos) < 14 ** 2;
+    const riding = player.platform === deck?.platform;
+    const intercepting = !!deck && player.mode === 'board' && !player.grounded &&
+      Math.abs(player.pos.y - deck.pos.y) < 5 && Math.hypot(player.pos.x - deck.pos.x, player.pos.z - deck.pos.z) < 9;
+    const reached = close && (!deck.platform || riding || intercepting);
     if (canStart && reached && this.step('sq_ferry', 'escort')) this.startFerryWarning();
     if (rpg.ferry.status !== 'at_risk') return;
     if (canStart && reached && rpg.happenings.start('kite_raid')) {

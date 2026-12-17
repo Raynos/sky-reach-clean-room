@@ -46,6 +46,23 @@ describe('happenings', () => {
     expect(r.rpg.happenings.isActive('kite_raid')).toBe(false);
   });
 
+  it('leaves the original warning open at the wharf until the player boards or intercepts', () => {
+    r = makeRig();
+    const deck = { id: 'ferry', carry: () => 0 };
+    r.sites.set('ferry_deck', new Vector3(10, ISLAND_Y, 0), { radius: 9, platform: deck });
+    r.at(-0.5, 0);
+    expect(r.director.startHappening('kite_raid')).toBe(true);
+    r.run(3);
+    expect(r.rpg.ferry.status).toBe('at_risk');
+    expect(r.rpg.ferry.engaged).toBe(false);
+    expect(r.of('encounterStarted')).toEqual([]);
+    r.player.platform = deck;
+    r.goto('ferry_deck');
+    r.run(0.25);
+    expect(r.rpg.ferry.engaged).toBe(true);
+    expect(r.of('encounterStarted')).toEqual([{ id: 'ferry_escort', waves: 3 }]);
+  });
+
   it('an ignored warning opens a peaceful salvage turn-in and can pay only once', () => {
     r = makeRig();
     r.site('ferry_deck', 90, 0, 9);
