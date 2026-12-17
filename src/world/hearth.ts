@@ -111,9 +111,13 @@ export function kindle(kit:Kit,root:Object3D){
   let radius=0;
   for(const f of entries){
     radius=Math.max(radius,f.radius*1.5+f.height*2.2);
-    for(let id=0;id<36;id++){
+    // One small wick needs just its hot centre. Keep it in the same
+    // animated batch without the tongues and rising sparks of a fire.
+    const wick=f.radius<=.052;
+    const count=wick?1:36;
+    for(let id=0;id<count;id++){
       const spark=id>=12;
-      const rings=spark?2:15,sectors=spark?4:10;
+      const rings=wick?5:spark?2:15,sectors=wick?7:spark?4:10;
       const start=xyz.length/3,seed=(23.528*id+.351*f.at.x+.285*f.at.y+.415*f.at.z)%83.27;
       for(let j=0;j<=rings;j++)for(let i=0;i<=sectors;i++){
         xyz.push(f.at.x,f.at.y,f.at.z);
