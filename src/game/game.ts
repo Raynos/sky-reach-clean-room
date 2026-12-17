@@ -20,6 +20,7 @@ import { createRpg, type Rpg } from './rpg';
 import { createCombat, type Combat } from './combat';
 import '../world/worldEvents';
 import { clamp, damp, dampAngle } from '../util/noise';
+import { MillerJourney } from '../world/mill/miller';
 import { AirwayView } from '../fx/airwayView';
 import { GameFx } from '../fx/gameFx';
 import { EnemyViews } from '../entities/enemyViews';
@@ -130,7 +131,8 @@ export class Game {
     bus.on('playerSwingHit', ({ tag, origin, dir, range, arcDeg }) => {
       if (tag === 'fan' || tag === 'gust') this.zone.windRoads.millstone.fan(origin, dir, range, arcDeg);
     });
-    const airways = new AirwayView(this.engine.scene, this.zone, this.player, this.reachTravel);
+    const miller = new MillerJourney(this.zone, this.reachTravel);
+    const airways = new AirwayView(this.engine.scene, this.zone, this.player, this.reachTravel, miller);
     this.onLate.push(dt => airways.update(dt));
     bindAudio(audio);
 

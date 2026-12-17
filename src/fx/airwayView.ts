@@ -16,6 +16,8 @@ import { propMaterialDouble } from '../render/materials';
 import { GLSL_UNIFORMS, withShared } from '../render/shared';
 import { MeshBuilder, KIND, type Paint } from '../util/meshBuilder';
 import { clamp } from '../util/noise';
+import type { MillerJourney } from '../world/mill/miller';
+import { Freight, carrierOffset, freightCut } from '../world/mill/carrier';
 import { KitewickSwallow } from './kitewickSwallow';
 import { NPC_LOOKS } from '../world/npcs';
 import type { RoadCargo, RoadRide, WindRoad } from '../world/windRoads';
@@ -205,32 +207,14 @@ function weathervane(b:MeshBuilder,at:Vector3,toward:Vector3,arrival:boolean,gro
   b.pop();
 }
 
-function cargoBasket(){
-  const b=new MeshBuilder();
-  b.cyl(.93,.64,.57,18,{color:0x925026,grain:true},0,.45,0,true);
-  for(let i=0;i<7;i++)b.ring(.685+i*.041,.029,4,20,i===6?gilt:{color:i%2?0x965029:0xe09d4b},0,.21+.087*i,0);
-  for(let i=0;i<13;i++){
-    const a=i*2.4,r=.59*Math.sqrt(i/13);
-    b.blob(.19,.18,.18,1,{color:i%3?0xd4381f:0xffaf3c},Math.cos(a)*r,.68+(1-r)*.24,Math.sin(a)*r);
-  }
-  for(const s of [-1,1]){
-    for(const z of [-1,1])b.pole(v(s*.54,.36,z*.57),v(s*.85,2.45,z*.66),.03,5,oak);
-    b.quad(v(0,2.71,-.9),v(s*1.64,2.08,-.66),v(s*1.64,2.08,.6),v(0,2.71,1.12),scarlet,true);
-    b.quad(v(0,2.72,-.52),v(s*1.64,2.09,-.33),v(s*1.64,2.09,-.1),v(0,2.72,-.28),ivory,true);
-  }
-  b.cyl(.34,.22,.16,12,windglass,0,.13);
-  return b.build();
-}
-
 class Courier {
   readonly group=new Group();
-  readonly basket:Mesh;
+  readonly basket:Freight;
   private rider?:Humanoid;
   private board?:Group;
 
   constructor(scene:Scene,crate:Mesh){
-    this.basket=crate.clone();
-    this.group.add(this.basket);
+    this.basket=new Freight(this.group,crate);
     this.group.name='Millstone • delivery';
     scene.add(this.group);
   }
@@ -246,15 +230,21 @@ class Courier {
       this.board=makeBoard(BOARD_STYLES.board_swift);
       this.group.add(this.rider.root,this.board);
     }
-    this.basket.visible=kind==='freight';
+    this.basket.hull.visible=kind==='freight';
     if(this.rider&&this.board)this.rider.root.visible=this.board.visible=kind==='post';
   }
-  move(ride:RoadRide,dt:number,t:number){
+  move(ride:RoadRide,dt:number,t:number,meters:number){
     this.display(ride.kind);
     this.group.position.copy(ride.pos);
-    this.group.position.y+=.3+.084*Math.sin(t*4.3);
     const d=ride.direction;
-    this.group.rotation.set(-Math.asin(clamp(d.y,-1,1))*.59,Math.atan2(d.x,d.z),.085*Math.sin(t*2.51),'YXZ');
+    if(ride.kind==='freight'){
+      this.group.position.y+=carrierOffset(ride);
+      this.group.rotation.set(0,Math.atan2(d.x,d.z),0);
+      this.basket.tick(t,ride,meters);
+    }else{
+      this.group.position.y+=.3+.084*Math.sin(t*4.3);
+      this.group.rotation.set(-Math.asin(clamp(d.y,-1,1))*.59,Math.atan2(d.x,d.z),.085*Math.sin(t*2.51),'YXZ');
+    }
     if(this.rider?.root.visible){
       this.rider.anim.lean=Math.sin(t*2.51)*.54;
       this.rider.anim.action=ride.arrived?'wave':'';
@@ -277,7 +267,7 @@ export class AirwayView {
   private completed=new Map<WindRoad,Brush>();
   private forks:{id:string,art:Brush}[]=[];
   private couriers:Courier[]=[];
-  private freight=new Mesh(cargoBasket(),propMaterialDouble());
+  private freight=freightCut();
   private line:Brush;
   private drawn:Brush;
   private warp:Brush;
@@ -288,7 +278,7 @@ export class AirwayView {
   private finish=new Vector3();
   private t=0;
 
-  constructor(private scene:Scene,private zone:Zone,private rider:Player,private travel:ReachTravel){
+  constructor(private scene:Scene,private zone:Zone,private rider:Player,private travel:ReachTravel,private miller:MillerJourney){
     for(const [id,ink] of [['orchard_overpass',silk],['orchard_underpass',cyan]] as const){
       const current=zone.h.flows.river(id)!;
       this.staticPaths.push(Brush.path(scene,current.curve,ink,1.64));
@@ -392,8 +382,15 @@ export class AirwayView {
     let used=0;
     for(const ride of roads.rides){
       if(this.travel.ownsRide(ride)||ride.pos.distanceToSquared(p.pos)>160*160) continue;
-      if(!this.couriers[used])this.couriers[used]=new Courier(this.scene,this.freight);
-      this.couriers[used++].move(ride,dt,this.t);
+      const miller=this.miller.aboard(ride);
+      if(miller&&ride.kind==='post')continue;
+      const courier=this.couriers[used++]??=new Courier(this.scene,this.freight);
+      courier.move(ride,dt,this.t,ride.pos.distanceTo(p.pos));
+      if(miller){
+        // The site and the basket use the same sample of the crossing.
+        courier.group.position.copy(this.miller.hull);
+        courier.group.rotation.y=this.miller.pose.yaw;
+      }
     }
     for(let i=used;i<this.couriers.length;i++)this.couriers[i].group.visible=false;
   }
