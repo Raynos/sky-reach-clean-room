@@ -846,7 +846,7 @@ class MenuSystem implements Menus {
     }
 
     if (o.locked) target.append(h('div', 'dt-warn', `${ICON.lock}<span>${esc(o.locked)}</span>`));
-    else if ((d.slot || d.kind === 'consumable') && d.level > rpg.level) target.append(h('div', 'dt-warn', `${ICON.lock}<span>Requires level ${d.level} (you are ${rpg.level})</span>`));
+    else if (d.slot && d.level > rpg.level) target.append(h('div', 'dt-warn', `${ICON.lock}<span>Requires level ${d.level} (you are ${rpg.level})</span>`));
 
     if (d.slot) {
       const curDef = o.equipped ? null : (rpg.equipped[d.slot]?.def ?? null);
@@ -1482,7 +1482,9 @@ class MenuSystem implements Menus {
       if (npc) sp.list.append(h('p', 'shop-line', `${esc(npc.name)}, ${esc(npc.title.toLowerCase())}`));
       sp.list.append(this.secHead('For sale', `${items.length} ${items.length === 1 ? 'line' : 'lines'}`));
       for (const it of items) sp.list.append(this.shopRow(it));
-      if (!items.length) sp.list.append(h('p', 'mn-none', 'Nothing on the shelves for you yet.'));
+      if (!items.length) sp.list.append(h('p', 'mn-none', this.shopId === 'tam'
+        ? 'Speak with Reeve Maren in Kitewick. Tam can fit your board after she welcomes you.'
+        : 'Nothing on the shelves for you yet.'));
       this.renderShopDetail();
     } else {
       const list = rpg.inventory.list().filter((it) => rpg.shop.sellPrice(it.itemId, this.shopId) > 0);
@@ -1556,7 +1558,9 @@ class MenuSystem implements Menus {
     sp.acts.innerHTML = '';
     const id = this.shopSel;
     if (!id) {
-      this.placeholder(sp.scroll, 'mark', this.shopTab === 'buy' ? 'Choose something from the shelves.' : 'Choose something to sell.');
+      this.placeholder(sp.scroll, 'mark', this.shopTab === 'buy'
+        ? this.shopId === 'tam' && !rpg.quests.isComplete('mq01') ? 'Your spare plank already flies. Tam fits it for tighter turns or longer glides.' : 'Choose something from the shelves.'
+        : 'Choose something to sell.');
       return;
     }
     if (this.shopTab === 'buy') {

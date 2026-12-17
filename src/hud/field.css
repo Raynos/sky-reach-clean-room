@@ -93,7 +93,7 @@
 #hud.desk .tracker p.done { display:none; }
 #hud.touch .tracker p.done { display:none; }
 #hud .tracker p.way ~ p.way { display:none; }
-#hud .tracker:has(p.way) p:not(.way) { display:none; }
+#hud .tracker:has(p.way) p:not(.way,.done) ~ p:not(.way) { display:none; }
 #hud.touch .tracker:not(:has(p.way)) p:not(.done) ~ p { display:none; }
 #hud .tracker:not(:has(p.way)):not(:has(p:not(.done))) p.done:last-child { display:block; }
 #hud .hp i { background:linear-gradient(#ffb886,#ff735d 47%,#df4652 84%,#b8324f); }

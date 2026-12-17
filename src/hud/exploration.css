@@ -1,0 +1,91 @@
+/* Walking the Reach. The full combat diagram returns on the first
+   dangerous frame. The touch targets stay the same size throughout. */
+#hud.exploring:not(.threat) .vitals {
+  opacity:0;
+  transition:opacity .54s ease-out;
+}
+#hud.exploring.portrait .side {
+  top:calc(13px + var(--sat));
+  transition:top .4s ease-in-out .12s,opacity .3s;
+}
+#hud.exploring .menus .mbtn:not(.waiting,:hover,:active) {
+  border-color:transparent;
+  box-shadow:none;
+  background:radial-gradient(ellipse at center,#28162f91,#26132b48 56%,transparent 72%);
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+  transition:background-color .5s ease;
+}
+#hud.exploring .mbtn svg {
+  filter:drop-shadow(0 1px 2px #201325);
+}
+#hud.exploring .hotbar { opacity:.65; transition:opacity .3s; }
+#hud.resting .hotbar:not(:hover) { opacity:.15; transition:opacity .6s; }
+#hud.resting .joy:not(.on) { opacity:.4; transition:opacity .43s; }
+#hud.resting .actions .btn:not(.off,.down,.fresh) {
+  opacity:.55;
+  transition:opacity .56s;
+}
+#hud.exploring .menus .marks { opacity:.77; }
+
+/* Keep the action and its next turn together. The full title and all
+   parallel objectives remain one tap away in the journal. */
+#hud .tracker:has(p.way) p:not(.done,.way) {
+  color:#fff2cb;
+  text-shadow:0 1px 3px #231327,0 0 5px #301a36;
+}
+#hud.touch .tracker:has(p.way):has(p:not(.done,.way)) h4:not(:has(small)) {
+  display:none;
+}
+#hud .tracker p.way { margin-top:3px; line-height:1.24; }
+#hud.portrait .tracker { max-width:min(246px,100vw - 136px - var(--sal) - var(--sar)); }
+#hud.touch .tracker {
+  padding:6px 14px 7px 9px;
+  background:linear-gradient(90deg,#281a38a8,#2c1e4194 62%,transparent);
+}
+#hud.touch .tracker p {
+  line-height:1.27;
+  text-shadow:0 1px 2px #211229,0 0 6px #281635;
+}
+#hud .hapcard.call {
+  cursor:pointer;
+  touch-action:manipulation;
+}
+#hud .hapcard.call:not(.participating) {
+  padding:7px 10px 5px;
+  border-radius:3px 11px 11px 3px;
+  background:linear-gradient(105deg,#261936d1,#331b3da1);
+  border-color:#ffcee05c;
+  border-left:2px solid #ffb8c7;
+  box-shadow:0 2px 7px #3518342b;
+  position:relative;
+}
+#hud.portrait .hapcard.call { width:min(232px,100vw - 102px - var(--sal) - var(--sar)); }
+#hud .hapcard.call:not(.participating) h5 { color:#fff2df; gap:5px; }
+#hud .hapcard.call:not(.participating) h5 span { white-space:normal; line-height:1.16; }
+#hud .hapcard.call:not(.participating) h5::before {
+  content:'✦'; color:#ffb8c7; margin-right:4px; font-size:14px;
+}
+#hud .hapcard.call:not(.participating) .clock { margin:4px 0 0; height:2px; }
+#hud .hapcard.call:not(.participating) .clock i { background:#ffbbce; }
+#hud .hapcard.call:not(.participating) :is(p,.tiers) { display:none; }
+#hud.touch .hapcard.call:not(.participating)::after {
+  content:''; position:absolute; inset:-4px 0;
+}
+
+/* Place names and the live list share one reading position on phones. */
+#hud.touch.headline .haps { visibility:hidden; }
+#hud.portrait.headline .banner {
+  top:calc(max(17%,149px) + var(--sat));
+  max-width:calc(100% - 102px - var(--sal) - var(--sar));
+  white-space:normal;
+}
+#hud.portrait.headline .banner small { white-space:normal; }
+#hud.portrait.headline .banner b { white-space:normal; line-height:1.07; }
+#hud.landscape.headline .banner {
+  top:calc(max(18%,76px) + var(--sat)); max-width:54%;
+}
+@media(prefers-reduced-motion:reduce) {
+  #hud.exploring.portrait .side, #hud.resting .actions .btn:not(.off,.down,.fresh),
+  #hud.exploring:not(.threat) .vitals { transition:none; }
+}

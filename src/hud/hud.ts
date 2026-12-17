@@ -6,6 +6,7 @@
 import { Vector3 } from 'three';
 import './hud.css';
 import './story.css';
+import './exploration.css';
 import { dial, wish } from './chart/dial';
 import { returnCrest, returnNote } from './recovery';
 import { DangerWings } from './danger';
@@ -30,6 +31,10 @@ import { ICON } from './icons';
 import { HAPPENINGS } from '../game/data/quests';
 import { clock, HAP_URGENT, isHapOverToast, resultLine, tierPips, urgentFirst } from './hapView';
 import type { HappeningView } from '../game/rpg';
+
+function hasInvitation(id: string): boolean {
+  return id === 'merchant_balloon' || id === 'mossback_song' || id === 'starfall';
+}
 
 /** One happening card; remembers what it shows so a frame touches the DOM only on change. */
 interface HapCard {
@@ -122,6 +127,9 @@ export class Hud {
   private lvl: HTMLElement;
   private xpRing: SVGCircleElement;
   private vitals: HTMLElement;
+  private vitalsT = 5;
+  private restingT = 0;
+  private newsT = 0;
   private tracker: HTMLElement;
   private haps: HapCard[] = [];
   private hapMore: HTMLElement;
@@ -226,7 +234,7 @@ export class Hud {
     this.vitals.append(this.lvl, bars);
     this.tracker = el('div', 'tracker hidden');
     this.tracker.setAttribute('data-ui', '');
-    this.tracker.addEventListener('click', () => this.onMenu('quests'));
+    this.tracker.addEventListener('click', () => this.onMenu(this.d.rpg.reach.following ? 'reach' : 'quests'));
     // the quest tracker and up to two happening cards stack in one column
     const side = el('div', 'side');
     for (let i = 0; i < 2; i++) this.haps.push(this.hapCard());
@@ -247,6 +255,8 @@ export class Hud {
     for (const [name, icon] of [['bag', 'bag'], ['quests', 'scroll'], ['char', 'char'], ['menu', 'gear']] as const) {
       const b = el('div', 'mbtn', ICON[icon]);
       b.setAttribute('data-ui', '');
+      b.title = { bag: 'Bag', quests: 'Quests', char: 'Equipment', menu: 'Settings' }[name];
+      b.setAttribute('aria-label', b.title);
       b.addEventListener('click', () => this.onMenu(name));
       menus.append(b);
     }
@@ -448,7 +458,9 @@ export class Hud {
     bus.on('rpgRestored', () => {
       this.centre.length=0;
       this.centreT=this.subT=this.xpAccT=this.xpAcc=0;
-      this.root.classList.remove('hapnote');
+      this.root.classList.remove('hapnote', 'headline', 'resting', 'exploring');
+      this.vitalsT=5;
+      this.restingT=this.newsT=0;
       lastBlow=undefined; lost=0; caught=false;
       this.veil.classList.remove('show');
       this.root.classList.remove('returning');
@@ -498,6 +510,9 @@ export class Hud {
     });
     bus.on('bossEngaged', () => this.boss.classList.remove('hidden'));
     bus.on('happeningStarted', (e) => {
+      // Personal invitations already have a portrait, story and a reply
+      // in Calls. The field needs only the name, clock and a way in.
+      if (hasInvitation(e.id)) return;
       this.centre.push({ place: false, small: 'Happening', big: e.title, cls: 'hap', sub: e.description });
     });
     bus.on('happeningEnded', (e) => {
@@ -566,6 +581,14 @@ export class Hud {
     // Keep the boss's silhouette clear. Let rewards wait until the
     // fight ends, including the gap between two queued announcements.
     if (this.bossShown || this.root.classList.contains('fighting')) return;
+    if (this.newsT > 0) {
+      this.newsT -= dt;
+      if (this.newsT <= 0) {
+        this.root.classList.remove('headline');
+        this.banner.classList.remove('show');
+        this.note.classList.remove('show');
+      }
+    }
     this.centreT -= dt;
     if (this.subT > 0) {
       this.subT -= dt;
@@ -587,6 +610,8 @@ export class Hud {
     void n.offsetWidth;
     n.classList.add('show');
     this.centreT = c.sub ? (quick ? 4.6 : 6.2) : quick ? 1.9 : c.place ? 3.6 : 2.9;
+    this.newsT = c.sub ? (quick ? 5 : 6.6) : quick ? 2.2 : c.place ? 4.2 : 3.5;
+    this.root.classList.add('headline');
     if (c.sub) {
       this.subT = quick ? 5 : 6.6;
       this.root.classList.add('hapnote');
@@ -734,6 +759,7 @@ export class Hud {
       d.combat.enemies.some(e=>e.engaged && e.alive && e.pos.distanceToSquared(p.pos)<40**2);
     this.root.classList.toggle('fighting',fighting);
     this.root.classList.toggle('threat',fighting || hp < .4 || rpg.inCombat);
+    this.updateExploration(dt, hp, fighting);
     // the fraction alone is not enough: a level-up at full health raises the numbers and leaves the bar where it was
     if (Math.abs(hp - this.hpShown) > 0.001 || rpg.maxHp !== this.maxHpShown) {
       this.hpShown = hp;
@@ -807,6 +833,23 @@ export class Hud {
       }
     }
     void dir;
+  }
+
+  /** Clear the skyline on a quiet walk. Keep flight speed, an injured
+   * rider's reserves and every hit target available without a mode switch. */
+  private updateExploration(dt: number, hp: number, fighting: boolean): void {
+    const {player, rpg, input} = this.d;
+    const changed = rpg.level !== this.lvlShown || rpg.maxHp !== this.maxHpShown ||
+      (rpg.xpToNext > 0 && Math.abs(rpg.xpIntoLevel / rpg.xpToNext - this.xpShown) > .002);
+    if (changed || this.view || this.menuOpen) this.vitalsT = 4.5;
+    else if (fighting || rpg.inCombat || player.mode !== 'foot' || player.launched || !player.grounded ||
+        hp < .999 || player.stamina < player.maxStamina - .1 || player.isSwinging) {
+      this.vitalsT = Math.max(this.vitalsT, 2.65);
+    } else this.vitalsT -= dt;
+    const exploring = this.vitalsT <= 0;
+    this.root.classList.toggle('exploring', exploring);
+    this.restingT = !exploring || Math.hypot(input.move.x, input.move.y) > .08 ? 0 : this.restingT + dt;
+    this.root.classList.toggle('resting', this.restingT > 1.15);
   }
 
   private setIcon(s: Slot, icon: string): void {
@@ -1000,6 +1043,9 @@ export class Hud {
   private hapCard(): HapCard {
     const root = el('div', 'hapcard hidden', '<h5><span></span><time></time></h5><div class="clock"><i></i></div><p><span></span> <b></b></p><div class="tiers"></div>');
     const h5 = root.children[0];
+    root.addEventListener('click', () => {
+      if (root.classList.contains('call')) this.onMenu('reach');
+    });
     const obj = root.children[2] as HTMLElement;
     return {
       root,
@@ -1044,6 +1090,10 @@ export class Hud {
     const fresh = c.id !== v.id;
     if (fresh) {
       c.id = v.id;
+      const hasCall = hasInvitation(v.id);
+      c.root.classList.toggle('call', hasCall);
+      c.root.toggleAttribute('data-ui', hasCall);
+      c.root.title = hasCall ? 'Read the call' : v.title;
       c.title.textContent = v.title;
       c.objText.textContent = v.objectiveText;
       const graded = v.tiers.length > 1;
@@ -1075,6 +1125,7 @@ export class Hud {
       c.bar.style.transform = to;
     }
     if (v.have !== c.have || v.need !== c.need) {
+      c.root.classList.toggle('participating', v.have > 0);
       const up = !fresh && v.have > c.have;
       c.have = v.have;
       c.need = v.need;
