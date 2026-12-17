@@ -121,12 +121,13 @@ export function renderPluck(freq: number, sr: number, seconds: number, bright: n
   mean /= start;
   for (let i = 0; i < start; i++) out[i] -= mean;
   const rho = Math.pow(10, (-3 * period) / (decay * sr));
+  const lag = Math.ceil(L);
+  const fr = lag - L;
+  const left = 1 - fr;
   for (let i = start; i < n; i++) {
-    const x = i - L;
-    const i0 = Math.floor(x);
-    const fr = x - i0;
-    const s1 = out[i0] * (1 - fr) + out[i0 + 1] * fr;
-    const s0 = out[i0 - 1] * (1 - fr) + out[i0] * fr;
+    const i0 = i - lag;
+    const s1 = out[i0] * left + out[i0 + 1] * fr;
+    const s0 = out[i0 - 1] * left + out[i0] * fr;
     out[i] = rho * 0.5 * (s0 + s1);
   }
   // soften the onset a hair and fade the end
@@ -153,9 +154,16 @@ export function renderTine(freq: number, sr: number, seconds: number): Float32Ar
     if (f > sr * 0.45) continue;
     const w = tw * f;
     const k = Math.exp(-1 / (tau * sr));
+    // Consecutive samples of a sine at this fixed frequency.
+    const step = 2 * Math.cos(w);
+    let current = 0;
+    let previous = -Math.sin(w);
     let e = amp;
     for (let i = 0; i < n; i++) {
-      out[i] += Math.sin(w * i) * e;
+      out[i] += current * e;
+      const next = step * current - previous;
+      previous = current;
+      current = next;
       e *= k;
     }
   }

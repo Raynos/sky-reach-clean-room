@@ -95,6 +95,17 @@ describe('dsp', () => {
     const t = renderTine(880, sr, 0.5);
     expect(t.every(Number.isFinite)).toBe(true);
   });
+
+  it('preserves the sampled tone and attack of the cached instruments', () => {
+    const tine = renderTine(880, 48000, 1.2);
+    const pluck = renderPluck(329.63, 48000, 3.03, 0.55, 2.73, makeRng(33));
+    expect(tine[77]).toBeCloseTo(0.26103, 5);
+    expect(tine[2959]).toBeCloseTo(0.548704, 5);
+    expect(tine[37860]).toBeCloseTo(0.098975, 5);
+    expect(pluck[77]).toBeCloseTo(0.453434, 5);
+    expect(pluck[2959]).toBeCloseTo(0.169133, 5);
+    expect(pluck[37860]).toBeCloseTo(-0.015305, 5);
+  });
 });
 
 describe('score', () => {
