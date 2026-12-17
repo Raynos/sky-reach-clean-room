@@ -5,6 +5,7 @@ import type { Input } from '../../src/core/input';
 import { createCombat } from '../../src/game/combat';
 import { MAIN_QUEST_IDS } from '../../src/game/data/quests';
 import { createDirector } from '../../src/game/director';
+import { ReachTravel } from '../../src/game/director/reachTravel';
 import { createRpg } from '../../src/game/rpg';
 import { memoryStorage } from '../../src/game/rpg/save';
 import type { CameraRig } from '../../src/player/camera';
@@ -16,7 +17,7 @@ const DT = 1 / 60;
 
 const WORLD_TEST_TIMEOUT = 20_000;
 
-async function rescueWorld() {
+async function rescueWorld(withResidents = false) {
   const world = await buildRealWorld();
   const { physics, zone, sites } = world;
   const rpg = createRpg({ storage: memoryStorage(), autoload: false });
@@ -32,12 +33,14 @@ async function rescueWorld() {
   player.combat = combat;
   const director = createDirector({ rpg, player, combat, input, sites, ways: zone.ways, world: physics, ground: physics, islands: world.world.byId },
     { storage: memoryStorage(), ambient: [], happenings: false });
+  const travel = withResidents ? new ReachTravel(rpg, sites, physics, zone.windRoads, zone.brisaRescue) : null;
   zone.bind({ player, combat, rpg, fx: new Proxy({}, { get: () => () => {} }) as ZoneCtx['fx'] });
   const run = (seconds: number, stop?: () => boolean) => {
     for (let i = 0; i < Math.round(seconds / DT); i++) {
       physics.step(DT);
       player.update(DT);
       sites.update();
+      travel?.update(DT, zone.kitewick?.state.phase);
       combat.update(DT);
       rpg.update(DT);
       director.update(DT);
@@ -45,12 +48,12 @@ async function rescueWorld() {
       if (stop?.()) break;
     }
   };
-  return { ...world, combat, player, rpg, director, input, rig, run };
+  return { ...world, combat, player, rpg, director, input, rig, run, travel };
 }
 
 describe('Brisa and Corwin', () => {
   it('lets the starter board take the Orchard rescue line onto Corwin’s moving skiff', async () => {
-    const { zone, sites, physics, player, rpg, director, input, rig, run } = await rescueWorld();
+    const { zone, sites, physics, player, rpg, director, input, rig, run, travel } = await rescueWorld(true);
     const net = sites.pos('brisa_rescue_line')!;
     const heard: string[] = [];
     const off = bus.on('brisaRescue', (event) => heard.push(event.beat));
@@ -58,12 +61,19 @@ describe('Brisa and Corwin', () => {
       player.resetRide(zone.orchardRun.start, zone.orchardRun.yaw);
       run(0.5);
       expect(heard).toContain('missed_ferry');
+      const rescue = zone.brisaRescue!;
+      expect(rescue.pose('brisa')).toMatchObject({ phase: 'miss', motion: 'board', canTalk: false });
+      expect(rescue.pose('corwin')).toMatchObject({ phase: 'helm', canTalk: false });
+      expect(travel!.pose('brisa')!.pos.distanceTo(rescue.pose('brisa')!.pos)).toBeLessThan(0.5);
       player.resetRide(net, 0.25);
       run(3);
+      expect(rescue.pose('brisa')).toMatchObject({ phase: 'net', motion: 'board' });
+      expect(rescue.pose('brisa')!.pos.distanceTo(net)).toBeLessThan(2);
       input.interact = true;
       run(DT);
       input.interact = false;
       expect(zone.h.flows.river('orchard_brisa_rescue')?.active).toBe(true);
+      expect(rescue.pose('brisa')?.phase).toBe('orchard_line');
       player.toggleBoard();
       run(7, () => !!rpg.flag('brisa_helped'));
       expect(rpg.flag('brisa_helped'), `at ${player.pos.toArray()} on ${player.platform?.id}`).toBe(1);
@@ -75,6 +85,9 @@ describe('Brisa and Corwin', () => {
       const shore = sites.pos('corwin_rescue_wharf')!;
       expect(physics.isOpenGround(shore), `shore ${shore.toArray()}`).toBe(true);
       expect(player.pos.distanceTo(shore)).toBeLessThan(6.5);
+      expect(rescue.pose('brisa')).toMatchObject({ phase: 'aboard', motion: 'idle' });
+      expect(rescue.pose('brisa')!.pos.distanceTo(shore)).toBeLessThan(6.5);
+      expect(sites.interactable('brisa')!.pos.distanceTo(rescue.pose('brisa')!.pos)).toBeLessThan(0.25);
       rig.yaw = Math.atan2(shore.x - player.pos.x, shore.z - player.pos.z);
       input.move.y = 1;
       input.jump = true;
@@ -84,6 +97,7 @@ describe('Brisa and Corwin', () => {
       expect(player.grounded).toBe(true);
       expect(player.platform).toBeNull();
       expect(player.pos.distanceTo(shore)).toBeLessThan(6);
+      expect(rescue.pose('brisa')).toMatchObject({ phase: 'shore', motion: 'idle', canTalk: true });
     } finally {
       off();
       director.dispose();
@@ -91,8 +105,8 @@ describe('Brisa and Corwin', () => {
     }
   }, WORLD_TEST_TIMEOUT);
 
-  it('sends Corwin for Brisa if the player keeps going and distinguishes both later Gull recoveries', async () => {
-    const { zone, player, rpg, director, run } = await rescueWorld();
+  it.each(['starboard', 'port'] as const)('sends Corwin for Brisa and distinguishes both later %s Gull recoveries', async (side) => {
+    const { zone, player, physics, rpg, director, run, sites, travel } = await rescueWorld(true);
     const heard: string[] = [];
     const off = bus.on('brisaRescue', (event) => heard.push(event.beat));
     try {
@@ -103,20 +117,28 @@ describe('Brisa and Corwin', () => {
       expect(rpg.flag('brisa_corwin_recovered')).toBe(1);
       expect(rpg.flag('brisa_helped')).toBe(0);
       expect(heard).toContain('corwin_late');
+      const rescue = zone.brisaRescue!;
+      expect(rescue.pose('brisa')).toMatchObject({ phase: 'shore', motion: 'idle', canTalk: true });
       for (const id of MAIN_QUEST_IDS.slice(1, 8)) rpg.dev.completeQuest(id);
       expect(rpg.quests.isActive('mq09')).toBe(true);
-      zone.kitewick!.restore({ phase: 'broadside' });
+      zone.kitewick!.restore({ phase: 'broadside', side });
       run(2);
       const marks = rpg.marks;
 
       function miss() {
-        player.resetRide(new Vector3(-78, 453, -26), Math.PI / 2);
-        player.placeUnchecked(new Vector3(-78, 453, -26));
+        const from = side === 'port' ? new Vector3(-137, 453, -48) : new Vector3(-78, 453, -26);
+        player.resetRide(from, side === 'port' ? -Math.PI / 2 : Math.PI / 2);
+        player.placeUnchecked(from);
         player.vel.y = -11;
       }
 
       miss();
-      run(9, () => !!rpg.flag('corwin_gull_recovery'));
+      let sawPilot = false;
+      run(9, () => {
+        if (rescue.pose('corwin')?.phase === 'helm') sawPilot = true;
+        return !!rpg.flag('corwin_gull_recovery');
+      });
+      expect(sawPilot).toBe(true);
       expect(heard).toContain('gull_skiff');
       expect(rpg.flag('corwin_gull_recovery')).toBe(1);
       expect(rpg.marks).toBe(marks);
@@ -124,10 +146,28 @@ describe('Brisa and Corwin', () => {
       rpg.dev.setFlag('brisa_helped');
       run(13);
       miss();
-      run(11, () => !!rpg.flag('brisa_returned_favor'));
+      let sawLead = false;
+      let firstObstruction: Vector3 | null = null;
+      run(11, () => {
+        const actor = rescue.pose('brisa');
+        if (actor?.phase === 'gull_line' && actor.pos.distanceTo(player.pos) < 15) sawLead = true;
+        if (actor?.phase === 'gull_line' && !firstObstruction && physics.buried(actor.pos)) firstObstruction = actor.pos.clone();
+        return !!rpg.flag('brisa_returned_favor');
+      });
+      expect(sawLead).toBe(true);
+      expect(firstObstruction, `Brisa’s ${side} lead crossed the hull`).toBeNull();
       expect(heard).toContain('gull_line');
       expect(rpg.flag('brisa_returned_favor'), `at ${player.pos.toArray()} on ${player.platform?.id}`).toBe(1);
       expect(rpg.marks).toBe(marks);
+      run(2);
+      const yard = sites.get('gull_rigging')!;
+      const brisa = rescue.pose('brisa')!;
+      expect(brisa).toMatchObject({ phase: 'yard', motion: 'idle' });
+      expect(brisa.pos.distanceTo(yard.pos)).toBeLessThan(3.2);
+      const floor = physics.cast(brisa.pos.clone().add(new Vector3(0, 0.3, 0)), new Vector3(0, -1, 0), 1);
+      expect(floor).toBeGreaterThanOrEqual(0);
+      expect(physics.platformOf(physics.lastHandle)?.id).toBe(yard.platform?.id);
+      expect(travel!.pose('brisa')!.pos.distanceTo(brisa.pos)).toBeLessThan(0.2);
     } finally {
       off();
       director.dispose();

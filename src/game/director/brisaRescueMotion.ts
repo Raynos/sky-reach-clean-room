@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 
 export type RescueActor = 'brisa' | 'corwin';
-export type RescuePhase = 'miss' | 'net' | 'orchard_line' | 'helm' | 'aboard' | 'gull_line' | 'yard';
+export type RescuePhase = 'miss' | 'net' | 'orchard_line' | 'helm' | 'aboard' | 'shore' | 'gull_line' | 'yard';
 
 export interface RescuePose {
   readonly pos: Vector3;
