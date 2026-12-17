@@ -97,3 +97,29 @@
  #studio.st-mill .st-actions button{padding:0 8px}
 }
 @media(max-width:390px){#studio.st-mill .st-actions button{padding:0 6px}}
+
+#studio.st-boards .st-actions button{font-weight:600;padding:6px 13px;min-width:86px}
+#studio.st-boards .st-actions button small{display:block;font-size:9px;letter-spacing:.09em;text-transform:uppercase;color:#ffc477;line-height:1.45}
+#studio.st-boards [data-do=ride]{color:#27172c;background:#ffe0a5;min-height:48px}
+#studio.st-boards .st-actions strong{display:none}
+#studio.st-boards .st-list{left:50%;transform:translateX(-50%)}
+@media(max-width:740px),(max-height:485px){
+  #studio.st-boards .st-head .st-nav{font-size:14px}
+  #studio.st-boards .st-head .st-choices button{min-width:36px}
+  #studio.st-boards .st-actions button{font-size:11px;padding:5px 8px;min-width:55px}
+  #studio.st-boards .st-actions button small{font-size:8px;letter-spacing:.06em}
+  #studio.st-boards [data-do=ride]{min-height:40px}
+  #studio.st-boards .st-choices button[aria-pressed=true] span{display:inline;margin-left:4px;font-size:10px}
+  #studio.st-boards .st-choices button[aria-pressed=true] b{display:none}
+}
+@media(max-width:376px){
+  #studio.st-boards .st-actions{gap:3px}
+  #studio.st-boards .st-actions button{font-size:10px;padding:4px 5px;min-width:49px}
+}
+@media(max-height:500px){
+  #studio.st-boards .st-help{display:none}
+}
+
+
+#hud.st-inspect .actions{visibility:hidden}
+#hud.st-inspect .joy{opacity:.56}

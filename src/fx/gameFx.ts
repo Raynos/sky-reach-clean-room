@@ -462,9 +462,9 @@ export class GameFx {
       const boost = p.boostT > 0 ? 1 : 0;
       const bx = -Math.sin(p.yaw);
       const bz = -Math.cos(p.yaw);
-      const n = 1 + boost * 2 + (hs > 16 ? 1 : 0);
+      const n = hs < .9 ? 0 : 1 + boost * 2 + (hs > 16 ? 1 : 0);
       for (let i = 0; i < n; i++) {
-        glow.emit({ x: p.pos.x + bx * 0.7 + (Math.random() - 0.5) * 0.2, y: p.pos.y + 0.05, z: p.pos.z + bz * 0.7 + (Math.random() - 0.5) * 0.2, vx: bx * 1.5, vy: -0.4, vz: bz * 1.5, life: 0.45 + boost * 0.3, size: 0.16 + boost * 0.1, size1: 0.02, r: COL.cyan[0] * 0.8, g: COL.cyan[1] * 0.8, b: COL.cyan[2] * 0.8, a: 0.6 });
+        glow.emit({ x: p.pos.x + bx * .875 + (Math.random() - .5) * .082, y: p.pos.y - .162, z: p.pos.z + bz * .875 + (Math.random() - .5) * .082, vx: bx * 1.5, vy: -0.4, vz: bz * 1.5, life: 0.45 + boost * 0.3, size: 0.16 + boost * 0.1, size1: 0.02, r: COL.cyan[0] * 0.8, g: COL.cyan[1] * 0.8, b: COL.cyan[2] * 0.8, a: 0.6 });
       }
       if (this.trailT > .071 && hs > 7) {
         this.trailT = 0;

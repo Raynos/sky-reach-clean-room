@@ -7,13 +7,14 @@ import { RUN_TO_PIER, TAM_LAUNCH, type LaunchVariant } from '../world/kitewickJo
 import { isMillstoneRoad, MILLSTONE_OUTBOUND, MILLSTONE_RETURN } from '../world/millstoneRoutes';
 import type { RoadMode } from '../world/windRoads';
 import { MILLSTONE_RACE } from '../world/millstoneJob';
+import { BoardTrial, boardCuts, type Cut } from './boards';
 import { Delivery } from './delivery';
 import { CrownTrial, crownTakes, type CrownTake } from './crown';
 import { Meadow, meadowTakes, type MeadowTake } from './meadow';
 import './studio.css';
 
 const scenes = {
-  launch: 'Fly Kitewick', meadow:'Goatfell', whale: 'Mossback', orchard: 'Orchard Run', millstone: 'Millstone', crown: 'Storm Crown', light: 'Light', world: 'Westgate',
+  launch: 'Fly Kitewick', meadow:'Goatfell', whale: 'Mossback', orchard: 'Orchard Run', boards: 'Boards', millstone: 'Millstone', crown: 'Storm Crown', light: 'Light', world: 'Westgate',
 };
 type Scene = keyof typeof scenes;
 const launches = { passenger: 'Passenger', pilot: 'Pilot', handoff: 'Handoff' };
@@ -29,6 +30,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
   const town = zone.kitewick!;
   const roads = zone.windRoads;
   const delivery=new Delivery(game);
+  const boards=new BoardTrial(game,params);
   let raceReady=false;
   const whale = game.sites.get('mossback')!.anchor!;
   const bar = document.createElement('aside');
@@ -99,13 +101,14 @@ export function openStudio(game: Game, params: URLSearchParams) {
     if(stage==='launch')return Object.entries(launches);
     if(stage==='meadow')return Object.entries(meadowTakes);
     if(stage==='crown')return Object.entries(crownTakes);
+    if(stage==='boards')return Object.entries(boardCuts);
     if(stage==='whale')return Object.entries(whaleTakes);
     if(stage==='orchard')return (['easy-catch','deep-carve','classic'] as const).map(key=>[key,BOARD_HANDLING[key]]);
     if(stage==='millstone')return Object.entries(roadNames);
     if(stage==='light')return Object.entries(LIGHT_NAMES).filter(([k])=>k!=='old');
     return [];
   }
-  const active=()=>stage==='meadow'?trial:stage==='crown'?crownTake:stage==='whale'?wh:stage==='launch'?launch:stage==='orchard'?tune:stage==='millstone'?mode:light;
+  const active=()=>stage==='boards'?boards.cut:stage==='meadow'?trial:stage==='crown'?crownTake:stage==='whale'?wh:stage==='launch'?launch:stage==='orchard'?tune:stage==='millstone'?mode:light;
   function paintBar(){
     element('nav').textContent=scenes[stage]+' ⌄';
     const opts=options();
@@ -119,6 +122,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
     bar.classList.toggle('st-crown',stage==='crown');
     bar.classList.toggle('st-mill',stage==='millstone');
     bar.classList.toggle('st-world',stage==='world');
+    bar.classList.toggle('st-boards',stage==='boards');
     paintActions();
   }
   function paintActions(){
@@ -126,12 +130,13 @@ export function openStudio(game: Game, params: URLSearchParams) {
     const fight=stage==='crown' && !crown.ready && !crown.finished;
     hud.root.classList.toggle('st-fighting',fight);
     bar.classList.toggle('st-fighting',fight);
+    hud.root.classList.toggle('st-inspect',stage==='boards'&&boards.inspecting);
     const action=(id:string,name:string)=>'<button data-do="'+id+'">'+name+'</button>';
     const next=phase==='moored'?'Launch':phase==='berth'?'Meet the Gull':phase==='broadside'?'Sail home':'';
-    const take=stage==='meadow'?(meadow.ready?action('begin','Start'):meadow.finished?action('round','Next encounter'):''):stage==='launch' ? (next ? action('sail',next) : '')+
+    const take=stage==='boards'?boards.actions(action):stage==='meadow'?(meadow.ready?action('begin','Start'):meadow.finished?action('round','Next encounter'):''):stage==='launch' ? (next ? action('sail',next) : '')+
       action('outside',outside?'With rider':'See outside') : stage==='light' ? action('next',stops[stop]+' &nbsp;›') :
       stage==='millstone' ? millstoneActions(action) : stage==='crown' ? (crown.ready ? action('begin','Start') : crown.finished ? action('again','Fight again') : '') : '';
-    const sun = stage!=='millstone'&&stage!=='meadow'&&stage!=='light' && stage!=='world' ? action('sun',light==='paper'?'☀ Paper':'☀ Plum') : '';
+    const sun = stage!=='boards'&&stage!=='millstone'&&stage!=='meadow'&&stage!=='light' && stage!=='world' ? action('sun',light==='paper'?'☀ Paper':'☀ Plum') : '';
     const name=options().find(([key])=>key===active())?.[1]??'';
     const html=(name?'<strong>'+name+'</strong>':'')+take+sun;
     if(ticket!==html){
@@ -208,6 +213,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
     rig.cine=rig.cineTarget=0;
     meadow.leave();
     crown.leave();
+    boards.leave();
     game.newGame();
     game.time=game.engine.time=0;
     game.timeScale=1;
@@ -225,6 +231,9 @@ export function openStudio(game: Game, params: URLSearchParams) {
       cue(launch==='pilot'?'Launch and ride straight off the pier into the rising current.':
         launch==='handoff'?(touch?'Tap Launch, then push the stick forward.':'G to launch · Hold W to run from Tam’s to the pier'):
         touch?'Tap Launch. Walk across the square as the wing opens.':'Launch with G. Walk with WASD. V takes you outside.',9);
+    }else if(stage==='boards'){
+      boards.start();
+      cue(touch?'Swipe to turn · Push forward to fly':'Drag to turn · [ and ] swap boards · V changes view · W to fly',5);
     }else if(stage==='meadow'){
       meadow.start(trial);
     }else if(stage==='crown'){
@@ -253,9 +262,14 @@ export function openStudio(game: Game, params: URLSearchParams) {
     q.set('studio',stage);q.set('look',light);
     if(stage==='light'||stage==='world')q.delete('variant');
     else q.set('variant',active());
+    boards.remember(q);
     history.replaceState(null,'','?'+q);
   }
   function choose(key:string){
+    if(stage==='boards'){
+      boards.choose(key as Cut);
+      paintBar();remember();return;
+    }
     if(stage==='light'){
       light=lightFromQuery(key);
       setLight(game.engine,light);
@@ -287,6 +301,11 @@ export function openStudio(game: Game, params: URLSearchParams) {
     if(name==='nav'){menu(!open);return}
     if(name==='hide'){setHidden();return}
     if(open)menu(false);
+    if(stage==='boards'&&['coat','cloth','fit','lens','ride','bench','outside','sail'].includes(name)){
+      if(name==='bench'){restart();return}
+      boards.act(name==='outside'?'lens':name==='sail'?'ride':name);
+      cue('');paintActions();remember();return;
+    }
     switch(name){
       case 'again':if(stage==='millstone')stageMillstone(millstoneLeg);else restart();return;
       case 'begin':if(stage==='crown')crown.release();else meadow.release();return;
@@ -361,7 +380,12 @@ export function openStudio(game: Game, params: URLSearchParams) {
     meadow.update();
     crown.update();
     const moving=Math.hypot(input.move.x,input.move.y)>.11;
-    const riding=stage==='orchard' && !player.boardHold && player.mode==='board' && player.vel.lengthSq()>20;
+    if(stage==='boards'&&boards.inspecting){
+      if(moving||player.mode!=='board'||!player.boardHold){
+        boards.release();cue('');paintActions();
+      }else boards.frame(dt);
+    }
+    const riding=(stage==='orchard'||stage==='boards') && !player.boardHold && player.mode==='board' && player.vel.lengthSq()>20;
     bar.classList.toggle('st-riding',riding && !open);
     if(riding && elapsed>0)cue('');
     if(moving&&stage==='launch'&&launch==='pilot'&&town.state.phase==='moored')act('sail');
@@ -391,7 +415,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
     if(elapsed>0 && (elapsed-=dt)<=0)element('help').style.opacity='0';
     if(locked!==!!document.pointerLockElement){
       locked=!!document.pointerLockElement;
-      if(locked&&stage!=='world'&&stage!=='meadow'&&stage!=='crown')cue('T scenes · [ ] take · Z restart · H hide · G launch · V view',4);
+      if(locked&&stage!=='boards'&&stage!=='world'&&stage!=='meadow'&&stage!=='crown')cue('T scenes · [ ] take · Z restart · H hide · G launch · V view',4);
     }
     if(stage==='launch'&&lastPhase!==town.state.phase){lastPhase=town.state.phase;paintActions()}
   });

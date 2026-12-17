@@ -147,8 +147,9 @@ export class OdaView {
       // A pull on the leading arm. With free controls, combat and casts
       // have priority. The line follows the released wrist through a swing.
       const loose=hero&&(this.player.firstPerson||hand.anim.action!=='');
-      if(dt>0&&!loose)takeHold(hand.rig,true,this.target,.93*this.weight);
-      hand.rig.bone('handL').localToWorld(this.target.copy(palm));
+      // Oda's left sleeve is pinned. The Warden leads with the left hand.
+      if(dt>0&&!loose)takeHold(hand.rig,hero,this.target,.93*this.weight);
+      hand.rig.bone(hero?'handL':'handR').localToWorld(this.target.copy(palm));
     }
     this.knot.lerp(kite.knot,1-Math.exp(-dt*(8+7*kite.tension)));
     if(this.knot.distanceToSquared(kite.knot)>11)this.knot.copy(kite.knot);

@@ -58,6 +58,7 @@ export class OdaJourney {
   private readonly heading = new Vector3();
   private readonly rotation = new Euler();
   private openingAge = 0;
+  private tookLine = false;
   private leadAge = 0;
   private clock = 0;
   private runupIndex = 0;
@@ -118,6 +119,7 @@ export class OdaJourney {
 
   private reset(): void {
     this.openingAge = this.leadAge = 0;
+    this.tookLine = false;
     this.ride = null;
     this.state.phase = this.state.brisa = 'idle';
     this.state.brisaProgress = 0;
@@ -138,10 +140,11 @@ export class OdaJourney {
       state.phase = 'opening';
       this.walk(this.oda, meeting || talking ? this.home : this.watch, dt, talking);
     } else state.phase = 'idle';
+    if(nearWestgate)this.tookLine=true;
     const ridingOut=player.mode==='board'&&player.pos.x>this.home.x;
     const carrying=talking||!meeting||ridingOut||player.pos.x>this.skid.x;
     state.kite.holder = carrying ? 'warden' : 'oda';
-    const onRoad=player.pos.x>this.home.x-17 && player.pos.x < -137 && Math.abs(player.pos.z)<26 && player.pos.y>231;
+    const onRoad=this.tookLine&&player.pos.x>this.home.x-17 && player.pos.x < -137 && Math.abs(player.pos.z)<26 && player.pos.y>231;
     state.kite.visible = talking || (!rpg.flag('starter_ram') && (nearWestgate || (onRoad && carrying)));
 
     if (this.zone.brisaRescue?.pose('brisa') || rpg.flag('brisa_missed_ferry')) {
@@ -277,7 +280,8 @@ export class OdaJourney {
     const heldAt = heldByOda ? this.oda.pos : this.player.pos;
     const yaw = heldByOda ? this.oda.yaw : this.player.yaw;
     const vx = Math.sin(yaw), vz = Math.cos(yaw);
-    kite.grip.copy(heldAt).add(this.point.set(vx * 0.5 + vz * 0.23, 1.24, vz * 0.5 - vx * 0.23));
+    const hand=heldByOda?-.23:.23;
+    kite.grip.copy(heldAt).add(this.point.set(vx * 0.5 + vz * hand, 1.24, vz * 0.5 - vx * hand));
     const speed = heldByOda ? this.oda.velocity.length() : Math.hypot(this.player.vel.x, this.player.vel.z);
     kite.tension = clamp(0.52 + 0.025 * speed, 0.52, 1);
     kite.knot.copy(kite.grip).add(this.point.set(vx * (2.5 + kite.tension * 1.9) + 0.25 * Math.sin(this.clock * 2.2),
