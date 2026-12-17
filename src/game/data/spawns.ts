@@ -187,7 +187,10 @@ export const AMBIENT_SPAWNS: readonly AmbientSpawn[] = [
   A('skyfold_brutes', 'skyfold', 'brute', 2, 9, 10, [0.2, 0.1]),
   A('skyfold_powder', 'skyfold', 'bombardier', 2, 9, 10, [-0.3, -0.3]),
   A('galespine_crows', 'galespine', 'stormcrow', 4, 10, 14, [0, 0]),
-  A('aerie_crows', 'aerie', 'stormcrow', 3, 11, 12, [0.2, 0]),
+  // One bird defends the highest nest, the pair guard the chick on
+  // the outer chalk arch. The updraft skirts their territory to the west.
+  A('aerie_crows', 'aerie', 'stormcrow', 1, 11, 8, [0.2, 0]),
+  A('aerie_arch', 'aerie', 'stormcrow', 2, 11, 6, [0.92, -1.24], { lift: 3, leash: 16 }),
   A('aerie_guns', 'aerie', 'gunner', 2, 11, 8, [-0.35, 0.3]),
 
   // Posted quarry signs lead to these pockets, clear of the main crossings.
