@@ -458,3 +458,16 @@ A great hawk now hangs from the signal mast. Its narrower cousins dry above the 
 | Drying line | 76 / 337 / 12 | 801,142 / 1,689,505 / 24 | 62 / 268 / 12 | 639,552 / 1,391,169 / 24 |
 
 All three views remain above the portrait budget. The large rolloff in shadow calls in the last two rows is the separate caster culling in 0234786. No new draw was needed for the kites, timber, scorched wood or path.
+
+### Westgate on foot
+
+I returned to §§2.10, 5.9, 5.11 and 11 for the first twenty seconds after pressing Begin. On desktop and portrait, holding forward from a new game passes Oda’s talk prompt, then leaves the cliff to the left of the near post of the first rope bridge. At the current spawn, the direction of Orchard’s first landing differs by 3.61° from due east. I tested that angle first with the original banks, then tried a flared handrail on each shoulder. Design the weight of the rail from inside the turn and keep enough sky between the ropes to see the edge. Keep the Brisa routes, Oda’s kite, the post shrine and the path to the office legible.
+
+| Before the new handrope, facing the Orchard landing | Desktop calls | Desktop triangles | Portrait calls | Portrait triangles |
+|---|---|---|---|---|
+| New game, 103 frames after Begin | 165 / 582 / 13 | 1,318,074 / 2,518,188 / 26 | 134 / 437 / 13 | 1,119,127 / 2,010,976 / 26 |
+| Passing Oda | 173 / 572 / 13 | 1,406,410 / 2,591,836 / 26 | 142 / 440 / 13 | 1,203,019 / 2,122,150 / 26 |
+| Approaching the bridge | 175 / 546 / 13 | 1,480,303 / 2,625,802 / 26 | 137 / 422 / 13 | 1,221,751 / 2,078,064 / 26 |
+| Call Board | 175 / 501 / 13 | 1,633,526 / 2,493,926 / 26 | 150 / 386 / 13 | 1,376,543 / 1,822,030 / 26 |
+
+The pin uses desktop and portrait movement from the real opening camera at 30 Hz, sampled 49, 123 and 228 frames into a full forward press. The view already exceeds both triangle budgets at full distance. The gatehouse stands on the left. Its edge and the spare cart could carry more signs of work. The blue shrine on the right needs a clearer profile through the nearest lamp. The foremost trees and path have room for smaller scale, better contact and wear underfoot. Keep the centre free for Oda and the kite.
