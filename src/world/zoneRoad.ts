@@ -3,6 +3,7 @@
  * Windfall, Anchorhold's ruins, the three far gates, and the first sky
  * roads between them (glow bridges, the Kite Run, gust vents).
  */
+import { moor } from './windfall/skiff';
 import { lake } from './windfall/water';
 import { galePosts } from './crown/signal';
 import { Vector3 } from 'three';
@@ -161,7 +162,6 @@ export function buildRoadTier(z: Zone): void {
   // ───────── the Windfall: lake, lookout, the first raid ─────────
   {
     const id = 'windfall';
-    lake(z,id);
     // the mound's crown is the lookout
     z.put(id, 29, -19.5, 0, 4.4).lookoutTower(8, 2.2, 'windfall');
     z.site('windfall_lookout', z.pt(id, 24.5, -14), 9, 0, 9);
@@ -179,9 +179,12 @@ export function buildRoadTier(z: Zone): void {
     z.site('hint_updraft_ridden', up, 0);
     // a fisher's jetty and a rowboat on the lake
     const jy = z.pt(id, 9, 12);
-    const jk = z.kit(id).at(jy.x, jy.y + 0.5, jy.z, z.face(9, 12, -4, 2));
+    const facing = z.face(9,12,-4,2);
+    const jk = z.kit(id).at(jy.x, jy.y + 0.5, jy.z, facing);
     z.h.world.addClearing(id, jy.x, jy.z, 2.5);
+    lake(z,id,{x:jy.x,z:jy.z,yaw:facing});
     jk.pier(7, 1.8, false);
+    moor(z,jk,facing);
     // Quill's unmarked crate, tucked behind rocks on the far shore
     const qc = z.pt(id, -30, 20);
     const qk = z.put(id, -30, 20, 0.7, 1.5);

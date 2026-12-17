@@ -23,6 +23,8 @@ ${GLSL_COMMON}
 varying vec3 vPoint;
 varying float vDepth;
 uniform vec4 uBasin; // centre x,z, radius, height
+uniform vec4 uPier;  // origin, direction into the lake
+uniform vec4 uSkiff; // offsets along the pier, beam and length radii
 uniform vec4 uWake;  // direction x,z, skimming strength, contact
 uniform vec4 uRings[6]; // x,z, seconds since contact, amplitude
 uniform int uRingCount;
@@ -69,6 +71,50 @@ vec3 reflectedSky(vec3 R,vec2 p){
     sky=mix(sky,frame,(1.-smoothstep(width-.15,width+.15,x))*(1.-smoothstep(13.,13.32,y)));
   }
   return sky;
+}
+
+// Local reflections of the topsides, planking and mooring poles. Use
+// their cross-sections so the wake can break up the reflected forms.
+vec2 jetty(vec2 v) {
+  return vec2(dot(v,vec2(uPier.w,-uPier.z)),dot(v,uPier.zw));
+}
+void harbour(inout vec3 color, vec3 ray, vec2 here, float chop, float flecks) {
+  vec2 direction=jetty(ray.xz);
+  vec2 path=direction/max(.023,ray.y);
+  vec2 deck=abs(here+path*.42-vec2(0.,3.5))-vec2(.934,3.57);
+  float floorDist=max(deck.x,deck.y);
+  color=mix(vec3(.135,.073,.074),color,smoothstep(-.06,.025,floorDist));
+  vec2 posts=here+path*.27;
+  posts.x=abs(posts.x)-.8;
+  posts.y-=3.5*clamp(floor(posts.y/3.5+.5),0.,2.);
+  float post=length(posts);
+  color=mix(vec3(.215,.092,.081),color,smoothstep(.101,.196,post));
+
+  vec2 boat=here-uSkiff.xy;
+  vec2 measure=uSkiff.zw;
+  float wood=length((boat+path*.336)/measure);
+  float hull=length((boat+path*.15)/measure);
+  float edge=(length(boat/measure)-1.)*measure.x;
+  edge+=.055*clamp(boat.y,-1.61,1.61)+.076*min(1.,abs(boat.y));
+  color=mix(color,vec3(.324,.135,.107),.73*(1.-smoothstep(.93,1.07,wood)));
+  color=mix(vec3(.018,.123,.144),color,smoothstep(.9,1.02,hull));
+  vec2 mast=boat+vec2(.36,1.296);
+  float dist=clamp(dot(-mast,path)/max(.01,dot(path,path)),.32,2.72);
+  float spar=length(mast+path*dist);
+  color=mix(color,vec3(.184,.113,.139),.69*(1.-smoothstep(.03,.112,spar)));
+  vec2 light=boat+path*1.96+vec2(.784,1.296);
+  vec2 hook=here+path*1.62-vec2(1.694,2.369);
+  color+=vec3(1.04,.54,.17)*(1.-smoothstep(.09,.34,min(length(light),length(hook))));
+
+  vec2 prop=here;
+  prop.x=abs(prop.x)-.8;
+  prop.y-=3.5*clamp(floor(prop.y/3.5+.5),0.,2.);
+  float wet=min(length(prop)-.151,edge);
+  float film=wet-.035*cos(uTime*4.2+chop*14.)-.029*flecks;
+  color*=.57+.43*smoothstep(-.06,.32,wet);
+  color+=vec3(.287,.357,.363)*(.04+.62*flecks)*(1.-smoothstep(.02,.072,abs(film-.032)));
+  color+=vec3(.068,.097,.092)*(.2+.94*chop)*pow(.5+.5*cos(24.*film-uTime*4.12),4.)*
+    (1.-smoothstep(.06,.81,wet));
 }
 
 // Wave slope and a little broken foam at each expanding contact front.
@@ -135,6 +181,10 @@ void main(){
   vec3 col=mix(pool,sky,clamp(fres+.169*deep,0.,1.));
   col+=uSunColor*(2.31*key)*shadow;
   if(uLampCount>0)col+=.35*localLight(N,vPoint,V,.12,1.);
+  if (uBasin.w>200.) {
+    vec2 here=jetty(p-uPier.xy);
+    harbour(col,R,here,chop,fizz);
+  }
   float lace=abs(vDepth-.085-.025*sin(3.64*t+chop*17.)-.034*fizz);
   float edge=(1.-smoothstep(.015,.059+fwidth(vDepth),lace))*(.28+.54*fizz);
   float foam=min(.95,edge+ring.z);

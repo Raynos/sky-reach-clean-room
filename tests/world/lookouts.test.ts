@@ -6,9 +6,9 @@ import { memoryStorage } from '../../src/game/rpg/save';
 import type { CameraRig } from '../../src/player/camera';
 import { Player } from '../../src/player/player';
 import { bus } from '../../src/core/events';
-import { waterLevel } from '../../src/world/windfall/water';
+import { skiff, waterLevel } from '../../src/world/windfall/water';
 import { startAngle } from '../../src/world/windfall/lookout';
-import { buildRealWorld, type BuiltWorld } from './harness';
+import { bindStandIn, buildRealWorld, type BuiltWorld } from './harness';
 
 let world: BuiltWorld;
 let rpg: Rpg;
@@ -143,4 +143,34 @@ it('lets a new board coast out of the Kite Run onto Windfall water', () => {
   }
   expect(near).toBeLessThan(4.6);
   expect(wetFrames).toBeGreaterThan(75);
+});
+
+
+it('steps onto the moored dory and off again as it rocks', () => {
+  const { player, pad, step, rig } = controls();
+  const { zone } = world;
+  const env = bindStandIn(world,{director:false});
+  const yaw = zone.face(9,12,-4,2);
+  const axis = new Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+  const berth = zone.pt('windfall',9,12,.5).addScaledVector(new Vector3(Math.sin(yaw),0,Math.cos(yaw)),skiff.z);
+  const along = () => player.pos.clone().sub(berth).dot(axis);
+  const tick = () => { step(); zone.update(1/60); };
+  try {
+    for (const speed of [.33,.4,.7,1]) {
+      pad.move.y = 0;
+      player.resetRide(berth.clone().add(new Vector3(0,.033,0)),yaw-Math.PI/2);
+      for (let i=0; i<8; i++) tick();
+      pad.move.y = speed;
+      for (let i=0; i<120 && along()>skiff.x+.111; i++) tick();
+      pad.move.y = 0;
+      for (let i=0; i<90; i++) tick();
+      expect(player.platform?.id).toBe('windfall_dory');
+      rig.yaw = yaw+Math.PI/2;
+      pad.move.y = speed;
+      for (let i=0; i<120 && along()<-.24; i++) tick();
+      expect(along()).toBeGreaterThanOrEqual(-.24);
+      expect(player.grounded).toBe(true);
+      expect(player.pos.y).toBeGreaterThan(berth.y-.02);
+    }
+  } finally { env.rpg.dispose(); }
 });

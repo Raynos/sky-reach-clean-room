@@ -5,6 +5,8 @@ import type { Zone } from '../zone';
 import { fragmentShader, vertexShader } from './surface';
 
 export const waterLevel = { windfall: 269.38, lowmere: 59.25 };
+// In the jetty's frame, with local +Z looking out to the lake.
+export const skiff = { x: -1.97, z: 5.74, halfLength: 2.21, halfBeam: .853, deck: .257 };
 const wadingDepth = 0.18;
 
 /** Keep just the bowl and its shore. Each interpolated depth is taken
@@ -34,17 +36,22 @@ function contours(land: Island, x: number, y: number, z: number, radius: number)
     .setIndex(indices);
 }
 
-export function lake(z: Zone, id: keyof typeof waterLevel): void {
+export function lake(z: Zone, id: keyof typeof waterLevel, jetty?: { x:number; z:number; yaw:number }): void {
   const land = z.isl(id);
   const pd = land.def.ponds![0];
   const x = land.def.x+pd.x, y = waterLevel[id], zz = land.def.z+pd.z;
   const radius = pd.r+2;
   const basin = new Vector4(x,zz,pd.r,y);
+  const pier = jetty ? new Vector4(jetty.x,jetty.z,Math.sin(jetty.yaw),Math.cos(jetty.yaw)) : new Vector4(0,0,0,0);
+  const dory = new Vector4(skiff.x,skiff.z,skiff.halfBeam,skiff.halfLength);
   const wake = new Vector4(0,0,0,0);
   const rings = Array.from({length:6}, () => new Vector4(0,0,2,0));
   const count = { value: 0 };
   const surface = new Mesh(contours(land,x,y,zz,radius),new ShaderMaterial({
-    uniforms: withShared({ uBasin:{value:basin}, uWake:{value:wake}, uRings:{value:rings}, uRingCount:count }),
+    uniforms: withShared({
+      uBasin:{value:basin}, uWake:{value:wake}, uRings:{value:rings}, uRingCount:count,
+      uPier:{value:pier}, uSkiff:{value:dory},
+    }),
     vertexShader, fragmentShader, transparent:true, depthWrite:true,
   }));
   surface.name = land.def.name + ' • shallows';
