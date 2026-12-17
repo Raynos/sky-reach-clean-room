@@ -143,3 +143,32 @@ The final pinned revision matched every output pixel in 159 paired WebGL frames 
 In a separate real-time portrait passenger take, alternating the filter across the middle of the climb gave 240 frames per variant. Median shadow submissions went from 2.20 M to 1.59 M triangles and from 211 to 128 draws. Renderer CPU was 1.5 ms in both groups. Whole-frame GPU medians were 9.92 and 10.21 ms across 27 and 26 timer samples respectively.
 
 The loose-rock partition experiment saved another 127,962 triangles and added six draws at the peak portrait departure pose. Its whole-frame GPU median was 11.94 ms, up from 11.55 ms. Cropping the shadow raster also gave little benefit at departure and changed four output pixels in the sampled scenes. The render pass ships the conservative caster filter and source bounds. Raw frame pairs, timer queries and experimental controls are in `/tmp/skyreach-shadow-study`.
+
+## 7C budget recheck with the town crowd
+
+The archived `c0b2fc9` production build ran in Chromium with ANGLE Metal on an Apple M5 Pro. Each scene ran alone with the normal HUD and default render governor. Portrait was 402×874 at DPR 2, landscape was 874×402 at DPR 2, and desktop was 1440×900 at DPR 1. The governor stayed at tier 0. The touch layouts used browser emulation.
+
+The street sample watched the busy stalls from the same deck position in each layout. At every crowd check all 12 market actors were loaded and visible in the scene graph. The inn sample used the ordinary controls for all three Plum Rally returns and included the reward and cheer. Launches started at the real bridle and sampled the sailing phase. The Crown sample staged Harrow's late phase, then used normal movement, attacks and dodges.
+
+Frame interval and game CPU come from the real-time frame probe. Game CPU includes renderer submission. The GPU column uses whole-frame WebGL timer queries on every seventeenth frame when a query was available. The peak triangle count includes shadow and post passes.
+
+| Scene | Layout | Frames / GPU queries | Frame interval median / p95 | Game CPU median / p95 | GPU median / p95 | Peak draws / triangles |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Busy Kitewick stall | Portrait | 721 / 42 | 16.7 / 18.1 ms | 3.5 / 5.0 ms | 9.1 / 19.2 ms | 349 / 3.09 M |
+| Busy Kitewick stall | Landscape | 721 / 42 | 16.7 / 21.8 ms | 3.5 / 4.4 ms | 10.4 / 19.5 ms | 389 / 3.39 M |
+| Busy Kitewick stall | Desktop | 721 / 42 | 16.7 / 17.3 ms | 3.4 / 4.2 ms | 7.4 / 15.1 ms | 405 / 3.38 M |
+| Plum Rally at the inn | Portrait | 477 / 28 | 16.5 / 22.2 ms | 3.3 / 3.9 ms | 7.0 / 20.1 ms | 235 / 2.49 M |
+| Plum Rally at the inn | Landscape | 482 / 28 | 16.6 / 21.4 ms | 3.3 / 3.8 ms | 8.3 / 19.1 ms | 284 / 2.70 M |
+| Plum Rally at the inn | Desktop | 479 / 28 | 16.7 / 17.3 ms | 3.3 / 3.7 ms | 6.5 / 23.8 ms | 280 / 2.74 M |
+| Kitewick launch in motion | Portrait | 1,336 / 79 | 16.7 / 22.7 ms | 3.9 / 4.4 ms | 9.4 / 17.4 ms | 481 / 3.56 M |
+| Kitewick launch in motion | Landscape | 1,337 / 79 | 16.7 / 17.2 ms | 4.1 / 4.6 ms | 11.1 / 19.9 ms | 597 / 4.19 M |
+| Kitewick launch in motion | Desktop | 967 / 57 | 16.7 / 18.2 ms | 3.9 / 4.7 ms | 9.2 / 20.8 ms | 579 / 4.27 M |
+| Storm Crown late fight | Portrait | 1,404 / 83 | 16.7 / 22.7 ms | 2.8 / 4.4 ms | 8.2 / 17.1 ms | 229 / 1.13 M |
+| Storm Crown late fight | Landscape | 1,406 / 83 | 16.7 / 21.8 ms | 3.0 / 4.5 ms | 7.5 / 16.9 ms | 234 / 1.22 M |
+| Storm Crown late fight | Desktop | 1,308 / 77 | 16.6 / 22.8 ms | 2.9 / 4.3 ms | 5.9 / 13.5 ms | 228 / 1.13 M |
+
+At the busy stall, projected actor centres fell within the camera frame for 8–9 in portrait, 11 in landscape and 10–11 on desktop. The desktop launch followed the pilot wind on the board. The two touch layouts rode the moving deck.
+
+Median frame intervals ranged from 16.5 to 16.7 ms and game CPU p95 reached 5.0 ms. GPU p95 ranged from 13.5 to 23.8 ms. It exceeded the 16.7 ms frame period in every touch-emulated scene and in the desktop launch and rally. The longest single rally gap ranged from 66.8 to 70.9 ms across layouts. Physical handset timing remains open.
+
+JavaScript exception and WebGL warning counts were zero. Chrome logged two pre-gesture Web Audio warnings during the staged desktop fight. URL-identified HTTP 404s were favicon requests. The desktop log also retained five 404 messages without URLs. Raw frames, timer samples, warning logs and stills are in `/tmp/skyreach-v2/perf-7c`.
