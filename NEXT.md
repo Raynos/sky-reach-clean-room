@@ -1,59 +1,28 @@
-# Sky Reach clean room: where V1 stands and what is next
+# Sky Reach V2 · Bring the wind home
 
-Written 2026-11-30 at the end of the V1 build. Delete or rewrite freely.
+**17 December 2026 · Full remake**  
+The Warden learns to fly a paper kite, then flies the town. This is one standalone Sky Reach zone for Project Wildshard. The adventurers, parties, conversations and events in the Reach run locally. The [original zone brief](ZONE-DESCRIPTION.md), [remake plan](docs/V2-FULL-REMAKE-PLAN.md) and [V1 handover](docs/NEXT-V1.md) explain the work. The existing [media index](docs/media/README.md) describes V1. For V2, use the [private progress journal](https://wildshard-sky-reach-v2.raynos.chatgpt.site/) and the [art and capture log](docs/LOOK.md).
 
-## Where V1 stands
+## Start here
 
-- Playable on a phone-sized screen (402x874) from a new game to the
-  victory screen: all ten main quests, final boss Captain Vane Harrow.
-- That was shown by a bot using real inputs, not by a person, and not
-  cleanly: it died about ten times, was handed tonics through the dev
-  handle five times, and one save was repaired by hand.
-- 47 test files, 395 tests, type check clean.
-- Never run on a real iPhone. "Looks and feels AAA the whole way" is
-  not signed off.
+- [Play the story](https://wildshard-sky-reach-v2.raynos.chatgpt.site/play/) on the same browser and origin to return to a character. Story progress saves locally. [Workshop starts](https://wildshard-sky-reach-v2.raynos.chatgpt.site/#compare) use a temporary profile.
+- For a local run, use `pnpm install --frozen-lockfile` if dependencies are missing, then `pnpm dev`. Open the printed URL. Use `pnpm build` and `pnpm preview` for the production game. For the optional comparison launcher run `pnpm exec vite build --mode studio --outDir dist-studio` and `pnpm exec vite preview --outDir dist-studio`.
+- The approved defaults are **Gold against plum**, **Handoff**, **Orchard with Deep Carve**, and **Keep My Turn**. The selected turn survives an exit from the wind. Tam, the delivery and the moving wharf all use the direction of the live crossing.
+- For desktop controls see [bindings](src/core/input/bindings.ts). Walk with WASD, interact with F, ride with R, jump with Space and attack with K or the pointer. M opens the map, B the pack, C the character sheet, J the log and Y the Reach. Use U to clear the desktop HUD during peaceful travel.
+- A story save may be older than this game. Keep its RPG and director payloads together and follow [the save policy](docs/SAVES.md). Use disposable profiles for test runs.
 
-## Next, in order
+## What to verify
 
-1. **Real iPhone 17 Pro, Safari, portrait and landscape.** Measure
-   frame rate and heat, and judge thumb-aim by hand. The busiest view
-   seen in the browser was about 1.9 million triangles and 420 draw
-   calls (the Goatfell meadows in a new game); expect that to need a
-   budget. Nothing else on this list matters if this fails.
-2. **A clean playthrough with no help.** New game to victory with no
-   dev grants and no save repair. Where the bot died or needed tonics
-   is where balance is off (early Zephyrlings, the Gale Heights, the
-   Storm Crown). After the last movement change the "gather windglass"
-   step was not seen to finish (0/5 after two minutes); check it first.
-3. **Feel.**
-   - Climbing a slope is about half of flat speed.
-   - The camera sometimes sits inside the Cinder Gull's rope nets.
-   - The Gull's rigging gangways are covered by tests but were never
-     walked in the browser.
-   - Can she walk off an island's brink by accident? Never settled.
-4. **World and marker.**
-   - No built way home from the Storm Crown (you glide down).
-   - The Gale Road passes through the island `meadow_rise`.
-   - The kite-raid happening does not hold its ground like the others.
-5. **HUD.** In landscape the tracker's "held" line wraps and leaves one
-   word alone on a row, and reads faintly over bright sky.
-6. **A playable link.** GitHub Pages now redirects to
-   showcase.wildshard.io and the deploy workflow is disabled, so these
-   builds are on `main` only. Decide where V1 should be hosted.
+[Input record](docs/look/PLAYTEST.md) · [Flight](docs/look/FLIGHT.md) · [Fights](docs/look/COMBAT.md) · [Moving town](docs/look/KITEWICK.md) · [Campaign](docs/look/CAMPAIGN-STATUS.md) · [Optional stories](docs/look/OPTIONAL.md) · [Approaches](docs/look/APPROACHES.md) · [Performance](docs/look/PERFORMANCE.md) · [Sound](docs/look/SOUND.md)
 
-## Tools left for whoever picks this up
+The first full portrait run on `924f448` used ordinary touch events and read game state to steer. It pressed Continue once after a browser connection loss and earned the last ride at Westgate with 520/520 health. No grants or repairs. A controller with access to positions and quest state can miss a navigation problem that a newcomer has to solve. Record those two experiences separately.
 
-- `tools/playtest/`: the bot that plays the game with real inputs
-  (`bot.js`), its runner (`play.sh`, usage in its header), helpers to
-  place the hero (`gtp.js`, `gull.js`, `climb.js`), a screenshot
-  montage script, and three saves (start of the last quest, the Gale
-  Heights, after victory). They are scratch quality: the bot has rules
-  bolted on quest by quest.
-- `pnpm dev` no longer pins a port: it takes a free one and prints it.
-  Pass that address to `play.sh` as `URL`.
+The next evidence comes from a pinned full build, fresh reviewers, a continuous journey and actual phone play. The independent human run, an iPhone 17 Pro Safari session in both orientations, sustained frame pacing and heat, thumb aim, listening and Jake’s final judgement remain open. The [review checklist](docs/V2-FULL-REMAKE-PLAN.md#review-checklist) keeps those separate from browser results.
 
-## Housekeeping
+## Bible: what was wrong or missing
 
-- Three finished agent worktrees sit under `.claude/worktrees/`. All
-  their work is on `main`; they can be removed with
-  `git worktree remove`.
+- **A clear view at a travel marker can still fail a person walking in.** The board appeared behind the Westgate wheel after a conversation. The real walk changed the launch point. `728b451` moves the current to meet the player in the grass. Approach the same place on foot, on a board and in a turn.
+- **Carry the material with the deformation.** The scarf’s tip used a few smudged vertex colours. `f388ba5` gives both mesh densities the same coordinates along the cloth. In `9a5b880` local badge surfaces receive the same transform as their mount before normals are derived. Inspect both sides while banking.
+- **Judge the reply as well as the portrait.** A face can look finished and still stare through a line. At `9558d79` the speaker can fall quiet, follow a person down the road and await a reply. The answer comes from Brisa’s actual position. At `6656077` smaller cuts preserve the important part and contour on approach.
+- **Include the losing attempt.** The defeat, lost marks, fighting HUD and active objective used to compete for the same pixels. At `ac2359f` one return screen uses the actual cost, destination and attacker. The game retains its two existing retry clocks.
+

@@ -4,6 +4,9 @@
 
 ## Read receipts
 
+- §§5, 6 and 9 | [Speaking cast](#the-westgate-exchange) | 24, 30, 60 and 90 Hz delivery, 1.54 m back fitting, both mesh densities. UV in the sway and transmission bytes for plain finishes 29–31. No new material, draw or atlas.
+- §§2, 8 and 11 | [Return after a hit](#after-a-fall) | full 2.6 s knockout or 0.7 s cloud catch, three normal HUD sizes, one recovery clock.
+
 - [Kitewick architecture and launch](look/KITEWICK.md) · §§1.4, 2.10, 4.7–10, 5.9–11 and 6.4. The town's receipt lists its APIs, dimensions and starting values.
 - §11.1–10 | shared staged lenses, actor view and gameplay | V1 `ad83760`, 402×874 portrait, 874×402 landscape and 1440×900 desktop. Real hardware and Jake's sign-off remain open.
 
@@ -276,3 +279,15 @@ Capture from the new story title with [take](../tools/v2/take.mjs) and `SKY_AUDI
 ```text
 title,rec,@60,enter,@25,+W,@53,-W,@18,use,@121,read,@108,read,@133,farewell,@14,+W,@182,+R,@6,-R,@10,@6,@8,@8,-W,@9,@24,@26,hit,@7,@7,@7,hit,@8,@8,@12,@39,@48,@26,@42,@39,@28,cut
 ```
+
+## The Westgate exchange
+
+Oda used to talk through a slack face, then send a new Warden towards a name. The second line now turns her gaze and arm towards the rider down the road. Brisa answers there on her board. Watch their timing in the opening sequence above. Pause during the second line to leave both figures on screen. This runs in the world and keeps the view down the road in portrait. The reel rises to clear the string.
+
+[Delivery](../src/entities/people/delivery.ts) at `9558d79` reads the line for stress, word groups, pauses and a final look back up. The lips, lids, head, hand and shoulder rest when the phrase is over. The actors get no audio transcript and this is silent dialogue. In `9d12631`, the light around the eyes follows the viewing direction and the lids, smile lines and cheeks vary with age. Use [portraits](../tools/v2/portraits.mjs) with the same name at `line,pause,turn,talk,gear` to separate delivery, rest, profile and distance.
+
+Warden scarves used to get four or five bands of interpolated vertex colour. A low-resolution mesh turned every mark into a smudge. [Needlework](../src/render/needlework.ts) at `f388ba5` uses undistorted coordinates on the original cloth, the shared detail plate and pixel derivatives. The outline, piping and satin highlights ride the folds of the kite, Maren’s quilt and the two gold mantles. Plain surfaces 29 through 31 carry these coordinates. Other cloth keeps the existing wind and transmission packing. At `9a5b880` Oda wears the same winged mark in enamel on the pinned sleeve and the collar. Small surfaces now take the transform of their support before normal construction. An offset brooch used to leave the gold feathers at the feet. [The geometry and timing checks](../tests/render/delivery.test.ts) include this failure, a mirrored pin and both cloth densities.
+
+## After a fall
+
+The Heights retry used to overlay a red loss message, the quest list, targeting and two lines about waking at a shrine. At `ac2359f` [one short return](../src/hud/recovery.ts) shows who hit the Warden, how to answer, the actual deduction and the intended return site, including the Third Gallery and Crown shortcuts. A quick cloud catch retains the fee on landing. The same 0.7 s or 2.6 s applies with reduced motion. The separate test at Westgate supplied a Galecaller hit, checked the return, then took a cloud catch in all three layouts. Treat those pictures as staged UI checks. The campaign records its own retries.
