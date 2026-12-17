@@ -13,6 +13,7 @@ import { audio } from '../core/audio';
 import { disposeHeldTool } from '../entities/armament/dispose';
 import { DECK_TOP } from '../entities/board/stance';
 import { Humanoid, HERO_LOOK } from '../entities/humanoid';
+import { GroundGait } from '../entities/movement/gait';
 import { openFan } from '../entities/foldingFan';
 import { BOARD_STYLES, FAN_STYLES, turnBoard, makeBoard, makeCrossbow, makeFan, makeFlintlock, makeGlaive, makeHawkLauncher, makeMaul, type RangedModel } from '../entities/weapons';
 import { HERO_AT, NEAR_FADE } from '../render/materials';
@@ -41,7 +42,7 @@ declare module '../core/events' {
     playerCatch: { speed: number };
     playerBoost: {};
     playerHurt: { damage: number; heavy: boolean; dir: Vector3 };
-    playerStep: { surface: string };
+    playerStep: { surface: string; pos: Vector3 };
     playerWeaponOut: { slot: 'melee' | 'ranged' };
     playerFlow: { kind: string; id: string; enter: boolean };
     /** Put back on open ground: by the unstuck watch (`reason`) or the Unstuck button. `how`: where to. */
@@ -160,6 +161,7 @@ export class Player implements PlayerPort {
 
   readonly root = new Group();
   readonly hero: Humanoid;
+  private readonly gait = new GroundGait();
   private bodyTilt = new Object3D();
   private boardMesh: Group;
   private boardId = '';
@@ -195,7 +197,8 @@ export class Player implements PlayerPort {
   private dodgeT = 0;
   private dodgeDir = new Vector3();
   private sprinting = false;
-  private stepT = 0;
+  /** Heel or toe contact this frame, for the ripples in the shallows. */
+  get footfall(): Vector3 | undefined { return this.gait.contact?.pos; }
   private surface = 'grass';
 
   // melee
@@ -1180,19 +1183,6 @@ export class Player implements PlayerPort {
       }
     } else if (mag > 0.1 && this.dodgeT <= 0 && this.stagger <= 0) {
       this.yaw = dampAngle(this.yaw, Math.atan2(_move.x, _move.z), 16, dt);
-    }
-
-    // footsteps
-    const hs = Math.hypot(this.vel.x, this.vel.z);
-    if (this.grounded && hs > 1.5) {
-      this.stepT += dt * (2.1 + hs * 0.42);
-      if (this.stepT >= 1) {
-        this.stepT -= 1;
-        const s = this.surface === 'water' ? 'step_water'
-          : this.surface === 'wood' ? 'step_wood' : this.surface === 'stone' ? 'step_stone' : 'step_grass';
-        audio.play(s, { volume: 0.5 + hs * 0.05 });
-        bus.emit('playerStep', { surface: this.surface });
-      }
     }
   }
 
@@ -2274,7 +2264,18 @@ export class Player implements PlayerPort {
     HERO_AT.value.set(this.pos.x, this.pos.y + 1.2, this.pos.z);
     if (this.meleeMesh) this.meleeMesh.visible = !fpNow && squeeze < 0.7;
     this.hero.setDetail(true, this.rpg.outfit);
-    this.hero.update(dt);
+    this.gait.track(dt, this.pos, this.yaw, this.mode === 'foot' ? this.vel.y : 0,
+      this.mode === 'foot' && this.grounded && !this.arc && !this.ridingSkiff,
+      this.platform, this.physics.result.groundNormal, this.physics, !a.action && !a.guard && !this.frozen && !fpNow);
+    this.hero.update(dt, this.gait);
+    const hit = this.gait.contact;
+    if (hit && this.gait.speed > 1.5) {
+      const surface = hit.handle < 0 ? this.surface : this.physics.surfaceOf(hit.handle);
+      const s = surface === 'water' ? 'step_water'
+        : surface === 'wood' ? 'step_wood' : surface === 'stone' ? 'step_stone' : 'step_grass';
+      audio.play(s, { pos: hit.pos, volume: .5 + this.gait.speed * .05 });
+      bus.emit('playerStep', { surface, pos: hit.pos });
+    }
     this.updateViewmodel(dt, hs, fpNow);
   }
 

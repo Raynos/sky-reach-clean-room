@@ -5,6 +5,7 @@
 import { Object3D, Vector3 } from 'three';
 import { tailoredBody, skinSeams } from './people/body';
 import { plantBoots } from './board/stance';
+import type { GroundGait } from './movement/gait';
 import { Delivery } from './people/delivery';
 import { perform } from './people/expressions';
 import { Pose, Rig, kf, type BoneSpec } from './rig';
@@ -483,7 +484,7 @@ export class Humanoid {
     return name in ACTIONS;
   }
 
-  update(dt: number): void {
+  update(dt: number, gait?: GroundGait): void {
     const a = this.anim;
     this.time += dt;
     const t = this.time;
@@ -494,11 +495,13 @@ export class Humanoid {
       const m = k as HumanMode;
       this.modeBlend[m] = damp(this.modeBlend[m], a.mode === m ? 1 : 0, 12, dt);
     }
-    const run = clamp(a.speed / 6.5, 0, 1.25);
-    this.moveBlend = damp(this.moveBlend, a.grounded ? smoothstep(0.15, 1.4, a.speed) : 0, 14, dt);
+    const speed = gait?.active ? gait.speed : a.speed;
+    const run = clamp((gait?.active ? gait.pace : speed) / 6.5, 0, 1.25);
+    this.moveBlend = damp(this.moveBlend, a.grounded ? smoothstep(0.15, 1.4, speed) : 0, 14, dt);
     this.airBlend = damp(this.airBlend, a.grounded ? 0 : 1, a.grounded ? 18 : 9, dt);
     const stride = a.stride;
-    this.phase += dt * (3.2 + Math.min(a.speed, 9) * 1.28) * (a.speed > 0.15 ? 1 : 0) / Math.max(0.6, stride);
+    if (gait?.active) this.phase = gait.arms;
+    else this.phase += dt * (3.2 + Math.min(a.speed, 9) * 1.28) * (a.speed > 0.15 ? 1 : 0) / Math.max(0.6, stride);
     const ph = this.phase;
     const s = Math.sin(ph);
     const c = Math.cos(ph);
@@ -565,6 +568,17 @@ export class Humanoid {
       p.blend(q, mw);
     }
 
+    if (gait && gait.weight > 0) {
+      // Lead with the hips, catch the shoulders and let the head stay up.
+      const load = gait.shift * gait.weight, turn = gait.turn * gait.weight;
+      const pitch = (gait.drive + gait.rise * .74) * gait.weight;
+      p.add(B.ROOT, 0, gait.pivot);
+      p.add(B.HIPS, .036 * pitch, .16 * turn, .046 * load);
+      p.add(B.SPINE, .12 * pitch, -.22 * turn, -.062 * load - .09 * turn);
+      p.add(B.CHEST, .061 * pitch, .125 * turn - .22 * gait.pivot, .032 * load);
+      p.add(B.HEAD, -.124 * pitch, .20 * turn - .34 * gait.pivot, .043 * turn);
+    }
+
     // ── air ──
     if (this.airBlend > 0.001) {
       const q = this.act.clear();
@@ -578,6 +592,13 @@ export class Humanoid {
       q.set(B.SHINL, lerp(1.0 - kick * 0.8, 1.35, up), 0, 0);
       q.set(B.LEGR, lerp(0.15 - kick, 0.1, up), 0, -0.12);
       q.set(B.SHINR, lerp(0.75 + kick * 0.8, 0.6, up), 0, 0);
+      if (gait) {
+        // Reach for the floor with the left boot as the jump descends.
+        const land = smoothstep(3, 9, -a.vy);
+        q.set(B.LEGL, lerp(q.rot[B.LEGL * 3], -.41, land), 0, .12);
+        q.set(B.SHINL, lerp(q.rot[B.SHINL * 3], .39, land), 0, 0);
+        q.set(B.FOOTR, -.24 * land, 0, 0);
+      }
       q.set(B.ARML, lerp(-0.55 + wl, -0.5, up), 0, lerp(2.3, 0.8, up) + fl);
       q.set(B.ARMR, lerp(-0.35 + wr, -0.5, up), 0, -lerp(2.15, 0.8, up) - fl);
       q.set(B.FOREL, lerp(-0.95 - wl * 0.6, -0.35, up), 0, 0);
@@ -794,6 +815,10 @@ export class Humanoid {
     p.set(B.HAIR, fl1 * 0.4 - clamp(wind, 0, 1) * 0.3, fl2 * 0.5, 0);
 
     p.apply(this.rig, B.HIPS);
+    if (gait) {
+      const full = ld && ld.bones.length > 12;
+      gait.apply(this.rig, dt, gait.weight * (full ? 1 - smoothstep(.02, .96, this.actW) : 1));
+    }
     if (bw > .14) plantBoots(this.rig,bw,this.scale);
     if (this.close) perform(this.rig, a, t, read);
   }

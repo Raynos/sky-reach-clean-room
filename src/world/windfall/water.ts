@@ -78,7 +78,7 @@ export function lake(z: Zone, id: keyof typeof waterLevel, jetty?: { x:number; z
     surface:'water',recoverFloorContact:true,
   });
 
-  let cadence = 0, foot = 1;
+  let cadence = 0;
   z.ticks.push((dt,{player})=>{
     const p = player.pos;
     const board = player.mode==='board';
@@ -91,14 +91,13 @@ export function lake(z: Zone, id: keyof typeof waterLevel, jetty?: { x:number; z
       const strength = Math.min(1,speed/13);
       const contact = board ? Math.min(1,(.81-skim)*3) : Math.min(1,(.028-skim)*7);
       wake.set(player.vel.x/denom,player.vel.z/denom,board?strength*contact:0,board?0:contact);
-      cadence -= dt*(speed < .22 ? .82 : board ? 9.5 : 2.1+.42*speed);
-      if (cadence <= 0) {
-        const offset = board ? 0 : foot*.113;
+      const hit = board ? p : player.footfall;
+      cadence = board ? cadence - dt*(speed < .22 ? .82 : 9.5) : 0;
+      if (hit && cadence <= 0) {
         const ring = rings.pop()!;
-        rings.unshift(ring.set(p.x+wake.y*offset,p.z-wake.x*offset,0,contact*(.17+.94*strength)));
+        rings.unshift(ring.set(hit.x,hit.z,0,contact*(.17+.94*strength)));
         count.value = Math.min(count.value+1,rings.length);
-        foot = -foot;
-        cadence = 1;
+        if (board) cadence = 1;
       }
     } else {
       cadence = 0;

@@ -147,7 +147,7 @@ export class GameFx {
       }
     });
     bus.on('playerStep', (e) => {
-      const p = this.player.pos;
+      const p = e.pos;
       if (e.surface === 'water') {
         // Sun on droplets, backed by the water surface's foot rings.
         for (let j = 0; j < 6; j++) {
