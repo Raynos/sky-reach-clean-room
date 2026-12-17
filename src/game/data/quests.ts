@@ -986,7 +986,7 @@ export const HAPPENINGS: Readonly<Record<string, HappeningDef>> = {
     objective: { type: 'kill', kinds: ['kiteRaider'], count: 4, area: 'ferry_watch' },
     objectiveText: 'Lash both cargo ties or drive off four raiders',
     rewardOnce: true,
-    tiers: [{ at: 4, name: 'Safe crossing', xpKills: 4, marks: 28, items: [{ item: 'kite_silk', count: 1 }] }],
+    tiers: [{ at: 4, name: 'Secured', xpKills: 4, marks: 28, items: [{ item: 'kite_silk', count: 1 }] }],
   },
   starfall: {
     id: 'starfall', title: 'Starfall',
