@@ -164,6 +164,7 @@ export class Player implements PlayerPort {
   private meleeMesh: Object3D | null = null;
   private meleeId = '';
   private rangedId = '';
+  private rangedOutfit = '';
   /** First-person arms + weapon, parented to the camera. */
   readonly viewmodel = new Group();
   private vmWeapon: RangedModel | null = null;
@@ -394,20 +395,25 @@ export class Player implements PlayerPort {
     }
     const r = this.rpg.weapon('ranged');
     const rid = r?.itemId ?? '';
-    if (rid !== this.rangedId) {
-      this.rangedId = rid;
-      this.cancelRanged();
-      this.vmDraw = this.reloadT = 0;
+    const changing=rid!==this.rangedId;
+    const kit=this.rpg.outfit;
+    if (changing || (r && kit!==this.rangedOutfit)) {
+      if(changing){
+        this.rangedId = rid;
+        this.cancelRanged();
+        this.vmDraw = this.reloadT = this.vmPump = this.vmKick = 0;
+        this.ammo = this.rpg.combatStats().magazine || 6;
+      }
+      this.rangedOutfit=kit;
       this.releaseWeapon(this.vmWeapon?.root);
       this.vmWeapon = null;
       if (r) {
         const cls = r.weaponClass;
-        this.vmWeapon = cls === 'crossbow' ? makeCrossbow(r.itemId) : cls === 'hawk' ? makeHawkLauncher(r.itemId) : makeFlintlock();
+        this.vmWeapon = cls === 'crossbow' ? makeCrossbow(r.itemId,kit) : cls === 'hawk' ? makeHawkLauncher(r.itemId) : makeFlintlock();
         this.viewmodel.add(this.vmWeapon.root);
       } else if (this.weaponOut === 'ranged') {
         this.weaponOut = 'melee';
       }
-      this.ammo = this.rpg.combatStats().magazine || 6;
     }
     const bid = this.rpg.equipped.board?.itemId ?? 'board_plank';
     const key = [bid, this.rpg.boardPatch, this.rpg.boardFitting].join(':');
@@ -1604,6 +1610,14 @@ export class Player implements PlayerPort {
     }
   }
 
+  /** Visual only. A bolt near a wall still uses the traced shot origin. */
+  muzzle(out:Vector3):boolean {
+    const w=this.vmWeapon;
+    if(!w || !this.viewmodel.visible)return false;
+    w.root.localToWorld(out.copy(w.muzzle));
+    return true;
+  }
+
   private fire(kind: 'bolt' | 'hawk' | 'spark', charge: number): void {
     const rig = this.rig;
     const origin = rig.aimOrigin.clone();
@@ -2140,9 +2154,9 @@ export class Player implements PlayerPort {
     this.vmPump = damp(this.vmPump, 0, 7, dt);
     // in portrait the frame is narrow: bring the weapon toward the middle
     const half = Math.tan((cam.fov * Math.PI) / 360) * cam.aspect;
-    const side = lerp(Math.min(0.2, half * 0.34), 0, ads);
-    const down = lerp(-0.2, -0.105, ads);
-    const fwd = lerp(-0.46, -0.36, ads);
+    const side = lerp(Math.min(.199, half * .251), 0, ads);
+    const down = lerp(-.184, -('drive' in w ? w.sight : .105), ads);
+    const fwd = lerp(-.589, -.543, ads);
     // sway: lag behind the look, bob with the stride
     const lx = this.input.look.x;
     const ly = this.input.look.y;
@@ -2153,24 +2167,19 @@ export class Player implements PlayerPort {
     const bx = Math.sin(t * 6.5) * 0.008 * bob;
     const by = Math.abs(Math.cos(t * 6.5)) * 0.012 * bob;
     const draw = 1 - smoothstep(0, 1, this.vmDraw);
-    vm.position.set(side + this.vmSway.x + bx, down + this.vmSway.y - by - draw * 0.35 + (this.grounded ? 0 : clamp(this.vel.y * 0.004, -0.04, 0.04)), fwd + this.vmKick * 0.09);
-    vm.rotation.set(-this.vmKick * 0.22 + draw * 0.9 - this.vmSway.y * 1.2, Math.PI + this.vmSway.x * 1.5 + lerp(0.06, 0, ads), this.vmSway.x * -1.5);
-    // weapon parts
-    if (w.kind === 'crossbow') {
-      const pumpPhase = this.pumping ? this.pumpT / 0.42 : 0;
-      const squeeze = this.pumping ? Math.sin(Math.min(1, pumpPhase) * Math.PI) : this.vmPump;
-      w.pump.scale.z = 1 - squeeze * 0.45;
-      w.pump.position.z = 0.2 - squeeze * 0.03;
-      if (w.charge) {
-        const c = this.pumps / this.maxPumps;
-        const pulse = c >= 0.99 ? 1.4 + Math.sin(t * 22) * 0.5 : c;
-        (w.charge as never as { material: { uniforms: { uTintMul: { value: Vector3 } } } }).material.uniforms.uTintMul.value.setScalar(0.12 + pulse * 1.3);
-      }
-      // a full charge makes the whole bow tremble
-      if (this.pumps >= this.maxPumps) {
-        vm.position.x += (Math.random() - 0.5) * 0.004;
-        vm.position.y += (Math.random() - 0.5) * 0.004;
-      }
+    const ease=1-ads*.87;
+    const swayX=this.vmSway.x*ease,swayY=this.vmSway.y*ease;
+    const pressure=this.pumps/this.maxPumps;
+    const tension=pressure>=1?.00128:0;
+    vm.position.set(side + swayX + bx+tension*Math.sin(t*73),
+      down + swayY - by - draw*.39 + tension*Math.sin(t*119) +
+      (this.grounded?0:clamp(this.vel.y*.004,-.04,.04)*ease),fwd+this.vmKick*.067);
+    vm.rotation.set(this.vmKick*.213-draw*.58-swayY*1.2,
+      Math.PI+swayX*1.5+lerp(.115,0,ads),-swayX*1.5+draw*.39-.071*(1-ads)+this.vmPump*.04);
+    if ('drive' in w) {
+      const stroke=this.pumping?Math.sin(Math.min(1,this.pumpT/.42)*Math.PI):this.vmPump;
+      w.drive({dt,time:t,stroke,pressure,kick:this.vmKick,cooldown:this.fireCd,
+        ammo:this.ammo,reload:this.reloadT});
     } else if (w.kind === 'hawk') {
       const ready = this.fireCd <= 0.1 ? 1 : 0;
       w.pump.scale.setScalar(damp(w.pump.scale.x, ready, 14, dt));

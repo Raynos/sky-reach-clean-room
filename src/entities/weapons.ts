@@ -102,7 +102,9 @@ export function makeCutlass(): Mesh {
 }
 
 /** Parts of a ranged weapon the view animates. */
-export interface RangedModel {
+export type RangedModel=import('./armament/bench').RangedModel|Launcher;
+
+interface Launcher {
   root: Group;
   /** Scale z / move to show pumping, recoil, reload. */
   pump: Object3D;
@@ -110,72 +112,10 @@ export interface RangedModel {
   charge: Mesh | null;
   /** Muzzle position in the model's local space. */
   muzzle: Vector3;
-  kind: 'crossbow' | 'hawk' | 'flintlock';
+  kind: 'hawk' | 'flintlock';
 }
 
-export function makeCrossbow(item: boolean | string = false): RangedModel {
-  const thunder=item===true||item==='xbow_thunder';
-  const root = new Group();
-  const wood: [number, number] = thunder ? [0x4a3a56, 0x7a6490] : [0x7a4e34, 0xb07a4c];
-  const b = new MeshBuilder();
-  // stock and tiller
-  b.box(0.07, 0.085, 0.62, { color: wood }, 0, 0, 0.12);
-  b.box(0.06, 0.14, 0.18, { color: wood }, 0, -0.06, -0.2);
-  b.box(0.05, 0.16, 0.06, { color: wood[0] }, 0, -0.11, 0.02); // grip
-  // bow limbs: a recurve of short beams
-  for (const s of [-1, 1]) {
-    let px = 0.03 * s;
-    let pz = 0.42;
-    for (let i = 0; i < 5; i++) {
-      const nx = px + s * 0.095;
-      const nz = pz - 0.012 - i * 0.022;
-      b.beam(V(px, 0.02, pz), V(nx, 0.02, nz), 0.03 - i * 0.003, { color: [0xd9a441, 0xf6d98a], kind: KIND.metal }, 0.022);
-      px = nx;
-      pz = nz;
-    }
-    b.beam(V(px, 0.02, pz), V(0, 0.03, 0.1), 0.006, { color: 0xf6f0e0 });
-    b.sphere(0.022, 6, 5, { color: 0xf2c75c, kind: KIND.metal }, px, 0.02, pz);
-  }
-  // brass rail and sights
-  b.box(0.022, 0.012, 0.56, { color: 0xe7b84c, kind: KIND.metal }, 0, 0.048, 0.14);
-  b.box(0.012, 0.05, 0.012, { color: 0xe7b84c, kind: KIND.metal }, 0, 0.075, 0.4);
-  b.torus(0.022, 0.006, 4, 10, { color: 0xe7b84c, kind: KIND.metal }, 0, 0.085, -0.08);
-  // the bolt
-  b.push().translate(0, 0.062, 0.2).rotateX(Math.PI / 2);
-  b.cyl(0.008, 0.008, 0.42, 5, { color: 0xf2e6c8 }, 0, -0.21, 0);
-  b.cone(0.018, 0.06, 5, { color: 0xcfd6dc, kind: KIND.metal }, 0, 0.21, 0);
-  b.pop();
-  const body = finish(b, false);
-  root.add(body);
-
-  // the bellows: an accordion under the stock that the left hand pumps
-  const pump = new Group();
-  const pb = new MeshBuilder();
-  for (let i = 0; i < 5; i++) {
-    const z = -0.1 + i * 0.05;
-    pb.push().translate(0, 0, z).rotateX(Math.PI / 2);
-    pb.cyl(i % 2 ? 0.05 : 0.068, i % 2 ? 0.068 : 0.05, 0.05, 8, { color: i % 2 ? 0x9a5a3c : 0xc8744a });
-    pb.pop();
-  }
-  pb.box(0.15, 0.02, 0.03, { color: 0xe7b84c, kind: KIND.metal }, 0, 0, 0.17);
-  pb.box(0.03, 0.08, 0.03, { color: wood[0] }, 0, -0.04, 0.17);
-  const pumpMesh = finish(pb, false);
-  pump.add(pumpMesh);
-  pump.position.set(0, -0.085, 0.2);
-  root.add(pump);
-
-  // wind phial: fills cyan as the bellows charge it
-  const cb = new MeshBuilder();
-  cb.push().translate(0.055, 0.03, -0.02).rotateX(Math.PI / 2);
-  cb.cyl(0.024, 0.024, 0.16, 8, { color: 0x8ff6ff, kind: KIND.glow, emissive: 3 });
-  cb.pop();
-  cb.push().translate(-0.055, 0.03, -0.02).rotateX(Math.PI / 2);
-  cb.cyl(0.024, 0.024, 0.16, 8, { color: 0x8ff6ff, kind: KIND.glow, emissive: 3 });
-  cb.pop();
-  const charge = finish(cb, false);
-  root.add(charge);
-  return { root, pump, charge, muzzle: new Vector3(0, 0.062, 0.48), kind: 'crossbow' };
-}
+export { makeCrossbow } from './armament/crossbows';
 
 /** A folded paper hawk: also the projectile. Nose along +Z. */
 export function makePaperHawk(scale = 1, weave: number | boolean = 0): Mesh {

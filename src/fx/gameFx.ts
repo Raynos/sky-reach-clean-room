@@ -15,6 +15,7 @@ import { P } from './particles';
 const _v = new Vector3();
 const _v2 = new Vector3();
 const _d = new Vector3();
+const muzzle = new Vector3();
 
 interface Pending {
   t: number;
@@ -91,15 +92,21 @@ export class GameFx {
     bus.on('playerShot', (e) => {
       const c = e.kind === 'spark' ? COL.ember : e.kind === 'hawk' ? COL.warm : COL.cyan;
       const power = e.kind === 'bolt' ? e.charge : 0.5;
-      fx.parts.glow.emit({ x: e.origin.x, y: e.origin.y, z: e.origin.z, life: 0.09, size: 0.25 + power * 0.5, size1: 0.9 + power, r: c[0], g: c[1], b: c[2], a: 0.8 });
+      // The puff belongs at the tip of the tool. A metre-wide flash on
+      // the sightline used to mask the target on the two frames after
+      // release, exactly when you need to read the hit.
+      if (!this.player.muzzle(muzzle)) muzzle.copy(e.origin);
+      fx.parts.glow.emit({ x: muzzle.x, y: muzzle.y, z: muzzle.z, life:.077, size:.097+.123*power,
+        size1:.34, r:c[0], g:c[1], b:c[2], a:.56 });
       if (e.kind === 'bolt' && e.charge > 0.9) {
-        fx.ring(e.origin, 0.2, 2.2, 0.3, COL.cyan, 0.25, undefined, e.dir);
+        fx.ring(muzzle,.076,.57,.182,COL.cyan,.19,undefined,e.dir);
         for (let i = 0; i < 10; i++) {
           _v.set(e.dir.x + (Math.random() - 0.5) * 0.5, e.dir.y + (Math.random() - 0.5) * 0.5, e.dir.z + (Math.random() - 0.5) * 0.5);
-          fx.parts.soft.emit({ x: e.origin.x, y: e.origin.y, z: e.origin.z, vx: _v.x * 9, vy: _v.y * 9, vz: _v.z * 9, life: 0.5, size: 0.15, size1: 0.8, r: 1, g: 0.97, b: 0.92, a: 0.4, kind: P.puff, drag: 4 });
+          fx.parts.soft.emit({ x:muzzle.x, y:muzzle.y, z:muzzle.z, vx:_v.x*11, vy:_v.y*11, vz:_v.z*11, life:.38,
+            size:.048, size1:.38, r:1, g:.97, b:.92, a:.28, kind:P.puff, drag:3 });
         }
       } else if (e.kind === 'spark') {
-        fx.burst(e.origin, 6, COL.ember, 8, 0.04, 0.25, 6, P.streak);
+        fx.burst(muzzle, 6, COL.ember, 8, 0.04, 0.25, 6, P.streak);
       }
     });
     bus.on('playerJump', (e) => {

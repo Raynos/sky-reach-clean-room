@@ -307,6 +307,12 @@ void main(){
   vColor = color;
   vMat = aMat;
   gl_Position = projectionMatrix * viewMatrix * wp;
+  #ifdef HELD_TOOL
+    // A real depth test within the assembly, including the sleeve on
+    // the near side of the 25 cm world clip. The projectile and its
+    // contacts with cover remain in the ordinary scene.
+    gl_Position.z=gl_Position.w*(-.991+.192*gl_Position.w);
+  #endif
 }
 `;
 
@@ -383,6 +389,11 @@ void main(){
   if (uPaint>.5 && detailed) {
     vec3 ln = abs(normalize(vRestNormal));
     vec3 p = vRest;
+    #ifdef HELD_TOOL
+      // The plate is normally cut for floorboards and coat panels.
+      // Use a finer grain for inlay, stitching and the burnished grip.
+      p*=5.6;
+    #endif
     vec2 face=ln.y>max(ln.x,ln.z)?p.xz:(ln.x>ln.z?p.zy:p.xy);
     #ifdef KITEWICK_SAIL
       if(vBolt.z>.5) face=vBolt.xy*vec2(6.65,4.45);
@@ -654,6 +665,7 @@ export interface PropMatOpts {
   side?: Side;
   swayScale?: number;
   sail?: boolean;
+  heldTool?: boolean;
   /** Dither away within arm's reach of the camera (static set dressing only: never a viewmodel). */
   nearFade?: boolean;
 }
@@ -685,6 +697,7 @@ export function makePropMaterial(opts: PropMatOpts = {}): ShaderMaterial {
     defines: {
       ...(side === DoubleSide ? { DOUBLE_SIDED_N: 1 } : {}),
       ...(opts.sail ? { KITEWICK_SAIL: 1 } : {}),
+      ...(opts.heldTool ? { HELD_TOOL: 1 } : {}),
     },
   });
 }
