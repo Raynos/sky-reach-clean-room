@@ -139,6 +139,32 @@ it('a shoulder ram completes its tell, then returns home instead of pursuing int
   expect(player.hits).toHaveLength(0);
 });
 
+it('can catch a charge on the trailing edge without giving the swing a second hit', () => {
+  h = harness({ R: 35, level: 1 });
+  const { combat, player } = h;
+  const ram = combat.spawnOne('goat', v(6.6, ISLAND_Y, 0), 1, { spawnId: 'westgate_duel', engaged: true });
+  const arc = reedFan(player.pos.clone().add(v(0, 1.05, 0)), ram.pos);
+  let intercepted = 0;
+  let grazed = false;
+  h.run(1.65, () => {
+    if (ram.state === 'windup' && ram.stateTime > ram.stateDur - .08 && !grazed) {
+      grazed = true;
+      expect(combat.playerMelee(arc)).toBe(0);
+    }
+    if (!grazed) return;
+    expect(combat.playerMelee({ ...arc, tag: 'maul' }, 'followThrough')).toBe(0);
+    expect(combat.playerMelee({ ...arc, dir: v(-1, 0, 0) }, 'followThrough')).toBe(0);
+    intercepted += combat.playerMelee(arc, 'followThrough');
+  });
+  expect(grazed).toBe(true);
+  expect(intercepted).toBe(1);
+  expect(h.of('enemyHit').map(hit => hit.tag)).toEqual(['fan_reversal']);
+  expect(player.hits).toHaveLength(0);
+  const neighbour = combat.spawnOne('goat', v(1.8, ISLAND_Y, 0), 1);
+  expect(combat.playerMelee(arc, 'followThrough')).toBe(0);
+  expect(neighbour.hp).toBe(neighbour.maxHp);
+});
+
 it('lets the first shoulder ram finish its skid, nuzzle a nearby apple and take a deliberate rematch', () => {
   h = harness({ R: 35, level: 1 });
   const { combat, player } = h;

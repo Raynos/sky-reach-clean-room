@@ -81,7 +81,9 @@ export interface Combat {
     opts?: { spawnId?: string; platform?: Platform | null; engaged?: boolean },
   ): Enemy;
   update(dt: number): void;
-  playerMelee(sweep: MeleeSweep): number;
+  /** A follow-through can only intercept a ram. It cannot hit ordinary
+   * targets again, return another puff, or retrigger a stagger. */
+  playerMelee(sweep: MeleeSweep, phase?: 'followThrough'): number;
   playerShoot(shot: PlayerShot): Projectile;
   nearest(
     pos: Vector3,

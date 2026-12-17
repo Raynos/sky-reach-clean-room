@@ -203,6 +203,7 @@ export class Player implements PlayerPort {
   private swingT = 0;
   private swingDur = 0;
   private swingHitDone = false;
+  private fanArc: MeleeSweep | null = null;
   private combo = 0;
   private comboReset = 0;
   private queued = false;
@@ -1484,6 +1485,14 @@ export class Player implements PlayerPort {
       if (!this.swingHitDone && this.swingT >= this.swing.hit) {
         this.swingHitDone = true;
         this.resolveSwing(this.swing, set.tag);
+      } else if (this.fanArc && this.combat && this.swingT < 1 &&
+                 (this.swingT - this.swing.hit) * this.swingDur <= .18) {
+        // A charge can meet the last edge of the open fan. Keep the
+        // original arc in the air until the wrist folds, even on a miss.
+        if (this.combat.playerMelee(this.fanArc, 'followThrough')) {
+          this.fanArc = null;
+          this.sinceCombat = 0;
+        }
       }
       // lunge during the wind-in
       if (this.swingT < this.swing.hit && this.grounded) {
@@ -1507,6 +1516,7 @@ export class Player implements PlayerPort {
       this.swingT = 0;
       this.swingDur = sw.dur / speedMul;
       this.swingHitDone = false;
+      this.fanArc = null;
       this.guardT = 6;
       this.pickTarget(6.5, cls === 'fan');
       if (!this.target && mag > 0.2) this.yaw = Math.atan2(_move.x, _move.z);
@@ -1523,6 +1533,7 @@ export class Player implements PlayerPort {
     const sweep: MeleeSweep = { origin, dir, range: sw.range, arcDeg: sw.arc, height: 2.4, power: sw.power, knock: sw.knock, lift: sw.lift, stagger: sw.stagger, tag };
     const hits = c ? c.playerMelee(sweep) : 0;
     if (hits > 0) this.sinceCombat = 0;
+    this.fanArc = tag === 'fan' && !hits ? sweep : null;
     bus.emit('playerSwingHit', { hits, tag, origin, dir, range: sw.range, arcDeg: sw.arc, final: sw.power > 1.6, anim: sw.anim });
   }
 

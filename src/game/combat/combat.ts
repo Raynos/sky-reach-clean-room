@@ -484,7 +484,8 @@ export function createCombat(deps: CombatDeps): Combat {
 
   // ───────────────────────── player actions ─────────────────────────
 
-  function playerMelee(sweep: MeleeSweep): number {
+  function playerMelee(sweep: MeleeSweep, phase?: 'followThrough'): number {
+    if (phase && (sweep.tag !== 'fan' || !sim.mobs.some(m => m.attackId === 'ram' && m.state === 'attack'))) return 0;
     const st = (sim.stats = deps.stats());
     const o = sweep.origin;
     let fx = sweep.dir.x, fz = sweep.dir.z;
@@ -493,7 +494,7 @@ export function createCombat(deps: CombatDeps): Combat {
     fz /= fl;
     const half = (sweep.arcDeg * Math.PI) / 360;
     let count = 0;
-    if (sweep.tag === 'fan' || sweep.isGust) count += proj.reversePuffs(sweep);
+    if (!phase && (sweep.tag === 'fan' || sweep.isGust)) count += proj.reversePuffs(sweep);
     // snapshot the length: adds summoned by a boss mid-swing must not be hit by it
     const mobs = sim.mobs;
     const n = mobs.length;
@@ -505,6 +506,7 @@ export function createCombat(deps: CombatDeps): Combat {
       const lateTell = m.state === 'windup' && m.stateTime >= m.stateDur * 0.5;
       const reversingRam = sweep.tag === 'fan' && m.kind === 'goat' && m.attackId === 'ram' &&
         (lateTell || (m.state === 'attack' && m.hitMask === 0));
+      if (phase && (!reversingRam || m.state !== 'attack')) continue;
       const reversingGale = sweep.tag === 'fan' && m.kind === 'vane' && m.attackId === 'gale_sweep' && lateTell;
       if (d - m.radius > (reversingRam || reversingGale ? Math.max(4.5, sweep.range) : sweep.range)) continue;
       if (m.pos.y > o.y + sweep.height || m.pos.y + m.height < o.y - sweep.height) continue;
