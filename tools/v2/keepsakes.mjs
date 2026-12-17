@@ -1,0 +1,75 @@
+// Staged local art review. Change only the disposable save. The actors,
+// quest scenery, shaders, waves and anchors are the shipped ones.
+import {connect,browserUrlAsync,closeSession} from '../media/cdp.mjs';
+import fs from 'node:fs';
+import {join} from 'node:path';
+const [url,out,shots='wick,case,ora,clock,kite',view='d',flags='after']=process.argv.slice(2);
+if(!out||!['127.0.0.1','localhost','[::1]'].includes(new URL(url).hostname))throw Error('Local build and output folder required.');
+const init=fs.readFileSync(new URL('../media/init.js',import.meta.url),'utf8');
+fs.mkdirSync(out,{recursive:true});
+const id='souvenirs-'+process.pid,p=await connect(await browserUrlAsync(id)),errors=[],records=[];
+p.on(m=>{if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails?.exception?.description)});
+const prepare=()=>{
+  const g=__dbg.game,z=g.zone,p=g.player,e=g.engine,r=g.rpg,s=g.sites;
+  __media.freeze();
+  g.hud.root.style.display='none';
+  const v=(x=0,y=0,z=0)=>p.pos.clone().set(x,y,z);
+  const deck=z.kitewick.node,render=e.render;
+  const cameras={
+    wick:[deck,[11.96,1.635,8.605],[11.756,1.872,6.879],41],
+    case:[deck,[11.91,1.785,9.03],[10.71,2.234,4.713],43],
+    corner:[deck,[13.29,2.368,7.27],[8.16,2.94,3.589],49],
+    ora:[deck,[-6.52,2.49,3.79],[-5.371,1.885,-.46],43],
+    note:[deck,[-6.55,2.818,3.741],[-5.22,2.47,2.201],38],
+    clock:[deck,[14.128,1.86,6.14],[11.41,1.85,5.87],43],
+    kite:[deck,[2.376,8.691,-4.006],[-3.459,7.028,3.209],44],
+    launch:[deck,[0,6,0],[13.1,9.622,16.71],58],
+  };
+  window.study=(name,flags)=>{
+    const after=flags!=='before',all=flags==='all';
+    const award=name.startsWith('badge-')?name.slice(6):'goat_rare';
+    for(const id of ['ora_chimes_arranged','dell_bells_returned','pim_vista_sketches','fenn_lantern_shortcut',
+       'brisa_post_delivered','ferry_crew_rescued','quill_passage_open','nan_nets_rehung','suli_flock_repaired','hesk_home_light']){
+      r.core.setFlag(id,Number(after));
+    }
+    const found=(kind,count)=>r.core.state.collectibles[kind]=Array.from({length:after?count:0},(_,i)=>kind+'_'+(i+1));
+    found('chime',all?30:9);
+    found('vista',all?8:5);
+    r.core.setFlag('village_kite',after?1:0);
+    r.core.setFlag('brisa_post_ms',after?flags==='slow'?70377:43601:0);
+    if(after){r.keepsakes.earn(award);if(!r.keepsakes.hangTrophy(award))throw Error(award);}
+    const [origin,to,from,fov]=cameras[name.startsWith('badge-')?'wick':name];
+    const world=(offset)=>origin.isVector3?origin.clone().add(v(...offset)):origin.localToWorld(v(...offset));
+    const start=world(to);
+    p.resetRide(start.clone().add(v(0,1,.5)),1);
+    for(let j=0;j<4;j++){
+      e.render=()=>{};try{g.frame(1/30);}finally{e.render=render;}
+    }
+    p.root.visible=false;
+    const at=world(to),cam=e.camera;
+    z.npcs.update(.03,at,world(from),null);
+    cam.position.copy(world(from));cam.lookAt(at);
+    cam.near=.032;cam.fov=fov*(innerWidth<innerHeight?1.63:1);
+    cam.updateProjectionMatrix();cam.updateMatrixWorld();
+    e.shadowFocus.copy(at);
+    g.sky.update(cam.position);g.world.update(cam.position);e.time=3.11;e.render(0);
+    return {name,flags,award:r.keepsakes.trophy,at:at.toArray(),from:cam.position.toArray(),time:z.time,level:r.level};
+  };
+};
+try{
+  await p.initScript('window.__MEDIA_OPTS={fresh:false,touch:false,virtualNow:true};\n'+init);
+  const [width,height,dpr]={d:[1360,820,1],p:[402,874,2],l:[874,402,2]}[view];
+  await p.viewport(width,height,dpr);
+  await p.open(url.replace(/\/$/,'')+'/?media&fresh&res=1&nogov&tier='+(view==='d'?'desktop':'phone')+'&look=plum');
+  await p.eval('new Promise((ok,fail)=>{let i=0;const ready=()=>window.__dbg?.game?ok(1):++i>160?fail(new Error(document.body.innerText)):setTimeout(ready,100);ready()})');
+  await p.eval('('+prepare+')()');
+  for(const name of shots.split(',')){
+    const row=await p.eval('study('+JSON.stringify(name)+','+JSON.stringify(flags)+')');
+    if(errors.length)throw Error(errors.join('\n').slice(-1000));
+    const stem=name+'-'+flags+'-'+view;
+    records.push(row);
+    fs.writeFileSync(join(out,stem+'.jpg'),await p.shot(width,height,1,94));
+    console.log(stem);
+  }
+  fs.writeFileSync(join(out,'study-'+flags+'-'+view+'.json'),JSON.stringify(records,null,2)+'\n');
+}finally{p.close();await closeSession(id)}
