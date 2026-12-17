@@ -110,7 +110,8 @@ export class Director {
   private collectibleCount = -1;
 
   private froze = false;
-  private resp = { active: false, reason: 'fell' as RespawnReason, t: 0, dur: 0, shrine: null as string | null };
+  private enteredKeel = false;
+  private resp = { active: false, reason: 'fell' as RespawnReason, t: 0, dur: 0, shrine: null as string | null, retryKeel: false };
 
   private stepDirty = true;
   private gateDirty = true;
@@ -284,6 +285,7 @@ export class Director {
     if (this.resp.active) this.updateRespawn(dt);
     if (live) {
       this.updateZones();
+      if (pl.grounded) this.enteredKeel = this.inZone('rootvault_heart');
       this.updateShrineArrival(dt);
       this.campaign.update(dt, this.canStartHappening());
       this.startCrewHappening();
@@ -635,6 +637,7 @@ export class Director {
     r.t = 0;
     r.dur = RESPAWN_SECONDS[reason];
     r.shrine = this.liveHarrow() ? 'storm_crown' : null;
+    r.retryKeel = !r.shrine && this.enteredKeel && this.killWanted('boss_keelwarden');
     if (reason === 'died') this.host.player.die();
     this.host.rpg.dialog.close();
     this.bus.emit('respawnBegin', { reason, seconds: r.dur });
@@ -659,15 +662,27 @@ export class Director {
     r.t += dt;
     if (r.t < r.dur) return;
     const rpg = this.host.rpg;
-    const yaw = this.shrinePoint(_v, r.shrine ?? rpg.lastShrine);
+    const retryYaw = r.retryKeel ? this.keelRetryPoint(_v) : null;
+    const yaw = retryYaw ?? this.shrinePoint(_v, r.shrine ?? rpg.lastShrine);
     if (r.reason === 'died' || rpg.dead) rpg.respawn();
     this.host.player.revive(_v, yaw);
+    this.enteredKeel = false;
     r.active = false;
     this.bus.emit('playerRespawned', {});
   }
 
   private liveHarrow(): boolean {
     return this.host.combat.enemies.some((e) => e.kind === 'vane' && e.alive && e.engaged);
+  }
+
+  private keelRetryPoint(out: Vector3): number | null {
+    const vent = this.host.ways?.ways.find((way) => way.id === 'vent:rootvault_g3-rootvault_heart');
+    const gallery = this.host.sites.pos('rootvault_g3');
+    if (!vent?.open() || !gallery) return null;
+    const edge = vent.from.pos;
+    const yaw = Math.atan2(edge.x - gallery.x, edge.z - gallery.z);
+    out.set(edge.x - Math.sin(yaw) * 3.2, edge.y + 0.06, edge.z - Math.cos(yaw) * 3.2);
+    return this.host.ground?.isOpenGround(out) ? yaw : null;
   }
 
   private tryCrownCatch(): void {
@@ -1423,6 +1438,7 @@ export class Director {
     if (this.boss) this.bus.emit('bossDisengaged', { enemy: this.boss });
     this.boss = null;
     this.resp.active = false;
+    this.enteredKeel = false;
     this.stepDirty = true;
     this.gateDirty = true;
     this.markerT = -1e9;

@@ -6,6 +6,7 @@ import { Player } from '../../src/player/player';
 import { createRpg } from '../../src/game/rpg';
 import { memoryStorage } from '../../src/game/rpg/save';
 import { createCombat } from '../../src/game/combat';
+import { createDirector } from '../../src/game/director';
 import type { ZoneCtx } from '../../src/world/zone';
 import { seeded } from '../combat/helpers';
 import { buildRealWorld, type BuiltWorld } from './harness';
@@ -13,16 +14,16 @@ import { buildRealWorld, type BuiltWorld } from './harness';
 let world: BuiltWorld;
 let player: Player;
 let rpg: ReturnType<typeof createRpg>;
+const pad = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, scheme: 'kbm', pressed: () => false, held: () => false };
+const rig = {
+  yaw: 0, pitch: 0, ads: 0, adsTarget: 0,
+  position: new Vector3(0, -1e4, 0), camera: { fov: 60, aspect: 1 },
+  look() {}, shake() {}, dip() {}, recoil() {}, snapBehind(yaw: number) { this.yaw = yaw; },
+};
 beforeAll(async () => {
   world = await buildRealWorld();
   const { physics, zone, sites, flows } = world;
   rpg = createRpg({ storage: memoryStorage(), autoload: false });
-  const pad = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, scheme: 'kbm', pressed: () => false, held: () => false };
-  const rig = {
-    yaw: 0, pitch: 0, ads: 0, adsTarget: 0,
-    position: new Vector3(0, -1e4, 0), camera: { fov: 60, aspect: 1 },
-    look() {}, shake() {}, dip() {}, recoil() {}, snapBehind(yaw: number) { this.yaw = yaw; },
-  };
   player = new Player(physics, pad as unknown as Input, rig as unknown as CameraRig, rpg);
   const combat = createCombat({ world: physics, player, stats: () => rpg.combatStats(), rng: seeded(86) });
   player.combat = combat;
@@ -31,6 +32,7 @@ beforeAll(async () => {
   physics.step(1 / 60);
   sites.update();
 }, 30_000);
+
 afterAll(() => rpg.dispose());
 
 it('sweeps a full rider down all four Rootvault vents without going through a gallery', () => {
@@ -120,3 +122,79 @@ it('links the gallery machinery and each real vent brake to the quest state', ()
     rpg.core.state.quests.active = rpg.core.state.quests.active.filter(q => q.id !== 'mq05');
   }
 });
+
+it('returns a lost Keelwarden attempt to the last vent and reenters the fight with one ride', () => {
+  const { zone, physics, sites, world: islands } = world;
+  const combat = player.combat!;
+  const director = createDirector({ rpg, player, combat, sites, input: pad, ways: zone.ways, islands: islands.byId, world: physics, ground: physics },
+    { storage: memoryStorage(), ambient: [], happenings: false });
+  const run = (seconds: number, until?: () => boolean) => {
+    const dt = 1 / 60;
+    for (let i = 0; i < Math.round(seconds / dt); i++) {
+      physics.step(dt);
+      player.update(dt);
+      sites.update();
+      combat.update(dt);
+      rpg.update(dt);
+      director.update(dt);
+      zone.update(dt);
+      if (until?.()) break;
+    }
+  };
+  const boss = () => combat.enemies.find(enemy => enemy.defId === 'boss_keelwarden' && enemy.alive);
+  const vent = zone.ways.ways.find(way => way.id === 'vent:rootvault_g3-rootvault_heart')!;
+  rpg.core.state.quests.active.push({ id: 'mq05', step: 3, progress: [0] });
+  for (const id of ['rootvault_g1', 'rootvault_g2', 'rootvault_g3']) rpg.core.setFlag(id);
+  rpg.unlockShrine('anchorhold');
+  rpg.core.addMarks(250);
+  try {
+    player.resetRide(sites.pos('rootvault_g3')!, 0);
+    run(0.2);
+    rpg.takeDamage(1e7);
+    run(2.8);
+    expect(director.zone).toBe('anchorhold');
+
+    player.resetRide(vent.from.pos, 0);
+    run(4.5, () => !!boss() && player.grounded && director.zone === 'rootvault_heart');
+    expect(director.zone).toBe('rootvault_heart');
+    expect(player.grounded).toBe(true);
+    const first = boss()!;
+    expect(first).toBeDefined();
+    combat.playerMelee({ origin: first.pos.clone().add(new Vector3(0, 1, 0)), dir: new Vector3(0, 0, 1),
+      range: 2, arcDeg: 360, height: 3, power: 2, knock: 0, lift: 0, stagger: 0, tag: 'fan' });
+    expect(first.hp).toBeLessThan(first.maxHp);
+    const marks = rpg.marks;
+    rpg.takeDamage(1e7);
+    run(2.9);
+    expect(rpg.marks).toBeLessThan(marks);
+    expect(rpg.lastShrine).toBe('anchorhold');
+    expect(director.zone).toBe('rootvault_g3');
+    expect(physics.isOpenGround(player.pos)).toBe(true);
+    expect(player.pos.distanceTo(vent.from.pos)).toBeLessThan(4);
+    expect(player.launched).toBe(false);
+    expect(vent.open()).toBe(true);
+
+    rig.yaw = Math.atan2(vent.from.pos.x - player.pos.x, vent.from.pos.z - player.pos.z);
+    pad.move.y = 0.7;
+    run(1.1, () => player.launched);
+    pad.move.y = 0;
+    expect(player.launched).toBe(true);
+    run(3.9, () => !!boss() && player.grounded && director.zone === 'rootvault_heart');
+    expect(director.zone).toBe('rootvault_heart');
+    expect(player.grounded).toBe(true);
+    const next = boss()!;
+    expect(next).not.toBe(first);
+    expect(next.hp).toBe(next.maxHp);
+    expect(rpg.flag('rootvault_g3')).toBe(1);
+
+    const beforeFall = rpg.marks;
+    player.resetRide(player.pos.clone().setY(physics.cloudY), 0);
+    run(1.0);
+    expect(director.zone).toBe('rootvault_g3');
+    expect(rpg.marks).toBeLessThan(beforeFall);
+  } finally {
+    pad.move.y = 0;
+    director.dispose();
+    rpg.core.state.quests.active = rpg.core.state.quests.active.filter(q => q.id !== 'mq05');
+  }
+}, 30_000);
