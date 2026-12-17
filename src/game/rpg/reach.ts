@@ -1,6 +1,7 @@
 import { REACH_CALLS, type ReachCallId } from '../data/reach';
 import type { RpgCore } from './core';
 import type { HappeningAnnouncement } from './events';
+import type { TrackedQuestView } from './quests';
 
 export type ReachReply = 'meet' | 'go_ahead';
 
@@ -9,6 +10,7 @@ export interface ReachCall {
   npc: string;
   name: string;
   site: string;
+  goal: string;
   text: string;
   heard: boolean;
   reply: ReachReply | null;
@@ -24,6 +26,7 @@ interface Entry {
 export class ReachChannel {
   private entries = new Map<ReachCallId, Entry>();
   private clock = 0;
+  private followed: ReachCallId | null = null;
 
   constructor(private readonly core: RpgCore) {}
 
@@ -42,6 +45,33 @@ export class ReachChannel {
 
   get calls(): readonly ReachCall[] {
     return [...this.entries.values()].reverse().map(({ call }) => ({ ...call }));
+  }
+
+  get following(): Readonly<ReachCall> | null {
+    return this.followed ? this.entries.get(this.followed)?.call ?? null : null;
+  }
+
+  get tracker(): TrackedQuestView | null {
+    const call = this.following;
+    if (!call) return null;
+    return {
+      id: `reach:${call.id}`, title: `${call.name}’s call`, kind: 'side',
+      stepTitle: call.goal, stepIndex: 0, stepCount: 1, hint: call.site,
+      timeLeft: this.secondsLeft(call.id),
+      objectives: [{ text: call.goal, have: 0, need: 1, done: false, optional: false }],
+    };
+  }
+
+  /** A reply leaves the current quest in place until the player chooses to follow. */
+  follow(id: ReachCallId): boolean {
+    const call = this.entries.get(id)?.call;
+    if (!call?.active || !call.reply || this.followed === id) return false;
+    this.setFollowing(id);
+    return true;
+  }
+
+  stopFollowing(): void {
+    this.setFollowing(null);
   }
 
   /** Time remaining in the world. Menus hold the same clock as the invitation. */
@@ -86,6 +116,7 @@ export class ReachChannel {
     const call = this.entries.get(id)?.call;
     if (!call?.active) return;
     call.active = false;
+    if (this.followed === id) this.stopFollowing();
     this.changed();
   }
 
@@ -97,7 +128,14 @@ export class ReachChannel {
   clear(): void {
     this.entries.clear();
     this.clock = 0;
+    this.stopFollowing();
     this.changed();
+  }
+
+  private setFollowing(id: ReachCallId | null): void {
+    if (id === this.followed) return;
+    this.followed = id;
+    this.core.emit('reachTrackingChanged', { id });
   }
 
   private changed(): void {

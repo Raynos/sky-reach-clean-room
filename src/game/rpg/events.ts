@@ -5,6 +5,7 @@ import type { Rarity } from '../contracts';
 import type { EquipSlot } from '../data/items';
 import type { FerryCargoStatus } from './ferry';
 import type { ReachCall, ReachReply } from './reach';
+import type { ReachCallId } from '../data/reach';
 import type { CourierMode } from './courier';
 import type { CrewVoyage } from '../data/crew';
 
@@ -74,6 +75,7 @@ declare module '../../core/events' {
     ferryCargoChanged: { status: FerryCargoStatus };
     reachChanged: { unread: number };
     reachReplied: ReachCall & { reply: ReachReply };
+    reachTrackingChanged: { id: ReachCallId | null };
     courierChanged: { trial: { mode: CourierMode; remaining: number } | null };
     crewVoyageChanged: { voyage: CrewVoyage | null; ashore: boolean; ready: boolean };
     bountiesChanged: {};

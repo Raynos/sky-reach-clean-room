@@ -292,6 +292,41 @@ describe('Reach calls', () => {
     rpg.dispose();
   });
 
+  it('lets a replied call temporarily take the tracker and resumes a previous bounty on stop or expiry', () => {
+    const { rpg, bus } = makeHarness();
+    const markers: (string | null)[] = [];
+    bus.on('reachTrackingChanged', ({ id }) => markers.push(id));
+    const quest = rpg.trackedQuest?.id;
+    const bounty = rpg.bounties.list()[0];
+    expect(rpg.bounties.accept(bounty.id).ok).toBe(true);
+    rpg.bounties.track(bounty.id);
+    const previous = rpg.trackedActivity?.id;
+
+    expect(rpg.reach.post('merchant_balloon')).toBe(true);
+    expect(rpg.reach.follow('merchant_balloon')).toBe(false);
+    expect(rpg.reach.reply('merchant_balloon', 'go_ahead')).toBe(true);
+    expect(rpg.trackedActivity?.id).toBe(previous);
+    expect(rpg.reach.follow('merchant_balloon')).toBe(true);
+    expect(rpg.trackedActivity).toMatchObject({ id: 'reach:merchant_balloon', title: 'Bartleby’s call', timeLeft: 180 });
+    expect(rpg.trackedQuest?.id).toBe(quest);
+    expect(rpg.bounties.tracked?.id).toBe(bounty.id);
+    expect(rpg.reach.follow('merchant_balloon')).toBe(false);
+
+    rpg.reach.stopFollowing();
+    expect(rpg.trackedActivity?.id).toBe(previous);
+    expect(rpg.reach.follow('merchant_balloon')).toBe(true);
+    rpg.reach.update(179);
+    expect(rpg.trackedActivity?.timeLeft).toBe(1);
+    rpg.reach.update(1);
+    expect(rpg.reach.following).toBeNull();
+    expect(rpg.trackedActivity?.id).toBe(previous);
+    expect(rpg.reach.follow('merchant_balloon')).toBe(false);
+    expect(rpg.reach.post('merchant_balloon')).toBe(true);
+    expect(rpg.reach.follow('merchant_balloon')).toBe(false);
+    expect(markers).toEqual(['merchant_balloon', null, 'merchant_balloon', null]);
+    rpg.dispose();
+  });
+
   it('remembers mute but leaves a stale reply behind on Continue', () => {
     const h = makeHarness();
     h.rpg.reach.setMuted(true);
@@ -299,11 +334,13 @@ describe('Reach calls', () => {
     expect(h.rpg.reach.unread).toBe(0);
     expect(h.rpg.reach.calls[0].heard).toBe(true);
     h.rpg.reach.reply('first_road', 'meet');
+    expect(h.rpg.reach.follow('first_road')).toBe(true);
     h.rpg.save();
     const continued = makeHarness({ storage: h.storage });
     expect(continued.rpg.reach.muted).toBe(true);
     expect(continued.rpg.reach.waitingAt('brisa')).toBeNull();
     expect(continued.rpg.reach.calls).toEqual([]);
+    expect(continued.rpg.reach.following).toBeNull();
     continued.rpg.dispose();
     h.rpg.dispose();
   });
@@ -402,12 +439,18 @@ describe('happenings', () => {
     }
   });
 
-  it('merchant balloon opens its shop only while running', () => {
+  it('finishing Bartleby’s call restores the previous tracker while his shop stays open', () => {
     const h = makeHarness();
     h.rpg.dev.addMarks(1000);
     expect(h.rpg.shop.view('balloon')!.open).toBe(false);
+    const previous = h.rpg.trackedActivity?.id;
     h.rpg.happenings.start('merchant_balloon');
+    expect(h.rpg.reach.reply('merchant_balloon', 'meet')).toBe(true);
+    expect(h.rpg.reach.follow('merchant_balloon')).toBe(true);
     h.bus.emit('interacted', { id: 'merchant_balloon' });
+    expect(h.rpg.reach.calls[0].active).toBe(false);
+    expect(h.rpg.reach.following).toBeNull();
+    expect(h.rpg.trackedActivity?.id).toBe(previous);
     expect(h.rpg.happenings.isActive('merchant_balloon')).toBe(true);
     expect(h.rpg.shop.buy('balloon', 'tonic_major').ok).toBe(true);
     h.rpg.happenings.stop('merchant_balloon');

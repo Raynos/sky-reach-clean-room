@@ -140,7 +140,10 @@ export class Rpg {
   private subscribe(): void {
     const bus = this.core.bus;
     const on = <K extends keyof GameEvents>(k: K, fn: (p: GameEvents[K]) => void) => this.offs.push(bus.on(k, fn));
-    on('npcTalked', (p) => this.dialog.onTalk(p.npcId));
+    on('npcTalked', (p) => {
+      this.dialog.onTalk(p.npcId);
+      if (p.npcId === 'ilse') this.reach.close('ferry_saved');
+    });
     on('locationReached', (p) => {
       if (['westgate_duel', 'orchard1', 'orchard2', 'kitewick', 'kitewick_square'].includes(p.id)) {
         this.milestone('westgate_departed');
@@ -183,6 +186,10 @@ export class Rpg {
     });
     on('happeningStarted', (p) => {
       if (p.id === 'starfall' || p.id === 'mossback_song' || p.id === 'merchant_balloon') this.reach.post(p.id, p.announcement);
+    });
+    on('happeningUpdated', ({ id, have, need }) => {
+      // The visit is complete, even while Bartleby stays open for trade.
+      if (id === 'merchant_balloon' && have >= need) this.reach.close(id);
     });
     on('ferryCargoChanged', (p) => {
       if (p.status === 'at_risk') this.reach.post('ferry_warning');
@@ -435,7 +442,7 @@ export class Rpg {
     return this.quests.tracked;
   }
   get trackedActivity(): TrackedQuestView | null {
-    return this.courier.tracker ?? this.bounties.tracked?.tracker ?? this.trackedQuest;
+    return this.courier.tracker ?? this.reach.tracker ?? this.bounties.tracked?.tracker ?? this.trackedQuest;
   }
   get questLog(): QuestLogEntry[] {
     return this.quests.log;

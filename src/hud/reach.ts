@@ -2,7 +2,6 @@
  * resident who can take a job at the dock. No network or text input. */
 import type { Rpg } from '../game/rpg';
 import type { ReachCall } from '../game/rpg/reach';
-import type { MenuSites } from './menus';
 import { PLACE_NAMES } from '../world/names';
 import { ITEMS } from '../game/data/items';
 import { NPC_LOOKS } from '../world/npcs';
@@ -39,7 +38,7 @@ function likeness(id:string|undefined,glyph='talk'){
 export class ReachHistory {
   private logs: Record<LogTab,Entry[]>={Journey:[],Battle:[]};
   private release:(()=>void)[]=[];
-  constructor(private rpg:Rpg,private places:MenuSites){
+  constructor(private rpg:Rpg,private hasDestination:(call:ReachCall)=>boolean){
     const bus=rpg.core.bus;
     const add=(subject:string,line:string,badge='scroll',from?:string)=>this.log('Journey',{subject,line,badge,from});
     const fight=(subject:string,line:string,badge='fan')=>this.log('Battle',{subject,line,badge});
@@ -78,7 +77,7 @@ export class ReachHistory {
     if(tab==='Journey'&&lines[0]?.subject===e.subject&&lines[0]?.line===e.line)return;
     lines.unshift(e);if(lines.length>96)lines.pop();
   }
-  private call(call:ReachCall,rebuild:()=>void,show:(call:ReachCall)=>void){
+  private call(call:ReachCall,rebuild:()=>void,show:(call:ReachCall)=>void,follow:(call:ReachCall)=>void){
     const live=this.rpg.reach;
     const line=document.createElement('article');
     line.className='reach-call'+(call.active?'':' expired');
@@ -102,11 +101,17 @@ export class ReachHistory {
       const quote=copy('span',call.reply==='meet'?'You · I’ll meet you there':'You · Go ahead');
       row.append(quote);
     }
-    if(call.active&&this.places.get(call.site))row.append(action('Show on map',()=>show(call),'on-chart'));
+    if(call.active&&this.hasDestination(call)){
+      if(call.reply){
+        const following=live.following?.id===call.id;
+        row.append(action(following?'Stop following':'Follow call',()=>follow(call),following?'':'answer'));
+      }
+      row.append(action('Show on map',()=>show(call),'on-chart'));
+    }
     if(row.childElementCount)body.append(row);
     return line;
   }
-  pane(tab:ReachTab,rebuild:()=>void,show:(c:ReachCall)=>void) {
+  pane(tab:ReachTab,rebuild:()=>void,show:(c:ReachCall)=>void,follow:(c:ReachCall)=>void) {
     const live=this.rpg.reach;
     const root=document.createElement('div');root.className='reach-log mn-pane';
     root.dataset.scroll='dispatch';
@@ -123,7 +128,7 @@ export class ReachHistory {
     if(tab==='Calls'){
       if(live.unread)live.markRead();
       const calls=[...live.calls].sort((a,b)=>Number(b.active)-Number(a.active));
-      for(const call of calls)root.append(this.call(call,rebuild,show));
+      for(const call of calls)root.append(this.call(call,rebuild,show,follow));
     }else{
       for(const item of this.logs[tab]){
         const line=document.createElement('article');

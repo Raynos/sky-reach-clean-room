@@ -189,6 +189,37 @@ describe('happenings', () => {
     r.use('merchant_balloon');
     expect(r.rpg.happenings.active[0].have).toBe(1);
   });
+
+  it('routes a followed balloon call to the current berth and restores the tracked quest after a visit', () => {
+    r = makeRig();
+    r.npc('oda', -20, 3);
+    r.site('merchant_current_berth', 35, -14);
+    r.site('merchant_bartleby_post', 120, 40);
+    r.npc('merchant_balloon', 42, 10, 'object');
+    r.npc('bartleby', 46, 13);
+    r.run(0.4);
+    const before = r.director.waypoint?.target?.clone();
+    expect(before?.toArray()).toEqual([-20, ISLAND_Y, 3]);
+    expect(r.director.startHappening('merchant_balloon')).toBe(true);
+    expect(r.rpg.reach.reply('merchant_balloon', 'go_ahead')).toBe(true);
+    expect(r.director.waypoint?.target?.equals(before!)).toBe(true);
+    expect(r.rpg.reach.follow('merchant_balloon')).toBe(true);
+    expect(r.director.waypoint?.target?.toArray()).toEqual([35, ISLAND_Y, -14]);
+
+    r.sites.get('merchant_current_berth')!.pos.set(60, ISLAND_Y, -12);
+    r.run(0.3);
+    expect(r.director.waypoint?.target?.toArray()).toEqual([60, ISLAND_Y, -12]);
+    r.rpg.reach.stopFollowing();
+    expect(r.director.waypoint?.target?.equals(before!)).toBe(true);
+    expect(r.rpg.reach.follow('merchant_balloon')).toBe(true);
+    r.player.platform = { id: 'merchant_balloon', carry: () => 0 };
+    r.run(0.3);
+    expect(r.director.waypoint?.target?.toArray()).toEqual([46, ISLAND_Y, 13]);
+    expect(r.director.waypoint?.instruction).toBe('Talk to Bartleby aboard the basket');
+    r.use('merchant_balloon');
+    expect(r.rpg.happenings.isActive('merchant_balloon')).toBe(true);
+    expect(r.director.waypoint?.target?.equals(before!)).toBe(true);
+  });
 });
 
 describe('ferry escort', () => {

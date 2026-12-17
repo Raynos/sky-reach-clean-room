@@ -28,6 +28,7 @@ import { SALVAGE_RETURN_WIND } from '../data/crew';
 import { AMBIENT_SPAWNS, HELD_BY } from '../data/spawns';
 import { STARTER_RAM_FLAG, WINDGLASS_LINES } from '../data/journey';
 import type { NpcMarker, StorageLike } from '../rpg';
+import type { ReachCall } from '../rpg/reach';
 import {
   defaultStorage, deserialize, DIRECTOR_KEY, DIRECTOR_VERSION, newerSave,
   parseDirectorSave, readSavePair, writeSavePair, type DirectorSave,
@@ -289,6 +290,11 @@ export class Director {
     });
     on('reachReplied', (p) => {
       if (p.id === 'ferry_watch') this.campaign.ferryWatch.reply(p.reply);
+    });
+    on('reachTrackingChanged', () => {
+      // The player can choose a different marker while the world clock is paused.
+      this.airTick = 0;
+      this.refreshWaypoint();
     });
     on('bountiesChanged', () => { this.waypointT = 0; });
     on('courierChanged', () => { this.waypointT = 0; });
@@ -945,6 +951,22 @@ export class Director {
     this.wp.near = WAYPOINT_NEAR;
     this.followSuliOnDeck = false;
     const trial = rpg.courier.active;
+    const call = rpg.reach.following;
+    if (!trial && call) {
+      const wp = this.wp;
+      const label = this.reachDestination(call, wp.pos);
+      if (label) {
+        wp.label = label;
+        wp.hold = '';
+        this.routeWaypoint(wp, `reach:${call.id}`);
+        if (!wp.kind && label !== call.goal) {
+          wp.instruction = label;
+          wp.near = 2.5;
+        }
+        this.waypoint = wp;
+        return;
+      }
+    }
     if (!trial && this.refreshBountyWaypoint()) return;
     const tq = trial ? null : rpg.trackedQuest;
     const step = tq ? QUESTS[tq.id]?.steps[tq.stepIndex] : undefined;
@@ -953,7 +975,7 @@ export class Director {
       const crew = rpg.crewVoyage ? rpg.crew.nextTask ?? { id: 'kitewick_helm', label: rpg.crewVoyageReady ? 'Return to the bridle and sail home' : 'Take the bridle to depart' } : null;
       const happening = this.starfall.mouth ? { id: this.starfall.mouth, label: 'Catch the falling windglass in the current' }
         : rpg.happenings.isActive('mossback_song') ? { id: 'mossback_listen', label: 'Listen by Mossback’s shrine' }
-        : rpg.happenings.isActive('merchant_balloon') ? { id: 'merchant_current_berth', label: 'Meet the merchant balloon at its mooring' }
+        : rpg.happenings.active.some(h => h.id === 'merchant_balloon' && h.have < h.need) ? { id: 'merchant_current_berth', label: 'Meet the merchant balloon at its mooring' }
         : null;
       const task = courier ?? crew ?? this.campaign.repeatRideTarget ?? this.campaign.ferryRecoveryTarget ?? this.campaign.ferryWatch.target ?? happening;
       const wp = this.wp;
@@ -1015,6 +1037,37 @@ export class Director {
       this.stairsUp(wp);
     }
     this.waypoint = found ? wp : null;
+  }
+
+  /** Resolve the same live destination for the quest marker and the chart. */
+  reachDestination(call: Readonly<ReachCall>, out: Vector3): string | null {
+    if (!call.active) return null;
+    const { player, sites, ways } = this.host;
+    let id = call.site;
+    let label = call.goal;
+    if (call.id === 'merchant_balloon') {
+      id = 'merchant_current_berth';
+      const shore = sites.pos(id);
+      if (player.platform?.id === 'merchant_balloon') {
+        id = 'bartleby';
+        label = 'Talk to Bartleby aboard the basket';
+      } else if (shore && player.pos.distanceToSquared(shore) < 11 ** 2 &&
+        ways?.ways.some(way => way.kind === 'rope' && way.to.place === 'merchant_balloon' && way.open())) {
+        id = 'merchant_basket_lip';
+        label = 'Board the balloon at the basket opening';
+      }
+    }
+    if (call.id === 'starfall') id = this.starfall.mouth ?? id;
+    if (call.id === 'first_road') id = this.campaign.flagTarget('first_road_passenger') ?? id;
+    if (call.id === 'ferry_warning') id = 'ferry_deck';
+    if (call.id === 'ferry_saved') id = 'ilse';
+    const ferry = call.id === 'ferry_watch' ? this.campaign.ferryWatch.target
+      : call.id === 'ferry_lost' ? this.campaign.ferryRecoveryTarget : null;
+    if (ferry) {
+      id = ferry.id;
+      label = ferry.label;
+    }
+    return (this.placePos(id, out) || (id !== call.site && this.placePos(call.site, out))) ? label : null;
   }
 
   /** Take the near side of the shrine when its base crosses a walking line to Suli. */
@@ -1130,6 +1183,9 @@ export class Director {
     const ways = this.host.ways;
     if (!ways) return;
     const pl = this.host.player;
+    // The basket can overlap the shore footprint. A visit already aboard
+    // leads straight to the trader instead of sending the rider back across.
+    if (key === 'reach:merchant_balloon' && pl.platform?.id === 'merchant_balloon') return;
     const p = pl.pos;
     if (pl.platform?.id === 'rootvault_lift_car') {
       const gangway = this.host.sites.pos('rootvault_lift_gangway');

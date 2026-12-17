@@ -59,6 +59,7 @@ export interface MenuIsland {
 
 export interface MenuDirector {
   chartRoute?(): ChartRoute | null;
+  reachDestination(call: Readonly<ReachCall>, out: Vector3): string | null;
   readonly discovered: ReadonlySet<string>;
   readonly waypoint: { readonly pos: Vector3; label: string } | null;
   readonly respawning?: boolean;
@@ -358,6 +359,7 @@ interface ShrineInfo {
 
 const INPUT_KEY = 'skyreach.input.v1';
 const _tv = new Vector3();
+const _reachPoint = new Vector3();
 
 class MenuSystem implements Menus {
   private impressions?: Impressions;
@@ -399,7 +401,7 @@ class MenuSystem implements Menus {
 
   constructor(deps: MenuDeps) {
     this.d = deps;
-    this.history = new ReachHistory(deps.rpg, deps.sites);
+    this.history = new ReachHistory(deps.rpg, call => !!deps.director.reachDestination(call, _reachPoint));
     this.loadInputSettings();
 
     this.el = h('div', 'mn hidden');
@@ -718,12 +720,19 @@ class MenuSystem implements Menus {
           this.open('map');
           this.map?.meeting(call);
           this.renderMapSide();
-        }));
+        }, call => this.toggleReachFollow(call)));
         return;
       case 'settings': return this.renderSettings();
       case 'shop': return this.renderShop();
       case 'bounty': return this.renderBounty();
     }
+  }
+
+  private toggleReachFollow(call: Readonly<ReachCall>): void {
+    const reach = this.d.rpg.reach;
+    if (reach.following?.id === call.id) reach.stopFollowing();
+    else if (!reach.follow(call.id)) return;
+    this.close();
   }
 
   private makeSplit(cls: string): Split {
@@ -1214,8 +1223,10 @@ class MenuSystem implements Menus {
       if (b.done) s.append(h('div', 'q-note', `${ICON.check}<span>Done. Bounty-keeper Wick pays out at Kitewick.</span>`));
       s.append(this.secHead('Reward'));
       s.append(h('div', 'rewards', `<span class="rw xp">+${b.rewardXp} xp</span><span class="rw">${marksHtml(b.rewardMarks)}</span>`));
-      sp.acts.append(btn(b.tracker ? 'ghost on' : 'gold', `${ICON.pin}${b.tracker ? 'Stop tracking' : 'Track'}`, () => {
-        rpg.bounties.track(b.tracker ? null : b.id);
+      const tracking = b.tracker && !rpg.reach.following;
+      sp.acts.append(btn(tracking ? 'ghost on' : 'gold', `${ICON.pin}${tracking ? 'Stop tracking' : 'Track'}`, () => {
+        rpg.bounties.track(tracking ? null : b.id);
+        rpg.reach.stopFollowing();
         this.sfx('quest_update');
         this.rebuild();
       }));
@@ -1259,10 +1270,11 @@ class MenuSystem implements Menus {
     }
     s.append(rw);
     if (q.status === 'active') {
-      const tracking = q.tracked && !rpg.bounties.tracked;
+      const tracking = q.tracked && !rpg.bounties.tracked && !rpg.reach.following;
       sp.acts.append(btn(tracking ? 'ghost on' : 'gold', tracking ? `${ICON.pin}Tracking` : `${ICON.pin}Track`, () => {
         rpg.bounties.track(null);
         rpg.quests.track(q.id);
+        rpg.reach.stopFollowing();
         this.sfx('quest_update');
         this.rebuild();
       }, tracking));
@@ -1345,14 +1357,16 @@ class MenuSystem implements Menus {
     const shrines = this.shrines();
     if (pick?.kind === 'meeting') {
       const call = this.d.rpg.reach.calls.find(c => c.id === pick.id);
-      const site = call && this.d.sites.get(call.site);
-      if (call && site) {
-        const gap = site.pos.y - p.y;
+      if (call && this.d.director.reachDestination(call, _reachPoint)) {
+        const gap = _reachPoint.y - p.y;
         const alt = Math.abs(gap)<4?'at your height':Math.round(Math.abs(gap))+' m '+(gap>0?'above':'below')+' you';
-        const distance = Math.round(site.pos.distanceTo(p));
+        const distance = Math.round(_reachPoint.distanceTo(p));
         s.append(h('div', 'map-card', `<div class="mc-ic reach-seal" data-artist="${esc(call.npc)}">${ICON.talk}</div>
           <div><div class="q-kicker">${distance} m away · ${alt}</div><h3 class="q-title">Meet ${esc(call.name)}</h3><p class="q-sum">${esc(call.text)}</p></div>`));
-        sp.acts.append(btn('gold', ICON.talk+'Back to calls', () => this.open('reach')));
+        const following = this.d.rpg.reach.following?.id === call.id;
+        if (call.reply) sp.acts.append(btn(following ? 'ghost' : 'gold',
+          `${ICON.pin}${following ? 'Stop following' : 'Follow call'}`, () => this.toggleReachFollow(call)));
+        sp.acts.append(btn(call.reply ? 'ghost' : 'gold', ICON.talk+'Back to calls', () => this.open('reach')));
       }
     } else if (pick?.kind === 'shrine') {
       const sh = shrines.find((x) => x.id === pick.id);
@@ -1389,6 +1403,10 @@ class MenuSystem implements Menus {
       const track=h('button','map-track',`<i class="gem"></i><div><b>${esc(tracked?.title??'Next stop')}</b><small>${esc(wp?.label??tracked?.stepTitle??'')}${wp?` · ${Math.round(wp.pos.distanceTo(p))} m`:''}</small></div>`);
       track.addEventListener('click',()=>{m.focusLeg(0);this.hideDetail()});
       s.append(track);
+      const call = this.d.rpg.reach.following;
+      if (call && tracked?.id === `reach:${call.id}` && pick?.kind !== 'meeting') {
+        s.append(btn('ghost', 'Stop following', () => this.toggleReachFollow(call)));
+      }
     }
     if(route?.legs.length){
       s.append(this.secHead('Crossings',route.legs.length===1?'Next leg':route.legs.length+' legs'));
@@ -1619,11 +1637,13 @@ class MenuSystem implements Menus {
         prog.append(h('div', 'meter thin', `<i style="transform:scaleX(${Math.min(1, b.have / b.need).toFixed(3)})"></i>`));
         p.append(prog);
       }
+      const tracking = b.tracker && !rpg.reach.following;
       const act = b.done
         ? btn('gold', `${ICON.mark}Collect reward`, () => this.result(rpg.bounties.turnIn(b.id), 'quest_complete', `Paid ${b.rewardMarks} marks.`))
         : b.accepted
-          ? btn(b.tracker ? 'ghost on' : 'gold', `${ICON.pin}${b.tracker ? 'Stop tracking' : 'Track'}`, () => {
-            rpg.bounties.track(b.tracker ? null : b.id);
+          ? btn(tracking ? 'ghost on' : 'gold', `${ICON.pin}${tracking ? 'Stop tracking' : 'Track'}`, () => {
+            rpg.bounties.track(tracking ? null : b.id);
+            rpg.reach.stopFollowing();
             this.sfx('quest_update');
             this.rebuild();
           })
@@ -2062,6 +2082,7 @@ class MapView {
 
   private meetings() {
     return this.d.rpg.reach.calls.filter(c => c.active && (c.reply === 'meet' ||
+      this.d.rpg.reach.following?.id === c.id ||
       this.selected?.kind === 'meeting' && c.id === this.selected.id));
   }
 
@@ -2084,7 +2105,7 @@ class MapView {
   private pickPos(p: MapPick): { x: number; z: number } | null {
     if (p.kind === 'meeting') {
       const call = this.d.rpg.reach.calls.find(c=>c.id===p.id);
-      return call && this.d.sites.get(call.site)?.pos || null;
+      return call && this.d.director.reachDestination(call, _reachPoint) ? _reachPoint : null;
     }
     if (p.kind==='vessel')return this.vessels.find(ship=>ship.id===p.id)?.pos??null;
     if (p.kind === 'island') {
@@ -2204,13 +2225,12 @@ class MapView {
     const player='You · '+a+' m';
     if(this.selected?.kind==='meeting'){
       const call=this.d.rpg.reach.calls.find(c=>c.id===this.selected?.id);
-      const site=call&&this.d.sites.get(call.site);
-      if(call&&site){
-        const gap=Math.round(site.pos.y-p.y);
+      if(call&&this.d.director.reachDestination(call,_reachPoint)){
+        const gap=Math.round(_reachPoint.y-p.y);
         const rise=Math.abs(gap)<4?'Same height':Math.abs(gap)+' m '+(gap>0?'above':'below');
         this.overlook.innerHTML=`<span class="chart-line">Invitation<small>${esc(player)}</small></span>
           <strong>Meet ${esc(call.name)}</strong>
-          <span class="chart-rise">${Math.round(site.pos.distanceTo(p))} m · ${rise}<b>Back to calls</b></span>`;
+          <span class="chart-rise">${Math.round(_reachPoint.distanceTo(p))} m · ${rise}<b>Back to calls</b></span>`;
         this.overlook.title='Back to calls';
         return;
       }
@@ -2358,8 +2378,8 @@ class MapView {
     let best: MapPick | null = null;
     let bd = 26 * 26;
     for (const call of this.meetings()) {
-      const pos = this.d.sites.get(call.site)?.pos;
-      if (!pos || !this.visible(this.homeBand(pos.y))) continue;
+      const pos = _reachPoint;
+      if (!this.d.director.reachDestination(call, pos) || !this.visible(this.homeBand(pos.y))) continue;
       const d = (this.sx(pos.x)-x)**2 + (this.sy(pos.z)-28-y)**2;
       if (d < bd) {bd=d;best={kind:'meeting',id:call.id}}
     }
@@ -2432,8 +2452,8 @@ class MapView {
     this.drawLabels();
     this.drawMarks();
     for (const call of this.meetings()) {
-      const pos = this.d.sites.get(call.site)?.pos;
-      if (!pos || !this.visible(this.homeBand(pos.y))) continue;
+      const pos = _reachPoint;
+      if (!this.d.director.reachDestination(call, pos) || !this.visible(this.homeBand(pos.y))) continue;
       const selected = this.selected?.kind === 'meeting' && this.selected.id === call.id;
       const x=X(pos.x), y=Y(pos.z);
       const name = (selected ? 'Meet ' : '') + call.name;
