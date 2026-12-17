@@ -1,6 +1,5 @@
 import { hexRgb, KIND, type MeshBuilder, type Paint } from '../../util/meshBuilder';
 import { Rng } from '../../util/rng';
-import { hearth } from '../hearth';
 import { detail } from '../artDistance';
 import type { Kit } from '../kit';
 import { P, PI, SIDES, TAU, V, beam, brass, redwood, hemp } from './craft';
@@ -139,40 +138,6 @@ export function flame(b: MeshBuilder, x: number, y: number, z: number, height: n
       }
     }
   }
-}
-
-export function cookFire(k: Kit): void {
-  const b = k.b;
-  b.cyl(0.764, 0.62, 0.283, 12, { color: [P.iron, P.soot], kind: KIND.rock }, 0, -0.236, 0);
-  b.cyl(0.433, 0.58, 0.088, 10, { color: [P.brick, 0xf06923], kind: KIND.glow, emissive: 0.41 }, 0, 0.035, 0);
-  const rng = new Rng(7046);
-  for (let i = 0; i < 11; i++) {
-    const a = i * TAU / 11;
-    b.push().rotateY(a);
-    b.blob(0.238, rng.range(0.144, 0.225), 0.194, 0, { color: [P.soot, 0xb49380], kind: KIND.rock, ao: [0.61, 0.92] }, 0, 0.107, 0.641);
-    b.pop();
-  }
-  hearth(k, 0, .153, 0, .362, 1.03);
-  const far = detail(b, 'throughMid');
-  for (let i = 0; i < 5; i++) {
-    const a = (i + 0.5) * TAU / 5;
-    b.push().rotateY(a);
-    b.pole(V(0, 0.17, 0.566), V(0.038, 0.36, -0.134), 0.097, 7, { color: [0x4f302d, P.soot], grain: true }, 0.063);
-    b.pole(V(0, 0.169, 0.575), V(0.015, 0.191, 0.535), 0.082, 7, honey);
-    b.pole(V(0.022, 0.299, 0.052), V(0.041, 0.356, -0.122), 0.068, 7, { color: P.red, kind: KIND.glow, emissive: 1.65 });
-    b.pop();
-  }
-  far();
-  const close = detail(b, 'near');
-  for (let j = 0; j < 26; j++) {
-    const a = 2.4 * j;
-    const r = Math.sqrt(rng.next()) * 0.472;
-    const size = rng.range(0.042, 0.097);
-    b.blob(size, 0.084, 0.76 * size, 0, { color: rng.pick([0xfd8822, P.soot, P.iron, 0x8b3521]),
-      kind: KIND.glow, emissive: rng.range(0.41, 1.54), finish: 21 }, Math.cos(a) * r, 0.133, Math.sin(a) * r);
-  }
-  close();
-  k.light(0, 0.6, 0, 3, 0xffb060);
 }
 
 /** A wire-bound case has four set-back sides, a diagonal carrying
