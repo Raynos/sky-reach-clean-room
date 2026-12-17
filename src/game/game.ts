@@ -34,6 +34,7 @@ import { OdaJourney } from './director/odaJourney';
 import { guideLift } from '../hud/handoff';
 import { Hud } from '../hud/hud';
 import { createMenus } from '../hud/menus';
+import { FerryWatchView } from '../fx/ferryWatch';
 import { HappeningView } from '../fx/happeningView';
 import { OrbView } from '../fx/orbView';
 import { Zone } from '../world/zone';
@@ -159,6 +160,8 @@ export class Game {
       },
     );
     this.zone.odaJourney = new OdaJourney(this.zone, this.player, this.rpg, this.director, this.reachTravel);
+    const watch = new FerryWatchView(this.zone,this.director);
+    this.onLate.push(dt => watch.update(dt));
     const odaView = new OdaView(this.zone, this.player, this.fx.fx, this.enemyViews);
     this.onLate.push(dt => odaView.update(dt));
     bus.on('enemyHit', ({ enemy, tag }) => {

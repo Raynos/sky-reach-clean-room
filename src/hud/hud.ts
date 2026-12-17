@@ -44,6 +44,7 @@ interface HapCard {
 }
 
 export interface HudDirector {
+  readonly ferryWatch?: { readonly nextTie: 'bow' | 'stern' | null; readonly bowTied: boolean; readonly sternTied: boolean };
   prompt: Interactable | null;
   boss: Enemy | null;
   /** With `kind` set, `pos` is the way to take next (a bridge, a wind) and `label` names it. */
@@ -116,6 +117,7 @@ export class Hud {
   private haps: HapCard[] = [];
   private hapMore: HTMLElement;
   private hapV = -1;
+  private nextTie: 'bow' | 'stern' | null = null;
   private mapCanvas: HTMLCanvasElement;
   private mapCtx: CanvasRenderingContext2D;
   private marks: HTMLElement;
@@ -911,7 +913,9 @@ export class Hud {
   /** Cards follow rpg.happenings.version, which ticks once a second while any runs. */
   private updateHaps(): void {
     const h = this.d.rpg.happenings;
-    if (h.version === this.hapV) return;
+    const nextTie = this.director?.ferryWatch?.nextTie ?? null;
+    if (h.version === this.hapV && nextTie === this.nextTie) return;
+    this.nextTie = nextTie;
     this.hapV = h.version;
     const list = h.active.length > 1 ? urgentFirst(h.active) : h.active;
     for (let i = 0; i < this.haps.length; i++) this.fillHap(this.haps[i], list[i] ?? null);
@@ -938,6 +942,12 @@ export class Hud {
       c.timeLeft = c.have = c.need = -1;
       c.tier = -2;
       c.root.classList.remove('hidden');
+    }
+    if (v.id === 'ferry_watch' && this.nextTie) {
+      const ties = this.director!.ferryWatch!;
+      const secured = ties.bowTied || ties.sternTied ? 1 : 0;
+      const label = `Lash the ${this.nextTie} tie (${secured}/2) or drive off raiders`;
+      if (c.objText.textContent !== label) c.objText.textContent = label;
     }
     if (v.timeLeft !== c.timeLeft) {
       c.timeLeft = v.timeLeft;
