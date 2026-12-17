@@ -12,6 +12,7 @@
 import './menus.css';
 import './chart/chart.css';
 import { ChartPaint, rim, skyChart } from './chart/terrain';
+import { jobPin } from './field';
 import { vessel, windRose } from './chart/miniatures';
 import { bearingText, bridges, itinerary, legText, routeState, section } from './chart/course';
 import type { Way } from '../world/ways';
@@ -2503,18 +2504,7 @@ class MapView {
       if(!this.visible(this.homeBand(m.pos.y)))continue;
       const x = this.sx(m.pos.x);
       const y = this.sy(m.pos.z);
-      const turn = m.kind === 'questTurnIn';
-      if (m.kind === 'questActive') continue;
-      g.beginPath();
-      g.arc(x, y, 7.5, 0, Math.PI * 2);
-      g.fillStyle = turn ? '#86f2ff' : '#f8d27e';
-      g.fill();
-      g.lineWidth = 1.6;
-      g.strokeStyle = '#3b2340';
-      g.stroke();
-      g.fillStyle = '#3b2340';
-      g.font = `800 10px ${SERIF}`;
-      g.fillText(turn ? '?' : '!', x, y + 0.5);
+      jobPin(g,m.kind,x,y,8.5);
     }
     // wind shrines
     for (const s of this.shrineList()) {

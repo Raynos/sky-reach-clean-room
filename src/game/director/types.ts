@@ -144,11 +144,13 @@ export interface Waypoint {
   hold?: string;
 }
 
-export type QuestMarkerKind = 'questAvailable' | 'questTurnIn' | 'questActive';
+export type QuestMarkerKind = 'questAvailable' | 'questTurnIn' | 'questActive' | 'questLater';
 
 export interface QuestMarker {
   /** The npc interactable's live position (add its markerY for the icon). */
   pos: Vector3;
   npcId: string;
   kind: QuestMarkerKind;
+  availableAt?: number | null;
+  markerY?: number;
 }

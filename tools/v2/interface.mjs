@@ -38,7 +38,7 @@ const prep=()=>{
     g.holdCombat=true;
     for(let i=1;i<=chapter;i++)rpg.dev.completeQuest('mq'+String(i).padStart(2,'0'));
     if(chapter>0)rpg.core.unlock('board');
-    const ground=zone.ways.place(place)?.pos;
+    const ground=zone.ways.place(place)?.pos??g.sites.pos(place);
     if(!ground)throw Error(place);
     player.resetRide(ground.clone().addScalar(.33),1.57);
     await snapTick(29);
@@ -57,7 +57,7 @@ const prep=()=>{
     }
     const route=g.director.chartRoute?.();
     return {layout:g.hud.layout,pos:g.player.pos.toArray(),eye:g.engine.camera.position.toArray(),yaw:g.rig.yaw,
-      menu:g.menus.cur,issues,reach:{unread:g.rpg.reach.unread,muted:g.rpg.reach.muted,replies:g.rpg.reach.calls.map(c=>[c.id,c.reply,c.site,!!g.sites.get(c.site)])},mark:route?.label,crossings:route?.legs.map(l=>[l.id,l.kind,l.entry[1],l.exit[1]])};
+      menu:g.menus.cur,issues,jobs:g.director.questMarkers().map(m=>[m.npcId,m.kind,m.availableAt]),reach:{unread:g.rpg.reach.unread,muted:g.rpg.reach.muted,replies:g.rpg.reach.calls.map(c=>[c.id,c.reply,c.site,!!g.sites.get(c.site)])},mark:route?.label,crossings:route?.legs.map(l=>[l.id,l.kind,l.entry[1],l.exit[1]])};
   };
 };
 try{
@@ -100,6 +100,23 @@ try{
       else if(action.startsWith('at-')){
         const [,id,chapter]=action.split('-');
         await p.eval('visit('+JSON.stringify(id)+','+Number(chapter||0)+')');continue;
+      }
+      else if(action.startsWith('near-')){
+        const [,id,chapter,level,x,z]=action.split('-');
+        await p.eval('('+((id,chapter,level,x,z)=>{
+          const g=__dbg.game;
+          g.menus.close();
+          g.holdCombat=true;
+          for(let i=1;i<=chapter;i++)g.rpg.dev.completeQuest('mq'+String(i).padStart(2,'0'));
+          g.rpg.dev.setLevel(level);
+          const site=g.sites.interactable(id).pos;
+          const pos=site.clone();pos.x+=x;pos.z+=z;
+          pos.y=g.physics.groundY(pos.x,pos.z,pos.y+3,8)+.03;
+          const yaw=Math.atan2(site.x-pos.x,site.z-pos.z);
+          g.player.resetRide(pos,yaw);
+          g.rig.snapBehind(yaw,-.08);
+        })+')('+JSON.stringify(id)+','+[chapter,level,x,z].map(k=>Number(k.replace('m','-'))).join(',')+')');
+        n=16;
       }
       else if(action.startsWith('open-')){await p.eval('__dbg.game.menus.open("map")');delay=390}
       else if(action.startsWith('click-')){

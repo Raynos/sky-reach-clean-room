@@ -64,6 +64,7 @@ const MARKER_KIND: Record<Exclude<NpcMarker, null>, QuestMarkerKind> = {
   available: 'questAvailable',
   turnin: 'questTurnIn',
   progress: 'questActive',
+  later: 'questLater',
 };
 /** Gallery trigger radius when its site is a plain point. */
 const POINT_TRIGGER_R = 14;
@@ -647,6 +648,8 @@ export class Director {
       qm.pos = it.pos;
       qm.npcId = it.id;
       qm.kind = MARKER_KIND[m];
+      qm.markerY = it.markerY;
+      qm.availableAt = m === 'later' ? rpg.quests.futureLevel(it.id) : null;
       this.markers.push(qm);
     }
     return this.markers;

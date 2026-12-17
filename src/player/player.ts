@@ -1394,6 +1394,12 @@ export class Player implements PlayerPort {
     }
   }
 
+  /** A swing may catch an incoming puff rather than an enemy. The HUD
+   * compares this reference against live enemies and never steers a swing. */
+  get swingTarget(): { pos: Vector3 } | null {
+    return this.swing || this.skillAnim ? this.target : null;
+  }
+
   private pickTarget(range: number, catchPuff = false): void {
     this.target = null;
     const c = this.combat;
@@ -1637,6 +1643,12 @@ export class Player implements PlayerPort {
     return true;
   }
 
+  /** Single, unobstructed assist cone for firing and the level badge. */
+  sightedEnemy(origin: Vector3, dir: Vector3) {
+    const cos = this.input.scheme === 'touch' ? 0.9965 : 0.9992;
+    return this.combat?.nearest(origin, 70, { cone: { dir, cos }, needLos: true }) ?? null;
+  }
+
   private fire(kind: 'bolt' | 'hawk' | 'spark', charge: number): void {
     const rig = this.rig;
     const origin = rig.aimOrigin.clone();
@@ -1644,8 +1656,7 @@ export class Player implements PlayerPort {
     // gentle magnetism so a thumb can land shots: bend toward a foe near the crosshair
     const c = this.combat;
     if (c && kind !== 'hawk') {
-      const cone = this.input.scheme === 'touch' ? 0.9965 : 0.9992;
-      const e = c.nearest(origin, 70, { cone: { dir, cos: cone }, needLos: true });
+      const e = this.sightedEnemy(origin, dir);
       if (e) {
         c.aimPoint(e, origin, _v);
         _v.sub(origin);

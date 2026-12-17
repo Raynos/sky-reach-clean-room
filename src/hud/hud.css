@@ -1005,60 +1005,6 @@
 }
 
 /* ───────── nameplates & damage numbers ───────── */
-#hud .plate {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 0;
-  text-align: center;
-  will-change: transform;
-}
-#hud .plate div {
-  position: absolute;
-  left: -60px;
-  width: 120px;
-  bottom: 0;
-}
-#hud .plate b {
-  display: block;
-  font-size: 11px;
-  white-space: nowrap;
-}
-#hud .plate em {
-  font-style: normal;
-  display: inline-block;
-  min-width: 15px;
-  height: 15px;
-  line-height: 15px;
-  margin-right: 4px;
-  padding: 0 3px;
-  border-radius: 8px;
-  background: rgba(48, 27, 54, 0.8);
-  border: 1px solid var(--line);
-  color: var(--gold);
-  font-size: 9.5px;
-  text-shadow: none;
-  vertical-align: 1px;
-}
-#hud .plate.rare b { color: var(--gold); }
-#hud .plate.elite b { color: #ffb08a; }
-#hud .plate s {
-  display: block;
-  width: 64px;
-  height: 5px;
-  margin: 2px auto 0;
-  border-radius: 3px;
-  background: rgba(42, 20, 48, 0.6);
-  border: 1px solid rgba(255, 232, 196, 0.5);
-  overflow: hidden;
-  text-decoration: none;
-}
-#hud .plate s i {
-  display: block;
-  height: 100%;
-  background: linear-gradient(#ffb48a, #e2523e);
-  transform-origin: 0 50%;
-}
 #hud .dmg {
   position: absolute;
   left: 0;

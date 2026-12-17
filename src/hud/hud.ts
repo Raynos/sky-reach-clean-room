@@ -8,6 +8,8 @@ import './hud.css';
 import './story.css';
 import { dial, wish } from './chart/dial';
 import { DangerWings } from './danger';
+import { FieldSigns, jobPin } from './field';
+import { waypointFrame } from './waypoint';
 import { bus } from '../core/events';
 import type { Input } from '../core/input';
 import type { Action } from '../core/input/actions';
@@ -53,7 +55,7 @@ export interface HudDirector {
   /** With `kind` set, `pos` is the way to take next (a bridge, a wind) and `label` names it. */
   waypoint: { pos: Vector3; label: string; near?: number; kind?: string | null; wayId?: string | null; onWay?: boolean; hold?: string } | null;
   use(it: Interactable): void;
-  questMarkers(): readonly { pos: Vector3; npcId: string; kind: string }[];
+  questMarkers(): readonly { pos: Vector3; npcId: string; kind: string; markerY?: number; availableAt?: number|null }[];
 }
 
 export interface HudDeps {
@@ -140,7 +142,7 @@ export class Hud {
   private wp: HTMLElement;
   private wpText: HTMLElement;
   private feed: HTMLElement;
-  private plates: { root: HTMLElement; name: HTMLElement; bar: HTMLElement; e: Enemy | null; cls: string }[] = [];
+  private signs: FieldSigns;
   private dmgPool: HTMLElement[] = [];
   private dmgI = 0;
   private dialog: HTMLElement;
@@ -153,6 +155,13 @@ export class Hud {
   private hint: HTMLElement;
   private pips: HTMLElement;
   private tonicN: HTMLElement;
+  private tonicDesk: HTMLElement;
+  private flight: HTMLElement;
+  private pace: HTMLElement;
+  private jets: HTMLElement;
+  private nextSpeed = 0;
+  private speedValue = -1;
+  private catchSeen = false;
 
   private view: DialogView | null = null;
   private line = 0;
@@ -265,7 +274,10 @@ export class Hud {
     this.promptIcon = this.prompt.children[0] as HTMLElement;
     this.promptText = this.prompt.children[1] as HTMLElement;
     d.input.bindButton(this.prompt, 'interact');
-    this.wp = el('div', 'wp hidden', '<i></i><span></span>');
+    this.wp = el('div','wp hidden',`<i></i><span></span><svg viewBox="0 0 28 28" aria-hidden="true">
+      <path d="M1 12L14 2L27 12L14 8Z"/>
+      <path d="M19 25V12A6 6 0 0 0 7 12V15M2 11L7 16L12 11" fill="none" stroke-width="3"/>
+    </svg>`);
     this.wpText = this.wp.children[1] as HTMLElement;
     this.feed = el('div', 'feed');
     this.hint = el('div', 'hint');
@@ -273,13 +285,9 @@ export class Hud {
     this.veil = el('div', 'veil', '<div><b></b><span></span></div>');
 
     // ── nameplates & numbers ──
-    const plates = el('div');
-    for (let i = 0; i < 8; i++) {
-      const p = el('div', 'plate hidden', '<div><b></b><s><i></i></s></div>');
-      plates.append(p);
-      this.plates.push({ root: p, name: p.querySelector('b')!, bar: p.querySelector('i')!, e: null, cls: '' });
-    }
-    const nums = el('div');
+    this.signs = new FieldSigns(d);
+    const plates = this.signs.node;
+    const nums = el('div','nums');
     for (let i = 0; i < 26; i++) {
       const n = el('div', 'dmg');
       n.style.opacity = '0';
@@ -312,7 +320,15 @@ export class Hud {
     this.pips = el('span', 'pips');
     this.slot('dodge').touch.append(this.pips);
     this.tonicN = el('span', 'n', '0');
+    this.tonicDesk = el('span', 'n', '0');
     this.slot('use').touch.append(this.tonicN);
+    this.slot('use').desk.append(this.tonicDesk);
+    this.flight = el('div','flight-pace hidden',`<svg viewBox="0 0 28 18" fill="currentColor">
+      <path d="M0 5Q9 2 22 2L17 5Q10 4 0 5M3 11L27 6 20 11Z M3 14L19 13 14 16Z"/>
+    </svg><strong>0</strong><small>m/s</small><i></i>`);
+    this.pace = this.flight.querySelector('strong')!;
+    this.jets = this.flight.querySelector('i')!;
+    bars.append(this.flight);
 
     // ── dialog ──
     this.dialog = el('div', 'dialog hidden', '<h3></h3><p></p><div class="more">▼</div><div class="choices"></div>');
@@ -370,6 +386,7 @@ export class Hud {
     const d = this.d;
     bus.on('enemyHit', (e) => {
       if (!e.fromPlayer || e.amount <= 0) return;
+      this.signs.hit(e.enemy);
       this.number(e.pos, Math.round(e.amount).toString(), e.crit ? 'crit' : '');
       if (e.tag === 'bolt' || e.tag === 'spark' || e.tag === 'hawk') this.hitT = 0.14;
     });
@@ -396,7 +413,7 @@ export class Hud {
       if (e.delta > 0) this.toast(`◈ ${e.delta} marks`, 'var(--gold)');
     });
     bus.on('toast', (e) => {
-      if (e.kind === 'loot') return;
+      if (e.kind === 'loot' || e.kind==='level') return;
       // These exact titles are already announced by the lifecycle
       // events below. Keep the feed for characters, hints and rewards.
       if (e.kind === 'quest' && /^(?:Quest complete|(?:Main q|Q)uest started): /.test(e.text)) return;
@@ -427,6 +444,7 @@ export class Hud {
       this.centre.length=0;
       this.centreT=this.subT=this.xpAccT=this.xpAcc=0;
       this.root.classList.remove('hapnote');
+      this.catchSeen=false;
       this.banner.classList.remove('show');
       this.note.classList.remove('show');
       this.feed.replaceChildren();
@@ -475,13 +493,14 @@ export class Hud {
 
   /** A line in the feed (loot, small news). */
   toast(text: string, color = '', warning = false): void {
+    if (!warning && this.feed.firstElementChild?.classList.contains('warning')) return;
     const t = el('div');
     if (warning) t.className = 'warning';
     t.textContent = text;
     if (color) t.style.setProperty('--c', color);
     t.addEventListener('animationend', () => t.remove());
     this.feed.prepend(t);
-    while (this.feed.childElementCount > 4) this.feed.lastElementChild!.remove();
+    while (this.feed.childElementCount > 1) this.feed.lastElementChild!.remove();
   }
 
   /** Centre-screen news: quest begun, level up. */
@@ -512,7 +531,7 @@ export class Hud {
   private updateCentre(dt: number): void {
     // Keep the boss's silhouette clear. Let rewards wait until the
     // fight ends, including the gap between two queued announcements.
-    if (this.bossShown) return;
+    if (this.bossShown || this.root.classList.contains('fighting')) return;
     this.centreT -= dt;
     if (this.subT > 0) {
       this.subT -= dt;
@@ -561,9 +580,14 @@ export class Hud {
     const n = this.dmgPool[this.dmgI++ % this.dmgPool.length];
     n.className = 'dmg ' + cls;
     n.textContent = text;
-    const x = this.scr.x + (Math.random() - 0.5) * 46 - 12;
+    // Damage to the Warden leaves by the left shoulder, a hit on
+    // a foe leaves by the right. Keep both clear of the level ribbon.
+    const side=cls==='me'||cls==='heal'?-1:1;
+    const gap=side<0?69:56;
+    const x=Math.min(this.w-58,Math.max(14,
+      this.scr.x + gap*side + (Math.random()-.5)*21 - 8));
     const y = this.scr.y - 18 + (Math.random() - 0.5) * 26;
-    const dx = (Math.random() - 0.5) * 36;
+    const dx = side * (11+Math.random()*13);
     const big = cls === 'crit' ? 1.5 : 1.25;
     n.animate(
       [
@@ -668,8 +692,10 @@ export class Hud {
       const on = this.root.classList.toggle('quiet');
       if (on) this.toast('Quiet exploration  ·  U to restore the HUD');
     }
-    const danger = hp < .4 || rpg.inCombat || !!dir?.boss || d.player.firstPerson;
-    this.root.classList.toggle('threat', danger);
+    const fighting = !!dir?.boss || d.player.firstPerson ||
+      d.combat.enemies.some(e=>e.engaged && e.alive && e.pos.distanceToSquared(p.pos)<40**2);
+    this.root.classList.toggle('fighting',fighting);
+    this.root.classList.toggle('threat',fighting || hp < .4 || rpg.inCombat);
     // the fraction alone is not enough: a level-up at full health raises the numbers and leaves the bar where it was
     if (Math.abs(hp - this.hpShown) > 0.001 || rpg.maxHp !== this.maxHpShown) {
       this.hpShown = hp;
@@ -711,8 +737,9 @@ export class Hud {
     this.updateBoss();
     this.updateCentre(dt);
     this.updateButtons();
+    this.updateSpeed(dt);
     this.updateCross(dt);
-    this.updatePlates();
+    this.signs.update(dt,this.w,this.h,dir,this.layout==='desk',fighting);
 
     // The prompt is also the touch button. Make it tappable on the first
     // eligible frame, even when an interaction only lasts a few strides.
@@ -764,6 +791,36 @@ export class Hud {
   private pipOn = -1;
   private tonicShown = -2;
 
+  /** Same read for both hands. Use the resulting velocity, including
+   * lift and fall, so a dive into a catch never reads as a stop. */
+  private updateSpeed(dt:number):void {
+    const p=this.d.player;
+    const catching=p.mode==='dive' && p.canBoard;
+    const active=catching || p.mode==='board' || p.mode==='vehicle';
+    this.flight.classList.toggle('hidden', !active);
+    if(!active){
+      this.nextSpeed=0;
+      return;
+    }
+    if(catching && !this.catchSeen){
+      this.catchSeen=true;
+      this.flight.classList.add('catch');
+      this.jets.textContent=this.layout==='desk'?'R · Catch':'Catch';
+    }else if(!catching){
+      this.flight.classList.remove('catch');
+    }
+    this.flight.classList.toggle('boost',p.boostT>0);
+    this.nextSpeed-=dt;
+    if(this.nextSpeed>0)return;
+    this.nextSpeed=.117;
+    const speed=Math.round(p.vel.length());
+    if(speed!==this.speedValue){
+      this.speedValue=speed;
+      this.pace.textContent=String(speed);
+      this.flight.style.setProperty('--speed',Math.min(1,speed/38).toFixed(3));
+    }
+  }
+
   private updateButtons(): void {
     const d = this.d;
     const p = d.player;
@@ -802,6 +859,7 @@ export class Hud {
       let h = '';
       for (let i = 0; i < pc; i++) h += `<b class="${i < p.boosts ? 'on' : ''}"></b>`;
       this.pips.innerHTML = h;
+      this.jets.innerHTML = h;
     }
     this.cls(board, 'gone', !p.canBoard);
     if (this.fresh === 'board' && onBoard) this.fresh = '';
@@ -809,7 +867,7 @@ export class Hud {
     this.cls(board, 'fresh', this.fresh === 'board');
     this.cls(skill, 'fresh', this.fresh === 'skill' && !fp);
     this.setIcon(board, pilot ? 'stepoff' : p.mode === 'dive' ? 'catch' : 'board');
-    this.cls(board, 'down', onBoard && false);
+    this.cls(board, 'riding', onBoard);
     board.touch.style.animation = p.mode === 'dive' ? 'hud-pulse 0.5s infinite' : '';
     this.cls(swap, 'gone', !ranged || pilot);
     const tonic = d.rpg.inventory.nextTonic();
@@ -817,7 +875,7 @@ export class Hud {
     const any = this.anyTonic();
     if (any !== this.tonicShown) {
       this.tonicShown = any;
-      this.tonicN.textContent = String(any);
+      this.tonicN.textContent = this.tonicDesk.textContent = String(any);
       this.cls(use, 'off', any <= 0);
     }
     void n;
@@ -853,39 +911,6 @@ export class Hud {
     }
     this.hitT = Math.max(0, this.hitT - dt);
     this.cross.classList.toggle('hit', this.hitT > 0);
-  }
-
-  private updatePlates(): void {
-    const d = this.d;
-    const cam = d.rig.camera.position;
-    const list = d.combat.enemies;
-    let used = 0;
-    for (let i = 0; i < list.length && used < this.plates.length; i++) {
-      const e = list[i];
-      if (!e.alive || e.rank === 'boss' || e.state === 'dying' || e.state === 'dead') continue;
-      const dist = e.pos.distanceTo(cam);
-      if (dist > 42 || (!e.engaged && e.hp >= e.maxHp && dist > 16)) continue;
-      _v.copy(e.pos).setY(e.pos.y + e.height + 0.25);
-      this.project(_v, this.scr);
-      if (!this.scr.ok || this.scr.x < -40 || this.scr.x > this.w + 40 || this.scr.y < 0 || this.scr.y > this.h) continue;
-      const pl = this.plates[used++];
-      if (pl.e !== e) {
-        pl.e = e;
-        pl.name.innerHTML = `<em>${e.level}</em>${e.name}`;
-        const cls = e.rank === 'rare' ? 'plate rare' : e.rank === 'elite' ? 'plate elite' : 'plate';
-        pl.cls = cls;
-        pl.root.className = cls;
-      } else if (pl.root.className !== pl.cls) pl.root.className = pl.cls;
-      pl.root.style.transform = `translate(${this.scr.x.toFixed(1)}px,${this.scr.y.toFixed(1)}px)`;
-      pl.bar.style.transform = `scaleX(${Math.max(0, e.hp / e.maxHp).toFixed(3)})`;
-    }
-    for (let i = used; i < this.plates.length; i++) {
-      const pl = this.plates[i];
-      if (pl.e) {
-        pl.e = null;
-        pl.root.className = 'plate hidden';
-      }
-    }
   }
 
   private updateTracker(): void {
@@ -1032,7 +1057,8 @@ export class Hud {
   }
 
   private updatePrompt(): void {
-    const it = this.director?.prompt ?? null;
+    const focus = this.director?.prompt;
+    const it = focus?.kind === 'npc' && this.d.player.firstPerson ? null : focus ?? null;
     // A string can change pitch and a lift can change direction while
     // the rider is still in reach of the very same control.
     const key = it ? `${it.kind}:${it.id}:${this.layout}:${it.verb}:${it.name}` : '';
@@ -1080,26 +1106,18 @@ export class Hud {
     _v.copy(wp.pos).setY(wp.pos.y + 2.4);
     const cam = this.d.rig.camera;
     _v.project(cam);
-    let x = _v.x;
-    let y = _v.y;
     const behind = _v.z > 1;
-    if (behind) {
-      x = -x;
-      y = -y;
-    }
-    // keep it on screen: clamp to an inset frame, pushing it to the edge when behind
-    const mx = 1 - 44 / this.w;
-    const my = 1 - 120 / this.h;
-    const over = Math.max(Math.abs(x) / mx, Math.abs(y) / my);
-    if (behind || over > 1) {
-      const k = behind ? 1 / Math.max(over, 1e-3) : 1 / over;
-      x *= k;
-      y *= k;
-    }
+    // At the plane of the lens the perspective divide is singular.
+    const sx=Number.isFinite(_v.x)?Math.max(-1e4,Math.min(1e4,_v.x)):0;
+    const sy=Number.isFinite(_v.y)?Math.max(-1e4,Math.min(1e4,_v.y)):0;
+    const {x,y,away,turn,angle} = waypointFrame(this.w,this.h,this.layout,behind?-sx:sx,sy,behind);
     this.wp.classList.remove('hidden');
     this.wp.classList.toggle('way', !!wp.kind);
-    this.wp.style.transform = `translate(${((x * 0.5 + 0.5) * this.w).toFixed(1)}px,${((-y * 0.5 + 0.5) * this.h).toFixed(1)}px)`;
-    const txt = `${Math.round(dist)}m`;
+    this.wp.classList.toggle('turn',turn);
+    this.wp.classList.toggle('edge',away);
+    this.wp.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+    if(away) this.wp.style.setProperty('--aim',turn?(angle>0?'scaleX(-1)':'none'):'rotate('+angle.toFixed(3)+'rad)');
+    const txt = `${Math.round(dist)} m`;
     if (this.wpText.textContent !== txt) this.wpText.textContent = txt;
   }
 
@@ -1148,7 +1166,12 @@ export class Hud {
       if (loc) dot(loc.x,loc.z,S*.035,'#ffadd9',true);
     }
     const marks = this.director?.questMarkers();
-    if (marks) for (const m of marks) dot(m.pos.x, m.pos.z, S * 0.032, m.kind === 'questTurnIn' ? '#86f2ff' : '#f8d27e');
+    if (marks) for (const m of marks) {
+      const [x,y]=tx(m.pos.x,m.pos.z);
+      const size=S*(this.layout==='desk'?.041:.074);
+      const r=S*.5-size-2;
+      if((x-S*.5)**2+(y-S*.5)**2<r*r)jobPin(c,m.kind,x,y,size);
+    }
     if(wp){
       const [x,y]=tx(wp.pos.x,wp.pos.z);
       wish(c,S,x,y,wp.pos.y-p.y);

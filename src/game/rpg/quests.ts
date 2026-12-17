@@ -45,7 +45,7 @@ export interface QuestLogEntry {
   rewards: QuestDef['rewards'];
 }
 
-export type NpcMarker = 'available' | 'turnin' | 'progress' | null;
+export type NpcMarker = 'available' | 'turnin' | 'progress' | 'later' | null;
 
 /** A kill as the quest engine sees it (subset of Enemy). */
 export type KillLike = Pick<Enemy, 'defId' | 'kind' | 'rank'> & { spawnId?: string };
@@ -213,12 +213,24 @@ export class QuestEngine {
     return out;
   }
 
+  /** Only advertise future work once its story prerequisites are met. */
+  futureLevel(npcId: string): number | null {
+    let lowest = Infinity;
+    for (const q of QUEST_LIST) {
+      if (q.giver !== npcId || q.autoStart || this.isComplete(q.id) || this.isActive(q.id) || !this.requirementsMet(q)) continue;
+      const level = this.minLevel(q);
+      if (this.core.state.level < level) lowest = Math.min(lowest, level);
+    }
+    return lowest < Infinity ? lowest : null;
+  }
+
   npcMarker(npcId: string): NpcMarker {
     const talks = this.openTalks(npcId);
     if (talks.some((t) => t.ready)) return 'turnin';
     if (this.offersFor(npcId).length) return 'available';
     if (talks.length) return 'progress';
     if (this.st.active.some((qp) => QUESTS[qp.id]?.giver === npcId)) return 'progress';
+    if (this.futureLevel(npcId) !== null) return 'later';
     return null;
   }
 
