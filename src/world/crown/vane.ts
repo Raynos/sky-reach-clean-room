@@ -3,6 +3,7 @@ import type { MeshBuilder } from '../../util/meshBuilder';
 import { detail } from '../artDistance';
 import type { Kit } from '../kit';
 import { PI, SIDES, TAU, V } from '../kitewick/craft';
+import { turnAnswer } from './counter';
 import { caption } from '../kitewick/lettering';
 import { turbine } from '../rootvault/controls';
 import { band } from '../rootvault/mosaic';
@@ -37,6 +38,7 @@ export function crownVane(z:Zone,k:Kit,center:Vector3):void {
   const x = center.x-13, y = center.y+0.172, p = center.z+9;
   k.at(x,y,p,0);
   seat(k.b);
+  turnAnswer(z);
   const wheel = z.piece(({b})=>{
     b.rotateX(-PI/2).scale(1.533,1.533,0.201);
     turbine(b,5);
@@ -57,8 +59,9 @@ export function crownVane(z:Zone,k:Kit,center:Vector3):void {
   let speed=0;
   z.ticks.push((dt,{combat,rpg,player})=>{
     if (player.pos.distanceToSquared(center)>151**2) return;
-    const turned=rpg.crownCheckpoint.galeTurned;
-    const ready=!turned && combat.canUseArenaAction('crown_gale_vane',wheel.position);
+    const ready=combat.canUseArenaAction('crown_gale_vane',wheel.position);
+    const harrow=combat.enemies.find(e=>e.kind==='vane' && e.alive);
+    const turned=harrow ? !!harrow.fx.galeTurned : rpg.crownCheckpoint.galeTurned;
     const goal=turned ? -5.219 : ready ? 8.391 : 0.324;
     speed+=(goal-speed)*Math.min(1,dt*7.311);
     wheel.rotation.y=(wheel.rotation.y+dt*speed)%TAU;

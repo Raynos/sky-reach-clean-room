@@ -318,7 +318,7 @@ export class Fx {
   // ───────────────────────── particle vocabulary ─────────────────────────
 
   /** Sparks flying off a hit, biased along `dir`. */
-  spark(pos: Vector3, dir: Vector3, power: number, c: Rgb = COL.warm): void {
+  spark(pos: Vector3, dir: Vector3, power: number, c: Rgb = COL.warm, core = 1): void {
     const g = this.parts.glow;
     const n = Math.round(6 + power * 10);
     for (let i = 0; i < n; i++) {
@@ -326,9 +326,10 @@ export class Fx {
       _v.set(dir.x + (Math.random() - 0.5) * 1.5, dir.y + Math.random() * 0.9, dir.z + (Math.random() - 0.5) * 1.5).normalize();
       g.emit({ x: pos.x, y: pos.y, z: pos.z, vx: _v.x * sp, vy: _v.y * sp, vz: _v.z * sp, life: 0.16 + Math.random() * 0.22, size: 0.035 + Math.random() * 0.03, size1: 0.01, r: c[0], g: c[1], b: c[2], kind: P.streak, stretch: 0.035, drag: 3.5, gravity: 16 });
     }
-    // the flash and the star at the point of impact
-    g.emit({ x: pos.x, y: pos.y, z: pos.z, life: 0.12, size: 0.5 + power * 0.7, size1: 1.1 + power * 1.2, r: c[0], g: c[1], b: c[2], a: 0.7 });
-    g.emit({ x: pos.x, y: pos.y, z: pos.z, life: 0.16, size: 0.7 + power * 0.9, size1: 0.2, r: c[0] * 1.3, g: c[1] * 1.3, b: c[2] * 1.3, kind: P.star, spin: 2 });
+    // Only the central flash shrinks near the lens. Keep the length
+    // and velocity of the sparks so a big hit still reads at speed.
+    g.emit({ x: pos.x, y: pos.y, z: pos.z, life: 0.12*core, size: (0.5 + power * 0.7)*core, size1: (1.1 + power * 1.2)*core, r: c[0], g: c[1], b: c[2], a: 0.7*core });
+    g.emit({ x: pos.x, y: pos.y, z: pos.z, life: 0.16*core, size: (0.7 + power * 0.9)*core, size1: 0.2*core, r: c[0] * 1.3, g: c[1] * 1.3, b: c[2] * 1.3, kind: P.star, spin: 2 });
   }
 
   /** Soft puffs kicked off the ground. */

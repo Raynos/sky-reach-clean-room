@@ -191,6 +191,51 @@ function spin(p: Pose, t: number, turns: number, low: number): void {
 }
 
 const ACTIONS: Record<string, ActionDef> = {
+  // Harrow loses the gale. Let the sword arm trail during the fall,
+  // then take the weight on the planted left boot and the right knee.
+  galeThrow: {
+    bones: ALL,
+    fn: (p,t) => {
+      const back=Math.sin(Math.PI*t),reach=Math.sin(Math.PI*Math.sqrt(t));
+      p.set(B.ROOT,-.26*back,.33*back,.19*back);
+      p.set(B.SPINE,-.31*back+.19*t,-.34*reach,-.11*back);
+      p.set(B.CHEST,-.32*reach+.12*t,.12*back,.24*back);
+      p.set(B.HEAD,.29*back,.19*reach,.13*back);
+      p.set(B.LEGL,-.25-.36*reach-1.05*t*t,.11,.2);
+      p.set(B.SHINL,.42+.52*reach+.88*t*t);
+      p.set(B.FOOTL,-.14,.21);
+      p.set(B.LEGR,.45*back-.06*t,-.16,-.22);
+      p.set(B.SHINR,.46+1.12*Math.sqrt(t));
+      p.set(B.FOOTR,.32);
+      p.set(B.ARML,.16-.83*t,-.09,1.22+reach);
+      p.set(B.FOREL,-.44-.51*back);
+      p.set(B.ARMR,.29+.49*back,.17,-.83-.87*reach);
+      p.set(B.FORER,-.92+.62*back);
+    },
+  },
+  galeKneel: {
+    bones: ALL,
+    fn: (p,t) => {
+      const k=smoothstep(.0,.024,t)*(1-smoothstep(.94,1,t));
+      const shock=Math.sin(Math.PI*Math.min(1,t*19));
+      const breath=.046*Math.sin(t*Math.PI*9)*k;
+      const lead=.95+.1*shock;
+      p.off.set(.027*k,-.368*k-.033*shock,-.065*k);
+      p.set(B.SPINE,(.31+.18*shock)*k+breath,.19*k,-.085*k);
+      p.set(B.CHEST,.27*k+breath,-.26*k,.073*k);
+      p.set(B.HEAD,k*(.21-.486*smoothstep(.68,.96,t))+breath,-.14*k,.073*k);
+      p.set(B.LEGL,-1.44*k*lead,.15*k,.27*k);
+      p.set(B.SHINL,1.583*k);
+      p.set(B.FOOTL,-.215*k,.19*k,-.083*k);
+      p.set(B.LEGR,-.082*k,-.29*k,-.184*k);
+      p.set(B.SHINR,1.564*k);
+      p.set(B.FOOTR,-.19*k,0,.157*k);
+      p.set(B.ARML,-.37*k,.1*k,.31*k);
+      p.set(B.FOREL,-.7*k,.26*k,-.42*k);
+      p.set(B.ARMR,.25*k,-.19*k,-.74*k);
+      p.set(B.FORER,-1.21*k,-.24*k,.2*k);
+    },
+  },
   // war fan
   fan1: { bones: ALL, fn: (p, t) => sweep(p, t, -0.7, 1.9, 0.28, 0.5) },
   fan2: { bones: ALL, fn: (p, t) => sweep(p, t, 2.0, -0.8, 0.26, 0.48, 0.25) },
@@ -672,7 +717,7 @@ export class Humanoid {
     if (ld && this.actW > 0.002) {
       const q = this.act.clear();
       ld.fn(q, def ? clamp(a.actionT, 0, 1) : 1);
-      const moving = this.moveBlend > 0.5 && ld.bones.length > 12 && a.action !== 'dodge' && a.action !== 'fan4' && a.action !== 'whirl';
+      const moving = this.moveBlend > 0.5 && ld.bones.length > 12 && a.action !== 'dodge' && a.action !== 'fan4' && a.action !== 'whirl' && a.action !== 'galeThrow' && a.action !== 'galeKneel';
       // keep the legs running under a swing when the player attacks on the move
       p.blendBones(q, this.actW, moving ? UPPER : ld.bones);
       if (ld.bones.length > 12) {

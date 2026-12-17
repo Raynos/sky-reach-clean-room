@@ -209,7 +209,9 @@ export class GameFx {
       if(reversed)reverse(e.pos,e.dir);
       const c: Rgb = reversed || e.tag === 'gust' ? COL.cyan : e.crit ? COL.gold : e.tag === 'maul' ? COL.ember : COL.warm;
       const power = Math.min(1.4, (e.crit ? 0.8 : 0.4) + e.shove * 0.03 + (e.killed ? 0.3 : 0));
-      fx.spark(e.pos, e.dir, power, c);
+      const reach=Math.min(1,this.rig.camera.position.distanceTo(e.pos)/15);
+      const core=Math.max(.23,Math.min(1,reach+.053));
+      fx.spark(e.pos, e.dir, power, c, e.killed ? Math.max(.53,core) : e.enemy.state==='windup' ? .76*core : core);
       if (e.fromPlayer && (e.crit || e.killed)) fx.ring(e.pos, 0.15, 0.9 + power * 0.5, 0.2, c, 0.1, undefined, e.dir);
     });
     bus.on('enemyKilled', (e) => {

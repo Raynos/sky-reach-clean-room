@@ -142,7 +142,11 @@ class HumanView implements EnemyView {
     }
     const map = HUMAN_ATK[e.attackId];
     const k = attackT(e, 0.45, 0.66);
-    if (k >= 0 && map) {
+    if (e.attackId==='crown_gale_vane' && (e.state==='airborne'||e.state==='stagger')) {
+      a.action=e.state==='airborne'?'galeThrow':'galeKneel';
+      a.actionT=clamp(e.stateTime/Math.max(.02,e.stateDur),0,1);
+      a.guard=0;
+    } else if (k >= 0 && map) {
       const hits = e.attackId === 'combo' ? 3 : e.attackId === 'slash2' ? 2 : 1;
       if (e.state === 'windup') {
         a.action = map[0];
@@ -322,12 +326,15 @@ export class EnemyViews {
       if (e.state === 'dying') dis = clamp(e.stateTime / (e.stateDur > 0 ? e.stateDur : 0.7), 0, 1);
       else if (e.state === 'spawn' && e.attackId!=='burst' && !e.fx.kite && !e.fx.buried) dis = 1 - clamp(e.stateTime / 0.5, 0, 1);
       for (const r of v.rigs) {
-        if (v.flash > tell) {
-          r.setFlashColor(1.5, 1.35, 1.1);
-          r.flash = v.flash * v.flash * 0.75;
-        } else {
-          r.setFlashColor(2.2, 0.5, 0.2);
-          r.flash = tell;
+        // A hit in the middle of a tell may brighten the rim, but
+        // the enemy keeps the colour of the swing throughout.
+        const impact=v.flash*v.flash;
+        if(e.state==='windup') {
+          r.setFlashColor(2.2,.5,.2);
+          r.flash=tell+.18*impact;
+        }else{
+          r.setFlashColor(1.32,1.057,.64);
+          r.flash=impact*(e.rank==='boss'?.37:.52);
         }
         r.dissolve = dis;
       }
