@@ -603,6 +603,43 @@ it.each([
   expect(world.islandAt(player.pos.x, player.pos.z, player.pos.y)?.def.id).toBe(island);
 });
 
+it.each([30, 60])('holds the Gale Road or Meadow Rise through their junction at %s Hz', async (hz) => {
+  const { zone, flows, player, pad, run, world, physics } = await flightWorld(1 / hz);
+  zone.setWind('gale_road', true);
+  const road = flows.river('gale_road')!;
+  const rise = flows.river('meadow_rise')!;
+  expect(rise.active).toBe(true);
+  for (const [current, destination] of [[road, 'storm_crown'], [rise, 'shrine_gale']] as const) {
+    const progress = current === road ? 0 : 0.78;
+    const start = current.curve.getPointAt(progress);
+    const facing = current.curve.getTangentAt(progress);
+    if (current === road) {
+      start.x -= 2.25;
+      start.y = physics.groundY(start.x, start.z, start.y + 2, 6)! + 0.08;
+    }
+    player.resetRide(start, Math.atan2(facing.x, facing.z));
+    player.toggleBoard();
+    const seen = new Set<string>();
+    const record = () => {
+      if (player.currentRiver) seen.add(player.currentRiver);
+    };
+    pad.move.y = 0.75;
+    run(0.39, record);
+    pad.move.y = 0;
+    run(14, () => {
+      record();
+      const floor = physics.groundY(player.pos.x, player.pos.z, player.pos.y + 0.12, 9);
+      return floor !== null && world.islandAt(player.pos.x, player.pos.z, floor)?.def.id === destination;
+    });
+    expect(seen, player.pos.toArray().join(', ')).toContain(current.id);
+    expect(seen).not.toContain(current === road ? rise.id : road.id);
+    if (player.mode === 'board') player.toggleBoard();
+    run(1.5);
+    expect(player.grounded, `${current.id}: ${player.pos.toArray()}`).toBe(true);
+    expect(world.islandAt(player.pos.x, player.pos.z, player.pos.y)?.def.id).toBe(destination);
+  }
+});
+
 it('catches the last stretch of the Low Road from above and lands at the Belfry', async () => {
   const { flows, player, pad, run, world, physics } = await flightWorld();
   const road = flows.river('low_road')!;

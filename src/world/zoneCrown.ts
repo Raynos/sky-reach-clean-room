@@ -260,6 +260,9 @@ function stormCrown(z: Zone): void {
   for (let i = 1; i <= N; i++) pts.push(galeRoad(i / N, a0, r0, g0.y + 3, land.y + 7, new Vector3()));
   pts.push(V(land.x, land.y + 5, land.z + 6), V(land.x, land.y + 3, land.z - 4));
   z.river('gale_road', pts, 7, 30, false, { from: 'shrine_gale', to: id, gate: 'quest:mq09' });
+  const road = z.h.flows.river('gale_road')!;
+  road.draft = true;
+  road.alignedEntry = true;
   z.site('stormwall', V(g0.x, g0.y + 1, g0.z), 0);
   // the gate stands square across the current, one pylon either side of it
   const gk = z.kit('shrine_gale').at(g0.x - tx * 2, g0.y, g0.z - tz * 2, Math.atan2(tx, tz));
