@@ -191,3 +191,9 @@ A cancelled swing no longer leaves a misleading flash. The painted edge and its 
 - At Crow’s Perch twelve flame surfaces curl above the signal bowl and 24 sparks lift out on the same wind as the grass. The bronze bird opens its wings in two movements. The lights turn on when Hesk’s home route opens. A [real controller check](../tests/game/brisaRescue.test.ts) walks from the bowl up the 36 treads, summons the board at the gate and rides home.
 - Marigold, Pip and the other three lamps have separate turning cages on brass hinges. After the hand-in two strings of smaller lights trace the actual curve to Sunnock. Pip’s post stands to one side of the entrance so you can ride between it and the sign.
 
+- Dell’s three recovered bells have separate clappers and pitches. Fan an individual bell or stand back and sweep across the row. The ribbons at Goatfell follow the neck as each animal tosses its head.
+- Quill’s cargo looks back from a crate of “lamp oil”. Try stopping a few paces away, then move left and right.
+- Below Fisher’s Cove, lines carry the weight of Nan’s patched net up to the rock. The platform stays level at the centre. The [landing check](../tests/game/brisaRescue.test.ts) dropped the Warden at nine points, including the cliff edge, and rode the hoist.
+- Corwin flies the saved patch. The same [study](../tools/v2/keepsakes.mjs) compares his plain pennant, the patched one, and Brisa’s two clock outcomes at 43.60 and 70.38 seconds.
+
+[The second visit](https://wildshard-sky-reach-v2.raynos.chatgpt.site/#returns) collects 21 in-engine views of the ten endings. These photos set story flags for the views. [Optional play](look/OPTIONAL.md) records which outcomes were actually earned and how.

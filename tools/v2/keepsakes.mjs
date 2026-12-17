@@ -22,7 +22,11 @@ const prepare=()=>{
   const net=s.pos('nan_landing_net');
   const fell=z.pt('goatfell',-4,-2,.011);
   let goat;
+  const mast=e.scene.getObjectByName('White signal • lower for distress');
   const cameras={
+    ensign:[mast,[-.581,-.11,.891],[-3.171,-.736,.167],34],
+    pennant:[mast,[-.581,-.11,.891],[3.117,.203,1.541],33],
+    watch:[mast,[-.83,-2.86,.37],[-11.56,1.721,8.61],44],
     cat:[cat,[0,1.243,.265],[.359,1.562,1.543],38],
     passenger:[cat,[0,1.087,.166],[-.711,1.638,2.354],43],
     crate:[cat,[-.129,1.743,0],[1.324,2.17,5.22],54],
@@ -96,6 +100,7 @@ const prepare=()=>{
     r.core.setFlag('brisa_post_ms',after?flags==='slow'?70377:43601:0);
     if(after){r.keepsakes.earn(award);if(!r.keepsakes.hangTrophy(award))throw Error(award);}
     const [origin,to,from,fov]=cameras[name.startsWith('badge-')?'wick':name];
+    if(origin===mast)r.core.setFlag('board_patch',flags==='all'?3:1);
     const world=(offset)=>origin.isVector3?origin.clone().add(v(...offset)):origin.localToWorld(v(...offset));
     const start=world(to);
     const catShot=origin===cat;
