@@ -25,7 +25,10 @@ Autosave and Save now write the RPG and world records together.
 - The player always loads on foot at a shrine ID resolved in the built
   world. Committed road shapes save their control points. The road builder
   validates the road and lane against the authored course before restoring
-  the path and its passenger. An unfinished line starts again at the pennant.
+  the path. If Brisa was still crossing, she sets off again on the saved
+  route. After her first arrival, Continue in the lookout chapter puts her
+  beside Pim and preserves the earned reward. An unfinished line starts
+  again at the pennant.
 - Preferences are separate and survive everything: `skyreach.input.v1`
   (camera), `skyreach.audio` (sound).
 
@@ -119,7 +122,8 @@ uses the same payloads with version `4`.
 
 [The migration test](../tests/game/saveMigration.test.ts) uses the game’s
 world builder and journey adapter. It checks the chosen berth and open
-ground at arrival, then saves and loads again to check for repeated payouts.
+ground at arrival, continues during Brisa’s first crossing and checks that
+another Continue preserves the finished trip and its single payout.
 [The controller test](../tests/game/questTravel.test.ts) continues a native
 save at the start of Tam’s chapter, travels the main route and makes
 Brisa’s postgame delivery before checking that the finished trip survives
