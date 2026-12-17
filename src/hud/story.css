@@ -136,3 +136,11 @@
   #hud:is(.portrait,.desk,.landscape) .dialog{animation:none}
   #hud .dialog .more{animation:none}
 }
+
+/* Signs, loot and warnings have different lifetimes. Leave the controls
+   and warnings live and let passing scenery notices expire quietly. */
+#hud.duel .feed > :not(.warning){visibility:hidden}
+#hud.duel :is(.banner,.note).show{
+  visibility:hidden;
+  animation-play-state:paused;
+}

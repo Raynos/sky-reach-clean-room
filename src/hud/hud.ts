@@ -382,7 +382,7 @@ export class Hud {
     bus.on('toast', (e) => {
       if (e.kind === 'loot') return;
       if (isHapOverToast(e.text)) return; // the happeningEnded result line says it once
-      this.toast(e.text, e.kind === 'warn' ? 'var(--danger)' : e.kind === 'quest' || e.kind === 'reward' ? 'var(--gold)' : e.kind === 'discovery' ? 'var(--cyan)' : '');
+      this.toast(e.text, e.kind === 'warn' ? 'var(--danger)' : e.kind === 'quest' || e.kind === 'reward' ? 'var(--gold)' : e.kind === 'discovery' ? 'var(--cyan)' : '',e.kind==='warn');
     });
     bus.on('levelUp', (e) => this.announce('Level up', `Level ${e.level}`, 'level'));
     bus.on('questStarted', (e) => this.announce('Quest begun', e.title));
@@ -451,8 +451,9 @@ export class Hud {
   // ───────────────────────── small pieces ─────────────────────────
 
   /** A line in the feed (loot, small news). */
-  toast(text: string, color = ''): void {
+  toast(text: string, color = '', warning = false): void {
     const t = el('div');
+    if (warning) t.className = 'warning';
     t.textContent = text;
     if (color) t.style.setProperty('--c', color);
     t.addEventListener('animationend', () => t.remove());
@@ -486,6 +487,9 @@ export class Hud {
   private subT = 0;
 
   private updateCentre(dt: number): void {
+    // Keep the boss's silhouette clear. Let rewards wait until the
+    // fight ends, including the gap between two queued announcements.
+    if (this.bossShown) return;
     this.centreT -= dt;
     if (this.subT > 0) {
       this.subT -= dt;
@@ -675,6 +679,7 @@ export class Hud {
     this.hurtA = Math.max(0, this.hurtA - dt * 1.6);
     this.hurt.style.opacity = this.hurtA > 0.01 ? String(Math.min(1, this.hurtA)) : '0';
 
+    this.updateBoss();
     this.updateCentre(dt);
     this.updateButtons();
     this.updateCross(dt);
@@ -688,7 +693,6 @@ export class Hud {
       this.slowT = 0.2;
       this.updateTracker();
     }
-    this.updateBoss();
     this.updateHaps();
     this.updateWaypoint();
     this.mapT -= dt;
@@ -865,6 +869,19 @@ export class Hud {
       return;
     }
     let key = q.id + q.stepIndex;
+    if (this.bossShown?.kind === 'grask' && q.id === 'mq09') {
+      const caught = this.bossShown.fx.anchorCaught;
+      const cue = caught ? 'Anchor caught. Strike now!' :
+        !this.d.rpg.flag('gull_louvers') ? 'Lure his anchor over the brass ring' : '';
+      if (cue) {
+        if (this.trackKey !== cue) {
+          this.trackKey = cue;
+          this.tracker.innerHTML = `<p class="${caught ? 'way' : ''}">${cue}</p>`;
+          this.tracker.classList.remove('hidden');
+        }
+        return;
+      }
+    }
     for (const o of q.objectives) key += `|${o.have}/${o.need}${o.done ? 'x' : ''}`;
     if (q.timeLeft !== null) key += q.timeLeft;
     // the objective is across the sky: the tracker says which way leads there
@@ -1001,6 +1018,8 @@ export class Hud {
     const b = this.director?.boss ?? null;
     if (b !== this.bossShown) {
       this.bossShown = b;
+      this.slowT = 0;
+      this.root.classList.toggle('duel', !!b);
       this.boss.classList.toggle('hidden', !b);
       if (b) this.bossName.textContent = b.name;
     }
@@ -1017,7 +1036,11 @@ export class Hud {
     }
     const p = this.d.player.pos;
     const dist = wp.pos.distanceTo(p);
-    if (dist < 5) {
+    // A room's navigation target can sit right on the opponent's
+    // face. Keep other objectives, e.g. a collar on the dragon.
+    const fightingHere = this.bossShown?.kind === 'grask' && !wp.kind &&
+      this.d.rpg.trackedActivity?.id === 'mq09' && dist < 24;
+    if (dist < 5 || fightingHere) {
       this.wp.classList.add('hidden');
       return;
     }

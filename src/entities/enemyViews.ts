@@ -10,6 +10,7 @@ import { P } from '../fx/particles';
 import { clamp, damp } from '../util/noise';
 import { attackT, Creature, Gloomwing, Goat, Golem, Rootling, Skyray, Stormcrow, Wisp } from './creatures';
 import { Humanoid, type HumanLook } from './humanoid';
+import { GraskAnchor } from './graskAnchor';
 import { RaiderSail } from './raiderSail';
 import type { Rig } from './rig';
 import { FAN_STYLES, makeBomb, makeCutlass, makeFan, makeFlintlock, makeMaul } from './weapons';
@@ -82,7 +83,7 @@ class HumanView implements EnemyView {
   readonly h: Humanoid;
   private kite: RaiderSail | null = null;
   private weapon: Object3D | null = null;
-  private thrown: Object3D | null = null;
+  private anchor?: GraskAnchor;
 
   constructor(readonly e: Enemy, private fx: Fx, private scene: Scene) {
     const rare = e.rank === 'rare' && LOOKS[e.kind + '_rare'];
@@ -101,13 +102,10 @@ class HumanView implements EnemyView {
       bm.scale.setScalar(0.8);
       bm.position.set(0, 0.12, 0);
       this.weapon = bm;
-    } else if (k === 'brute' || k === 'grask') {
-      this.weapon = makeMaul();
-      if (k === 'grask') {
-        this.thrown = makeMaul();
-        this.thrown.visible = false;
-        scene.add(this.thrown);
-      }
+    } else if (k === 'brute') this.weapon = makeMaul();
+    else if (k === 'grask') {
+      this.anchor = new GraskAnchor(this.root,this.h,scene,fx);
+      this.weapon = this.anchor.hand;
     } else if (k === 'vane') {
       this.weapon = makeFan(FAN_STYLES.fan_storm ?? FAN_STYLES.default, 0.8);
       const off = makeCutlass();
@@ -158,24 +156,6 @@ class HumanView implements EnemyView {
     } else {
       a.action = '';
     }
-    // Grask's anchor flies out on its chain and comes back
-    if (this.thrown && this.weapon) {
-      const reach = e.fx.reach ?? 0;
-      const out = reach > 0.3;
-      this.thrown.visible = out;
-      this.weapon.visible = !out;
-      if (out) {
-        const s = this.root.scale.x;
-        this.thrown.position.set(e.pos.x + Math.sin(e.yaw) * reach, e.pos.y + 1.2 * s, e.pos.z + Math.cos(e.yaw) * reach);
-        this.thrown.rotation.set(Math.PI / 2, e.yaw, performance.now() * 0.02);
-        this.thrown.scale.setScalar(s);
-        const g = this.fx.parts.glow;
-        for (let i = 0; i < 3; i++) {
-          const f = Math.random();
-          g.emit({ x: e.pos.x + Math.sin(e.yaw) * reach * f, y: e.pos.y + 1.3 * s, z: e.pos.z + Math.cos(e.yaw) * reach * f, life: 0.18, size: 0.09, r: COL.ember[0], g: COL.ember[1], b: COL.ember[2] });
-        }
-      }
-    }
     // a marksman's sight line: beads of light march down it, and it burns bright once the aim locks (time to move)
     const aim = e.fx.aim ?? 0;
     if (aim > 0) {
@@ -203,11 +183,12 @@ class HumanView implements EnemyView {
     }
     this.h.update(dt);
     this.kite?.fly(this.h,dt,e.yaw,e.stateTime,e.stateDur,kite);
+    this.anchor?.update(e,dt);
   }
 
   dispose(): void {
     this.h.rig.dispose();
-    if (this.thrown) this.scene.remove(this.thrown);
+    this.anchor?.dispose();
   }
 }
 
