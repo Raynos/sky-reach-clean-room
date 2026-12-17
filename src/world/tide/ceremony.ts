@@ -100,6 +100,7 @@ export class Ceremony {
   /** Studio light table positions are an inert sample of the sky alone. */
   preview(on:boolean, daylight=false) {
     this.previewing=on||daylight;
+    if(this.previewing)audio.setLanternTide('off');
     this.parade.reset(); this.shoal.reset();
     this.tide.preview(on?79:daylight?-1:null);
     this.sky=on?79:0;
@@ -173,7 +174,9 @@ export class Ceremony {
         if((p.x-q.x)**2+(p.z-q.z)**2<9**2) this.light(s);
       }
     }
-    this.parade.tick(dt,elapsed>=0&&!this.previewing);
+    const live=elapsed>=0&&!this.previewing;
+    this.parade.tick(dt,live);
+    audio.setLanternTide(!live?'off':this.parade.riding?'voyage':'eclipse');
     this.sound(dt);
     this.stay=Math.max(0,this.stay-dt);
   }
