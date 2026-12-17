@@ -114,8 +114,10 @@ export function harp(k: Kit, z: Zone) {
   const b = k.b,
     isle = z.isl('galespine'),
     hub = k.world(0, 0, 0);
+  const cheek = b.vertexCount;
   for (const s of SIDES) foot(k, s);
   wingmarks(k,z);
+  b.openSightline(cheek);
   for (let j = 0; j < 18; j++) {
     const x = -3.393 + (6.786 * j) / 18,
       y = x + 6.786 / 18;

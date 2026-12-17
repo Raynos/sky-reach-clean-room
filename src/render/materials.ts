@@ -370,8 +370,10 @@ void main(){
   vec4 material = clamp(vMat,0.,1.);
   float kind = floor((material.x * 255. + .5) / 32.);
   float finish = floor(material.x*255. + .5) - 32.*kind;
-  // a canopy hanging between the lens and the hero opens a window on her instead of hiding her behind a wall of leaves
-  if (uNearFade > 0.0 && kind == 3.0) {
+  // Leaves part around the hero. A narrower opening clears fixed
+  // posts and moving rigging explicitly marked by the builder.
+  bool post = finish < 16. && mod(finish,4.)==1.;
+  if (uNearFade > 0.0 && (kind == 3.0 || post)) {
     vec3 ch = uHero - cameraPosition;
     float cl = length(ch);
     if (cl > 1.0) {
@@ -379,8 +381,8 @@ void main(){
       float ht = dot(vWpos - cameraPosition, cd);
       if (ht > 0.0 && ht < cl - 0.5) {
         float perp = length(vWpos - cameraPosition - cd * ht);
-        float rr = mix(0.7, 1.7, ht / cl);
-        float open = (1.0 - smoothstep(rr * 0.55, rr, perp)) * 0.86;
+        float rr = post ? mix(.61,1.36,ht/cl) : mix(0.7, 1.7, ht / cl);
+        float open = (1.0 - smoothstep(rr * .55, rr, perp)) * (post ? .983 : .86);
         if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < open) discard;
       }
     }

@@ -52,7 +52,7 @@ export function wingmarks(k:Kit,z:Zone){
       for(const h of SIDES)b.sphere(.031,5,4,tooth,side*.624,.175*h,.086);
     }
     b.push().translate(0,-.131,.098);
-    caption(b,'SWEEP ALL NINE',.11,1.116,tooth);
+    caption(b,s*face<0?'SWEEP ALL NINE':'CALL THE RAYS',.11,1.116,tooth);
     b.pop();
     for(const t of SIDES){
       const a=V(.49*t,.204,.113),d=V(.31*t,-.014,.113),p=V(0,.083,.113);

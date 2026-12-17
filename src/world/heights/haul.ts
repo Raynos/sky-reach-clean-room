@@ -114,6 +114,7 @@ function landings(k: Kit, travel: number) {
   };
   boards(-2.569, travel - 0.571, -half - 0.026, travel - 0.009, 6);
   boards(half + 0.028, -0.007, 2.746, -0.126, 7);
+  const upright = b.vertexCount;
   for (const s of SIDES) {
     const z = s * shaft;
     b.box(0.229, travel + high + 3.04, 0.276, beam, -1.238, (travel + high - 2.851) / 2, z);
@@ -170,6 +171,7 @@ function landings(k: Kit, travel: number) {
   }
   b.box(0.198, 0.169, 3.091, stripe, -1.238, travel + high - 0.277, 0);
   b.box(0.161, 0.211, 3.026, beam, 0.499, -0.471, 0);
+  b.openSightline(upright);
   b.box(0.184, 0.242, 3.075, iron, -0.765, travel + high + 0.318, 0);
 }
 
@@ -214,20 +216,21 @@ export function nestHaul(z: Zone) {
   world.addClearing('aerie', low.x, low.z, 3.041);
   const stand = z.kit('aerie').at(low.x, low.y, low.z);
   landings(stand, travel);
-  const { node, kit } = z.pieceKit(car);
+  const { node, kit } = z.pieceKit(k => { car(k); k.b.openSightline(0); });
   node.name = 'Aerie • egg basket';
   node.position.copy(low);
   const platform = physics.addPlatformBoxes('aerie_haul', node, kit.solids);
   const cable = (out: boolean) =>
     z.piece((k) => {
       for (const s of SIDES) k.b.cyl(0.044, 0.044, 1, 6, hemp, 0, -1, s * (out ? side + 2 * radius : side));
+      k.b.openSightline(0);
     });
   const wheels = SIDES.map((s) => {
     const wheel = z.piece(sheave);
     wheel.position.copy(low).add(V(0, travel + high, (side + radius) * s));
     return wheel;
   });
-  const weight = z.piece(sinkers),
+  const weight = z.piece(k=>{ sinkers(k); k.b.openSightline(0); }),
     haul = cable(false),
     returnLine = cable(true);
   haul.position.copy(low);

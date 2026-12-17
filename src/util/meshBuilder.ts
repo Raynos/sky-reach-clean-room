@@ -371,6 +371,16 @@ export class MeshBuilder {
     return this;
   }
 
+  /** Flag the thin posts or rigging just built. Only the section in
+   * front of the rider can vanish. The low bit is spare in the four
+   * standard finishes (plain, x, y and z grain). */
+  openSightline(first: number): void {
+    for (let i=4*first; i<this.mat.length; i+=4) {
+      const finish=this.mat[i]&31;
+      if (finish<=12 && finish%4===0) this.mat[i]|=1;
+    }
+  }
+
   /** Raw access for generators that write vertices directly. */
   rawVertex(x: number, y: number, z: number, nx: number, ny: number, nz: number, r: number, g: number, b: number, ao: number, kind: Kind, sway = 0, emissive = 0, sss = 0, grain?: Paint['grain'], finish?: number): number {
     this.pos.push(x, y, z);
