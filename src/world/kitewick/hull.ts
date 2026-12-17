@@ -1,6 +1,7 @@
 import { type Group } from 'three';
 import { Rng } from '../../util/rng';
 import { Kit } from '../kit';
+import { sunrise } from './sunrise';
 import { lineKnot } from './lashing';
 import { detail } from '../artDistance';
 import { P, PI, SIDES, TAU, V, bake, beam, bell, boards, brass, hemp, redwood, stay, type Pose } from './craft';
@@ -91,7 +92,11 @@ export function lattice(k: Kit): void {
 /** At Tam's west wall, hang the very same slope on the support and on
  * the steps. The ramp is narrow enough that the full main street stays clear. */
 export function roofRun(k: Kit): void {
+  sunrise(k.b);
   const b = k.b, x = -20.35;
+  // The stair hangs outside the deck edge. Carry each foot back to
+  // the hull and bind the three housings with one outer stringer.
+  b.box(0.298, 0.263, 6.753, beam, x - 1.12, -0.552, -8.63);
   const rise = 4.8, run = 8, angle = Math.atan2(rise, run);
   const length = Math.hypot(run, rise);
   b.push().translate(x, rise / 2, -5.45).rotateX(angle);
@@ -108,6 +113,8 @@ export function roofRun(k: Kit): void {
   k.solid(x, rise - 0.135, -10.725, 1.35, 0.135, 1.275);
   for (const z of [-5.45, -9.45, -11.8]) {
     const h = z > -9 ? rise / 2 : rise;
+    b.box(0.521, 0.214, 0.475, brass, x - 1.12, -0.562, z);
+    b.box(2.927, 0.296, 0.244, beam, -20.161, -0.482, z);
     b.boxOn(0.35, h + 0.5, 0.34, redwood, x - 1.12, -0.65, z);
     b.boxOn(0.4, 0.23, 0.4, brass, x - 1.12, h - 0.63, z);
     b.beam(V(-18.8, -0.44, z), V(x - 1.12, h - 0.26, z), 0.25, beam);
