@@ -86,3 +86,13 @@ The archived bot reached Gale’s marked entrance at approximately `(-52.3, 395.
 The raw guided and assisted traces and screenshots are in `routes-v1-final` and `routes-v2-final` inside `/tmp/skyreach-v2/playtest-audit`.
 
 The real Player and Rapier also finish the two approaches in `pnpm test tests/world/v2Flight.test.ts`. The full campaign route check in `tests/game/questTravel.test.ts` goes from Westgate to Oda’s last ride. The latest combined route run passed 39 tests and took the Crown current once. The campaign driver uses shortcuts for some fight and progression objectives.
+
+### Belfry altitude and moving Gull
+
+Four isolated portrait trials used ordinary touch inputs after staging a chapter. The early Low Road and the late catch both landed on the Belfry. The lower trial fell onto the west net without entering the Low Road, then walked into the vent and woke on the upper floor. The waypoint can now point to that net from above it when the main landing is out of range. The traces and stills are in `/tmp/skyreach-v2/story-belfry-proof`.
+
+The bell trial on `61322f2` shows the gathering wind while the tracker still asks the rider to ring. After 1.2 seconds the physical column starts and the next chapter points to Mossback. Saving during the response and continuing grants the original 120 marks once. The clean north-side approach and motion source are in `/tmp/skyreach-v2/story-belfry-motion`. From the east, the old tower leg could cover the follow camera. The bell silhouette also filled much of the portrait frame before the art revision.
+
+On the moving Gull, a staged portrait anchor tell crossed the real hold ring. It opened the louvers without hurting the rider and gave a six-second opening. A separate native sidestep let the same attack run past the ring and gave the ordinary 0.9-second opening. The browser records use the shipped fight and keep staging separate from the fresh campaign. Both are in `/tmp/skyreach-v2/story-gull-proof`.
+
+The real controller now reaches both decks at both berths with a light stick of 0.44 and with a full boosted launch. The tested board peaks were about 19–21 m/s at light stick and 22–24 m/s with boost. The failed-hold retry kept the three cleared decks. The built-world tests also exercise both missed-transfer recoveries, both departure gales and the portrait camera beside the spars. The hold vent prevents a second use while the rider is in flight. [Gull routes](../../tests/world/v2Flight.test.ts) · [Camera and hold](../../tests/world/cinderGull.test.ts) · [Vent](../../tests/world/gullMachinery.test.ts)

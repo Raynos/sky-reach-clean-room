@@ -88,6 +88,8 @@ The rule:
   recorded milestones. An interrupted worker escort resumes from the
   gallery entrance with the shutter already turned. The return cage
   waits at the heart after Continue, and the rider wakes on secure ground.
+- Continuing after ringing the Belfry bell settles its pending answer
+  once. The 120 marks and the open Great Updraft persist on later loads.
 
 ### Release migration fixtures
 
