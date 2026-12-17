@@ -3,6 +3,10 @@
  * shrines and the Gale Ring that carries you between them, the kite
  * pirates' camp and Crow's Perch.
  */
+import { HARP } from './heights/approach';
+import { windHarp } from './heights/strings';
+import { harp } from './heights/harp';
+import { resonator, stormRoost, type Voice } from './heights/organ';
 import { stolen, shedFeather } from './heights/poachers';
 import { nestHaul } from './heights/haul';
 import { resident } from './heights/fledgling';
@@ -228,7 +232,7 @@ function strung(z: Zone, id: string, a: Vector3, b: Vector3, n = 7, sag = 0.8): 
 function galespine(z: Zone): void {
   const id = 'galespine';
   const rng = z.rng;
-  const tips: Vector3[] = [];
+  const tips: Voice[] = [];
   for (let i = 0; i < 9; i++) {
     const t = i / 8 - 0.5;
     const lx = t * 38;
@@ -236,29 +240,14 @@ function galespine(z: Zone): void {
     const h = 6 + Math.sin((t + 0.5) * Math.PI) * 10 + rng.range(-1, 1.5);
     const r = 1.2 + h * 0.07;
     const k = z.put(id, lx, lz, rng.range(0, 6), 2.6);
-    k.b.push().rotateZ(rng.range(-0.08, 0.08));
-    k.b.cone(r, h, 6, { color: [0x8a7c98, 0xe8d8c8], kind: 2, ao: [0.5, 1], jitter: 0.08 }, 0, -0.5, 0);
-    k.b.cone(r * 0.55, h * 0.5, 5, { color: [0x7a6c8c, 0xc8b8b8], kind: 2, ao: [0.5, 1] }, r * 0.8, -0.4, r * 0.3);
-    k.b.pop();
-    k.b.ring(r * 0.75, 0.07, 5, 18, { color: C.glowCyan, kind: 4, emissive: 2.2 }, 0, h * 0.62, 0);
-    if (i % 2 === 0) k.light(0, h * 0.62, 0, 2.4, C.glowCyan);
-    k.solid(0, h * 0.25, 0, r * 0.7, h * 0.3, r * 0.7, 'stone');
-    const p = z.pt(id, lx, lz);
-    tips.push(V(p.x, p.y + h * 0.6, p.z));
+    const voice = resonator(k, i, h, r, rng.range(-0.08, 0.08));
+    tips.push(voice);
+    if (i % 2 === 0) k.lights.push({ pos: voice.center, size: 2.4, color: C.glowCyan });
   }
-  for (let i = 0; i + 1 < tips.length; i++) strung(z, id, tips[i], tips[i + 1], 6, 1.0);
-  // the wind-harp: a tall frame of strings that sing when the gale comes through
-  const hp = z.put(id, 4, 10, 0.4, 4.5);
-  for (const s of [-1, 1]) hp.b.cyl(0.14, 0.22, 7.5, 6, { color: [C.timberDark, C.timber], ao: [0.6, 1] }, s * 2.2, -0.3, 0);
-  hp.b.beam(V(-2.5, 7.2, 0), V(2.5, 7.9, 0), 0.26, { color: C.timber });
-  hp.b.box(5.0, 0.3, 0.7, { color: C.stoneCool, kind: 2 }, 0, 0.05, 0);
-  for (let i = 0; i < 9; i++) {
-    const x = -1.8 + i * 0.45;
-    hp.b.beam(V(x, 0.2, 0), V(x, 7.25 + (x + 2.5) * 0.14, 0), 0.025, { color: [0x7ae8ff, 0xd0fbff], kind: 4, emissive: 1.4 });
-  }
-  hp.banner(-2.2, 7.4, 0, 0.6, 2.6, C.sky, 0xfff0d8, 0.3);
-  hp.banner(2.2, 7.9, 0, 0.6, 2.6, C.teal, 0xfff0d8, -0.3);
-  hp.solid(0, 1.5, 0, 2.4, 1.6, 0.3, 'wood');
+  for (let i = 0; i + 1 < tips.length; i++) strung(z, id, tips[i].center, tips[i + 1].center, 6, 1.0);
+  const hp = z.put(id, HARP.x, HARP.z, HARP.yaw, 6.64);
+  windHarp(z, harp(hp, z), tips);
+  stormRoost(z.put(id, 0, -9, 0, 2.66));
   z.put(id, -6, 9, 1.2, 2).pillar(rng, 3.4, true);
   z.put(id, 12, 7, 2.2, 2).campfire();
 }

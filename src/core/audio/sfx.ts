@@ -1067,6 +1067,19 @@ export const SFX: Record<SfxName, Recipe> = {
       v.tone({f:mf(note)*1.996, f2:mf(note)*2, a:.337, d:1.36, g:.028});
     },
   },
+  // The longer wires of Galespine play the low end of the Heights tune.
+  // No random pitch or shared cooldown. Two strings can sound in a step.
+  galespine_note: {
+    vol: .542, vary: 0, rev: .331, dly: .053,
+    fn(v, p) {
+      const note = [50, 52, 54, 57, 59, 62, 64, 66, 69][Math.round(8 * p)];
+      const f = mf(note);
+      v.pluck(note, 'harp', { g: .199, d: 2.93 });
+      v.pluck(note + 12, 'harp', { g: .077, d: 1.22, at: .021, cents: 3 });
+      v.tone({ f: f * 2.008, f2: f * 2, a: .128, d: 2.184, g: .027 });
+      v.noise({ kind: 'pink', ft: 'bandpass', f: f * 3.008, f2: f * 2.999, q: 11, a: .238, d: 1.19, g: .132 });
+    },
+  },
   ember_hush: {
     vol: .408, vary: .044, rev: .224, cool: .318,
     fn(v,p) {

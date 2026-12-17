@@ -12,6 +12,7 @@ import { roads } from './trails/routes';
 import { turf } from './banks';
 import { cutCliffs } from './scarps';
 import { walkUp } from './windfall/footpath';
+import { stringBed } from './heights/approach';
 
 export type Biome =
   | 'meadow'
@@ -236,6 +237,7 @@ export class Island {
       }
     }
     if(d.id==='windfall')h=walkUp(lx,lz,h);
+    if(d.id==='galespine')h=stringBed(lx,lz,h);
     // rounded lip
     const lip = smoothstep(0.84, 1, r01);
     h -= lip * lip * (0.5 + d.r * 0.018);

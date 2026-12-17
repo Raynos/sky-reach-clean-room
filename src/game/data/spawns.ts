@@ -186,7 +186,8 @@ export const AMBIENT_SPAWNS: readonly AmbientSpawn[] = [
   A('shrine_echo_retreat', 'shrine_echo', 'elite_echo', 1, 10, 2, [-0.25, -0.72], { fromFlag: 'shrine_order:echo', leash: 8 }),
   A('skyfold_brutes', 'skyfold', 'brute', 2, 9, 10, [0.2, 0.1]),
   A('skyfold_powder', 'skyfold', 'bombardier', 2, 9, 10, [-0.3, -0.3]),
-  A('galespine_crows', 'galespine', 'stormcrow', 4, 10, 14, [0, 0]),
+  // The flock circles the empty roost behind the sounding collars.
+  A('galespine_crows', 'galespine', 'stormcrow', 4, 10, 10, [0, -0.36], { leash: 12.5 }),
   // One bird defends the highest nest, the pair guard the chick on
   // the outer chalk arch. The updraft skirts their territory to the west.
   A('aerie_crows', 'aerie', 'stormcrow', 1, 11, 8, [0.2, 0]),

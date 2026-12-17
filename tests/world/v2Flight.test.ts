@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { audio } from '../../src/core/audio';
 import { bus } from '../../src/core/events';
 import type { Input } from '../../src/core/input';
 import type { MovingPlatform } from '../../src/core/physics';
@@ -10,6 +11,7 @@ import { createRpg, type Rpg } from '../../src/game/rpg';
 import { memoryStorage } from '../../src/game/rpg/save';
 import type { CameraRig } from '../../src/player/camera';
 import { Player } from '../../src/player/player';
+import { HARP } from '../../src/world/heights/approach';
 import { RUN_TO_PIER } from '../../src/world/kitewickJourney';
 import { CREW_VOYAGES, KITEWICK_PATHS } from '../../src/world/kitewickRoutes';
 import { GREAT_UPDRAFT, HEIGHT_LEGS } from '../../src/world/layout';
@@ -781,6 +783,57 @@ it.each([30, 60])('lands every Heights excursion in the faced direction at %s Hz
     expect([...currents].filter((current) => current !== id), id).toEqual([]);
     expect(player.grounded, id).toBe(true);
     expect(world.islandAt(player.pos.x, player.pos.z, player.pos.y)?.def.id, id).toBe(destination);
+  }
+}, WORLD_TEST_TIMEOUT);
+
+it.each([30, 60])('plays the Galespine strings on foot and on a moving board at %s Hz', async hz => {
+  const { zone, sites, player, pad, rig, run } = await flightWorld(1 / hz);
+  rpg!.reset(false);
+  const { x, z, yaw } = HARP;
+  const origin = zone.pt('galespine', x, z);
+  const along = new Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+  const across = new Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+  const notes: number[] = [];
+  const sound = vi.spyOn(audio, 'play').mockImplementation((name, opts) => {
+    if (name === 'galespine_note' && opts?.pos && opts.pos.y < origin.y + 2.1) notes.push(Math.round(opts.power! * 8));
+  });
+  const approach = (u: number, v: number, heading: number) => {
+    rig.yaw = heading;
+    const at = zone.pt('galespine', x + u * along.x + v * across.x, z + u * along.z + v * across.z, .086);
+    player.resetRide(at, heading);
+    run(.35);
+    notes.length = 0;
+  };
+  const ride = (axis: Vector3, end: number) => {
+    const offset = new Vector3();
+    const reached = () => offset.subVectors(player.pos, origin).dot(axis) * Math.sign(end) > Math.abs(end);
+    player.toggleBoard();
+    pad.move.y = .89;
+    run(1.87, reached);
+    pad.move.y = 0;
+    expect(player.mode).toBe('board');
+    expect(reached()).toBe(true);
+  };
+  try {
+    for (const side of [-1, 1]) {
+      for (const line of [-.831, 1.043]) {
+        approach(-side * 5, line, yaw + side * Math.PI / 2);
+        ride(along, side * 5.5);
+        expect(notes.join('')).toBe(side === 1 ? '012345678' : '876543210');
+      }
+      approach(0, -side * 4, yaw + (side === 1 ? 0 : Math.PI));
+      ride(across, side * 3.45);
+      expect(notes).toEqual([4]);
+    }
+    const harp = sites.interactable('galespine_harp')!;
+    for (let i = 0; i < 9; i++) {
+      approach((i - 4) * .489, -.81, yaw);
+      expect(harp.canUse!()).toBe(true);
+      harp.onUse!();
+      expect(notes).toEqual([i]);
+    }
+  } finally {
+    sound.mockRestore();
   }
 }, WORLD_TEST_TIMEOUT);
 
