@@ -14,7 +14,7 @@ export function highTakeFromURL(key: string | null): HighTake {
 export function startHeights(g: Game, take: HighTake, cue: (text:string, seconds:number)=>void) {
   const { zone, player, rpg, rig, sites, hud } = g;
   const touch = hud.layout !== 'desk';
-  const ride = take === 'sweep' || take === 'west' || take === 'bridge';
+  const ride = take === 'sweep' || take === 'west';
   rpg.dev.setLevel(11);
   for (const id of ['board_swift', 'fan_heights', 'xbow_bellows']) {
     rpg.core.inventory.add(id, 1, {equip:true, required:true, silent:true});
@@ -43,8 +43,8 @@ export function startHeights(g: Game, take: HighTake, cue: (text:string, seconds
     yaw = Math.atan2(way.from.pos.x - p.x, way.from.pos.z - p.z);
     player.resetRide(p, yaw);
     pitch = -.214;
-    cue(touch ? 'Push forward through the gate. Pull back at Kite Camp.' :
-      'Hold W through the gate. Brake with S at Kite Camp.', 6);
+    cue(touch ? 'Tap Ride to or walk between the lamps. Let go to stop at Kite Camp.' :
+      'Press F or walk between the lamps. Let go to stop at Kite Camp.', 6);
   } else {
     const side = take === 'west' ? -1 : 1;
     const u = ride ? -5.21 * side : 0, v = ride ? 1.043 : -.91;

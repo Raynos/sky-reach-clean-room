@@ -144,6 +144,79 @@ it('walks each new outer bridge from either bank at a light stick position', asy
   }
 }, WORLD_TEST_TIMEOUT);
 
+it.each([30, 60])('catches a footstep, a sideways mount and a neutral ride at all six glow bridge mouths at %i Hz', async (hz) => {
+  const { physics, player, pad, run, sites } = await flightWorld(1 / hz);
+  rpg!.core.unlock('board');
+  expect(player.glowStrips).toHaveLength(6);
+  for (const strip of player.glowStrips) {
+    const source = strip.way.from.pos === strip.entry ? strip.way.from.place : strip.way.to.place;
+    const post = sites.interactable(`ride:${strip.way.id}:${source}`)!;
+    for (const [lateral, method] of [[0, 'walk'], [-1.25, 'ride'], [1.25, 'mount']] as const) {
+      const here = strip.start.clone();
+      here.x += strip.z * lateral;
+      here.z -= strip.x * lateral;
+      const ground = physics.groundY(here.x, here.z, here.y + 3, 6);
+      expect(ground, post.id).not.toBeNull();
+      player.resetRide(here.setY(ground! + .04), strip.yaw + (method === 'walk' ? 0 : Math.PI / 2));
+      run(.17);
+      const desc = () => [post.id, method, player.mode, player.pos.toArray().map(n => n.toFixed(2)),
+        strip.along(player.pos).toFixed(2), strip.length.toFixed(2), strip.across(player.pos).toFixed(2)].join(' ');
+      expect(post.canUse?.(), desc()).toBe(true);
+      if (method === 'walk') {
+        pad.move.y = .89;
+        run(1.15, () => player.mode === 'board');
+        pad.move.y = 0;
+      } else if (method === 'ride') post.onUse!();
+      else player.toggleBoard();
+      expect(player.mode, desc()).toBe('board');
+      run(strip.length / 10 + 2.5, () => player.boardHold);
+      expect(strip.along(player.pos), desc()).toBeGreaterThan(strip.length + 1.6);
+      expect(player.boardHold, desc()).toBe(true);
+      expect(player.pos.y, desc()).toBeGreaterThan(strip.exit.y - 1.3);
+      expect(Math.abs(strip.across(player.pos)), desc()).toBeLessThan(1);
+    }
+  }
+}, WORLD_TEST_TIMEOUT);
+
+it('lends the glow heading only on the tiles and recovers a walker from the lower shelf', async () => {
+  const { physics, world, zone, sites, combat, player, pad, run } = await flightWorld();
+  const director = createDirector({
+    rpg: rpg!, combat, player, sites, islands: world.byId, world: physics, ways: zone.ways,
+    input: { pressed: () => false },
+  }, { storage: memoryStorage(), happenings: false, ambient: [] });
+  try {
+    const strip = player.glowStrips.find(s => s.way.id === 'glow:kitewick-anchorhold' && s.entry === s.way.from.pos)!;
+    const tiles = strip.start.clone().lerp(strip.entry, .32);
+    player.resetRide(tiles, strip.yaw);
+    run(.33);
+    expect(player.mode).toBe('foot');
+    pad.move.y = .9;
+    player.resetRide(tiles, strip.yaw + Math.PI);
+    run(.45);
+    expect(player.mode).toBe('foot');
+    pad.move.y = 0;
+    player.resetRide(new Vector3(-58.788, 246.603, 47.102), -2.4);
+    run(.25);
+    director.update(DT);
+    const recover = sites.interactable('recover:glow:kitewick-anchorhold:kitewick');
+    expect(director.prompt?.id, JSON.stringify([player.pos, player.grounded, recover?.pos, recover?.canUse?.()])).toBe('recover:glow:kitewick-anchorhold:kitewick');
+    director.use(director.prompt!);
+    run(1.3);
+    expect(player.grounded).toBe(true);
+    expect(strip.ready(player.pos)).toBe(true);
+    director.update(DT);
+    expect(director.prompt?.id).toBe('ride:glow:kitewick-anchorhold:kitewick');
+    director.use(director.prompt!);
+    run(.32);
+    expect(player.mode).toBe('board');
+    pad.move.x = 1;
+    run(.95);
+    expect(Math.abs(strip.across(player.pos))).toBeGreaterThan(2.5);
+  } finally {
+    director.dispose();
+  }
+}, WORLD_TEST_TIMEOUT);
+
 it('carries a neutral board from Gale’s vane through both signal marks', async () => {
   const { physics, world, zone, sites, flows, combat, player, pad, run } = await flightWorld();
   const director = createDirector({

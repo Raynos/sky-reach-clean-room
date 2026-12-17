@@ -36,6 +36,7 @@ import { NpcActors } from './npcs';
 import type { Sites } from './sites';
 import { glowBridge, haloMesh, ropeBridge, updateWind, updraftVisual, windRiverVisual, type WindVisual, softLights } from './skyways';
 import type { World } from './world';
+import type { GlowStrip } from './trails/glowStrip';
 import { lightway } from './trails/lightway';
 import { buildCrown } from './zoneCrown';
 import { buildDeep } from './zoneDeep';
@@ -143,6 +144,7 @@ export class Zone {
   private vents: Vent[] = [];
   private readonly disposers: (() => void)[] = [];
   private targets: Target[] = [];
+  readonly glowStrips: GlowStrip[] = [];
   private glowLines: Vector3[][] = [];
   /** Per-frame hooks from the bigger pieces (movers, dungeons). */
   readonly ticks: ((dt: number, ctx: ZoneCtx) => void)[] = [];
@@ -522,6 +524,7 @@ export class Zone {
   bind(ctx: ZoneCtx): void {
     this.ctx = ctx;
     ctx.player.glowGuide = this.glowGuide;
+    ctx.player.glowStrips = this.glowStrips;
     for (const f of this.onBind) f(ctx);
     this.listen('unlocked', (e) => this.onUnlock(e.id));
     const restoreUnlocks = () => {

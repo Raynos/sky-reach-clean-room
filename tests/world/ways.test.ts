@@ -543,8 +543,9 @@ describe('the ways across (real world, headless)', () => {
           player.teleport(approach);
           player.mode = 'foot';
           run(0.3);
-          expect(director.waypoint!.label).toBe('Face the glow bridge, then mount to cross');
-          expect(director.waypoint!.pos.distanceTo(bridge.to.pos)).toBeLessThan(0.1);
+          expect(director.waypoint!.label).toBe('Walk onto the light or take a ride');
+          expect(director.waypoint!.pos.distanceTo(approach)).toBeLessThan(3);
+          expect(director.waypoint!.exit!.distanceTo(bridge.to.pos)).toBeLessThan(.1);
           player.mode = 'board';
           run(0.3);
           expect(director.waypoint!.label).toBe('Ride straight along the glow bridge');

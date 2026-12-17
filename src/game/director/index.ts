@@ -1342,6 +1342,9 @@ export class Director {
     if (!on && here && leg.kind === 'glow') {
       this.guideGlowBridge(wp, leg, pl.mode === 'foot', p);
     }
+    if (!on && leg.way.id === 'rootvault_return_lift' && here === 'rootvault_heart') {
+      this.guideLiftDoor(wp, leg, p);
+    }
     if (!on && leg.kind === 'vent' && leg.to.place?.startsWith('rootvault_')) {
       wp.label = 'Step into the gust vent';
       wp.near = 0.9;
@@ -1350,6 +1353,25 @@ export class Director {
     if (!on && leg.way.id.startsWith('gull_departure')) {
       const ascent = this.campaign.gullDepartureGuide(wp.pos);
       if (ascent) wp.label = ascent;
+    }
+  }
+
+  /** The cage has two solid side rails. Walk around the nearest post
+   * before turning through the open end facing the arena floor. */
+  private guideLiftDoor(wp: Required<Waypoint>, leg: Leg, p: Vector3): void {
+    const base = leg.from.pos;
+    const axis = _v.copy(base).sub(leg.to.pos).setY(0).normalize();
+    const dx = p.x - base.x, dz = p.z - base.z;
+    const along = dx * axis.x + dz * axis.z;
+    const side = dx * axis.z - dz * axis.x;
+    wp.near = .57;
+    if (Math.abs(side) <= .52 || this.host.player.platform?.id === 'rootvault_lift_car') return;
+    wp.pos.addScaledVector(axis, 3.85);
+    wp.label = 'Enter the lift from the painted steps';
+    if (along < 2.6 && Math.abs(side) > 1) {
+      wp.pos.x += Math.sign(side) * 2.47 * axis.z;
+      wp.pos.z -= Math.sign(side) * 2.47 * axis.x;
+      wp.label = 'Go around the lift railing';
     }
   }
 
@@ -1382,14 +1404,21 @@ export class Director {
     const dz = player.z - entry.z;
     const along = dx * direction.x + dz * direction.z;
     const across = Math.abs(dx * direction.z - dz * direction.x);
-    if (along >= -8 && across < 1.4) {
+    const aligned = along >= -8 && across <= 1.42;
+    if (!onFoot && aligned) {
       wp.pos.copy(leg.to.pos);
-      wp.label = onFoot ? 'Face the glow bridge, then mount to cross' : 'Ride straight along the glow bridge';
+      wp.label = 'Ride straight along the glow bridge';
       return;
     }
     wp.pos.y = this.host.world.groundY(wp.pos.x, wp.pos.z, entry.y + 1, 3) ?? entry.y;
     wp.near = 1.1;
-    wp.label = 'Line up at the glow bridge';
+    if (onFoot && aligned && along <= .55 && Math.abs(player.y - entry.y) <= 1.75) {
+      wp.pos.lerp(entry, .36);
+      wp.near = 3;
+      wp.label = 'Walk onto the light or take a ride';
+    } else if (onFoot && along > 0 && player.y < entry.y - 2 && across < 4.6) {
+      wp.label = 'Catch wind back to the bridge';
+    } else wp.label = 'Line up at the glow bridge';
   }
 
   private resolve(o: Objective, prog: number, hint: string | null, out: Vector3): boolean {

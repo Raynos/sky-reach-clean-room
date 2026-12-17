@@ -3,7 +3,8 @@ import { detail } from '../artDistance';
 import type { Kit } from '../kit';
 import { brass, PI, SIDES, TAU, V } from '../kitewick/craft';
 import { caption } from '../kitewick/lettering';
-import { glowBridgeApproach, type Way } from '../ways';
+import type { Way } from '../ways';
+import { GlowStrip } from './glowStrip';
 import type { Zone } from '../zone';
 
 const horn: Paint={color:[0x605258,0xf5d59a],kind:KIND.rock,ao:[.71,1]};
@@ -172,7 +173,8 @@ export function lightway(z:Zone,w:Way,reverse:boolean){
   const id=bank.place;
   if(!id||!to.place)return;
   const p=bank.pos;
-  const start=glowBridgeApproach(w,reverse);
+  const strip=new GlowStrip(w,reverse);
+  const start=strip.start;
   const dx=p.x-start.x,dz=p.z-start.z,d=Math.hypot(dx,dz);
   const yaw=Math.atan2(dx,dz),c=Math.cos(yaw),s=Math.sin(yaw);
   const island=z.isl(id),base=p.y-.25;
@@ -186,6 +188,36 @@ export function lightway(z:Zone,w:Way,reverse:boolean){
     if(id!=='heights_dock'&&id!=='kite_camp')kit.solid(dir*2.215,1.5,-.631,.35,1.8,.35,'stone');
   }
   const medium=detail(kit.b,'throughMid');
-  boardSign(kit.b,z.isl(to.place).def.name??to.place);
+  const destination=z.isl(to.place).def.name??to.place;
+  boardSign(kit.b,destination);
   medium();
+
+  z.glowStrips.push(strip);
+  const idSide=`${w.id}:${id}`;
+  const ready=()=>{
+    const rider=z.ctx?.player;
+    return !!rider?.canBoard && rider.mode==='foot' && rider.grounded && !rider.launched;
+  };
+  const call=p.clone().lerp(start,.64);
+  call.y=island.topY(call.x,call.z)??base;
+  z.h.sites.addInteractable({
+    id:`ride:${idSide}`,kind:'object',pos:call,name:destination,verb:'Ride to',radius:4.72,
+    canUse:()=>ready() && strip.ready(z.ctx!.player.pos),
+    onUse:()=>z.ctx?.player.mountBoard(),
+  });
+
+  // A rider who dropped below the light can reach the blue tiles again.
+  // Keep the handline low enough that it never competes with the ride.
+  const low=p.clone().addScaledVector(p.clone().sub(start),.53);
+  // On the bevel there are exposed ledges below the top height field.
+  low.y=base-4.48;
+  if(id!=='heights_dock'&&id!=='kite_camp'){
+    const landing=start.clone();
+    landing.y=(island.topY(start.x,start.z)??base)+.1;
+    z.h.sites.addInteractable({
+      id:`recover:${idSide}`,kind:'object',pos:low,verb:'Catch wind to',name:'Glow bridge',radius:4.6,
+      canUse:()=>ready() && z.ctx!.player.pos.y<base-1.85,
+      onUse:()=>z.ctx?.player.rideGust(landing,4.4,1.07),
+    });
+  }
 }

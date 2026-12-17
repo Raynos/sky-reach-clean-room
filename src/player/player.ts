@@ -21,6 +21,7 @@ import { angleDelta, clamp, damp, dampAngle, lerp, smoothstep } from '../util/no
 import { gustDrop } from './gustDrop';
 import type { CameraRig } from './camera';
 import { BOARD_TUNES, type BoardHandling } from './boardHandling';
+import type { GlowStrip } from '../world/trails/glowStrip';
 import type { FlowField, FlowRider, FlowSample } from '../world/flow';
 import { StuckWatch, type StuckReason } from './unstuck';
 import { NO_PROGRESS, NoProgressWatch } from '../core/unstuck-shared';
@@ -253,6 +254,8 @@ export class Player implements PlayerPort {
   readonly riverBend = new Vector3();
   private flowT = 0;
   private onGlow = false;
+  glowStrips: readonly GlowStrip[] = [];
+  private crossing: GlowStrip | undefined;
   private boardBraking = false;
   private boardSupported = false;
   private releasedRiver = '';
@@ -460,6 +463,7 @@ export class Player implements PlayerPort {
     this.arc = null;
     this.clearFineAim();
     this.pos.copy(p);
+    this.crossing = undefined;
     this.vel.set(0, 0, 0);
     this.platform = null;
     this.launchVelocity.set(0, 0, 0);
@@ -500,6 +504,7 @@ export class Player implements PlayerPort {
    */
   placeUnchecked(p: Vector3): void {
     this.pos.copy(p);
+    this.crossing = undefined;
     this.vel.set(0, 0, 0);
     this.platform = null;
     this.launchVelocity.set(0, 0, 0);
@@ -654,7 +659,10 @@ export class Player implements PlayerPort {
     this.mode = m;
     if (!this.firstPerson) this.clearFineAim();
     this.boardMesh.visible = m === 'board';
-    if (prev === 'board') this.boardHold = false;
+    if (prev === 'board') {
+      this.boardHold = false;
+      this.crossing = undefined;
+    }
     this.boardNeutralTime = 0;
     if (m !== 'foot') {
       this.swing = null;
@@ -683,6 +691,7 @@ export class Player implements PlayerPort {
     if (this.invulnerable) return false;
     const dmg = this.rpg.takeDamage(hit.damage, hit.source);
     this.boardHold = false;
+    this.crossing = undefined;
     this.sinceCombat = 0;
     this.hurtT = 0;
     const k = this.mode === 'board' ? 0.6 : 1;
@@ -791,6 +800,15 @@ export class Player implements PlayerPort {
     if (live && inp.pressed('board')) {
       if (this.ridingSkiff) this.arc = null;
       this.toggleBoard();
+    }
+    if (live && !jumped && !inp.uiOpen && !this.firstPerson && !this.arc && !this.platform && this.mode === 'foot' &&
+        this.grounded && mag > .19 && this.canBoard && this.dodgeT <= 0 && this.stagger <= 0 && !this.isSwinging) {
+      for (const strip of this.glowStrips) {
+        if (strip.walkingOut(this.pos, _move, this.vel)) {
+          this.mountBoard();
+          break;
+        }
+      }
     }
     // the wind catches you: fall into a wind river or an updraft and the board is under your feet
     this.noCatchT = Math.max(0, this.noCatchT - dt);
@@ -1398,6 +1416,10 @@ export class Player implements PlayerPort {
     if (!this.canBoard || this.mode !== 'foot') return false;
     this.weaponOut = 'melee';
     this.setMode('board');
+    if (yaw === undefined && this.grounded && !this.platform && !this.arc) {
+      this.crossing = this.glowStrips.find(strip => strip.ready(this.pos));
+      yaw = this.crossing?.yaw;
+    }
     if (yaw !== undefined) this.boardHeading = this.boardYaw = this.yaw = yaw;
     this.startAction('mount', 0.3);
     if (this.grounded) this.vel.y = 3.5;
@@ -1763,7 +1785,19 @@ export class Player implements PlayerPort {
     const onRay = this.inFlow.startsWith('galespine_ray_');
     // The ray banks farther than the follow camera. A forward stick stays with the wind.
     const alongRay = onRay && inp.move.y > 0.2 && Math.abs(inp.move.x) < 0.38;
-    const wantYaw = mag > 0.12 && !alongRay ? Math.atan2(_move.x, _move.z) : this.boardYaw;
+    // The paving lends its heading until a real turn, brake or jump.
+    // A neutral hand can look around the entire way across.
+    if (this.crossing) {
+      const span = this.crossing;
+      const along = span.along(this.pos);
+      const steeringOut = mag > .18 && _move.x * span.x + _move.z * span.z < .79 * mag;
+      if (jump || steeringOut || Math.abs(span.across(this.pos)) > 1.95 ||
+          this.pos.y < Math.min(span.entry.y, span.exit.y) - 2 || along > span.length + 7 ||
+          (along > span.length + 3 && (activeInput || this.holdBoardOnGround()))) {
+        this.crossing = undefined;
+      }
+    }
+    const wantYaw = mag > 0.12 && !alongRay && !this.crossing ? Math.atan2(_move.x, _move.z) : this.boardYaw;
     const steer = angleDelta(this.boardYaw, wantYaw);
     const back = onRay ? inp.move.y < -0.3 : mag > 0.3 && Math.abs(steer) > 2.4;
     if (tune) {
@@ -1791,6 +1825,7 @@ export class Player implements PlayerPort {
       else target = Math.max(0, target - Math.abs(turn) * tune.speedLoss * clamp(this.boardSpeed / 24, 0, 1));
     } else if (mag > 0.3 && Math.abs(angleDelta(this.boardYaw, wantYaw)) > 2.4) target = 2.5;
     if (this.boostT > 0) target = Math.max(target, BOARD_BOOST * bs);
+    if (this.crossing) target = Math.max(target, 12.1);
     if (this.onGlow) target *= 1.18;
     if (!this.boardBraking && useBoost && this.boosts > 0) {
       this.boosts--;
@@ -1981,7 +2016,11 @@ export class Player implements PlayerPort {
 
     this.vel.x = vx + this.launchVelocity.x;
     this.vel.z = vz + this.launchVelocity.z;
-    if (tune && this.onGlow && this.boardAir <= 0 && this.glowGuide?.(this.pos, _v2)) {
+    if (this.crossing) {
+      const side = clamp(-this.crossing.across(this.pos) * 4.7, -4.8, 4.8);
+      this.vel.x += side * this.crossing.z;
+      this.vel.z -= side * this.crossing.x;
+    } else if (tune && this.onGlow && this.boardAir <= 0 && this.glowGuide?.(this.pos, _v2)) {
       _v2.sub(this.pos).setY(0);
       const holding = 1 - Math.abs(inp.move.x) * 0.68;
       this.vel.x += clamp(_v2.x * 1.9, -2.9, 2.9) * holding;

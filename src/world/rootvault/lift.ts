@@ -165,6 +165,21 @@ function drum({ b }: Kit): void {
 export function dressLift(z: Zone, node: Group, top: Vector3, near: Vector3, far: Vector3,
   open: () => boolean = () => !!z.ctx?.rpg.flag('rootvault_lift_open')): void {
   node.add(z.piece(liftCab));
+  // Follow the same brass-and-jade stair at the foot of the tower
+  // and on its cage. Only the open end gets a painted approach.
+  const foot = z.kit('rootvault_heart').at(node.position.x, node.position.y - .19, node.position.z, node.rotation.y).b;
+  for (let i = 0; i < 5; ++i) {
+    const y = .038 + (4 - i) * .024, t = -1.5 - i * .567;
+    foot.box(2.2, y, .558, i % 2 ? moss : jade, 0, y / 2, t);
+    foot.box(2.2, .024, .05, brass, 0, y, t + .233);
+    for (const s of SIDES) {
+      foot.box(.118, .033, .549, gold, s * .98, y, t);
+      foot.push().translate(s * .254, y + .016, t).rotateY(s * .43);
+      foot.box(.563, .02, .088, cool);
+      foot.pop();
+      foot.box(.072, .03, .073, steel, s * .97, y + .009, t + .03);
+    }
+  }
   const pier = z.piece((k) => {
     gangway(k, near.distanceTo(far));
     k.b.push().translate(0, 0, -1.08);

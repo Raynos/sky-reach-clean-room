@@ -253,7 +253,20 @@ it('guides a fall past the sealed galleries back to the first vent by the real r
     expect(kit.flag('rootvault_lift_open')).toBe(0);
     expect(director.waypoint?.wayId).toBe(lift.id);
 
-    walk(lift.from.pos, () => director.prompt?.id === 'rootvault_lift');
+    // Landing from the north can leave a newcomer looking through a rail.
+    rider.resetRide(new Vector3(16.381, 135.77, 52.08), 0);
+    run(.25);
+    expect(director.waypoint?.label).toBe('Go around the lift railing');
+    const guideDoor = () => {
+      const next = director.waypoint!.pos;
+      camera.yaw = Math.atan2(next.x - rider.pos.x, next.z - rider.pos.z);
+      return director.prompt?.id === 'rootvault_lift';
+    };
+    guideDoor();
+    controls.move.y = .58;
+    run(8, guideDoor);
+    controls.move.y = 0;
+    expect(director.prompt?.id, String(rider.pos.toArray())).toBe('rootvault_lift');
     interact = true;
     run(0.1);
     run(15);
