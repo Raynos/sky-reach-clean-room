@@ -3,6 +3,7 @@
  * shrines and the Gale Ring that carries you between them, the kite
  * pirates' camp and Crow's Perch.
  */
+import { arcades } from './heights/arcades';
 import { terrace } from './heights/pavement';
 import type { Temple } from './heights/palette';
 import { galePosts } from './crown/signal';
@@ -78,44 +79,7 @@ function beacon(z: Zone, id: string, name: string, color: number, style: Temple)
   const b = k.b;
   // a broad stepped dais ringed by tall old stones, lamp-posts and flag lines beyond
   terrace(k, style);
-  const tops: Vector3[] = [];
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * TAU;
-    const x = Math.cos(a) * 10.6;
-    const zz = Math.sin(a) * 10.6;
-    const h = 8 + (i % 3) * 2.2;
-    b.push().translate(x, -0.3, zz).rotateY(-a).rotateZ(0.05);
-    b.cyl(0.6, 0.95, h, 6, { color: [0xa08a94, 0xd8c4bc], kind: 2, ao: [0.5, 1], jitter: 0.05 });
-    b.cyl(1.0, 0.7, 0.5, 6, { color: C.stoneCool, kind: 2 }, 0, h, 0);
-    b.box(0.14, h * 0.4, 0.7, { color: C.glowCyan, kind: 4, emissive: 1.3 }, -0.72, h * 0.5, 0);
-    b.pop();
-    b.cyl(.92,1.04,2.172,8,{color:[0x684558,0x947365],kind:2},x,-2.441,zz);
-    k.solid(x, 2.365, zz, 0.75, 4.835, 0.75, 'stone');
-    k.banner(Math.cos(a) * 9.7, h - 0.8, Math.sin(a) * 9.7, 0.9, 3.4, i % 2 ? 0xfff0d8 : color, i % 2 ? color : 0xfff0d8, -a + Math.PI / 2);
-    tops.push(k.world(x, h - 0.2, zz));
-  }
-  // lintels between alternate stones
-  for (let i = 0; i < 9; i += 3) {
-    const a0 = (i / 9) * TAU;
-    const a1 = ((i + 1) / 9) * TAU;
-    b.beam(V(Math.cos(a0) * 10.6, 8, Math.sin(a0) * 10.6), V(Math.cos(a1) * 10.6, 8, Math.sin(a1) * 10.6), 0.8, { color: [0xa08a94, 0xd8c4bc], kind: 2 });
-  }
-  // an outer ring of lamps, with prayer flags strung up to the stones
-  const isl = z.isl(id);
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * TAU + style * 0.7 + 0.35;
-    const lx = Math.cos(a) * 17.5;
-    const lz = Math.sin(a) * 17.5;
-    const p = z.pt(id, lx, lz);
-    if (isl.topY(p.x, p.z) === null) continue;
-    z.h.world.addClearing(id, p.x, p.z, 1.2);
-    const lk = z.kit(id).at(p.x, p.y, p.z, 0);
-    lk.b.cyl(0.08, 0.12, 4.2, 5, { color: [C.timberDark, C.timber] }, 0, -0.2, 0);
-    lk.lantern(0, 3.9, 0.3, 1.4, i % 2 ? C.glowWarm : color);
-    lk.solid(0, 2, 0, 0.14, 2, 0.14);
-    lk.at(0, 0, 0, 0).bunting(V(p.x, p.y + 4, p.z), tops[i], 9, 1.2, [color, 0xfff0d8, C.mustard, C.rose]);
-  }
-  k.at(c.x, c.y, c.z, style * 0.7);
+  arcades(z,id,k,style,color);
   // the heart of it
   const flame = z.piece((kk) => {
     const fb = kk.b;
