@@ -62,14 +62,17 @@ function heightsDock(z: Zone): void {
   mk.solid(0, 3, 0, 0.25, 3.2, 0.25);
   mk.at(0, 0, 0, 0);
   for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * TAU + 0.4;
+    // Leave room for the launch markings on the Kite Camp side.
+    const a = (i / 6) * TAU + (i===3?.061:0.4);
     const p = z.pt(id, Math.cos(a) * 15, Math.sin(a) * 15);
     mk.bunting(V(mast.x, mast.y + 10.4, mast.z), V(p.x, p.y + 2.6, p.z), 12, 1.6);
     mk.b.cyl(0.07, 0.1, 2.9, 5, { color: C.timber }, p.x, p.y - 0.2, p.z);
   }
   // the landing: a pier reaching toward where Old Mossback rests
   const stop = leviathanPath(STOP_DOCK, new Vector3());
-  const edge = z.rim(id, stop.x, stop.z, 0.92);
+  // One berth clockwise of the board launch. The rail and the
+  // return from Mossback must not share the strip with a departing rider.
+  const edge = z.rim(id, d.x-11.36, d.z-15.2, 0.92);
   const yaw = Math.atan2(stop.x - edge.x, stop.z - edge.z);
   z.h.world.addClearing(id, edge.x, edge.z, 5);
   const pk = z.kit(id).at(edge.x - Math.sin(yaw) * 2, edge.y + 0.25, edge.z - Math.cos(yaw) * 2, yaw);
@@ -78,7 +81,6 @@ function heightsDock(z: Zone): void {
   pk.lantern(2.4, 2.4, 6.4, 1.4, C.glowCyan);
   pk.b.cyl(0.06, 0.08, 2.4, 5, { color: C.timber }, -2.4, 0, 6.4).cyl(0.06, 0.08, 2.4, 5, { color: C.timber }, 2.4, 0, 6.4);
   z.site('heights_landing', V(edge.x, edge.y + 0.4, edge.z), 0, yaw + Math.PI);
-  void d;
 }
 
 // ───────────────────────── the three wind shrines ─────────────────────────
