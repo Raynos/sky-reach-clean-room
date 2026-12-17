@@ -15,7 +15,14 @@ const prepare=()=>{
   g.hud.root.style.display='none';
   const v=(x=0,y=0,z=0)=>p.pos.clone().set(x,y,z);
   const deck=z.kitewick.node,render=e.render;
+  const shrine=s.get('mossback').anchor;
   const cameras={
+    rack:[shrine,[5.45,1.516,-3.81],[5.7,2.515,-.549],44],
+    beak:[shrine,[5.45,2.13,-3.81],[5.645,2.711,-3.042],44],
+    swoop:[shrine,[3.7,3,-2.93],[-.819,1.476,1.357],54],
+    camp:[shrine,[4.11,2,-2.104],[6.271,2.313,5.13],55],
+    orbit:[shrine,[3.497,3.2,-3],[-2.1,9.432,-.07],61],
+    flare:[shrine,[3.53,4.64,-2.127],[2.432,1.863,.848],63],
     bluff:[z.pt('windfall',24.5,-13,1.2),[0,0,0],[-7.5,4.812,5.12],51],
     feet:[z.pt('windfall',24.5,-13,1.2),[0,0,0],[3.5,2.812,4.12],51],
     pim:[z.pt('windfall',26.89,-14.3,1.523),[0,.06,0],[-2.272,-.633,2.318],45],

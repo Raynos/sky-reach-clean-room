@@ -6,6 +6,7 @@
  * Ranged weapons: grip at the origin, barrel along +Z.
  */
 import { Group, Mesh, Object3D, Vector3 } from 'three';
+import { foldHawk } from './silkHawk';
 import { fanSilk, hingeFan } from './foldingFan';
 import { KIND, MeshBuilder } from '../util/meshBuilder';
 import { makePropMaterial } from '../render/materials';
@@ -112,7 +113,8 @@ export interface RangedModel {
   kind: 'crossbow' | 'hawk' | 'flintlock';
 }
 
-export function makeCrossbow(thunder = false): RangedModel {
+export function makeCrossbow(item: boolean | string = false): RangedModel {
+  const thunder=item===true||item==='xbow_thunder';
   const root = new Group();
   const wood: [number, number] = thunder ? [0x4a3a56, 0x7a6490] : [0x7a4e34, 0xb07a4c];
   const b = new MeshBuilder();
@@ -176,25 +178,15 @@ export function makeCrossbow(thunder = false): RangedModel {
 }
 
 /** A folded paper hawk: also the projectile. Nose along +Z. */
-export function makePaperHawk(scale = 1, gilded = false): Mesh {
+export function makePaperHawk(scale = 1, weave: number | boolean = 0): Mesh {
   const b = new MeshBuilder();
-  const paper: [number, number] = gilded ? [0xf2c75c, 0xfff2c0] : [0xf0e4d0, 0xffffff];
-  const accent = gilded ? 0xe8503c : 0xe8503c;
   b.scale(scale);
-  // body keel
-  b.tri(V(0, 0.02, 0.34), V(0, -0.06, -0.1), V(0, 0.03, -0.26), { color: paper, sss: 0.6 }, true);
-  for (const s of [-1, 1]) {
-    // wings, creased
-    b.tri(V(0, 0.02, 0.3), V(s * 0.42, 0.1, -0.12), V(0, 0.02, -0.2), { color: paper, sss: 0.7 }, true);
-    b.tri(V(s * 0.42, 0.1, -0.12), V(s * 0.56, 0.06, -0.3), V(0, 0.02, -0.2), { color: [paper[0], accent], sss: 0.7 }, true);
-    // tail
-    b.tri(V(0, 0.02, -0.2), V(s * 0.12, 0.04, -0.42), V(0, 0.03, -0.34), { color: accent, sss: 0.7 }, true);
-  }
-  b.sphere(0.018, 6, 5, { color: 0x8ff6ff, kind: KIND.glow, emissive: 4 }, 0, 0.03, 0.18);
+  foldHawk(b,weave===true?2:weave||0);
   return finish(b, false);
 }
 
-export function makeHawkLauncher(gilded = false): RangedModel {
+export function makeHawkLauncher(item: boolean | string = false): RangedModel {
+  const gilded=item===true||item==='hawk_gilded';
   const root = new Group();
   const b = new MeshBuilder();
   const wood: [number, number] = [0x8a5a3c, 0xc08a58];
@@ -215,7 +207,7 @@ export function makeHawkLauncher(gilded = false): RangedModel {
   b.torus(0.03, 0.006, 4, 10, { color: 0xe7b84c, kind: KIND.metal }, 0, 0.09, -0.1);
   root.add(finish(b, false));
   const pump = new Group();
-  const hawk = makePaperHawk(0.42, gilded);
+  const hawk = makePaperHawk(0.42, gilded?2:item==='hawk_silkwing'?1:0);
   hawk.position.set(0, 0.075, 0.22);
   pump.add(hawk);
   root.add(pump);

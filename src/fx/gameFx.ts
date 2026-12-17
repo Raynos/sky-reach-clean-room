@@ -31,7 +31,7 @@ export class GameFx {
   readonly fx: Fx;
   private pending: Pending[] = [];
   private projs = new Map<number, ProjView>();
-  private pools: Record<string, Object3D[]> = { bolt: [], hawk: [], bomb: [] };
+  private pools: Record<string, Object3D[]> = { bolt: [], hawk: [], hawkSilk: [], hawkGold: [], bomb: [] };
   private seenHazards = new Map<number, number>();
   private moteT = 0;
   private windT = 0;
@@ -306,12 +306,17 @@ export class GameFx {
   }
 
   private addProj(p: Projectile): void {
-    const key = p.kind === 'bolt' ? 'bolt' : p.kind === 'hawk' ? 'hawk' : p.kind === 'enemyBomb' ? 'bomb' : '';
+    // The geometry itself carries Suli's cloth, including projectiles
+    // still in flight after an equipment change. Pool each dye separately.
+    let key = '';
+    if (p.kind === 'bolt') key = 'bolt';
+    if (p.kind === 'enemyBomb') key = 'bomb';
+    if (p.kind === 'hawk') key = p.fx.weave === 1 ? 'hawkSilk' : p.fx.weave === 2 ? 'hawkGold' : 'hawk';
     let obj: Object3D | null = null;
     if (key) {
       obj = this.pools[key].pop() ?? null;
       if (!obj) {
-        obj = key === 'bolt' ? makeBolt() : key === 'hawk' ? makePaperHawk(1.5) : makeBomb();
+        obj = key === 'bolt' ? makeBolt() : p.kind === 'hawk' ? makePaperHawk(1.5,p.fx.weave) : makeBomb();
         (obj as Mesh).frustumCulled = false;
         this.scene.add(obj);
       }
@@ -358,7 +363,7 @@ export class GameFx {
           if (v.kind === 'bomb') o.rotation.set(p.age * 7, p.age * 5, 0);
           else o.lookAt(_v);
         }
-        if (v.kind === 'hawk') o.rotateZ(Math.sin(p.age * 18) * 0.25);
+        if (p.kind === 'hawk') o.rotateZ(Math.sin(p.age * 18) * 0.25);
       }
       switch (p.kind) {
         case 'bolt': {
