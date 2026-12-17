@@ -1,3 +1,4 @@
+import { margin } from './margin';
 import { BufferAttribute, BufferGeometry, Mesh, ShaderMaterial, Vector4 } from 'three';
 import { withShared } from '../../render/shared';
 import type { Island } from '../island';
@@ -58,6 +59,7 @@ export function lake(z: Zone, id: keyof typeof waterLevel, jetty?: { x:number; z
   surface.matrixAutoUpdate = false;
   surface.renderOrder = -2;
   z.h.scene.add(surface);
+  margin(z.kit(id),surface.geometry,basin,pier);
 
   // A rider can run out the momentum of the Kite Run here. Bury the edge
   // beneath the dry bank so entering and leaving never costs a jump.
