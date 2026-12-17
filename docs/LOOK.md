@@ -4,6 +4,12 @@
 
 ## Read receipts
 
+- §§8.2 and 11 | CameraRig, GlowStrip and the Crown HUD | Give the rider a view down the illuminated slope, clear the rail near the eye and honour a manual look. Track a moving gold collar with a hollow sight. Leave its centre and Harrow’s face clear.
+
+- §§2.4, 8.2 and 9.4 | GlowBridge and swimPath | Raise the light from Heights Dock over the whale’s camp, carry it across the top of his breathing arc and open Kite Camp toward the descent. Both directions use the same luminous surface and collider.
+
+- §§5.9 and 8.2 | MeshBuilder and GlowStrip | Splay the enamel feathers to a 5.3 m mouth at the first tile. Taper toward the original beacon posts. Share the outline with the on-foot action, board pull and distant guidance.
+
 - §§8.2 and 9.4 | Flows, Brush and the opening shot | Let Brisa’s spare plank draw a reed-blue stroke above the first bridge from the player’s own footing. Let the grip go in the Orchard and preserve the split around the wheel. The stroke must disappear when the rider peels away.
 
 - §§8.2, 9.4 and 10 | CatmullRomCurve3, Rig and OdaJourney | Give the freed Zephra an arc-length spine through the Orchard. Bank into the bend, look back at Oda and answer the three Chimes. Keep the rider's hands on the board and the camera.

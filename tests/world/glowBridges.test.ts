@@ -8,7 +8,8 @@
  */
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { G } from '../../src/core/physics';
+import { G, type MovingPlatform } from '../../src/core/physics';
+import { swimPath } from '../../src/world/zoneMovers';
 import { glowBridgeApproach } from '../../src/world/ways';
 import { buildRealWorld, type BuiltWorld } from './harness';
 
@@ -61,6 +62,39 @@ describe('glow bridges (real world, headless)', () => {
       blocked.push(`${fmt(p)}: ${what} ${(3 - d).toFixed(2)} m above the light`);
     }
     expect(blocked).toEqual([]);
+  });
+
+  it('keeps both sides of the high arch above Mossback through his whole swim', () => {
+    const way = B.zone.ways.ways.find(w => w.id === 'glow:heights_dock-kite_camp')!;
+    const whale = B.sites.get('mossback')!.platform as MovingPlatform;
+    const node = whale.object;
+    const axis = way.to.pos.clone().sub(way.from.pos).setY(0).normalize();
+    const side = new Vector3(axis.z, 0, -axis.x);
+    const at = new Vector3(), forward = new Vector3(), ray = new Vector3();
+    const line = way.path;
+    const gaps = line.map(() => Infinity);
+    node.updateMatrixWorld(true);
+    // Express the bridge samples in the whale's frame for each metre of
+    // his lap, query his real shell collider, include his full 1.6 m bob.
+    for (let i = 0; i < 1000; i++) {
+      const u = i / 1000;
+      swimPath(u, at);
+      if (at.x < 30 || at.z < 30) continue;
+      swimPath(u + .004, forward).sub(at).setY(0).normalize();
+      for (let j = 0; j < line.length; j++) for (const offset of [-1.55, 0, 1.55]) {
+        ray.copy(line[j]).addScaledVector(side, offset).sub(at);
+        const x = ray.x * forward.z - ray.z * forward.x;
+        const z = ray.dot(forward);
+        if (Math.abs(x) > 39 || Math.abs(z) > 48) continue;
+        ray.set(x, 24, z).applyMatrix4(node.matrixWorld);
+        const d = B.physics.cast(ray, DOWN, 56, G.PLATFORM);
+        if (d < 0 || B.physics.platformOf(B.physics.lastHandle) !== whale) continue;
+        gaps[j] = Math.min(gaps[j], line[j].y - (at.y + 1.6 + 24 - d));
+      }
+    }
+    const profile = line.map((p,j) => [p.clone().sub(line[0]).dot(axis).toFixed(1), p.y.toFixed(1), gaps[j].toFixed(1)].join(' ')).join('\n');
+    expect(gaps.filter(Number.isFinite).length).toBeGreaterThan(12);
+    expect(Math.min(...gaps), profile).toBeGreaterThan(3);
   });
 
   it('the glow-bridge lesson marker stands on the light', () => {

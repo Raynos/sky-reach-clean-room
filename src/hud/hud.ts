@@ -60,7 +60,7 @@ export interface HudDirector {
   prompt: Interactable | null;
   boss: Enemy | null;
   /** With `kind` set, `pos` is the way to take next (a bridge, a wind) and `label` names it. */
-  waypoint: { pos: Vector3; label: string; near?: number; kind?: string | null; wayId?: string | null; onWay?: boolean; hold?: string; instruction?: string } | null;
+  waypoint: { pos: Vector3; label: string; near?: number; kind?: string | null; wayId?: string | null; onWay?: boolean; hold?: string; instruction?: string; collar?: number } | null;
   use(it: Interactable): void;
   questMarkers(): readonly { pos: Vector3; npcId: string; kind: string; markerY?: number; availableAt?: number|null }[];
 }
@@ -107,7 +107,7 @@ export class Hud {
   /** A just-unlocked action button that glows until first used. */
   private fresh: '' | 'board' | 'skill' = '';
   /** Menu buttons / dialog choices that open full screens. */
-  onMenu: (name: 'bag' | 'quests' | 'map' | 'menu' | 'char' | 'reach') => void = () => {};
+  onMenu: (name: 'bag' | 'quests' | 'map' | 'menu' | 'char' | 'reach', callId?: string) => void = () => {};
   onShop: (shopId: string) => void = () => {};
   onBounty: () => void = () => {};
   /** A menu screen is covering the game. */
@@ -951,6 +951,7 @@ export class Hud {
     this.cls(board, 'riding', onBoard);
     board.touch.style.animation = p.mode === 'dive' ? 'hud-pulse 0.5s infinite' : '';
     this.cls(swap, 'gone', !ranged || pilot);
+    this.cls(swap, 'fresh', !!this.director?.waypoint?.collar && !fp);
     const tonic = d.rpg.inventory.nextTonic();
     const n = tonic ? d.rpg.inventory.count(tonic) : 0;
     const any = this.anyTonic();
@@ -1004,6 +1005,18 @@ export class Hud {
       return;
     }
     let key = q.id + q.stepIndex;
+    const collar = this.director?.waypoint?.collar;
+    if (collar && q.id === 'mq10') {
+      const swap = this.d.input.scheme === 'gamepad' ? 'D-pad up' : this.layout === 'desk' ? 'X' : 'Swap';
+      const cue = this.d.player.firstPerson ? 'Shoot the bright collar' : swap + ' · Draw the crossbow';
+      key = `${cue} ${collar}`;
+      if (this.trackKey !== key) {
+        this.trackKey = key;
+        this.tracker.innerHTML = `<p class="way">${cue} <b>${collar}/3</b></p>`;
+        this.tracker.classList.remove('hidden');
+      }
+      return;
+    }
     if (this.bossShown?.kind === 'grask' && q.id === 'mq09') {
       const caught = this.bossShown.fx.anchorCaught;
       const cue = caught ? 'Anchor caught. Strike now!' :
@@ -1028,7 +1041,10 @@ export class Hud {
     if (key === this.trackKey) return;
     this.trackKey = key;
     let h = `<h4>${q.title}${q.timeLeft !== null ? `<small>${q.timeLeft}s</small>` : ''}</h4>`;
-    for (const o of q.objectives) {
+    // Only one unfinished line fits the narrow tracker. A bonus crossing
+    // must not replace the destination the compass actually points to.
+    const ordered = [...q.objectives].sort((a,b) => Number(a.optional) - Number(b.optional));
+    for (const o of ordered) {
       if (o.optional && o.done) continue;
       h += `<p class="${o.done ? 'done' : ''}">${o.text}${o.need > 1 ? ` <b>${o.have}/${o.need}</b>` : ''}</p>`;
     }
@@ -1044,7 +1060,10 @@ export class Hud {
     const root = el('div', 'hapcard hidden', '<h5><span></span><time></time></h5><div class="clock"><i></i></div><p><span></span> <b></b></p><div class="tiers"></div>');
     const h5 = root.children[0];
     root.addEventListener('click', () => {
-      if (root.classList.contains('call')) this.onMenu('reach');
+      const id = root.dataset.call;
+      if (!id) return;
+      if (this.d.rpg.reach.calls.some(c => c.active && c.id === id)) this.onMenu('map', id);
+      else this.onMenu('reach');
     });
     const obj = root.children[2] as HTMLElement;
     return {
@@ -1093,7 +1112,9 @@ export class Hud {
       const hasCall = hasInvitation(v.id);
       c.root.classList.toggle('call', hasCall);
       c.root.toggleAttribute('data-ui', hasCall);
-      c.root.title = hasCall ? 'Read the call' : v.title;
+      if (hasCall) c.root.dataset.call = v.id;
+      else delete c.root.dataset.call;
+      c.root.title = hasCall ? 'Show on map' : v.title;
       c.title.textContent = v.title;
       c.objText.textContent = v.objectiveText;
       const graded = v.tiers.length > 1;
@@ -1186,13 +1207,16 @@ export class Hud {
     const dist = wp.pos.distanceTo(p);
     // A room's navigation target can sit right on the opponent's
     // face. Keep other objectives, e.g. a collar on the dragon.
-    const fightingHere = this.bossShown?.kind === 'grask' && !wp.kind &&
-      this.d.rpg.trackedActivity?.id === 'mq09' && dist < 24;
+    const active = this.d.rpg.trackedActivity?.id;
+    const fightingHere = !wp.kind && !wp.collar && (
+      (this.bossShown?.kind === 'grask' && active === 'mq09' && dist < 24) ||
+      (this.bossShown?.kind === 'vane' && active === 'mq10' && dist < 44));
     if (dist < (wp.near ?? 5) || fightingHere) {
       this.wp.classList.add('hidden');
       return;
     }
-    _v.copy(wp.pos).setY(wp.pos.y + 2.4);
+    _v.copy(wp.pos);
+    if (!wp.collar) _v.y += 2.4;
     const cam = this.d.rig.camera;
     _v.project(cam);
     const behind = _v.z > 1;
@@ -1202,11 +1226,12 @@ export class Hud {
     const {x,y,away,turn,angle} = waypointFrame(this.w,this.h,this.layout,behind?-sx:sx,sy,behind);
     this.wp.classList.remove('hidden');
     this.wp.classList.toggle('way', !!wp.kind);
+    this.wp.classList.toggle('collar', !!wp.collar);
     this.wp.classList.toggle('turn',turn);
     this.wp.classList.toggle('edge',away);
     this.wp.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
     if(away) this.wp.style.setProperty('--aim',turn?(angle>0?'scaleX(-1)':'none'):'rotate('+angle.toFixed(3)+'rad)');
-    const txt = `${Math.round(dist)} m`;
+    const txt = wp.collar ? 'Collar' : `${Math.round(dist)} m`;
     if (this.wpText.textContent !== txt) this.wpText.textContent = txt;
   }
 

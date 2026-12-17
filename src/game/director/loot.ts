@@ -219,6 +219,23 @@ export class Starfall {
     return { site: STARFALL_MOUTH, text };
   }
 
+  /** Local showers follow the player. Mark where a real shard will
+   * land, without sending someone on foot after a point in midair. */
+  localLanding(out: Vector3): boolean {
+    if (!this.running || this.course) return false;
+    const p = this.host.player.pos;
+    let best = Infinity;
+    out.copy(p);
+    for (const s of this.shards as ShardRt[]) {
+      if (!s.active) continue;
+      const d = Math.hypot(s.pos.x - p.x, s.groundY - p.y, s.pos.z - p.z);
+      if (d >= best) continue;
+      best = d;
+      out.set(s.pos.x, s.groundY, s.pos.z);
+    }
+    return true;
+  }
+
   get mouth(): string | null { return this.course ? STARFALL_MOUTH : null; }
   get courseId(): string | null { return this.course?.id ?? null; }
   get forSalvageOrder(): boolean { return this.salvageOrder; }

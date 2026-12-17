@@ -147,6 +147,8 @@ export interface Waypoint {
   hold?: string;
   /** The next local control or manoeuvre at a multi-part objective. */
   instruction?: string;
+  /** A live shot on Zephra, numbered from one. Zero hides the sight. */
+  collar?: number;
 }
 
 export type QuestMarkerKind = 'questAvailable' | 'questTurnIn' | 'questActive' | 'questLater';

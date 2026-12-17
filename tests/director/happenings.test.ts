@@ -112,7 +112,15 @@ describe('happenings', () => {
     r.run(5.1);
     const s = r.director.shards.find((x) => x.active)!;
     expect(s).toBeTruthy();
+    expect(r.rpg.reach.reply('starfall', 'meet')).toBe(true);
+    expect(r.rpg.reach.follow('starfall')).toBe(true);
+    r.run(.35);
+    const target = r.director.waypoint!.pos.clone();
+    expect(target.x).toBeCloseTo(s.pos.x);
+    expect(target.z).toBeCloseTo(s.pos.z);
+    expect(target.y).toBeLessThan(s.pos.y);
     r.run(6);
+    expect(target.distanceTo(s.pos)).toBeLessThan(.1);
     expect(s.landed).toBe(true);
     const glass = r.rpg.inventory.count('windglass');
     r.player.teleport(s.pos.clone().setY(ISLAND_Y));

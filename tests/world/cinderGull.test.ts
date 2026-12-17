@@ -222,6 +222,20 @@ describe('the marker on her decks with the Storm Crown to reach (mq10)', () => {
     expect(S.director!.waypoint!.pos.distanceTo(site('gull_gundeck_way'))).toBeLessThan(0.5);
   });
 
+  it('leads a walker below each stair back to its open foot', () => {
+    for (const [id, y] of [['gull_hold_way', -11], ['gull_gundeck_way', -5.5]] as const) {
+      const stair = B.sites.get(id)!.local!;
+      S.player.teleport(gull.object.localToWorld(stair.clone().setY(y)));
+      S.player.platform = gull;
+      S.run(.32);
+      const wp = S.director!.waypoint!;
+      const mark = gull.object.worldToLocal(wp.pos.clone());
+      expect(mark.y).toBeCloseTo(y, 0);
+      expect(mark.z).toBeLessThan(stair.z - 4);
+      expect(wp.label).toContain('stairs');
+    }
+  });
+
   it('on the main deck: the jump stage facing the landing, and the other one once she has turned', () => {
     standAt('gull_deck');
     const sides = new Set<string>();

@@ -180,3 +180,14 @@
 #hud .wp.turn svg { background:#39152dbd; border-radius:50%; padding:3px; }
 #hud .flight-pace > i:empty { padding:0; }
 
+
+/* A moving shot needs a clear centre, including while pumping the bow. */
+#hud.fighting .wp.edge.collar { visibility:visible; }
+#hud .wp.collar:not(.edge) span { display:none; }
+#hud .wp.collar:not(.edge) i {
+  width:36px; height:36px; left:-18px; top:-18px;
+  background:transparent; border-radius:50%; box-shadow:none;
+  border:2px solid #ffe596; border-top-color:transparent; border-bottom-color:transparent;
+  transform:rotate(0deg);
+  filter:drop-shadow(0 1px 1px #301426) drop-shadow(0 0 4px #e8853f);
+}

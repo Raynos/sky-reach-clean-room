@@ -22,6 +22,7 @@ import { angleDelta, clamp, damp, dampAngle, lerp, smoothstep } from '../util/no
 import { gustDrop } from './gustDrop';
 import type { CameraRig } from './camera';
 import { BOARD_TUNES, type BoardHandling } from './boardHandling';
+import { glowHalfWidth } from '../world/ways';
 import type { GlowStrip } from '../world/trails/glowStrip';
 import type { FlowField, FlowRider, FlowSample } from '../world/flow';
 import { StuckWatch, type StuckReason } from './unstuck';
@@ -263,6 +264,7 @@ export class Player implements PlayerPort {
   private onGlow = false;
   glowStrips: readonly GlowStrip[] = [];
   private crossing: GlowStrip | undefined;
+  get glowPitch(): number | undefined { return this.crossing?.pitch(this.pos); }
   private boardBraking = false;
   private boardSupported = false;
   private releasedRiver = '';
@@ -1811,7 +1813,7 @@ export class Player implements PlayerPort {
       const span = this.crossing;
       const along = span.along(this.pos);
       const steeringOut = mag > .18 && _move.x * span.x + _move.z * span.z < .79 * mag;
-      if (jump || steeringOut || Math.abs(span.across(this.pos)) > 1.95 ||
+      if (jump || steeringOut || Math.abs(span.across(this.pos)) > glowHalfWidth(along) + .53 ||
           this.pos.y < Math.min(span.entry.y, span.exit.y) - 2 || along > span.length + 7 ||
           (along > span.length + 3 && (activeInput || this.holdBoardOnGround()))) {
         this.crossing = undefined;
@@ -1895,7 +1897,9 @@ export class Player implements PlayerPort {
     let parade = false;
     let orchard = false;
     this.releaseT = Math.max(0, this.releaseT - dt);
-    if (this.flow) {
+    // A wind passing across a lit span cannot take it from under her.
+    // Banking out or jumping gives the wind a chance to catch her again.
+    if (this.flow && !this.crossing) {
       this.wind();
       lift = _flow.id.startsWith('kitewick_pilot_');
       weaving = _flow.id.startsWith('line:');
@@ -2016,7 +2020,11 @@ export class Player implements PlayerPort {
     } else if (hovering) {
       // spring to hover height; follow the slope
       const err = HOVER - groundDist;
-      const want = clamp(err * 16, -9, 14);
+      // Match the vertical speed of the actual triangle beneath us.
+      // Suspension then only has to correct the distance to the light.
+      const grade = this.onGlow && this.crossing && _n.y > .5
+        ? -(vx * _n.x + vz * _n.z) / _n.y : 0;
+      const want = grade + clamp(err * 16, -9, 14);
       this.vel.y = damp(this.vel.y, want, tune?.hoverResponse ?? 16, dt);
       if (live && inp.pressed('jump')) {
         this.vel.y = 8.8;
@@ -2049,7 +2057,7 @@ export class Player implements PlayerPort {
     this.vel.x = vx + this.launchVelocity.x;
     this.vel.z = vz + this.launchVelocity.z;
     if (this.crossing) {
-      const side = clamp(-this.crossing.across(this.pos) * 4.7, -4.8, 4.8);
+      const side = clamp(-this.crossing.across(this.pos) * 4.7, -7.2, 7.2);
       this.vel.x += side * this.crossing.z;
       this.vel.z -= side * this.crossing.x;
     } else if (tune && this.onGlow && this.boardAir <= 0 && this.glowGuide?.(this.pos, _v2)) {

@@ -88,8 +88,18 @@ describe('Crown checkpoints through the director', () => {
     hitHarrow(r, 200);
     r.run(1.5);
     const z = zephra(r);
+    for (let step = 0; step < 8; step++) {
+      r.run(.081);
+      const wp = r.director.waypoint!;
+      expect(wp.kind).toBeNull();
+      expect(wp.collar).toBe(1);
+      expect(wp.pos.distanceTo(zephraLockPos(z, 0, new Vector3()))).toBeLessThan(.001);
+      expect(r.director.chartRoute()?.legs).toEqual([]);
+    }
     for (let i = 0; i < 12 && z.fx.openLock === 0; i++) shootCollar(r, 0);
     expect(z.fx.openLock).toBe(1);
+    r.run(.04);
+    expect(r.director.waypoint?.collar).toBe(2);
     shootCollar(r, 1);
     const partial = z.fx.lock1;
     expect(partial).toBeGreaterThan(0);

@@ -194,8 +194,12 @@ export class Happenings {
     }
     this.version++;
     this.core.emit('happeningEnded', { id: r.def.id, success, tier: r.tier });
+    const missed = r.def.id === 'starfall' && !success && grant;
+    const result = missed
+      ? `Starfall faded. ${r.have}/${r.def.tiers[0].at} caught for ${r.def.tiers[0].name}.`
+      : `${r.def.title} is over.`;
     this.core.toast(
-      pays ? `${r.def.title} is over. ${r.def.tiers[r.tier].name} reward!` : `${r.def.title} is over.`,
+      pays ? `${r.def.title} is over. ${r.def.tiers[r.tier].name} reward!` : result,
       pays ? 'reward' : 'info',
     );
   }

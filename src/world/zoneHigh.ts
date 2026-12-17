@@ -156,9 +156,9 @@ function galeRing(z: Zone): void {
 function kiteCamp(z: Zone): void {
   const id = 'kite_camp';
   const rng = z.rng;
-  // a palisade horseshoe open to the east
+  // The palisade opens toward the landing below the high arch.
   for (let i = 0; i < 22; i++) {
-    const a = 0.7 + (i / 21) * (TAU - 1.4);
+    const a = 0.13 + (i / 21) * (TAU - 1.4);
     const k = z.put(id, Math.cos(a) * 20, Math.sin(a) * 20, -a, 0);
     stakes(k, i, rng.range(3.2, 4.4));
   }
@@ -175,15 +175,16 @@ function kiteCamp(z: Zone): void {
   const cc = z.put(id, 9, 10, 0.3, 2.6);
   cc.crate(1).crate(0.8, 1.1, 0, 0.3, 0.4).barrel(-1.1, 0, 0.5).barrel(-1.2, 0, -0.5, 0.85).crate(0.7, 0.3, 1.0, 0.1, 0.2);
   // the way in: a glow bridge from Heights Dock, down across the gap
-  const hd = z.isl('heights_dock').def;
   const kc = z.isl(id).def;
   const a = z.rim('heights_dock', kc.x, kc.z - 30, 0.93);
-  const b = z.rim(id, hd.x, hd.z, 0.9);
+  const b = z.rim(id, kc.x + 16, kc.z - 23, 0.9);
   a.y += 0.25;
   b.y += 0.25;
-  const m = a.clone().lerp(b, 0.5);
-  m.y += 5;
-  z.glow([a, a.clone().lerp(m, 0.5).setY(a.y + 1.5), m, b], 3.4, { from: 'heights_dock', to: id, id: 'glow:heights_dock-kite_camp' });
+  // His back cuts diagonally across this gap on the way out of the
+  // eastern berth. Leave space for the tents and the rider at full bob.
+  const arc = (t: number, y: number) => a.clone().lerp(b, t).setY(y);
+  z.glow([a, arc(.21, 370.2), arc(.39, 375.3), arc(.57, 375.4), arc(.69, 371.8), b],
+    3.4, { from: 'heights_dock', to: id, id: 'glow:heights_dock-kite_camp' });
 }
 
 // ───────────────────────── Crow's Perch ─────────────────────────

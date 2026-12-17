@@ -480,6 +480,14 @@ class MenuSystem implements Menus {
     this.el.classList.remove('hidden', 'out');
     this.d.root.classList.add('mn-covered');
     this.render();
+    if (screen === 'map' && arg) {
+      const call = this.d.rpg.reach.calls.find(c => c.active && c.id === arg);
+      if (call && this.d.director.reachDestination(call, _reachPoint)) {
+        this.map?.meeting(call);
+        this.renderMapSide();
+        this.showDetail();
+      }
+    }
     if (!was) {
       this.sfx('ui_open');
       this.onChange(true);
@@ -718,9 +726,7 @@ class MenuSystem implements Menus {
       case 'map': return this.renderMap();
       case 'reach':
         this.body.append(this.history.pane(this.channel, () => this.rebuild(), call => {
-          this.open('map');
-          this.map?.meeting(call);
-          this.renderMapSide();
+          this.open('map', call.id);
         }, call => this.toggleReachFollow(call)));
         return;
       case 'settings': return this.renderSettings();
@@ -1370,11 +1376,14 @@ class MenuSystem implements Menus {
         const alt = Math.abs(gap)<4?'at your height':Math.round(Math.abs(gap))+' m '+(gap>0?'above':'below')+' you';
         const distance = Math.round(_reachPoint.distanceTo(p));
         s.append(h('div', 'map-card', `<div class="mc-ic reach-seal" data-artist="${esc(call.npc)}">${ICON.talk}</div>
-          <div><div class="q-kicker">${distance} m away · ${alt}</div><h3 class="q-title">Meet ${esc(call.name)}</h3><p class="q-sum">${esc(call.text)}</p></div>`));
+          <div><div class="q-kicker">${distance} m away · ${alt}</div><h3 class="q-title">${call.id === 'starfall' ? 'Starfall' : 'Meet ' + esc(call.name)}</h3><p class="q-sum">${esc(call.text)}</p></div>`));
         const following = this.d.rpg.reach.following?.id === call.id;
+        if (!call.reply) sp.acts.append(btn('gold', ICON.pin + 'Meet &amp; follow', () => {
+          if (this.d.rpg.reach.reply(call.id, 'meet')) this.toggleReachFollow(call);
+        }));
         if (call.reply) sp.acts.append(btn(following ? 'ghost' : 'gold',
           `${ICON.pin}${following ? 'Stop following' : 'Follow call'}`, () => this.toggleReachFollow(call)));
-        sp.acts.append(btn(call.reply ? 'ghost' : 'gold', ICON.talk+'Back to calls', () => this.open('reach')));
+        sp.acts.append(btn('ghost', ICON.talk+'All calls', () => this.open('reach')));
       }
     } else if (pick?.kind === 'shrine') {
       const sh = shrines.find((x) => x.id === pick.id);

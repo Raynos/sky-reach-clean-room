@@ -151,7 +151,7 @@ it.each([30, 60])('catches a footstep, a sideways mount and a neutral ride at al
   for (const strip of player.glowStrips) {
     const source = strip.way.from.pos === strip.entry ? strip.way.from.place : strip.way.to.place;
     const post = sites.interactable(`ride:${strip.way.id}:${source}`)!;
-    for (const [lateral, method] of [[0, 'walk'], [-1.25, 'ride'], [1.25, 'mount']] as const) {
+    for (const [lateral, method] of [[0, 'walk'], [-1.25, 'ride'], [1.25, 'mount'], [2.4, 'ride'], [-2.4, 'walk'], [2.4, 'walk']] as const) {
       const here = strip.start.clone();
       here.x += strip.z * lateral;
       here.z -= strip.x * lateral;

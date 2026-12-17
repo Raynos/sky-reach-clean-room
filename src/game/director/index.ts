@@ -17,7 +17,7 @@ import type { Enemy } from '../contracts';
 import { zephraLockPos } from '../combat/bosses';
 import type { Interactable, Site } from '../../world/sites';
 import { mossbackShellApproach } from '../../world/leviathan/back';
-import { GLOW_APPROACH_DISTANCE, glowBridgeApproach, type Leg } from '../../world/ways';
+import { GLOW_APPROACH_DISTANCE, glowBridgeApproach, glowHalfWidth, type Leg } from '../../world/ways';
 import '../../world/worldEvents';
 import '../combat/events';
 import './events';
@@ -141,7 +141,7 @@ export class Director {
   private readonly suliMarkerLocal = new Vector3();
   private followSuliOnDeck = false;
   private readonly wp: Required<Waypoint> = {
-    pos: new Vector3(), label: '', near: WAYPOINT_NEAR, finalLabel: '', target: new Vector3(), kind: null, wayId: null, exit: new Vector3(), legs: 0, onWay: false, hold: '', instruction: '',
+    pos: new Vector3(), label: '', near: WAYPOINT_NEAR, finalLabel: '', target: new Vector3(), kind: null, wayId: null, exit: new Vector3(), legs: 0, onWay: false, hold: '', instruction: '', collar: 0,
   };
   /** The way the waypoint is routing through (kept while she is between places). */
   private leg: Leg | null = null;
@@ -369,6 +369,9 @@ export class Director {
     this.starfall.update(dt, live);
 
     this.waypointT -= dt;
+    // Refresh a moving aim point at combat speed. A quest route normally
+    // updates four times a second and can lag several metres behind her.
+    if (this.wp.collar && !this.trackCollar(this.wp)) this.waypointT = 0;
     if (this.waypointT <= 0) {
       this.waypointT = 0.25;
       this.refreshWaypoint();
@@ -837,6 +840,7 @@ export class Director {
   // ───────────────────────── bosses ─────────────────────────
 
   private onBossPhase(enemy: Enemy, phase: number): void {
+    if (enemy.kind === 'zephra') this.waypointT = 0;
     if ((enemy.kind === 'vane' && phase === 2) || (enemy.kind === 'zephra' && phase === 3)) {
       this.host.combat.setCrownCheckpoint(this.host.rpg.crownCheckpoint);
       this.save();
@@ -947,6 +951,7 @@ export class Director {
 
   private refreshWaypoint(): void {
     this.wp.instruction = '';
+    this.wp.collar = 0;
     const rpg = this.host.rpg;
     this.chartPlan = null;
     this.wp.near = WAYPOINT_NEAR;
@@ -994,6 +999,10 @@ export class Director {
     const wp = this.wp;
     const p = this.host.player.pos;
     const hint = step.hint ?? null;
+    if (tq.id === 'mq10' && step.id === 'vane' && this.trackCollar(wp)) {
+      this.waypoint = wp;
+      return;
+    }
     if (tq.id === 'mq10' && step.id === 'homeward' && this.holdCrownWaypoint(wp, p)) {
       this.waypoint = wp;
       return;
@@ -1062,7 +1071,10 @@ export class Director {
         label = 'Board the balloon at the basket opening';
       }
     }
-    if (call.id === 'starfall') id = this.starfall.mouth ?? id;
+    if (call.id === 'starfall') {
+      if (this.starfall.localLanding(out)) return 'Catch windglass where the shards land';
+      id = this.starfall.mouth ?? id;
+    }
     if (call.id === 'first_road') id = this.campaign.flagTarget('first_road_passenger') ?? id;
     if (call.id === 'ferry_warning') id = 'ferry_deck';
     if (call.id === 'ferry_saved') id = 'ilse';
@@ -1192,6 +1204,26 @@ export class Director {
       out.copy(enemy.pos);
     }
     return distance < Infinity || this.killPos(bounty, out) || this.placePos(bounty.location ?? null, out);
+  }
+
+  /** The locks move over open air. Never route a shot via the ship below. */
+  private trackCollar(wp: Required<Waypoint>): boolean {
+    const z = this.boss;
+    if (!z || z.kind !== 'zephra' || !z.alive || z.fx.freed || z.fx.openLock < 0) return false;
+    const n = z.fx.openLock + 1;
+    zephraLockPos(z, z.fx.openLock, wp.pos);
+    wp.exit.copy(wp.pos);
+    wp.target.copy(wp.pos);
+    if (wp.collar === n) return true;
+    wp.collar = n;
+    wp.kind = wp.wayId = null;
+    wp.legs = wp.near = 0;
+    wp.onWay = false;
+    wp.hold = '';
+    wp.instruction = wp.finalLabel = wp.label = `Shoot the open collar · ${n} of 3`;
+    this.chartPlan = this.leg = this.airLand = null;
+    this.airTick = 0;
+    return true;
   }
 
   private holdCrownWaypoint(wp: Required<Waypoint>, player: Vector3): boolean {
@@ -1484,7 +1516,7 @@ export class Director {
     const dz = player.z - entry.z;
     const along = dx * direction.x + dz * direction.z;
     const across = Math.abs(dx * direction.z - dz * direction.x);
-    const aligned = along >= -8 && across <= 1.42;
+    const aligned = along >= -8 && across <= glowHalfWidth(along);
     if (!onFoot && aligned) {
       wp.pos.copy(leg.to.pos);
       wp.label = 'Ride straight along the glow bridge';
@@ -1651,13 +1683,26 @@ export class Director {
     const pl = this.host.player;
     const plat = pl.platform;
     if (!plat || wp.pos.y < pl.pos.y + 2.5) return;
-    let best: Vector3 | null = null;
+    let best: Site | null = null;
     for (const way of this.host.sites.sites.values()) {
       if (way.platform !== plat || !way.id.endsWith('_way')) continue;
       if (way.pos.y < pl.pos.y + 1.5 || way.pos.y > wp.pos.y - 1) continue;
-      if (!best || way.pos.y < best.y) best = way.pos;
+      if (!best || way.pos.y < best.pos.y) best = way;
     }
-    if (best) wp.pos.copy(best);
+    if (!best) return;
+    wp.pos.copy(best.pos);
+    // The two companionways are open underneath. A returning boarder
+    // can be standing directly below the marker, facing a low ceiling.
+    if (!best.anchor || !best.local || (best.id !== 'gull_gundeck_way' && best.id !== 'gull_hold_way')) return;
+    const local = best.anchor.worldToLocal(_v.copy(pl.pos));
+    const stair = best.local;
+    const lower = stair.y - 2.75;
+    const foot = stair.z - 3.75;
+    const rise = Math.min(1, Math.max(0, (local.z - foot) / 7.5));
+    if (local.y >= lower + 5.5 * rise - .65) return;
+    best.anchor.localToWorld(wp.pos.set(stair.x, lower, foot - 1.3));
+    wp.near = 1;
+    wp.label = wp.instruction = best.id === 'gull_hold_way' ? 'Take the stairs to the gun deck' : 'Take the stairs to the main deck';
   }
 
   /** In a running fight: the nearest of its foes still standing, so the marker leads to the last one rather than sitting on the site. */

@@ -241,7 +241,7 @@ export class Game {
       this.hud.menuOpen = open;
       this.input.uiOpen = open || this.rpg.dialog.current !== null || this.overlay;
     };
-    this.hud.onMenu = (n) => this.menus.toggle(n);
+    this.hud.onMenu = (n, callId) => this.menus.toggle(n, callId);
     this.hud.onShop = (id) => this.menus.open('shop', id);
     this.hud.onBounty = () => this.menus.open('bounty');
     bus.on('interacted', (e) => {
@@ -510,7 +510,7 @@ export class Game {
     this.rig.fovKick = damp(this.rig.fovKick, kick, 4, real);
     const tow = this.zone.kitewick?.state.leading ? this.zone.kitewick.node.position : undefined;
     const mooring = this.zone.kitewick?.state.phase === 'moored' ? this.zone.kitewick.node.position : undefined;
-    this.rig.update(real, { pos: p.pos, vel: p.vel, yaw: p.yaw, eye: EYE, riverBend: p.riverBend, tow, mooring }, Math.hypot(this.input.move.x, this.input.move.y));
+    this.rig.update(real, { pos: p.pos, vel: p.vel, yaw: p.yaw, eye: EYE, riverBend: p.riverBend, glowPitch: p.glowPitch, tow, mooring }, Math.hypot(this.input.move.x, this.input.move.y));
     this.zone.npcs.update(dt, this.player.pos, this.engine.camera.position, this.talkingTo, this.hud.spokenLine);
     this.enemyViews.update(dt, this.engine.camera.position, real);
     this.orbView.update(dt);

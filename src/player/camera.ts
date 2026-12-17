@@ -17,6 +17,7 @@ export interface CameraTarget {
   /** Eye height above the feet. */
   eye: number;
   riverBend?: Vector3;
+  glowPitch?: number;
   /** The load behind a board in the lift. Leave steering in travel space. */
   tow?: Vector3;
   /** Deck centre while Kitewick sits on its four shoes. */
@@ -163,7 +164,10 @@ export class CameraRig {
           const k = (this.idleLook > 0.6 ? 2.4 : 0.5) * clamp(speed / 12, 0.3, 1.2);
           this.yaw = dampAngle(this.yaw, velYaw, k, dt);
         }
-        if (this.idleLook > 1.2) this.pitch = damp(this.pitch, clamp(-0.16 + t.vel.y * 0.022, -0.75, 0.35), 1.6, dt);
+        if (t.glowPitch !== undefined && this.motionScale > 0) {
+          const angle = clamp(t.glowPitch * .93 - .17, -.98, .41);
+          this.pitch = damp(this.pitch, angle, 4.5 * smoothstep(.4, .83, this.idleLook), dt);
+        } else if (this.idleLook > 1.2) this.pitch = damp(this.pitch, clamp(-0.16 + t.vel.y * 0.022, -0.75, 0.35), 1.6, dt);
       } else if (this.mode === 'dive') {
         if (this.idleLook > 0.8) this.pitch = damp(this.pitch, -0.95, 1.8, dt);
       } else if (speed > 1.5 && this.idleLook > 1.4 && moving > 0.3) {

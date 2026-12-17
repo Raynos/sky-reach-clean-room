@@ -3,7 +3,7 @@ import { detail } from '../artDistance';
 import type { Kit } from '../kit';
 import { brass, PI, SIDES, TAU, V } from '../kitewick/craft';
 import { caption } from '../kitewick/lettering';
-import type { Way } from '../ways';
+import { glowHalfWidth, type Way } from '../ways';
 import { GlowStrip } from './glowStrip';
 import type { Zone } from '../zone';
 
@@ -33,7 +33,7 @@ function paving(b:MeshBuilder,land:Ground,d:number){
   for(let j=0;j<12;j++){
     const q=j/12;
     const a=-d-.738+(d+1.03)*q,c=a+(d+1.03)/12-.021;
-    const w=1.264+.294*q;
+    const w=glowHalfWidth((a+c)/2)-.156+.294*q;
     for(const s of SIDES){
       const p=s>0?.012:-w;
       tile(p,s>0?w:-.012,a,c,j%3===2?{color:0x805a57,kind:KIND.rock}:{color:0x544054,kind:KIND.rock},.081);
@@ -180,7 +180,7 @@ export function lightway(z:Zone,w:Way,reverse:boolean){
   const island=z.isl(id),base=p.y-.25;
   const kit=z.kit(id).at(p.x,base,p.z,yaw);
   const land:Ground=(x,t,lift=0)=>(island.topY(p.x+c*x+s*t,p.z-s*x+c*t)??base)-base+lift;
-  for(let i=0;i<=3;i++)z.h.world.addClearing(id,p.x-dx*i/3,p.z-dz*i/3,i===0?3.27:2.406);
+  for(let i=0;i<=3;i++)z.h.world.addClearing(id,p.x-dx*i/3,p.z-dz*i/3,Math.max(3.27,glowHalfWidth(-d*i/3)+.77));
   paving(kit.b,land,d);
   for(const dir of SIDES){
     beacon(kit,dir);
@@ -201,7 +201,7 @@ export function lightway(z:Zone,w:Way,reverse:boolean){
   const call=p.clone().lerp(start,.64);
   call.y=island.topY(call.x,call.z)??base;
   z.h.sites.addInteractable({
-    id:`ride:${idSide}`,kind:'object',pos:call,name:destination,verb:'Ride to',radius:4.72,
+    id:`ride:${idSide}`,kind:'object',pos:call,name:destination,verb:'Ride to',radius:5.35,
     canUse:()=>ready() && strip.ready(z.ctx!.player.pos),
     onUse:()=>z.ctx?.player.mountBoard(),
   });

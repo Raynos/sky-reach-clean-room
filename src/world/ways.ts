@@ -60,6 +60,13 @@ export interface Way {
 
 export const GLOW_APPROACH_DISTANCE = 6;
 
+/** Width of the landing fan measured from the centre line. Wide enough
+ * for a diagonal step on the bank, narrow between the physical posts. */
+export function glowHalfWidth(along: number): number {
+  const t = Math.min(1, Math.max(0, (-along - 1.55) / 3.2));
+  return 1.42 + 1.23 * t * t * (3 - 2 * t);
+}
+
 /** The level run-in behind a glow bridge mouth. Sample terrain for its final elevation. */
 export function glowBridgeApproach(way: Way, reversed = false, out = new Vector3()): Vector3 {
   const entry = reversed ? way.to.pos : way.from.pos;

@@ -146,6 +146,9 @@ void main(){
   vec3 col = mix(vec3(.081,1.237,1.695),vec3(1.01,2.324,2.415),edge*.751+chev*.245);
   col = mix(col,vec3(2.75,1.14,.18),gold);
   float d = length(vWpos - cameraPosition);
+  // Looking down a steep arch can put a rail between the boom and the
+  // rider. Keep the feet and all of the span ahead in full colour.
+  a *= mix(1.,smoothstep(2.5,5.3,d),uRider);
   a *= 1.0 - smoothstep(300.0, 520.0, d) * 0.6;
   gl_FragColor = vec4(col * a, a);
 }
