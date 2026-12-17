@@ -187,7 +187,8 @@ describe('returning ferry watch', () => {
     expect(director.waypoint?.label).toBe('Board Bessa to stand watch');
     player.platform = deck;
     r.run(0.6);
-    expect(r.of('encounterStarted')).toEqual([{ id: 'ferry_watch_bow', waves: 2 }]);
+    expect(r.of('encounterStarted')).toEqual([{ id: 'ferry_watch', waves: 2 }]);
+    expect(director.spawner.encounters.get('ferry_watch')?.waves[0][0].g.arriveFrom?.z).toBe(28);
     expect(director.ferryWatch).toEqual({ phase: 'watch', nextTie: 'bow', bowTied: false, sternTied: false });
     expect(director.waypoint?.label).toBe('Lash the bow cargo tie');
 
@@ -214,7 +215,8 @@ describe('returning ferry watch', () => {
     player.platform = deck;
     r.use('ferry_watch_bell');
     r.run(0.6);
-    expect(r.of('encounterStarted').at(-1)).toEqual({ id: 'ferry_watch_stern', waves: 2 });
+    expect(r.of('encounterStarted').at(-1)).toEqual({ id: 'ferry_watch', waves: 2 });
+    expect(director.spawner.encounters.get('ferry_watch')?.waves[0][0].g.arriveFrom?.z).toBe(-28);
     r.use('ferry_watch_stern_tie');
     r.use('ferry_watch_bow_tie');
     expect(rpg.marks).toBe(marks + 28);
@@ -230,13 +232,13 @@ describe('returning ferry watch', () => {
     r.use('ferry_watch_bell');
     r.run(0.6);
     for (let i = 0; i < 10 && rpg.happenings.isActive('ferry_watch'); i++) {
-      r.kill('ferry_watch_bow');
+      r.kill('ferry_watch');
       r.run(0.6);
     }
     expect(rpg.happenings.isActive('ferry_watch')).toBe(false);
     expect(rpg.flag('happening_reward:ferry_watch')).toBe(1);
-    expect(r.of('enemyKilled').filter(({ enemy }) => enemy.spawnId.startsWith('ferry_watch_bow'))).toHaveLength(4);
-    expect(r.of('encounterCleared')).toEqual([{ id: 'ferry_watch_bow' }]);
+    expect(r.of('enemyKilled').filter(({ enemy }) => enemy.spawnId.startsWith('ferry_watch_'))).toHaveLength(4);
+    expect(r.of('encounterCleared')).toEqual([{ id: 'ferry_watch' }]);
     expect(rpg.ferry.status).toBe('repaired');
     expect(rpg.flag('ferry_sail_torn')).toBe(0);
 

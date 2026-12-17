@@ -49,7 +49,7 @@ export interface RpgState {
   quests: { active: QuestProgress[]; completed: string[]; tracked: string | null };
   flags: Record<string, number>;
   unlocks: string[];
-  bounties: { board: BountySlot[]; turnedIn: number };
+  bounties: { board: BountySlot[]; turnedIn: number; tracked: string | null };
   collectibles: Record<CollectKind, string[]>;
   shrines: string[];
   lastShrine: string;
@@ -72,7 +72,7 @@ export function newState(): RpgState {
     quests: { active: [], completed: [], tracked: null },
     flags: {},
     unlocks: [],
-    bounties: { board: [], turnedIn: 0 },
+    bounties: { board: [], turnedIn: 0, tracked: null },
     collectibles: { chime: [], vista: [], cache: [] },
     shrines: ['westgate'],
     lastShrine: 'westgate',

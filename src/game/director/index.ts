@@ -21,7 +21,7 @@ import '../../world/worldEvents';
 import '../combat/events';
 import './events';
 import type { RespawnReason } from './events';
-import { QUESTS, type Objective } from '../data/quests';
+import { BOUNTIES, QUESTS, type BountyDef, type Objective } from '../data/quests';
 import { NPCS } from '../data/npcs';
 import { ENEMY_DEFS } from '../data/enemies';
 import { SALVAGE_RETURN_WIND } from '../data/crew';
@@ -35,6 +35,7 @@ import {
 import { LootOrbs, Starfall } from './loot';
 import { islandPoint, Spawner, type GroupRec } from './spawner';
 import { Campaign } from './campaign';
+import { killMatches } from '../rpg/quests';
 import type {
   DirectorHost, DirectorOptions, LootOrb, QuestMarker, QuestMarkerKind, StarShard, Waypoint,
 } from './types';
@@ -258,6 +259,7 @@ export class Director {
     on('reachReplied', (p) => {
       if (p.id === 'ferry_watch') this.campaign.ferryWatch.reply(p.reply);
     });
+    on('bountiesChanged', () => { this.waypointT = 0; });
   }
 
   private syncRamFence(): void {
@@ -855,6 +857,7 @@ export class Director {
 
   private refreshWaypoint(): void {
     const rpg = this.host.rpg;
+    if (this.refreshBountyWaypoint()) return;
     const tq = rpg.trackedQuest;
     const step = tq ? QUESTS[tq.id]?.steps[tq.stepIndex] : undefined;
     if (!tq || !step) {
@@ -915,6 +918,42 @@ export class Director {
       this.stairsUp(wp);
     }
     this.waypoint = found ? wp : null;
+  }
+
+  private refreshBountyWaypoint(): boolean {
+    const bounty = this.host.rpg.bounties.tracked;
+    if (!bounty) return false;
+    const wp = this.wp;
+    if (bounty.done) {
+      if (!this.placePos('bounty_board', wp.pos) && !this.npcPos('wick', wp.pos)) return false;
+      wp.label = 'Collect the bounty at Wick’s board';
+    } else {
+      const def = BOUNTIES.find(({ id }) => id === bounty.id);
+      if (!def || !this.quarryPos(def, wp.pos)) return false;
+      wp.label = `Hunt ${bounty.title.replace(/^(Hunt|Cull): /, '')}`;
+    }
+    wp.hold = '';
+    this.routeWaypoint(wp, `bounty:${bounty.id}:${bounty.done ? 'wick' : 'quarry'}`);
+    this.waypoint = wp;
+    return true;
+  }
+
+  private quarryPos(bounty: BountyDef, out: Vector3): boolean {
+    const posted = this.spawner.ambient.find((rec) => rec.fromBounty === bounty.id && rec.added);
+    if (posted) {
+      if (!this.foePos([posted], out)) out.copy(posted.g.center);
+      return true;
+    }
+    const player = this.host.player.pos;
+    let distance = Infinity;
+    for (const enemy of this.host.combat.enemies) {
+      if (!enemy.alive || !killMatches(bounty, enemy)) continue;
+      const d = enemy.pos.distanceToSquared(player);
+      if (d >= distance) continue;
+      distance = d;
+      out.copy(enemy.pos);
+    }
+    return distance < Infinity || this.killPos(bounty, out) || this.placePos(bounty.location ?? null, out);
   }
 
   private holdCrownWaypoint(wp: Required<Waypoint>, player: Vector3): boolean {
@@ -1254,7 +1293,7 @@ export class Director {
     return found;
   }
 
-  private killPos(o: Extract<Objective, { type: 'kill' }>, out: Vector3): boolean {
+  private killPos(o: Pick<Extract<Objective, { type: 'kill' }>, 'defIds' | 'kinds' | 'area'>, out: Vector3): boolean {
     const p = this.host.player.pos;
     let bd = Infinity;
     let found = false;

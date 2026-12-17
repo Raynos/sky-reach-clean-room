@@ -41,6 +41,8 @@ export interface AmbientSpawn {
   fromFlag?: string;
   /** The group leaves when this campaign outcome is committed. */
   untilFlag?: string;
+  /** A guaranteed rare quarry belongs to an accepted, unfinished hunt. */
+  fromBounty?: string;
 }
 
 /** One spawn group anchored to a site. `off` is in metres from the site. */
@@ -186,6 +188,12 @@ export const AMBIENT_SPAWNS: readonly AmbientSpawn[] = [
   A('galespine_crows', 'galespine', 'stormcrow', 4, 10, 14, [0, 0]),
   A('aerie_crows', 'aerie', 'stormcrow', 3, 11, 12, [0.2, 0]),
   A('aerie_guns', 'aerie', 'gunner', 2, 11, 8, [-0.35, 0.3]),
+
+  // Posted quarry signs lead to these pockets, clear of the main crossings.
+  A('hunt_goldhorn', 'goatfell', 'goat_rare', 1, 1, 4, [-0.64, 0.27], { leash: 13, fromBounty: 'r_goldhorn' }),
+  A('hunt_gleamling', 'lanternwood', 'wisp_rare', 1, 2, 4, [0.28, 0.52], { leash: 13, fromBounty: 'r_gleamling' }),
+  A('hunt_crimson', 'windfall', 'kite_raider_rare', 1, 3, 5, [0.39, -0.5], { leash: 15, fromBounty: 'r_crimson' }),
+  A('hunt_thunderhead', 'crows_perch', 'stormcrow_rare', 1, 8, 6, [-0.5, -0.35], { leash: 17, fromBounty: 'r_thunderhead' }),
 ];
 
 /** Interactables held by an elite: no prompt while that spawn group has a live member. */
@@ -271,17 +279,10 @@ export const ENCOUNTERS: readonly EncounterSpawn[] = [
     ],
   },
   {
-    id: 'ferry_watch_bow', site: 'ferry_deck', startRadius: 11,
+    id: 'ferry_watch', site: 'ferry_deck', startRadius: 11,
     waves: [
       { groups: [{ defId: 'kite_raider', count: 2, level: 5, radius: 5, arriveFrom: [-12, 12, 28], localArrival: true, rareChance: 0 }] },
       { groups: [{ defId: 'kite_raider', count: 2, level: 5, radius: 5, arriveFrom: [30, 13, -9], localArrival: true, rareChance: 0 }], delay: 3.5 },
-    ],
-  },
-  {
-    id: 'ferry_watch_stern', site: 'ferry_deck', startRadius: 11,
-    waves: [
-      { groups: [{ defId: 'kite_raider', count: 2, level: 5, radius: 5, arriveFrom: [12, 12, -28], localArrival: true, rareChance: 0 }] },
-      { groups: [{ defId: 'kite_raider', count: 2, level: 5, radius: 5, arriveFrom: [-30, 13, 9], localArrival: true, rareChance: 0 }], delay: 3.5 },
     ],
   },
 ];

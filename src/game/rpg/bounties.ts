@@ -2,7 +2,7 @@
 import { BOUNTIES, type BountyDef } from '../data/quests';
 import type { RpgCore } from './core';
 import { mobXp } from './progression';
-import { killMatches, type KillLike } from './quests';
+import { killMatches, type KillLike, type TrackedQuestView } from './quests';
 import type { Result } from './inventory';
 
 export const BOARD_SIZE = 3;
@@ -19,13 +19,14 @@ export interface BountyView {
   location: string | null;
   rewardXp: number;
   rewardMarks: number;
+  tracker: TrackedQuestView | null;
 }
 
 const BY_ID: Record<string, BountyDef> = Object.fromEntries(BOUNTIES.map((b) => [b.id, b]));
 
 export class BountyBoard {
   version = 0;
-  private cache: { v: number; list: BountyView[] } | null = null;
+  private cache: { state: RpgCore['state']; v: number; list: BountyView[] } | null = null;
 
   constructor(private core: RpgCore) {}
 
@@ -34,17 +35,19 @@ export class BountyBoard {
   }
 
   eligible(level: number): BountyDef[] {
-    return BOUNTIES.filter((b) => level >= b.minLevel && level <= b.maxLevel);
+    const home = this.core.state.quests.completed.includes('mq10');
+    return BOUNTIES.filter((b) => level >= b.minLevel && (home || level <= b.maxLevel));
   }
 
   /** Fill empty slots and drop unaccepted offers that fell out of the level band. */
   refresh(): void {
     const lvl = this.core.state.level;
+    const eligible = new Set(this.eligible(lvl).map(({ id }) => id));
     let changed = false;
     for (let i = this.board.length - 1; i >= 0; i--) {
       const s = this.board[i];
       const def = BY_ID[s.id];
-      if (!def || (!s.accepted && (lvl > def.maxLevel || lvl < def.minLevel))) {
+      if (!def || (!s.accepted && !eligible.has(s.id))) {
         this.board.splice(i, 1);
         changed = true;
       }
@@ -53,6 +56,11 @@ export class BountyBoard {
       const id = this.roll();
       if (!id) break;
       this.board.push({ id, accepted: false, have: 0 });
+      changed = true;
+    }
+    const state = this.core.state.bounties;
+    if (state.tracked && !this.board.some((slot) => slot.id === state.tracked && slot.accepted)) {
+      state.tracked = null;
       changed = true;
     }
     if (changed) this.changed();
@@ -85,16 +93,25 @@ export class BountyBoard {
 
   list(): BountyView[] {
     const v = this.version * 16 + this.core.state.level;
-    if (this.cache && this.cache.v === v) return this.cache.list;
+    if (this.cache?.state === this.core.state && this.cache.v === v) return this.cache.list;
+    const tracked = this.core.state.bounties.tracked;
     const list = this.board.map((s): BountyView => {
       const def = BY_ID[s.id];
+      const have = Math.min(s.have, def.count);
+      const done = s.accepted && have >= def.count;
+      const stepTitle = done ? 'Collect the reward at Wick’s board' : 'Find the quarry';
       return {
-        id: s.id, title: def.title, desc: def.desc, have: Math.min(s.have, def.count), need: def.count,
-        accepted: s.accepted, done: s.accepted && s.have >= def.count, elite: !!def.elite,
+        id: s.id, title: def.title, desc: def.desc, have, need: def.count,
+        accepted: s.accepted, done, elite: !!def.elite,
         location: def.location ?? null, rewardXp: this.rewardXp(def), rewardMarks: def.marks,
+        tracker: s.accepted && tracked === s.id ? {
+          id: s.id, title: def.title, kind: 'side', stepTitle, stepIndex: done ? 1 : 0, stepCount: 2,
+          objectives: [{ text: stepTitle, have: done ? 0 : have, need: done ? 1 : def.count, done: false, optional: false }],
+          hint: done ? 'kitewick_bounty' : def.location ?? null, timeLeft: null,
+        } : null,
       };
     });
-    this.cache = { v, list };
+    this.cache = { state: this.core.state, v, list };
     return list;
   }
 
@@ -105,12 +122,28 @@ export class BountyBoard {
     return this.board.some((s) => !s.accepted);
   }
 
+  get tracked(): BountyView | null {
+    return this.core.state.bounties.tracked ? this.list().find((b) => b.tracker) ?? null : null;
+  }
+
+  track(id: string | null): void {
+    const state = this.core.state.bounties;
+    if (state.tracked === id || (id !== null && !this.board.some((slot) => slot.id === id && slot.accepted))) return;
+    state.tracked = id;
+    this.changed();
+  }
+
+  wantsQuarry(id: string): boolean {
+    return this.board.some((slot) => slot.id === id && slot.accepted && slot.have < (BY_ID[id]?.count ?? 0));
+  }
+
   accept(id: string): Result {
     const s = this.board.find((b) => b.id === id);
     if (!s) return { ok: false, reason: 'Not on the board.' };
     if (s.accepted) return { ok: false, reason: 'Already taken.' };
     s.accepted = true;
     s.have = 0;
+    if (!this.core.state.quests.tracked && !this.core.state.bounties.tracked) this.core.state.bounties.tracked = id;
     this.core.toast(`Bounty taken: ${BY_ID[id].title}`, 'quest');
     this.changed();
     return { ok: true };
@@ -123,6 +156,7 @@ export class BountyBoard {
     if (!s || !def) return { ok: false, reason: 'Not on the board.' };
     if (!s.accepted || s.have < def.count) return { ok: false, reason: 'Not done yet.' };
     this.board.splice(i, 1);
+    if (this.core.state.bounties.tracked === id) this.core.state.bounties.tracked = null;
     this.core.state.bounties.turnedIn++;
     this.core.toast(`Bounty paid: ${def.title}`, 'reward');
     this.core.addMarks(def.marks);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOUNTIES } from '../../src/game/data/quests';
+import { BOUNTIES, MAIN_QUEST_IDS } from '../../src/game/data/quests';
 import { makeHarness } from './helpers';
 
 describe('bounty board', () => {
@@ -48,5 +48,20 @@ describe('bounty board', () => {
       expect(d.maxLevel).toBeGreaterThanOrEqual(10);
     }
     rpg.dispose();
+  });
+
+  it('posts older hunts again after homecoming without removing accepted contracts', () => {
+    const { rpg } = makeHarness();
+    try {
+      rpg.dev.setLevel(12);
+      expect(rpg.bounties.eligible(12).some((b) => b.id === 'b_butterhorn')).toBe(false);
+      const taken = rpg.bounties.list()[0];
+      expect(rpg.bounties.accept(taken.id).ok).toBe(true);
+      for (const id of MAIN_QUEST_IDS) rpg.dev.completeQuest(id);
+      expect(rpg.bounties.eligible(12)).toEqual(BOUNTIES);
+      expect(rpg.bounties.list().find((b) => b.id === taken.id)?.accepted).toBe(true);
+    } finally {
+      rpg.dispose();
+    }
   });
 });

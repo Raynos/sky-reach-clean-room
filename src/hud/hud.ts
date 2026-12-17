@@ -856,7 +856,7 @@ export class Hud {
   }
 
   private updateTracker(): void {
-    const q = this.d.rpg.trackedQuest;
+    const q = this.d.rpg.trackedActivity;
     if (!q) {
       if (this.trackKey !== '') {
         this.trackKey = '';

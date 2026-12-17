@@ -1036,7 +1036,8 @@ class MenuSystem implements Menus {
       this.detailShown = false;
       if (this.layout() !== 'portrait') {
         const t = log.find((q) => q.tracked) ?? log[0];
-        this.questSel = t ? `q:${t.id}` : bounties[0] ? `b:${bounties[0].id}` : null;
+        const hunt = bounties.find((b) => b.tracker);
+        this.questSel = hunt ? `b:${hunt.id}` : t ? `q:${t.id}` : bounties[0] ? `b:${bounties[0].id}` : null;
       }
     }
     const groups: [string, QuestLogEntry[]][] = [
@@ -1074,7 +1075,8 @@ class MenuSystem implements Menus {
         : q.status === 'available'
           ? `Level ${q.level} · ${esc(q.giver ? (NPCS[q.giver]?.name ?? q.giver) : placeName(q.zone))}`
           : `Level ${q.level} · ${esc(placeName(q.zone))}`;
-    const r = h('div', `row qrow k-${q.kind} ${q.status}${key === this.questSel ? ' sel' : ''}`, `<i class="gem"></i><div><b>${esc(q.title)}</b><small>${sub}</small></div>${q.tracked ? `<em class="trk">${ICON.pin}</em>` : q.status === 'complete' ? `<em class="ok">${ICON.check}</em>` : ''}`);
+    const tracking = q.tracked && !this.d.rpg.bounties.tracked;
+    const r = h('div', `row qrow k-${q.kind} ${q.status}${key === this.questSel ? ' sel' : ''}`, `<i class="gem"></i><div><b>${esc(q.title)}</b><small>${sub}</small></div>${tracking ? `<em class="trk">${ICON.pin}</em>` : q.status === 'complete' ? `<em class="ok">${ICON.check}</em>` : ''}`);
     this.selEls.set(key, r);
     r.addEventListener('click', () => this.selectQuest(key));
     return r;
@@ -1082,7 +1084,7 @@ class MenuSystem implements Menus {
 
   private bountyRow(b: BountyView): HTMLElement {
     const key = `b:${b.id}`;
-    const r = h('div', `row qrow bounty${b.done ? ' ready' : ''}${key === this.questSel ? ' sel' : ''}`, `<i class="gem"></i><div><b>${esc(b.title)}</b><small>${b.done ? 'Done · see Wick in Kitewick' : `${b.have} / ${b.need}${b.location ? ` · ${esc(placeName(b.location))}` : ''}`}</small></div>${b.done ? `<em class="ok">${ICON.check}</em>` : ''}`);
+    const r = h('div', `row qrow bounty${b.done ? ' ready' : ''}${key === this.questSel ? ' sel' : ''}`, `<i class="gem"></i><div><b>${esc(b.title)}</b><small>${b.done ? 'Done · see Wick in Kitewick' : `${b.have} / ${b.need}${b.location ? ` · ${esc(placeName(b.location))}` : ''}`}</small></div>${b.tracker ? `<em class="trk">${ICON.pin}</em>` : b.done ? `<em class="ok">${ICON.check}</em>` : ''}`);
     this.selEls.set(key, r);
     r.addEventListener('click', () => this.selectQuest(key));
     return r;
@@ -1118,6 +1120,11 @@ class MenuSystem implements Menus {
       if (b.done) s.append(h('div', 'q-note', `${ICON.check}<span>Done. Bounty-keeper Wick pays out at Kitewick.</span>`));
       s.append(this.secHead('Reward'));
       s.append(h('div', 'rewards', `<span class="rw xp">+${b.rewardXp} xp</span><span class="rw">${marksHtml(b.rewardMarks)}</span>`));
+      sp.acts.append(btn(b.tracker ? 'ghost on' : 'gold', `${ICON.pin}${b.tracker ? 'Stop tracking' : 'Track'}`, () => {
+        rpg.bounties.track(b.tracker ? null : b.id);
+        this.sfx('quest_update');
+        this.rebuild();
+      }));
       return;
     }
     const q = rpg.questLog.find((x) => `q:${x.id}` === key);
@@ -1158,11 +1165,13 @@ class MenuSystem implements Menus {
     }
     s.append(rw);
     if (q.status === 'active') {
-      sp.acts.append(btn(q.tracked ? 'ghost on' : 'gold', q.tracked ? `${ICON.pin}Tracking` : `${ICON.pin}Track`, () => {
+      const tracking = q.tracked && !rpg.bounties.tracked;
+      sp.acts.append(btn(tracking ? 'ghost on' : 'gold', tracking ? `${ICON.pin}Tracking` : `${ICON.pin}Track`, () => {
+        rpg.bounties.track(null);
         rpg.quests.track(q.id);
         this.sfx('quest_update');
         this.rebuild();
-      }, q.tracked));
+      }, tracking));
       if (q.kind === 'side') {
         sp.acts.append(btn('ghost danger-txt', 'Abandon', async () => {
           if (!(await this.confirm('Abandon this quest?', `"${q.title}" leaves your journal. You can take it up again from its giver.`, 'Abandon', true))) return;
@@ -1260,7 +1269,7 @@ class MenuSystem implements Menus {
     }
     // the list: wind shrines (+ the tracked goal)
     const wp = this.d.director.waypoint;
-    const tracked = this.d.rpg.trackedQuest;
+    const tracked = this.d.rpg.trackedActivity;
     if (tracked) {
       s.append(this.secHead('Tracking'));
       s.append(h('div', 'map-track', `<i class="gem"></i><div><b>${esc(tracked.title)}</b><small>${esc(tracked.stepTitle)}${wp ? ` · ${Math.round(wp.pos.distanceTo(p))} m` : ''}</small></div>`));
@@ -1458,7 +1467,7 @@ class MenuSystem implements Menus {
       const p = h('div', `poster${b.elite ? ' elite' : ''}${b.done ? ' ready' : b.accepted ? ' taken' : ''}`);
       p.innerHTML = `
         <i class="nail"></i>
-        <div class="p-kick">${b.elite ? 'Wanted' : 'Cull'}</div>
+        <div class="p-kick">${b.elite ? 'Wanted' : b.need === 1 ? 'Hunt' : 'Cull'}</div>
         <h3>${esc(b.title)}</h3>
         <p class="p-desc">${esc(b.desc)}</p>
         <div class="p-facts">
@@ -1474,7 +1483,11 @@ class MenuSystem implements Menus {
       const act = b.done
         ? btn('gold', `${ICON.mark}Collect reward`, () => this.result(rpg.bounties.turnIn(b.id), 'quest_complete', `Paid ${b.rewardMarks} marks.`))
         : b.accepted
-          ? btn('ghost on', `${ICON.target}On the hunt`, () => {}, true)
+          ? btn(b.tracker ? 'ghost on' : 'gold', `${ICON.pin}${b.tracker ? 'Stop tracking' : 'Track'}`, () => {
+            rpg.bounties.track(b.tracker ? null : b.id);
+            this.sfx('quest_update');
+            this.rebuild();
+          })
           : btn('gold', 'Take the bounty', () => this.result(rpg.bounties.accept(b.id), 'quest_accept'));
       p.append(act);
       wall.append(p);

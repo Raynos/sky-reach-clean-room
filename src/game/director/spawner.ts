@@ -21,6 +21,7 @@ export interface GroupRec {
   readonly localArrival?: Vector3;
   readonly fromFlag?: string;
   readonly untilFlag?: string;
+  readonly fromBounty?: string;
   added: boolean;
   /** Director time at which to remove it (lets death animations finish); -1 = not scheduled. */
   removeAt: number;
@@ -52,6 +53,8 @@ export interface EncounterRt {
   waiting: boolean;
   /** Seconds the player has been far from the site while running. */
   awayT: number;
+  /** Approach from the opposite end of the moving arena on a rematch. */
+  reverseArrival: boolean;
 }
 
 const tmp = new Vector3();
@@ -123,7 +126,7 @@ export class Spawner {
     }
     for (const e of ENCOUNTERS) {
       const waves = e.waves.map((w, wi) => w.groups.map((s, gi) => this.makeRec(`${e.id}_w${wi + 1}_${gi}`, e.site, s, 0, true)));
-      this.encounters.set(e.id, { def: e, state: 'idle', waves, wave: 0, t: 0, waiting: false, awayT: 0 });
+      this.encounters.set(e.id, { def: e, state: 'idle', waves, wave: 0, t: 0, waiting: false, awayT: 0, reverseArrival: false });
     }
   }
 
@@ -158,10 +161,10 @@ export class Spawner {
       rareChance: elite ? 0 : a.rareChance ?? DEFAULT_RARE_CHANCE,
     };
     const rec: GroupRec = {
-      g, site: null, off: new Vector3(), fromFlag: a.fromFlag, untilFlag: a.untilFlag, added: false, removeAt: -1,
+      g, site: null, off: new Vector3(), fromFlag: a.fromFlag, untilFlag: a.untilFlag, fromBounty: a.fromBounty, added: false, removeAt: -1,
     };
     this.add(rec);
-    if (a.fromFlag || a.untilFlag) this.seasonal.push(rec);
+    if (a.fromFlag || a.untilFlag || a.fromBounty) this.seasonal.push(rec);
     this.ambient.push(rec);
     this.all.push(rec);
   }
@@ -191,7 +194,8 @@ export class Spawner {
   // ───────────────────────── add / remove ─────────────────────────
 
   private inSeason(rec: GroupRec): boolean {
-    return (!rec.fromFlag || !!this.host.rpg?.flag(rec.fromFlag)) && (!rec.untilFlag || !this.host.rpg?.flag(rec.untilFlag));
+    return (!rec.fromFlag || !!this.host.rpg?.flag(rec.fromFlag)) && (!rec.untilFlag || !this.host.rpg?.flag(rec.untilFlag)) &&
+      (!rec.fromBounty || !!this.host.rpg?.bounties.wantsQuarry(rec.fromBounty));
   }
 
   /** Add a group to combat once its site exists and its chapter is active. */
@@ -236,8 +240,13 @@ export class Spawner {
     this.time += dt;
     for (const rec of this.siteAmbient) if (!rec.added && !rec.untilFlag) this.add(rec);
     for (const rec of this.seasonal) {
-      if (!this.inSeason(rec)) this.remove(rec);
-      else if (!rec.added) this.add(rec);
+      if (!this.inSeason(rec)) {
+        if (rec.fromBounty && rec.added && this.alive(rec) === 0 && (rec.removeAt < 0 || rec.removeAt > this.time)) this.removeSoon(rec);
+        else this.remove(rec);
+      } else if (!rec.added || rec.removeAt >= 0) {
+        this.remove(rec);
+        this.add(rec);
+      }
     }
     const sites = this.host.sites;
     for (let i = this.anchored.length - 1; i >= 0; i--) {
@@ -351,10 +360,13 @@ export class Spawner {
 
   // ───────────────────────── encounters ─────────────────────────
 
-  arm(id: string): boolean {
+  arm(id: string, reverseArrival = false): boolean {
     const e = this.encounters.get(id);
     if (!e) return false;
-    if (e.state === 'idle' || e.state === 'done') e.state = 'armed';
+    if (e.state === 'idle' || e.state === 'done') {
+      e.state = 'armed';
+      e.reverseArrival = reverseArrival;
+    }
     return true;
   }
 
@@ -401,9 +413,11 @@ export class Spawner {
     for (const r of e.waves[wi]) {
       this.add(r);
       const arrival = r.localArrival;
-      const site = arrival && this.host.sites.get(e.def.site);
-      if (arrival && site?.anchor && site.local && r.g.arriveFrom) {
-        r.g.arriveFrom.copy(arrival).add(site.local).applyMatrix4(site.anchor.matrixWorld).sub(site.pos);
+      if (arrival && r.g.arriveFrom) {
+        const offset = r.g.arriveFrom.copy(arrival);
+        if (e.reverseArrival) offset.set(-offset.x, offset.y, -offset.z);
+        const site = this.host.sites.get(e.def.site);
+        if (site?.anchor && site.local) offset.add(site.local).applyMatrix4(site.anchor.matrixWorld).sub(site.pos);
       }
       this.host.combat.activateGroup(r.g.id);
     }

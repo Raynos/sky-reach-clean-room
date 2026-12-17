@@ -6,13 +6,14 @@ import type { DirectorHost } from './types';
 import type { Spawner } from './spawner';
 
 const BELL = 'ferry_watch_bell';
+const ENCOUNTER = 'ferry_watch';
 const BOW = { id: 'ferry_watch_bow_tie', label: 'Lash the bow cargo tie', side: 'bow' } as const;
 const STERN = { id: 'ferry_watch_stern_tie', label: 'Lash the stern cargo tie', side: 'stern' } as const;
 const COOLDOWN = 25;
 const SECURED_DURATION = 12;
 const ROUNDS = [
-  { encounter: 'ferry_watch_bow', ties: [BOW, STERN] },
-  { encounter: 'ferry_watch_stern', ties: [STERN, BOW] },
+  { ties: [BOW, STERN], reverseArrival: false },
+  { ties: [STERN, BOW], reverseArrival: true },
 ] as const;
 
 interface Rigging {
@@ -31,7 +32,7 @@ export class FerryWatch {
   private round: typeof ROUNDS[number] | null = null;
   private tied = 0;
   private away = 0;
-  private disperse: string | null = null;
+  private disperse = false;
 
   constructor(private readonly host: DirectorHost, private readonly spawner: Spawner) {}
 
@@ -109,7 +110,7 @@ export class FerryWatch {
   ended(success: boolean): void {
     if (!this.round) return;
     // Kills finish inside combat's update. Leave its defeated bodies to the encounter's normal cleanup.
-    if (!success || this.tied === 2) this.disperse = this.round.encounter;
+    if (!success || this.tied === 2) this.disperse = true;
     this.round = null;
     this.cooldown = COOLDOWN;
     this.rigging.nextTie = null;
@@ -124,7 +125,7 @@ export class FerryWatch {
   }
 
   reset(): void {
-    if (this.round) this.spawner.disarm(this.round.encounter);
+    if (this.round) this.spawner.disarm(ENCOUNTER);
     this.round = null;
     this.flushDisperse();
     this.withdraw();
@@ -135,8 +136,8 @@ export class FerryWatch {
 
   private flushDisperse(): void {
     if (!this.disperse) return;
-    this.spawner.disarm(this.disperse);
-    this.disperse = null;
+    this.spawner.disarm(ENCOUNTER);
+    this.disperse = false;
   }
 
   update(dt: number, canStart: boolean): void {
@@ -168,7 +169,7 @@ export class FerryWatch {
     this.rigging.nextTie = this.round.ties[0].side;
     rpg.happenings.start('ferry_watch');
     rpg.flagEvent('ferry_watch_runs');
-    this.spawner.arm(this.round.encounter);
+    this.spawner.arm(ENCOUNTER, this.round.reverseArrival);
     rpg.core.toast(`${this.round.ties[0].label}, or take on the red kites.`, 'info');
   }
 }

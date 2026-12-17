@@ -258,6 +258,7 @@ export class Campaign {
       case 'ferry_watch_bow_tie':
       case 'ferry_watch_stern_tie': this.ferryWatch.use(it.id); break;
       case 'oda_ride_start':
+        rpg.bounties.track(null);
         this.odaRide = rpg.quests.isComplete('mq10') ? 'repeat' : 'story';
         this.odaRideSerial++;
         this.odaPassedOrchard = false;
@@ -314,6 +315,7 @@ export class Campaign {
   private readDispatch(): void {
     const { rpg } = this.host;
     if (rpg.ferry.followRecovery()) {
+      rpg.bounties.track(null);
       rpg.quests.track(null);
       rpg.core.toast(rpg.ferry.salvageCount === FERRY_SALVAGE.length
         ? 'All three parcels are accounted for. Take them to Ilse in the square.'

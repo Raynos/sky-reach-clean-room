@@ -242,6 +242,8 @@ export function deserialize(json: string | null): RpgState | null {
       .filter((b) => b && str(b.id))
       .map((b) => ({ id: b.id, accepted: b.accepted === true, have: Math.max(0, num(b.have, 0)) }));
     s.bounties.turnedIn = num(raw.bounties.turnedIn, 0);
+    const tracked = raw.bounties.tracked;
+    s.bounties.tracked = str(tracked) && s.bounties.board.some((b) => b.id === tracked && b.accepted) ? tracked : null;
   }
   if (raw.collectibles) {
     for (const k of ['chime', 'vista', 'cache'] as const) {

@@ -73,15 +73,15 @@ let buildMs = 0;
 async function buildWorld(): Promise<Built> {
   const { world, physics, sites, zone } = await buildRealWorld();
 
-  // the director's own spawner places ambient groups; give it a combat that just records them
-  const ambient = new Map<string, SpawnGroup>();
+  // Inspect authored positions from the spawner, including groups waiting for a world flag or bounty.
   const host = {
     islands: world.byId,
     sites,
     world: physics,
-    combat: { addSpawnGroup: (g: SpawnGroup) => void ambient.set(g.id, g), removeSpawnGroup: () => {} },
+    combat: { addSpawnGroup: () => {}, removeSpawnGroup: () => {} },
   } as unknown as DirectorHost;
-  new Spawner(host, bus, AMBIENT_SPAWNS);
+  const spawner = new Spawner(host, bus, AMBIENT_SPAWNS);
+  const ambient = new Map(spawner.ambient.map((rec) => [rec.g.id, rec.g]));
   return { world, physics, sites, zone, ambient };
 }
 

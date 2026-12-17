@@ -139,6 +139,7 @@ export class DialogEngine {
         choices.push({ id: `bounty_turnin:${b.id}`, label: `Turn in: ${b.title} (${b.rewardMarks} marks)`, kind: 'turnin' });
       } else if (b.accepted) {
         lines.push(`${b.title}: ${b.have}/${b.need}.`);
+        if (!b.tracker) choices.push({ id: `bounty_track:${b.id}`, label: `Track: ${b.title}`, kind: 'more' });
       } else {
         choices.push({ id: `bounty_accept:${b.id}`, label: `Take: ${b.title}`, kind: 'accept' });
       }
@@ -256,6 +257,7 @@ export class DialogEngine {
       case 'voyage': {
         if (arg === 'clear' && this.crew.select(null)) return this.set(null);
         if (!isCrewVoyage(arg) || !this.crew.select(arg)) return cur;
+        this.bounties.track(null);
         this.core.toast(CREW_JOBS[arg].departure, 'quest');
         return this.set(null);
       }
@@ -288,6 +290,10 @@ export class DialogEngine {
         const r = this.bounties.accept(arg!);
         return this.set(this.bountyView(npcId, r.ok ? 'Noted. Don\'t die; it ruins the ledger.' : r.reason));
       }
+      case 'bounty_track':
+        if (!arg) return cur;
+        this.bounties.track(arg);
+        return this.set(null);
       case 'bounty_turnin': {
         const r = this.bounties.turnIn(arg!);
         return this.set(this.bountyView(npcId, r.ok ? 'Paid in full. There\'s a fresh poster up already.' : r.reason));

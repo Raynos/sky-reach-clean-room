@@ -197,6 +197,7 @@ export class Rpg {
       const ending = SIDE_ENDINGS[p.questId];
       if (ending) this.milestone(ending);
       if (p.questId === 'sq_courier') this.courier.recordPost();
+      if (p.questId === 'mq10') this.bounties.refresh();
     });
     on('playerFell', () => this.vitals.onCloudCatch());
     on('playerDied', () => this.courier.cancel());
@@ -432,6 +433,9 @@ export class Rpg {
   // ───────────────────────── quests ─────────────────────────
   get trackedQuest(): TrackedQuestView | null {
     return this.quests.tracked;
+  }
+  get trackedActivity(): TrackedQuestView | null {
+    return this.bounties.tracked?.tracker ?? this.trackedQuest;
   }
   get questLog(): QuestLogEntry[] {
     return this.quests.log;
