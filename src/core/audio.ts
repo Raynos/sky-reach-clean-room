@@ -27,10 +27,12 @@ export { SFX_NAMES } from './audio/types';
 const STORAGE_KEY = 'skyreach.audio';
 const MAX_VOICES = 24;
 const REACH_WAIT = 14;
+const VAULT_ROOMS = new Set(['rootvault_g1', 'rootvault_g2', 'rootvault_g3', 'rootvault_heart']);
 /** Local guide sounds can come forward through the board and air rush. */
 const GUIDES: Partial<Record<SfxName, readonly [level: number, hold: number]>> = {
   bell_toll: [0.46, 1.5], ferry_bell: [0.58, 1.05], ferry_horn: [0.55, 1.85], whale_answer: [0.48, 1.6],
   whale_song: [0.58, 1.8], mill_cradle: [0.78, 0.42],
+  belfry_wake: [0.40, 1.35],
   captive_wind: [0.45, 0.8], bomb_fuse: [0.49, 0.68],
   chime_depths: [0.62, 1.2], chime_tides: [0.62, 1.2], chime_gale: [0.62, 1.2],
 };
@@ -66,6 +68,7 @@ export class GameAudio {
   private chimes = 0;
   private atCrown = false;
   private atWharf = false;
+  private readonly vaultRooms = new Set<string>();
   /** how strongly the voice currently being built may duck the music */
   private duckScale = 1;
 
@@ -231,7 +234,7 @@ export class GameAudio {
       this.duckScale = Math.min(1, vol / r.vol);
       const focus = opts?.focus === 'tell';
       const guide = GUIDES[name];
-      const urgent = focus || name === 'bomb_fuse' || name === 'captive_wind';
+      const urgent = focus || name === 'bomb_fuse' || name === 'captive_wind' || name === 'belfry_wake';
       const weight = Math.min(1, this.duckScale * 1.2);
       if ((focus || guide) && weight >= 0.15 && (urgent || (this.mood !== 'boss' && this.mood !== 'combat'))) {
         const depth = 1 - (guide?.[0] ?? 0.49);
@@ -300,10 +303,14 @@ export class GameAudio {
     if (this.seq) this.seq.chimes = mask;
   }
 
-  /** World-zone membership distinguishes the wharf and Crown from nearby air at the same height. */
-  setMusicPlace(id: string, arrived: boolean): void {
+  /** World-zone membership gives the field mix its settlement, summit and rooms. */
+  setSoundPlace(id: string, arrived: boolean): void {
     if (id === 'storm_crown') this.atCrown = arrived;
     else if (id === 'kitewick') this.atWharf = arrived;
+    else if (VAULT_ROOMS.has(id)) {
+      if (arrived) this.vaultRooms.add(id);
+      else this.vaultRooms.delete(id);
+    }
   }
 
   /** Only new unread mail gets a sound. A restored inbox can still show its badge. */
@@ -382,6 +389,7 @@ export class GameAudio {
       this.seq?.update(now);
       if (this.beds) {
         this.beds.wind.engaged = this.windDriven && this.mood !== 'title';
+        this.beds.wind.sheltered = this.vaultRooms.size > 0;
         this.beds.update(now);
       }
       this.updateReach(now);

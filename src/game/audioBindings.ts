@@ -22,6 +22,7 @@ import { CAMPAIGN_CHIMES, chimeMask } from '../core/audio/music/chimes';
 import type { Enemy } from './contracts';
 import { Vector3 } from 'three';
 import { zephraLockPos } from './combat/bosses';
+import { GREAT_UPDRAFT } from '../world/layout';
 import './combat/events';
 import './director/events';
 import './rpg/events';
@@ -29,7 +30,7 @@ import '../world/worldEvents';
 
 /** The part of GameAudio the bindings use (GameAudio itself satisfies it). */
 export type AudioSink = Pick<GameAudio, 'play' | 'sting'> &
-  Partial<Pick<GameAudio, 'setDialogue' | 'setReachUnread' | 'setChimes' | 'setMusicPlace'>>;
+  Partial<Pick<GameAudio, 'setDialogue' | 'setReachUnread' | 'setChimes' | 'setSoundPlace'>>;
 
 export interface BindAudioOptions {
   /** Seconds; defaults to performance.now() / 1000. */
@@ -49,6 +50,7 @@ const GAP: Partial<Record<SfxName, number>> = {
   ui_equip: 0.1, talk_blip: 0.08, tonic: 0.2,
 };
 const DEFAULT_GAP = 0.03;
+const BELFRY_RESPONSE = { x: GREAT_UPDRAFT.x, y: GREAT_UPDRAFT.y0 + GREAT_UPDRAFT.r, z: GREAT_UPDRAFT.z };
 
 interface Cue {
   name: SfxName;
@@ -294,7 +296,7 @@ export function bindAudio(audio: AudioSink, bus: Emitter<GameEvents> = defaultBu
   on('questStarted', ({ questId }) => {
     sawQuestBeat = true;
     later();
-    if (questId !== 'mq04') play('quest_accept');
+    if (questId !== 'mq04' && questId !== 'mq07') play('quest_accept');
   });
   on('questUpdated', () => {
     wantQuestUpdate = true;
@@ -307,8 +309,8 @@ export function bindAudio(audio: AudioSink, bus: Emitter<GameEvents> = defaultBu
   on('questCompleted', ({ questId }) => {
     sawQuestBeat = true;
     later();
-    // The Windfall handoff opens on the wind falling quiet around Pim.
-    if (questId === 'mq03') return;
+    // The Windfall calm and the opening updraft carry their own responses.
+    if (questId === 'mq03' || questId === 'mq06') return;
     if (questId === 'mq10') {
       audio.sting('homecoming');
       return;
@@ -330,6 +332,9 @@ export function bindAudio(audio: AudioSink, bus: Emitter<GameEvents> = defaultBu
     if (p.kind === 'vista') audio.sting('vista');
   });
   on('shrineUnlocked', () => play('shrine_light'));
+  on('unlocked', ({ id }) => {
+    if (id === 'great_updraft') play('belfry_wake', BELFRY_RESPONSE);
+  });
   on('equipmentChanged', () => play('ui_equip'));
   on('itemUsed', (p) => play('tonic', undefined, p.effect === 'stamina' ? { pitch: 1.3 } : undefined));
   on('dialogChanged', (p) => {
@@ -358,8 +363,8 @@ export function bindAudio(audio: AudioSink, bus: Emitter<GameEvents> = defaultBu
   });
 
   // ───────────────────────── world ─────────────────────────
-  on('locationReached', ({ id }) => audio.setMusicPlace?.(id, true));
-  on('zoneLeft', ({ id }) => audio.setMusicPlace?.(id, false));
+  on('locationReached', ({ id }) => audio.setSoundPlace?.(id, true));
+  on('zoneLeft', ({ id }) => audio.setSoundPlace?.(id, false));
   on('ferryTieSecured', ({at, final}) => play('rigging_latch', at, { power: final ? 1 : 0.45, volume: final ? 1.15 : 1 }));
   on('kitewickPhase', ({phase}) => {
     if (phase === 'unfurling') play('kitewright');

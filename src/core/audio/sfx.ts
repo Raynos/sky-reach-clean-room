@@ -1169,6 +1169,16 @@ export const SFX: Record<SfxName, Recipe> = {
       v.duck(0.7, 2);
     },
   },
+  belfry_wake: {
+    vol: 0.61, vary: 0, rev: 0.43, dly: 0.095, cool: 1.6,
+    fn(v) {
+      // The moving air catches the bell's D before finding a higher A.
+      v.noise({ kind: 'pink', ft: 'bandpass', f: 260, f2: 1360, glide: 0.68, q: 2, a: 0.14, d: 1.38, g: 0.34 });
+      v.tone({ type: 'triangle', f: 137, f2: 146.83, glide: 0.29, a: 0.15, hold: 0.43, d: 1.13, g: 0.26, vib: [3.6, 8] });
+      v.tone({ f: 426, f2: 440, glide: 0.2, a: 0.25, d: 1.1, at: 0.29, g: 0.14, vib: [2.9, 7] });
+      v.duck(0.62, 1.45, 0.7);
+    },
+  },
   shrine_light: {
     vol: 0.48, rev: 0.6, dly: 0.3, cool: 0.5,
     fn: (v) => {

@@ -162,20 +162,35 @@ describe('mix focus', () => {
     const audio = new GameAudio();
     audio.setMood('crown');
     expect(audio.currentMood).toBe('heights');
-    audio.setMusicPlace('storm_crown', true);
+    audio.setSoundPlace('storm_crown', true);
     audio.setMood('crown');
     expect(audio.currentMood).toBe('crown');
-    audio.setMusicPlace('storm_crown', false);
+    audio.setSoundPlace('storm_crown', false);
     audio.setMood('crown');
     expect(audio.currentMood).toBe('heights');
-    audio.setMusicPlace('kitewick', true);
+    audio.setSoundPlace('kitewick', true);
     audio.setMood('explore');
     expect(audio.currentMood).toBe('village');
     audio.setMood('combat');
     expect(audio.currentMood).toBe('combat');
-    audio.setMusicPlace('kitewick', false);
+    audio.setSoundPlace('kitewick', false);
     audio.setMood('explore');
     expect(audio.currentMood).toBe('explore');
+  });
+
+  it('preserves shelter through overlapping vault rooms and lifts it on exit', () => {
+    const audio = new GameAudio();
+    const wind = { engaged: true, sheltered: false };
+    Object.assign(audio, { ctx: { state: 'running', currentTime: 1 }, beds: { wind, update() {} } });
+    audio.setSoundPlace('rootvault_g1', true);
+    audio.setSoundPlace('rootvault_g2', true);
+    audio.setSoundPlace('rootvault_g1', false);
+    audio.setMood('boss');
+    audio.update(1 / 30);
+    expect(wind.sheltered).toBe(true);
+    audio.setSoundPlace('rootvault_g2', false);
+    audio.update(1 / 30);
+    expect(wind.sheltered).toBe(false);
   });
 
   it('returns each cue on its own release when a short strong tell overlaps a longer, softer one', () => {

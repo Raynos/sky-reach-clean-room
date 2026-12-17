@@ -83,6 +83,18 @@ it('coalesces a Reach invitation and restores the badge silently', async () => {
   expect(audio.unread.at(-1)).toEqual([0, true]);
 });
 
+it('lets the Belfry response carry its own progression cue from the updraft', async () => {
+  const { bus, audio } = rig();
+  bus.emit('unlocked', { id: 'great_updraft' });
+  bus.emit('questCompleted', { questId: 'mq06', title: 'Under the Islands' });
+  bus.emit('questStarted', { questId: 'mq07', title: 'Riding Old Mossback' });
+  bus.emit('questUpdated', { questId: 'mq07' });
+  await flush();
+  expect(audio.names()).toEqual(['belfry_wake']);
+  expect(audio.calls[0].opts.pos).toMatchObject({ x: 106, z: 106 });
+  expect(audio.stings).toEqual([]);
+});
+
 it('rebuilds the score from an actual Continue and plays the homecoming instead of the ordinary quest sting', () => {
   const { bus, audio } = rig();
   const rpg = createRpg({ bus, storage: memoryStorage(), autoload: false });
