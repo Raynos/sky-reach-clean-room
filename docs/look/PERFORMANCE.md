@@ -27,6 +27,26 @@ Peak submitted triangles in millions, followed by median shadow and color CPU su
 
 The CPU submission median for each color post pass was below 0.1 ms. Whole-frame WebGL GPU queries in the V2 desktop preset gave about 9.8 ms at Westgate and 22.7 ms in flight. Per-draw GPU timer instrumentation changed the timing substantially on the Metal backend. The whole-frame numbers describe these staged views on this machine. Test both orientations with the governor on and measure sustained frames on the iPhone 17 Pro before scoring handset performance.
 
+## Frozen V1 render cost
+
+The frozen production build uses `ad83760`. The audit matched all 735 tracked files to their Git blob hashes and recorded SHA-256 hashes for the three built files. The three staged poses used the same settings as the fixed comparisons above.
+
+Peak scene triangles count the color pass. The other columns give median WebGL time in milliseconds from 20 samples per layout and pose on ANGLE Metal. These queries group target setup, clear and draw into one measurement for each pass, with a single query spanning the entire bloom chain.
+
+| Layout | View | Scene triangles | Shadow | Scene | Bloom | Shafts | Composite | Whole frame |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Portrait | Westgate | 1,245,142 | 0.43 | 2.54 | 1.66 | 1.43 | 1.44 | 6.60 |
+| Portrait | Goatfell | 1,237,364 | 0.36 | 1.63 | 1.01 | 0.01 | 0.92 | 2.89 |
+| Portrait | Kitewick | 1,057,299 | 0.36 | 1.50 | 0.94 | 0.85 | 0.91 | 2.89 |
+| Landscape | Westgate | 1,592,859 | 0.31 | 1.72 | 1.03 | 0.99 | 1.05 | 6.37 |
+| Landscape | Goatfell | 1,606,572 | 0.49 | 2.50 | 1.47 | 1.45 | 1.56 | 4.55 |
+| Landscape | Kitewick | 1,332,208 | 0.35 | 1.43 | 0.88 | 0.86 | 0.92 | 3.91 |
+| Desktop | Westgate | 1,573,398 | 0.52 | 3.10 | 1.80 | 1.74 | 1.84 | 5.17 |
+| Desktop | Goatfell | 1,540,238 | 0.42 | 2.07 | 1.21 | 1.18 | 1.26 | 3.44 |
+| Desktop | Kitewick | 1,387,664 | 0.58 | 2.54 | 1.48 | 1.45 | 1.55 | 3.89 |
+
+The time across separately queried groups was 0.81–1.98 times the result from a single whole-frame query. The separate groups can change scheduling and show the cost under instrumentation. Use the whole-frame numbers for the frame budget. The 0.01 ms shafts sample includes a clear-only path. Raw samples, including single-group controls and queried and unqueried frames, are in `/tmp/skyreach-v2/playtest-audit/frozen-grouped-passes.json`. The archive and asset comparison is in `frozen-integrity.json` beside them.
+
 ## Engine changes
 
 - `5fb1aa2` releases the static kit builders after baking. The paired build lost 97.05 MiB of live JavaScript heap after GC. The fixed 30-frame scene had the same 1,821 geometries, 180.6 MB of geometry attributes and indices, 639 draws and 2,960,634 submitted triangles. A repeated capture of the baseline differed by more pixels than the kit change.
@@ -35,6 +55,7 @@ The CPU submission median for each color post pass was below 0.1 ms. Whole-frame
 - `71efef8` shares terrain position storage and releases the smaller rocks' source buffers after their geometry and collision are built. The same staged scene retained 7.18 MiB less backing storage and 1.27 MiB less live JavaScript heap. The scene attributes and draw counts matched.
 - `a5c29a6` leaves the two fixed scene roots at the origin so they no longer trigger transform recalculation for static descendants. The 152-pass turning-ferry and equipment comparison matched. Alternating timings reduced median desktop CPU frame work by 0.2 ms each at Westgate and Kitewick. The median in flight stayed at 2.1 ms.
 - Headless fixtures now release each finished Rapier world and detach its player and zone listeners. On the same `740c8df` flight suite, the original worker exhausted its heap after 27 of 45 tests in 185 seconds at 14.35 GB peak RSS. With teardown, the worker passed all 45 at the default test deadline in 106 seconds at 1.80 GB peak RSS. Shared suite fixtures retain their worlds until the suite finishes.
+- Plain `pnpm test` at `82c2514` passed all 751 tests across 91 files in 237 seconds with the default two workers and a peak RSS of 6.83 GB. `pnpm build`, including typechecking, took 0.87 seconds on the same archive. The logs are in `/tmp/skyreach-feel/full-82c2514-tests.log` and `/tmp/skyreach-feel/full-82c2514-build.log`.
 
 ## Draw submissions on the later V2 build
 
