@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
 import { SHRINE_PREFIX } from '../../src/game/director';
+import { AMBIENT_SPAWNS } from '../../src/game/data/spawns';
 import type { Interactable } from '../../src/world/sites';
 import { ISLAND_Y, makeRig, type Rig } from './helpers';
 
@@ -55,6 +56,36 @@ const startFight = () => {
 };
 
 describe('wind shrine prompt', () => {
+  it.each(['ember', 'gale', 'echo'])('keeps the occupied %s terrace clear after it is lit and reloaded', (name) => {
+    const id = `shrine_${name}`;
+    const ambient = AMBIENT_SPAWNS.filter((group) => group.island === id);
+    const options = { islands: { [id]: [0, 0] as [number, number] }, ambient };
+    r = makeRig(options);
+    r.player.invulnerable = true;
+    r.run(0.5);
+    expect(r.combat.groupAlive(`${id}_warden`)).toBe(1);
+    expect(r.combat.groupAlive(`${id}_retreat`)).toBe(0);
+
+    r.rpg.flagEvent(`shrine_order:${name}`, 1);
+    r.run(0.5);
+    const assertPeace = (rig: Rig) => {
+      const hunters = rig.combat.enemies.filter((enemy) => enemy.alive && enemy.spawnId.startsWith(id));
+      expect(hunters.map((enemy) => enemy.defId)).toEqual([`elite_${name}`]);
+      expect(hunters[0].spawnId).toBe(`${id}_retreat`);
+      expect(hunters[0].pos.distanceTo(rig.player.pos)).toBeGreaterThan(10);
+      expect(hunters[0].engaged).toBe(false);
+    };
+    assertPeace(r);
+    const stored = r.rpg.savePayload();
+    r.dispose();
+    r = makeRig(options);
+    expect(r.rpg.load(stored)).toBe(true);
+    r.run(0.5);
+    assertPeace(r);
+    r.kill(`${id}_retreat`);
+    expect(r.of('enemyKilled').map(({ enemy }) => enemy.spawnId)).toContain(`${id}_retreat`);
+  });
+
   it('a shrine you are not attuned to offers Attune', () => {
     r = fresh();
     expect(r.rpg.lastShrine).toBe('westgate');

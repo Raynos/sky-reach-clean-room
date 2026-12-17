@@ -18,6 +18,7 @@ export interface GroupRec {
   /** Anchor site id (centre = site.pos + off), or null for island / fixed groups. */
   readonly site: string | null;
   readonly off: Vector3;
+  readonly fromFlag?: string;
   readonly untilFlag?: string;
   added: boolean;
   /** Director time at which to remove it (lets death animations finish); -1 = not scheduled. */
@@ -155,9 +156,11 @@ export class Spawner {
       respawn: a.respawn ?? (elite ? ELITE_RESPAWN : DEFAULT_RESPAWN),
       rareChance: elite ? 0 : a.rareChance ?? DEFAULT_RARE_CHANCE,
     };
-    const rec: GroupRec = { g, site: null, off: new Vector3(), untilFlag: a.untilFlag, added: false, removeAt: -1 };
+    const rec: GroupRec = {
+      g, site: null, off: new Vector3(), fromFlag: a.fromFlag, untilFlag: a.untilFlag, added: false, removeAt: -1,
+    };
     this.add(rec);
-    if (a.untilFlag) this.seasonal.push(rec);
+    if (a.fromFlag || a.untilFlag) this.seasonal.push(rec);
     this.ambient.push(rec);
     this.all.push(rec);
   }
@@ -185,11 +188,15 @@ export class Spawner {
 
   // ───────────────────────── add / remove ─────────────────────────
 
+  private inSeason(rec: GroupRec): boolean {
+    return (!rec.fromFlag || !!this.host.rpg?.flag(rec.fromFlag)) && (!rec.untilFlag || !this.host.rpg?.flag(rec.untilFlag));
+  }
+
   /** Add a group to combat once its site exists and its chapter is active. */
   add(rec: GroupRec): boolean {
     rec.removeAt = -1;
     if (rec.added) return true;
-    if (rec.untilFlag && this.host.rpg?.flag(rec.untilFlag)) return false;
+    if (!this.inSeason(rec)) return false;
     if (rec.site) {
       const site = this.host.sites.get(rec.site);
       if (!site) return false;
@@ -227,7 +234,7 @@ export class Spawner {
     this.time += dt;
     for (const rec of this.siteAmbient) if (!rec.added && !rec.untilFlag) this.add(rec);
     for (const rec of this.seasonal) {
-      if (this.host.rpg?.flag(rec.untilFlag!)) this.remove(rec);
+      if (!this.inSeason(rec)) this.remove(rec);
       else if (!rec.added) this.add(rec);
     }
     const sites = this.host.sites;

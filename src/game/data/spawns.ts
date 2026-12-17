@@ -37,6 +37,8 @@ export interface AmbientSpawn {
   /** Seconds; default 45 (elites 300). */
   respawn?: number;
   rareChance?: number;
+  /** The group arrives once this campaign outcome is committed. */
+  fromFlag?: string;
   /** The group leaves when this campaign outcome is committed. */
   untilFlag?: string;
 }
@@ -164,16 +166,19 @@ export const AMBIENT_SPAWNS: readonly AmbientSpawn[] = [
   A('kite_camp_pell', 'kite_camp', 'elite_pell', 1, 10, 8, [-0.55, -0.1]),
   A('crows_perch_flock', 'crows_perch', 'stormcrow', 5, 10, 14, [0, 0]),
   A('crows_perch_skyrender', 'crows_perch', 'elite_skyrender', 1, 11, 12, [0.3, 0.3]),
-  // shrine guardians: each shrine is held by an elite and its pack
-  A('shrine_ember_warden', 'shrine_ember', 'elite_ember', 1, 9, 6, [0, 0]),
-  A('shrine_ember_crew', 'shrine_ember', 'deckhand', 3, 9, 8, [0.5, 0.3]),
-  A('shrine_ember_powder', 'shrine_ember', 'bombardier', 2, 9, 8, [-0.45, -0.35]),
-  A('shrine_gale_warden', 'shrine_gale', 'elite_gale', 1, 10, 6, [0, 0]),
-  A('shrine_gale_flock', 'shrine_gale', 'stormcrow', 3, 9, 10, [0.4, -0.3]),
-  A('shrine_gale_guns', 'shrine_gale', 'gunner', 2, 10, 8, [-0.45, 0.35]),
-  A('shrine_echo_warden', 'shrine_echo', 'elite_echo', 1, 10, 6, [0, 0]),
-  A('shrine_echo_sentinels', 'shrine_echo', 'sentinel', 2, 9, 8, [0.45, 0.35]),
-  A('shrine_echo_crew', 'shrine_echo', 'deckhand', 3, 10, 8, [-0.4, -0.4]),
+  // Lighting a shrine lifts its occupation. The named bounties remain on the outer slopes.
+  A('shrine_ember_warden', 'shrine_ember', 'elite_ember', 1, 9, 6, [0, 0], { untilFlag: 'shrine_order:ember' }),
+  A('shrine_ember_crew', 'shrine_ember', 'deckhand', 3, 9, 8, [0.5, 0.3], { untilFlag: 'shrine_order:ember' }),
+  A('shrine_ember_powder', 'shrine_ember', 'bombardier', 2, 9, 8, [-0.45, -0.35], { untilFlag: 'shrine_order:ember' }),
+  A('shrine_ember_retreat', 'shrine_ember', 'elite_ember', 1, 9, 2, [-0.41, -0.64], { fromFlag: 'shrine_order:ember', leash: 8 }),
+  A('shrine_gale_warden', 'shrine_gale', 'elite_gale', 1, 10, 6, [0, 0], { untilFlag: 'shrine_order:gale' }),
+  A('shrine_gale_flock', 'shrine_gale', 'stormcrow', 3, 9, 10, [0.4, -0.3], { untilFlag: 'shrine_order:gale' }),
+  A('shrine_gale_guns', 'shrine_gale', 'gunner', 2, 10, 8, [-0.45, 0.35], { untilFlag: 'shrine_order:gale' }),
+  A('shrine_gale_retreat', 'shrine_gale', 'elite_gale', 1, 10, 2, [-0.54, -0.53], { fromFlag: 'shrine_order:gale', leash: 8 }),
+  A('shrine_echo_warden', 'shrine_echo', 'elite_echo', 1, 10, 6, [0, 0], { untilFlag: 'shrine_order:echo' }),
+  A('shrine_echo_sentinels', 'shrine_echo', 'sentinel', 2, 9, 8, [0.45, 0.35], { untilFlag: 'shrine_order:echo' }),
+  A('shrine_echo_crew', 'shrine_echo', 'deckhand', 3, 10, 8, [-0.4, -0.4], { untilFlag: 'shrine_order:echo' }),
+  A('shrine_echo_retreat', 'shrine_echo', 'elite_echo', 1, 10, 2, [-0.25, -0.72], { fromFlag: 'shrine_order:echo', leash: 8 }),
   A('skyfold_brutes', 'skyfold', 'brute', 2, 9, 10, [0.2, 0.1]),
   A('skyfold_powder', 'skyfold', 'bombardier', 2, 9, 10, [-0.3, -0.3]),
   A('galespine_crows', 'galespine', 'stormcrow', 4, 10, 14, [0, 0]),
