@@ -114,12 +114,13 @@ export class GroundShade {
     for(const a of g.zone.npcs.actors.values())if(a.node.visible)this.person(a.man);
     heading.set(0,0,1);
     for(const m of g.combat.enemies){
-      if(!m.alive||m.fx.untargetable||m.fx.buried)continue;
+      if((!m.alive&&m.state!=='dying')||m.fx.untargetable||m.fx.buried)continue;
       const d2=m.pos.distanceToSquared(g.engine.camera.position);
       if(d2>=676)continue;
       const size=Math.min(1.8,Math.max(.42,1.27*m.radius+.21));
       const fade=Math.min(1,(676-d2)/276);
-      this.field(m.pos,size,size,.635*fade,1.32);
+      const weight=m.alive?1:Math.min(1,Math.max(0,2.55-3.11*m.stateTime/Math.max(.1,m.stateDur)));
+      this.field(m.pos,size,size,.635*fade*weight,1.32);
     }
     this.mesh.visible=this.n>0;
     this.strips.setDrawRange(0,6*this.n);

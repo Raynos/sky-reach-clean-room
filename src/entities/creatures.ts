@@ -4,6 +4,7 @@
  */
 import { Object3D, type BufferGeometry } from 'three';
 import type { Enemy } from '../game/contracts';
+import { Impact } from './bestiary/impact';
 import { keelstone, type StoneKind } from './bestiary/keelstone';
 import { clamp, damp, smoothstep } from '../util/noise';
 import { zephyrling } from './bestiary/zephyrling';
@@ -36,6 +37,7 @@ export abstract class Creature {
   abstract readonly modelHeight: number;
   /** Seconds since last hit, fed by the view manager. */
   hurt = 9;
+  readonly hit=new Impact();
   protected roll = 0;
   protected pitch = 0;
   private lastYaw = 0;
@@ -68,6 +70,7 @@ export abstract class Creature {
     this.rig.root.rotation.set(0, 0, 0);
     this.rig.root.position.set(0, 0, 0);
     this.animate(e, dt);
+    this.hit.apply(e,this.pose,this.hurt);
     this.pose.apply(this.rig, 0);
   }
 
@@ -215,10 +218,24 @@ export class Goat extends Creature {
       p.add(20,.28*chew,0,.21*this.headDown);
     }
     if (e.state === 'dying') {
-      const w = smoothstep(0, 0.35, e.stateTime);
-      this.rig.root.rotation.z = w * 1.45;
-      this.rig.root.position.y = w * 0.3;
-      p.set(4, 0.6, 0, 0).set(5, -0.4, 0, 0).set(6, 0.5, 0, 0).set(7, -0.5, 0, 0);
+      // Fold first. Roll about the rib cage and settle the shoulder
+      // into the ground. Rotating about a hoof throws the animal sideways.
+      const age=e.stateTime,side=this.hit.fallSide(e.id);
+      const buckle=smoothstep(.066,.221,age);
+      const settle=smoothstep(.136,.397,age);
+      const rebound=Math.sin(smoothstep(.323,.512,age)*Math.PI);
+      p.add(1,.147*buckle-.208*settle,-.111*side*settle,-side*(1.412*settle-.087*rebound));
+      p.off.set(.105*side*settle,-.124*buckle-.199*settle+.041*rebound,.037*buckle);
+      for(let i=0;i<4;i++){
+        const front=i<2,knee=9+2*i;
+        const w=front?buckle:smoothstep(.091,.314,age);
+        p.set(i+4,(front?-.86:.819)*w,0,(i%2?-.21:.21)*w);
+        p.set(knee,(front?1.37:-1.305)*w).set(knee+1,(front?-.573:.51)*w);
+      }
+      const jaw=smoothstep(.106,.39,age);
+      p.add(2,.29*jaw,-.22*side*jaw).add(3,.141*jaw,.22*side*rebound);
+      p.add(17,.610*buckle,0,.26*side*settle);
+      this.rig.bones[21].scale.y=this.rig.bones[22].scale.y=.052+.948*(1-buckle);
     }
     if (this.tumble(e, dt, 0.7)) p.set(4, 0.9, 0, 0.3).set(5, 0.9, 0, -0.3).set(6, -0.9, 0, 0.3).set(7, -0.9, 0, -0.3);
   }
@@ -273,7 +290,18 @@ export class Wisp extends Creature {
       p.off.y=-.225+Math.abs(Math.sin(this.t*11.4))*.031;
       p.add(1,0,0,-.18);
     }
-    if (e.state === 'dying') core.scale.multiplyScalar(1 + e.stateTime * 1.5);
+    if (e.state === 'dying') {
+      // Air slips out through the snout, then both fins fold.
+      const breath=Math.sin(smoothstep(.016,.321,e.stateTime)*Math.PI);
+      const flat=smoothstep(.118,.466,e.stateTime);
+      core.scale.set(1+.21*breath-.103*flat,1-.311*breath-.514*flat,1+.175*breath-.15*flat);
+      p.add(1,.312*flat,0,.44*this.hit.fallSide(e.id)*flat);
+      p.add(9,.714*flat,0,-.85*flat).add(10,.714*flat,0,.85*flat);
+      p.add(5,-.88*flat);
+      this.rig.bones[6].scale.y=.288+1.07*breath;
+      this.rig.bones[7].scale.y=this.rig.bones[8].scale.y=.059;
+      p.off.y-=.211*flat;
+    }
     if (e.state === 'airborne') p.add(1, t * 9, 0, 0);
   }
 }
@@ -324,7 +352,14 @@ export class Skyray extends Creature {
       clamp((-.19*this.turn+.757*this.bank)*(1-this.shore),-.95,.95));
     p.off.y=-f*.107*wave-.068*this.shore;
     if (e.state==='stagger'||e.state==='airborne') p.add(1,0,0,Math.sin(this.t*14)*.33);
-    if (e.state==='dying') p.add(1,.9,0,this.t*6);
+    if (e.state==='dying') {
+      const stall=smoothstep(.046,.379,e.stateTime);
+      const sweep=smoothstep(.118,.46,e.stateTime);
+      p.add(1,.247*stall,0,this.hit.fallSide(e.id)*.521*stall);
+      p.add(2,.24*stall,.313*sweep,.617*stall).add(4,.24*stall,-.313*sweep,-.617*stall);
+      p.add(3,.12*sweep,0,-.63*sweep).add(5,.12*sweep,0,.63*sweep);
+      p.add(6,-.57*sweep).add(7,-.31*sweep);
+    }
   }
 }
 
@@ -378,7 +413,18 @@ export class Gloomwing extends Creature {
     p.set(10,.174*wave+this.pitch*.28);
     p.off.y=(-f*.052+Math.sin(this.t*3.3)*.068)*(1-this.shore)-.07*this.shore;
     p.off.x=Math.sin(this.t*4.7)*.05*(1-this.shore);
-    if (e.state==='stagger'||e.state==='airborne'||e.state==='dying')p.add(1,this.t*12,0,.63);
+    if(e.state==='stagger'||e.state==='airborne'||e.state==='dying') {
+      const side=this.hit.fallSide(e.id),down=e.state==='dying';
+      const catchAir=smoothstep(0,.133,e.stateTime);
+      const fold=smoothstep(.054,down?.391:.231,e.stateTime);
+      p.add(1,-.362*catchAir,0,side*catchAir*(down?1.052:.404));
+      for(const s of [-1,1]){
+        const b=s>0?2:4;
+        p.add(b,.38*catchAir,.71*s*fold,.411*s*catchAir);
+        p.add(b+1,.317*fold,0,-.808*s*fold);
+      }
+      p.add(6,.553*fold).add(7,.412*(catchAir-fold));
+    }
   }
 }
 

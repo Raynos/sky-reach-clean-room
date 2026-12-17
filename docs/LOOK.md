@@ -4,6 +4,9 @@
 
 ## Read receipts
 
+- §§8.2, 9.1 and 9.4 | Pose, the shared lit material and EnemyViews | Feed actual hits into each creature’s body, then let ears, fins and wrists follow. Keep the 0.015 centre and a hot edge. Preserve the silhouette for at least 0.34 s on a normal finish and mask the near side of an enemy that crosses the lens.
+- §§9.1b and 9.3 | BufferGeometry, DynamicDrawUsage and ShaderMaterial | Fold six coloured paper pieces into the prevailing wind on a finishing hit. Start with a 0.41 s delay and 0.75 m radius. Clear the centre and keep the red wind-up visible. Compare the same frame with and without the draw.
+
 - §§7.2 and 8 | BufferGeometry, whaleSurface and the shared skin vertex program | Fit the upper tail to the true deck triangles in local XZ before building normals. Start easing the swim hinge behind the rider from local z −26 m. The last 7 m of approach should be steady underfoot even when the visible stroke exceeds a metre. Keep the outer fingers and the flukes swimming.
 
 - §§5.9 and 6.4 | MeshBuilder, Kit, boards and laundry | A 3.50 m woven saddle path climbs the whale from the tail. Lay its three sections against the same four points as the walkable surface. Keep side lashings below the ankle and the opening at full width. Mark the ascent with gold wing tips, a pair of camp lights and dyed cloth with a free hem.

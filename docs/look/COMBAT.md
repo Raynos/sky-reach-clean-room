@@ -139,3 +139,12 @@ The Crown Vane had been paying for a correct read with a brief interruption at t
 The twice-played controlled final phase on 402 × 874 touch at 30 Hz and desktop at 60 Hz used the live counter, walked into range and attacked. The slate caught Harrow about 0.83 and 0.90 seconds after the turn. His eight seconds began on the floor. One sampled opening at 30 Hz yielded 18 hits for 1,680 damage. At 60 Hz the sample reached 23 hits for 2,100 damage. Health remained 520. Input cadence and the number of hits differ between these trials. This fixture measures reachability, timing and agency in the opening. Use the campaign for total difficulty.
 
 [Landing search](../../src/game/combat/crownCounter.ts) · [Live arena tests](../../tests/combat/liveArena.test.ts) · [Phase rules](../../tests/combat/bosses.test.ts)
+
+## The last half second
+
+The first contact beat used to cover the ram with smoke just as the near knee folded. [Before](finish/left.webp) and [after](finish/lean.webp) are 400 ms after the same final strike in Sparring. Inspect [the landing](finish/land.webp) at 500 ms, then follow [the folds](finish/paper.webp) at 800 ms in [portrait](finish/lift.webp) or [landscape](finish/wide.webp).
+
+The hit vector drives a small additive bend through the ribs. Horns, ears and wing tips follow 48 ms behind. A committed windup takes one quarter of the bend and an active attack takes 17%. This doesn't move a combat target. The ram now tucks its knees, the wisp loses pressure and the ray folds its wings. A gold seam unpicks the skin from the bottom in bind coordinates. The contact shadow stays with it. Kite paper takes the fallen body's drift and catches the crosswind. Nothing scatters off Zephra or a creature knocked off the rim.
+
+Reproduce with `tools/v2/take.mjs` and `meadow,@24,begin,hide,+W,@14,-W,hit,@7,@7,hit,@4,@6,hit,@5,@8,hit,@9,@2,@1,@3,@3,@3,@3,@3,@3,@3,@3,@3,@3,@8,@10`. For the visibility check, render frame 21 twice on the same simulation tick with only the folded paper mesh toggled. Read both final colour buffers and count pixels changing by more than 3 in any 8-bit RGB channel. At 800 ms the paper contributed 2,501 pixels on desktop, 4,468 in portrait and 2,015 in landscape. Six pieces on this hit, a pool of 88, one draw and no draw when clear. Render and combat tests passed 225 checks across 46 files.
+

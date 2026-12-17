@@ -368,6 +368,7 @@ uniform vec3 uTintMul;
 uniform float uFlash;
 uniform vec3 uFlashColor;
 uniform float uDissolve;
+uniform float uActorHeight;
 uniform float uGhost;
 uniform float uNearFade;
 uniform float uNearDist;
@@ -378,6 +379,16 @@ void main(){
   if (uNearFade > 0.0 && uNearDist > 0.05) {
     float nd = distance(vWpos, cameraPosition);
     if (nd < uNearDist && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > smoothstep(uNearDist * 0.25, uNearDist, nd)) discard;
+  }
+  // Do not lose the ground or the next threat inside a passing wing.
+  // The far wing stays solid. At bow range keep all but the closest fold.
+  if(uActorHeight>0.0){
+    float reach=mix(.52,1.33,smoothstep(1.02,2.25,distance(cameraPosition,uHero)));
+    float eye=distance(vWpos,cameraPosition);
+    if(eye<reach){
+      float grid=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+      if(grid>smoothstep(.114,reach,eye))discard;
+    }
   }
   // a body the camera is squeezed against thins to a fine dither instead of filling the screen
   if (uGhost > 0.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < uGhost) discard;
@@ -601,9 +612,22 @@ void main(){
     albedo *= 0.93 + 0.14 * vnoise3(vRest * 2.2);
   }
   if (uDissolve > 0.0) {
-    float dn = vnoise3(vWpos * 3.0);
-    if (dn < uDissolve) discard;
-    emissive += smoothstep(uDissolve + 0.12, uDissolve, dn) * 6.0;
+    if(uActorHeight>0.){
+      // Wind lifts the hems first. A gold seam follows the folds on the
+      // moving model. World-space noise would boil away on a travelling deck.
+      vec3 blade=vRest/uActorHeight;
+      float rag=vnoise3(blade*vec3(7.3,4.8,7.3))-.5;
+      float fold=.5+.5*sin(23.*blade.y+7.*blade.x+13.*blade.z);
+      float dn=clamp(.102+.756*blade.y+.319*rag+.064*fold,.012,.986);
+      if(dn<uDissolve)discard;
+      float seam=1.-smoothstep(.004,.074,dn-uDissolve);
+      albedo=mix(albedo,vec3(1.,.486,.096),seam*.79);
+      emissive+=seam*1.448;
+    }else{
+      float dn = vnoise3(vWpos * 3.0);
+      if (dn < uDissolve) discard;
+      emissive += (1.-smoothstep(uDissolve, uDissolve + 0.12, dn)) * 6.0;
+    }
   }
   float shadow = getShadow(vWpos, N);
   vec3 stained = vec3(0.);
@@ -754,6 +778,7 @@ export function makePropMaterial(opts: PropMatOpts = {}): ShaderMaterial {
       uFlash: { value: 0 },
       uFlashColor: { value: new Vector3(1, 0.95, 0.85) },
       uDissolve: { value: 0 },
+      uActorHeight: { value: 0 },
       uGhost: { value: 0 },
       uNearFade: { value: opts.nearFade ? 1 : 0 },
       uNearDist: NEAR_FADE,

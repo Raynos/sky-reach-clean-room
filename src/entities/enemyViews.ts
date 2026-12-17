@@ -7,7 +7,7 @@ import type { Enemy, EnemyKind } from '../game/contracts';
 import { ZephraView } from './zephra';
 import { COL, type Fx } from '../fx/fx';
 import { P } from '../fx/particles';
-import { clamp, damp } from '../util/noise';
+import { clamp, damp, smoothstep } from '../util/noise';
 import { attackT, Creature, Gloomwing, Goat, Golem, Rootling, Skyray, Stormcrow, Wisp } from './creatures';
 import { Humanoid, type HumanLook } from './humanoid';
 import { GraskAnchor } from './graskAnchor';
@@ -191,6 +191,13 @@ class HumanView implements EnemyView {
       }
       this.root.visible = !e.fx.untargetable || e.state === 'special';
     }
+    // Held objects use their own materials. Fold them into the hand
+    // during the same beat so an empty sword never hangs over a drop.
+    if(e.state==='dying') {
+      const k=1-smoothstep(.57,.861,e.stateTime/Math.max(.1,e.stateDur));
+      this.h.gripR.scale.setScalar(k);
+      this.h.gripL.scale.setScalar(k);
+    }
     this.h.update(dt);
     this.kite?.fly(this.h,dt,e.yaw,e.stateTime,e.stateDur,kite);
     this.anchor?.update(e,dt);
@@ -216,11 +223,12 @@ class CreatureView implements EnemyView {
     this.root.add(c.root);
   }
   setDetail(d:number):void {this.c.setDetail(d);}
+  strike(dir:Vector3,power:number){this.c.hit.take(this.e,dir,power)}
   get modelHeight(): number {
     return this.c.modelHeight;
   }
   update(dt: number): void {
-    this.c.hurt = this.hurt;
+    this.c.hurt = Math.max(0,this.hurt-dt);
     this.c.update(this.e, dt);
   }
   dispose(): void {
@@ -265,10 +273,11 @@ export class EnemyViews {
   constructor(private scene: Scene, private fx: Fx) {
     bus.on('enemySpawned', ({ enemy }) => this.add(enemy));
     bus.on('enemyRemoved', ({ enemy }) => this.remove(enemy));
-    bus.on('enemyHit', ({ enemy, fromPlayer }) => {
+    bus.on('enemyHit', ({ enemy, fromPlayer, dir, shove, crit, killed }) => {
       const v = this.views.get(enemy.id);
       if (!v) return;
       v.hurt = 0;
+      if(v instanceof CreatureView)v.strike(dir,(fromPlayer?.58:.364)+shove*.027+(crit?.24:0)+(killed?.18:0));
       v.flash = fromPlayer ? 1 : 0.5;
     });
   }
@@ -277,6 +286,7 @@ export class EnemyViews {
     let v = this.views.get(e.id);
     if (v) return v;
     v = makeView(e, this.fx, this.scene);
+    for(const r of v.rigs)r.material.uniforms.uActorHeight.value=v instanceof CreatureView?v.modelHeight:1.79;
     this.views.set(e.id, v);
     this.scene.add(v.root);
     if (e.rank === 'elite') for (const r of v.rigs) r.setTint(1.12, 0.96, 0.9);
@@ -323,7 +333,12 @@ export class EnemyViews {
         tell = k * k * (0.28 + 0.14 * Math.sin(e.stateTime * 22));
       }
       let dis = 0;
-      if (e.state === 'dying') dis = clamp(e.stateTime / (e.stateDur > 0 ? e.stateDur : 0.7), 0, 1);
+      // Let the feet or wing touch down before opening the seam.
+      // On a boss, keep the full weight of the kneel for the longer fall.
+      if (e.state === 'dying') {
+        const t=e.stateTime/Math.max(.1,e.stateDur||.9);
+        dis=smoothstep(e.rank==='boss'?.54:.408,.993,t);
+      }
       else if (e.state === 'spawn' && e.attackId!=='burst' && !e.fx.kite && !e.fx.buried) dis = 1 - clamp(e.stateTime / 0.5, 0, 1);
       for (const r of v.rigs) {
         // A hit in the middle of a tell may brighten the rim, but

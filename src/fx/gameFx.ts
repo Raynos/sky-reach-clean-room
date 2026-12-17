@@ -11,6 +11,7 @@ import type { CameraRig } from '../player/camera';
 import { makeBolt, makeBomb, makePaperHawk } from '../entities/weapons';
 import { COL, Fx, type Rgb } from './fx';
 import { P } from './particles';
+import { PartingWind } from './partingWind';
 
 const _v = new Vector3();
 const _v2 = new Vector3();
@@ -30,6 +31,7 @@ interface ProjView {
 
 export class GameFx {
   readonly fx: Fx;
+  private readonly paper:PartingWind;
   private pending: Pending[] = [];
   private levelPhrase?:()=>void;
   private afterTalk=false;
@@ -51,6 +53,7 @@ export class GameFx {
     floor?: Pick<WorldQuery, 'groundY'>,
   ) {
     const fx = (this.fx = new Fx(scene, maxParticles, floor));
+    this.paper=new PartingWind(scene);
 
     // ── the player's own moves ──
     // Anticipation belongs to the rig. Make the stroke only when the
@@ -211,20 +214,24 @@ export class GameFx {
       const power = Math.min(1.4, (e.crit ? 0.8 : 0.4) + e.shove * 0.03 + (e.killed ? 0.3 : 0));
       const reach=Math.min(1,this.rig.camera.position.distanceTo(e.pos)/15);
       const core=Math.max(.23,Math.min(1,reach+.053));
-      fx.spark(e.pos, e.dir, power, c, e.killed ? Math.max(.53,core) : e.enemy.state==='windup' ? .76*core : core);
+      fx.spark(e.pos, e.dir, power, c, e.killed ? .84*core : e.enemy.state==='windup' ? .76*core : core);
       if (e.fromPlayer && (e.crit || e.killed)) fx.ring(e.pos, 0.15, 0.9 + power * 0.5, 0.2, c, 0.1, undefined, e.dir);
     });
     bus.on('enemyKilled', (e) => {
       const en = e.enemy;
-      _v.copy(e.pos).setY(e.pos.y + en.height * 0.5);
-      const big = en.rank === 'boss' ? 3 : en.rank === 'elite' ? 1.8 : 1;
-      this.after(en.rank === 'boss' ? 1.2 : 0.35, () => {
-        _v2.copy(en.pos).setY(en.pos.y + en.height * 0.5);
-        fx.poof(_v2, Math.max(0.9, en.height * 0.8) * big);
-        if (en.kind === 'wisp' || en.kind === 'zephra') fx.burst(_v2, 20, COL.cyan, 8, 0.09, 0.7);
-        if (en.kind === 'rootling') fx.flutter(_v2, 10, COL.leaf, 5);
-        if (en.kind === 'gloomwing' || en.kind === 'stormcrow' || en.kind === 'skyray') fx.flutter(_v2, 8, COL.petal, 5);
-        if (en.rank !== 'normal') fx.pillar(_v2.setY(en.pos.y), en.rank === 'rare' ? COL.gold : COL.ember, 4 * big, 30);
+      // Keep the last landing and the reward visible. The seam follows
+      // the fallen body even when the whole street is in flight.
+      if(en.kind==='zephra'||e.knockedOff)return;
+      const boss=en.rank==='boss';
+      this.after(boss?1.489:.418, () => {
+        if(en.state!=='dying'||en.alive)return;
+        this.paper.open(en);
+        _v2.copy(en.pos).setY(en.pos.y+.114);
+        if(en.grounded)fx.dust(_v2,boss?9:4,.61+Math.min(1,en.radius)*.372);
+        _v2.y+=.236*en.height;
+        fx.burst(_v2,boss?17:6,en.flying?COL.cyanSoft:COL.gold,3.33,.038,.438,-.77,P.streak);
+        if(en.rank!=='normal')
+          fx.pillar(_v2.setY(en.pos.y),en.rank==='rare'?COL.gold:COL.ember,boss?5.4:3.4,14);
       });
     });
     bus.on('enemyLeftEdge', (e) => {
@@ -478,6 +485,7 @@ export class GameFx {
 
     this.playerTrails(dt);
     this.air(real);
+    this.paper.update(dt,this.rig.camera.position);
     fx.update(dt);
   }
 
