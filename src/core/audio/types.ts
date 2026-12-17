@@ -51,6 +51,7 @@ export const SFX_NAMES = [
   'thunder', 'ray_whoosh', 'enemy_die', 'elite_roar', 'boss_roar', 'boss_slam', 'chain_break',
   'eel_cry', 'captive_wind', 'chime_depths', 'chime_tides', 'chime_gale', 'three_winds',
   // world
+  'mill_sail', 'mill_roll', 'mill_cradle',
   'gale_strings', 'ember_hush', 'echo_whisper',
   'bell_toll', 'shrine_light', 'chime_collect', 'chest_open', 'ferry_horn', 'ferry_bell', 'whale_song',
   'bridge_creak', 'door_stone', 'lightning', 'kitewright', 'village_lift', 'thread_taut',

@@ -1,3 +1,4 @@
+import { audio } from '../../core/audio';
 import { Group } from 'three';
 import { tierAt, type TierSwitch, type ViewTier } from '../artDistance';
 import type { Zone } from '../zone';
@@ -27,8 +28,21 @@ export function installMillstone(z:Zone){
     last=next;
     for(const set of levels)set(next);
   });
-  z.ticks.push(dt=>{
+  const bearing=AXLE.clone();
+  bearing.x+=10.79;
+  let engaged=0;
+  z.ticks.push((dt,{player,combat,rpg})=>{
     const s=z.windRoads.millstone.state;
-    spin(dt,s.opened,s.vane==='return',range<111);
+    const back=s.vane==='return';
+    const angle=spin(dt,s.opened,back,range<111);
+    // Sixteen bearing faces carry four slings. The day side clunks
+    // under load just as each of the four passes the pinion.
+    const tooth=Math.round(angle*8/Math.PI);
+    if(tooth===engaged)return;
+    engaged=tooth;
+    if(s.opened&&tooth%4===0&&player.pos.distanceToSquared(bearing)<44**2
+      &&player.alive&&!player.frozen&&!combat.inCombat()&&!rpg.dialog.current){
+      audio.play('mill_cradle',{pos:bearing,power:back?1:0});
+    }
   });
 }

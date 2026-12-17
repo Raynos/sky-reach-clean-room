@@ -904,6 +904,42 @@ export const SFX: Record<SfxName, Recipe> = {
   },
 
   // ── world ──
+  // Air over the sail, flour on the runner, a cradle settling into its
+  // seat. Each voice lives on its own part of the working mill.
+  mill_sail: {
+    vol: .568, vary: .017, rev: .271, cool: .423,
+    fn(v,p) {
+      whoosh(v,184,719+131*p,252,.273,.812,.359,.937);
+      v.noise({kind:'pink',ft:'highpass',f:2328,a:.142,d:.319,g:.101,at:.197});
+      snap(v,1074,.071,.214,.313,.849);
+      v.tone({type:'triangle',f:118,f2:94,a:.117,d:.291,g:.131,at:.046});
+    },
+  },
+  mill_roll: {
+    vol: .468, vary: .021, rev: .181, cool: .211,
+    fn(v,p) {
+      v.noise({kind:'brown',ft:'bandpass',f:167,f2:317,a:.133,hold:.077,d:.711,g:.284});
+      v.noise({kind:'crackle',ft:'lowpass',f:1855,a:.024,d:.944,g:.581});
+      for(let i=0;i<3;i++){
+        const t=i*.127;
+        const g=i===0 ? .246 : .127;
+        thump(v,218+p*18,103,.108,g,t);
+        snap(v,846,.128,g,t+.021);
+        v.tone({f:165,f2:152,d:.197,a:.023,at:t,g:.074});
+      }
+    },
+  },
+  mill_cradle: {
+    vol:.536,vary:.009,rev:.362,cool:.267,
+    fn(v,p) {
+      const f=mf(p>.5?57:50);
+      thump(v,129,76,.318,.414);
+      snap(v,521,.198,.389,.027,.673);
+      v.bell(f,[1,.92,1.519,2,.516,.817,3.04,.279,.212,5.917,.086,.138],.106,.05);
+      snap(v,1371,.122,.261,.141,1.521);
+      v.noise({kind:'pink',ft:'lowpass',f:1376,f2:472,a:.106,d:.514,g:.174});
+    },
+  },
   // D, E and A from the Heights tune. Each note has its own world
   // position so a player can follow a phrase across a courtyard.
   gale_strings: {

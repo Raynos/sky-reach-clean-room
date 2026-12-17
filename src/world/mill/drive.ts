@@ -1,3 +1,4 @@
+import { audio } from '../../core/audio';
 import { KIND, type MeshBuilder, type Paint } from '../../util/meshBuilder';
 import { detail } from '../artDistance';
 import type { Kit } from '../kit';
@@ -208,12 +209,26 @@ export function drive(z:Zone,k:Kit):void {
   const stone=z.piece(({b})=>runner(b));
   stone.name='Millstone • runner';
   stone.position.copy(k.world(0,0,-.654));
-  let speed=.063;
-  z.ticks.push(dt=>{
-    const state=z.windRoads.millstone.state;
-    const wanted=state.opened ? state.vane==='return'?-.641:.641 : .063;
+  const leading=k.world(0,5.4,4.812);
+  const bearing=k.world(0,1.347,-.654);
+  let speed=0;
+  z.ticks.push((dt,{player,rpg,combat})=>{
+    const signal=rpg.flag('millstone_vane');
+    const wanted=signal ? signal===2 ? -.641 : .641 : 0;
     speed+=(wanted-speed)*(1-Math.exp(-dt*1.716));
+    const prior=wheel.rotation.z;
     wheel.rotation.z+=speed*dt;
     stone.rotation.y=.5-wheel.rotation.z*2.25;
+    if(Math.abs(speed)<.114||player.pos.distanceToSquared(bearing)>44**2||player.frozen
+      ||!player.alive||rpg.dialog.current||combat.inCombat())return;
+    const quarter=2/PI;
+    const vane=Math.floor(wheel.rotation.z*quarter);
+    if(vane!==Math.floor(prior*quarter)){
+      audio.play('mill_sail',{pos:leading,power:Math.abs(vane)%2});
+    }
+    const knock=Math.floor(wheel.rotation.z*quarter*3+.38);
+    if(knock!==Math.floor(prior*quarter*3+.38)){
+      audio.play('mill_roll',{pos:bearing,power:Math.abs(speed)});
+    }
   });
 }

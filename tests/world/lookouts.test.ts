@@ -342,3 +342,24 @@ it('walks the flour ramp into Millstone and back down to Dell’s lane without j
     expect(player.pos.y,where()).toBeLessThan(p.y-1);
   }
 });
+
+it('engages the Shelf sails and reverses the runner when the cargo vane turns', () => {
+  const { scene } = world;
+  const { rpg, run } = bindStandIn(world,{director:false});
+  try {
+    const sails=scene.getObjectByName('Millstone • windshaft')!;
+    const stone=scene.getObjectByName('Millstone • runner')!;
+    const stop=sails.rotation.z;
+    run(.92);
+    expect(sails.rotation.z).toBeCloseTo(stop);
+    rpg.flagEvent('millstone_vane');
+    run(2.74);
+    const out=sails.rotation.z;
+    expect(out-stop).toBeGreaterThan(1.233);
+    expect(stone.rotation.y).toBeCloseTo(.5-out*2.25);
+    rpg.core.setFlag('millstone_vane',2);
+    run(2.74);
+    expect(out-sails.rotation.z).toBeGreaterThan(.869);
+    expect(stone.rotation.y).toBeCloseTo(.5-sails.rotation.z*2.25);
+  } finally { rpg.dispose(); }
+});
