@@ -6,6 +6,8 @@ import { LIGHT_NAMES, lightFromQuery, setLight, type Light } from '../render/loo
 import { RUN_TO_PIER, TAM_LAUNCH, type LaunchVariant } from '../world/kitewickJourney';
 import { isMillstoneRoad, MILLSTONE_OUTBOUND, MILLSTONE_RETURN } from '../world/millstoneRoutes';
 import type { RoadMode } from '../world/windRoads';
+import { MILLSTONE_RACE } from '../world/millstoneJob';
+import { Delivery } from './delivery';
 import { CrownTrial, crownTakes, type CrownTake } from './crown';
 import { Meadow, meadowTakes, type MeadowTake } from './meadow';
 import './studio.css';
@@ -26,6 +28,8 @@ export function openStudio(game: Game, params: URLSearchParams) {
   const { zone, player, rig, rpg, input, hud } = game;
   const town = zone.kitewick!;
   const roads = zone.windRoads;
+  const delivery=new Delivery(game);
+  let raceReady=false;
   const whale = game.sites.get('mossback')!.anchor!;
   const bar = document.createElement('aside');
   bar.id = 'studio';
@@ -113,6 +117,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
     hud.root.classList.toggle('st-crown',stage==='crown');
     bar.classList.toggle('st-meadow',stage==='meadow');
     bar.classList.toggle('st-crown',stage==='crown');
+    bar.classList.toggle('st-mill',stage==='millstone');
     bar.classList.toggle('st-world',stage==='world');
     paintActions();
   }
@@ -126,7 +131,7 @@ export function openStudio(game: Game, params: URLSearchParams) {
     const take=stage==='meadow'?(meadow.ready?action('begin','Start'):meadow.finished?action('round','Next encounter'):''):stage==='launch' ? (next ? action('sail',next) : '')+
       action('outside',outside?'With rider':'See outside') : stage==='light' ? action('next',stops[stop]+' &nbsp;›') :
       stage==='millstone' ? millstoneActions(action) : stage==='crown' ? (crown.ready ? action('begin','Start') : crown.finished ? action('again','Fight again') : '') : '';
-    const sun = stage!=='meadow'&&stage!=='light' && stage!=='world' ? action('sun',light==='paper'?'☀ Paper':'☀ Plum') : '';
+    const sun = stage!=='millstone'&&stage!=='meadow'&&stage!=='light' && stage!=='world' ? action('sun',light==='paper'?'☀ Paper':'☀ Plum') : '';
     const name=options().find(([key])=>key===active())?.[1]??'';
     const html=(name?'<strong>'+name+'</strong>':'')+take+sun;
     if(ticket!==html){
@@ -135,19 +140,27 @@ export function openStudio(game: Game, params: URLSearchParams) {
     }
   }
   function millstoneActions(action: (id: string, name: string) => string): string {
-    const ready = roads.get(millstoneLeg);
-    return (roads.get(MILLSTONE_OUTBOUND) ? action('millstone-out','Replay outward') : '')
-      + (roads.millstone.canTurn(MILLSTONE_RETURN) ? action('millstone-back','Stage return') : '')
-      + (ready ? action('send','Send again') : '')
-      + (ready?.cargo === 'post' ? action('freight','Send freight') : '');
+    if(delivery.watching)return action('send','Back to rider');
+    if(armed||roads.active||!roads.get(MILLSTONE_OUTBOUND))return '';
+    const ready=roads.get(millstoneLeg);
+    return (ready?action('send',ready.cargo==='freight'?'Follow freight':'Follow mail'):'')
+      +(ready?.cargo==='post'?action('freight','Freight'):'')
+      + action('millstone-out','Outward') + action('millstone-back','Return') + action('millstone-race','Race');
   }
-  function stageMillstone(id: string): void {
+  function stageMillstone(id:string,race=false):void {
     if (!roads.millstone.canTurn(id)) return;
+    delivery.stop();
     millstoneLeg = id;
     roads.cancel();
-    const { start } = roads.definitions.get(id)!;
+    raceReady=race;
+    const start=race?MILLSTONE_RACE:roads.definitions.get(id)!.start;
     place(start.x, start.y, start.z, id === MILLSTONE_RETURN ? Math.PI : -.2, true);
     armed = true;
+    paintActions();
+    if(race){
+      cue('Move to start. Take the blue hollow and beat the freight into town.',9);
+      return;
+    }
     cue(id === MILLSTONE_RETURN ? 'Ride ahead. Bank left for the hollow and right for freight.'
       : 'Ride ahead. Bank left for freight and right for the hollow.', 7);
   }
@@ -186,6 +199,8 @@ export function openStudio(game: Game, params: URLSearchParams) {
   }
   function restart(){
     menu(false);
+    delivery.stop();
+    raceReady=false;
     game.menus.close();
     rpg.dialog.close();
     outside=locked=armed=false;
@@ -287,6 +302,11 @@ export function openStudio(game: Game, params: URLSearchParams) {
         else if(town.state.phase==='broadside')town.sailHome();
         break;
       case 'outside':
+        if(stage==='millstone'){
+          if(delivery.watching)delivery.stop();
+          else if(!armed&&!roads.active)delivery.follow(millstoneLeg);
+          cue('');paintActions();return;
+        }
         if(stage==='whale'){choose(wh==='camp'?'alongside':'camp');return;}
         if(stage!=='launch')return;
         outside=!outside;
@@ -297,8 +317,9 @@ export function openStudio(game: Game, params: URLSearchParams) {
         break;
       case 'millstone-out':stageMillstone(MILLSTONE_OUTBOUND);break;
       case 'millstone-back':stageMillstone(MILLSTONE_RETURN);break;
-      case 'send':roads.send(millstoneLeg);break;
-      case 'freight':roads.sendFreight(millstoneLeg);break;
+      case 'millstone-race':stageMillstone(MILLSTONE_OUTBOUND,true);break;
+      case 'send':act('outside');return;
+      case 'freight':delivery.follow(millstoneLeg,true);cue('');break;
     }
     paintActions();
   }
@@ -328,9 +349,12 @@ export function openStudio(game: Game, params: URLSearchParams) {
     if(stage!=='millstone'||!isMillstoneRoad(id))return;
     if(status==='armed'){millstoneLeg=id;armed=false;}
     if(status==='lost'&&reason!=='cancelled')cue('Walk onto a gust if you catch the lower floor. Turn the vane to try again.',5);
-    if(status==='woven')cue(mobile() ? 'Touch down, pull back to stop, then release. Look back for the carrier.'
-      : 'Touch down and hold S to brake. Release as the board stops and look back.',4);
-    if(status==='arrived'&&id===millstoneLeg&&!roads.active)cue('Step off the board to sign the receipt. The opposite vane opens the next leg.',6);
+    if(status==='woven'){
+      const race=roads.millstone.state.race;
+      if(race==='won'||race==='lost')cue(race==='won'?'You won! Look for Dell by the desk.':'The carrier arrived first. Try the hollow next time.',5);
+      else cue(mobile()?'Pull back after landing. Follow the delivery or take the return trip.':'Hold S after landing to stop. V follows the delivery. Drag to orbit.',5);
+    }
+    if(status==='arrived'&&id===millstoneLeg&&!roads.active&&!armed&&!delivery.watching)cue('Step off the board to sign the receipt. The opposite vane opens the next leg.',6);
     paintActions();
   });
   game.onUpdate.push((dt)=>{
@@ -341,7 +365,18 @@ export function openStudio(game: Game, params: URLSearchParams) {
     bar.classList.toggle('st-riding',riding && !open);
     if(riding && elapsed>0)cue('');
     if(moving&&stage==='launch'&&launch==='pilot'&&town.state.phase==='moored')act('sail');
-    if(armed&&moving){armed=false;roads.begin(millstoneLeg,mode);}
+    if(armed&&moving){
+      armed=false;
+      if(raceReady){
+        raceReady=false;
+        if(!roads.millstone.startRace())cue('Wait for the next freight basket and try again.',5);
+      }else roads.begin(millstoneLeg,mode);
+      paintActions();
+    }
+    if(delivery.watching){
+      delivery.frame(dt);
+      if(!delivery.watching){paintActions();cue('Step off the board to sign the receipt.',5)}
+    }
     if(stage==='whale' && wh!=='camp'){
       swimTime+=dt;
       if(moving)choose('camp');

@@ -88,3 +88,12 @@
  #hud.st-crown>.boss b{font-size:13px}
  #hud.st-crown>.boss .bar{height:9px;margin-top:2px}
 }
+
+#studio.st-mill .st-actions strong{display:none}
+#studio.st-mill [data-do=send],#studio.st-mill [data-do=millstone-race]{background:#8b3b2eef}
+#studio.st-mill .st-actions{flex-wrap:wrap}
+@media(max-width:740px){
+ #studio.st-mill .st-head{width:max-content;margin:auto}
+ #studio.st-mill .st-actions button{padding:0 8px}
+}
+@media(max-width:390px){#studio.st-mill .st-actions button{padding:0 6px}}

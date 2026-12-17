@@ -42,7 +42,13 @@ try {
      if(window.__takeAudio)await __takeAudio.advance();
      return new Promise(ok=>__media.raf(()=>__media.raf(()=>ok(1))));
    };
-   window.readTake=()=>({ ...__dbg.stats(),town:g.zone.kitewick.node.position.toArray().map(v=>+v.toFixed(1)),enemy:g.combat.enemies.filter(e=>e.spawnId==='studio_goatfell'&&e.state!=='dead').map(e=>({state:e.state,atk:e.attackId,k:e.stateTime,dur:e.stateDur,xyz:e.pos.toArray(),alive:e.alive,hp:e.hp})),health:g.rpg.hp,held:g.holdCombat,takeTime:g.time,actions:document.querySelector('.st-help').textContent,broken:g.rpg.flag('butterhorn_fence_broken'), url:location.search, scheme:g.input.scheme, layout:g.hud.layout, deck:g.player.platform?.id, j:g.zone.kitewick.state, road:g.zone.windRoads.active?.progress, done:!!g.zone.windRoads.get('millstone'), flow:g.player.inFlow, hud:document.querySelector('.st-head')?.innerText, saves:Object.keys(localStorage), overflow:document.documentElement.scrollWidth-innerWidth });
+   window.readTake=()=>({ ...__dbg.stats(),
+     eye:g.engine.camera.position.toArray(), cine:g.rig.cine,
+     mill:(()=>{const {carrier,...state}=g.zone.windRoads.millstone.state;
+       const pose=g.reachTravel.pose('dell');
+       return {...state,parked:g.player.boardHold,receipts:[g.rpg.flag('millstone:outbound:freight:signed'),g.rpg.flag('millstone:return:post:signed')],cheer:g.zone.npcs.get('dell')?.cheer,dell:pose&&[pose.motion,pose.canTalk,...pose.pos.toArray()], ride:carrier&&[carrier.serial,carrier.kind,carrier.progress,...carrier.pos.toArray()]};
+     })(),
+     town:g.zone.kitewick.node.position.toArray().map(v=>+v.toFixed(1)),enemy:g.combat.enemies.filter(e=>e.spawnId==='studio_goatfell'&&e.state!=='dead').map(e=>({state:e.state,atk:e.attackId,k:e.stateTime,dur:e.stateDur,xyz:e.pos.toArray(),alive:e.alive,hp:e.hp})),health:g.rpg.hp,held:g.holdCombat,takeTime:g.time,actions:document.querySelector('.st-help').textContent,broken:g.rpg.flag('butterhorn_fence_broken'), url:location.search, scheme:g.input.scheme, layout:g.hud.layout, deck:g.player.platform?.id, j:g.zone.kitewick.state, road:g.zone.windRoads.active?.progress, done:!!g.zone.windRoads.get('millstone'), flow:g.player.inFlow, hud:document.querySelector('.st-head')?.innerText, saves:Object.keys(localStorage), overflow:document.documentElement.scrollWidth-innerWidth });
   })()`);
   let i=0,capture=false,frame=0;
   const feed=join(out,view+'-film');
@@ -56,7 +62,7 @@ try {
   };
   // CDP releases the whole touch sequence together. Keep the stick
   // down when a second finger jumps and a third calls the board.
-  const fingers=new Map();
+  const fingers=new Map(),directions=new Set();
   const contact=async(type,id,x,y)=>{
     if(type==='touchEnd')fingers.clear();
     else fingers.set(id,{x,y,id});
@@ -101,7 +107,14 @@ try {
       else if(!fingers.has(1))await contact('touchEnd');
     }else {
       const touch=(type,x,y)=>contact(type,1,x,y);
-      if(act[0]==='+'){await touch('touchStart',92,h-123);await touch('touchMove',key==='KeyA'?18:key==='KeyD'?166:92,h-(key==='KeyW'?201:key==='KeyS'?49:123))}else await touch('touchEnd');
+      if(act[0]==='+')directions.add(key);else directions.delete(key);
+      if(directions.size){
+       if(!fingers.has(1))await touch('touchStart',92,h-123);
+       const x=Number(directions.has('KeyD'))-Number(directions.has('KeyA'));
+       const y=Number(directions.has('KeyS'))-Number(directions.has('KeyW'));
+       const r=x&&y?55:x?74:78;
+       await touch('touchMove',92+x*r,h-123+y*r);
+      }else if(fingers.has(1))await touch('touchEnd');
     }
     continue;
    }
