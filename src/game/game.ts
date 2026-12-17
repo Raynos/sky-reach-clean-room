@@ -39,6 +39,8 @@ import { createMenus } from '../hud/menus';
 import { FerryWatchView } from '../fx/ferryWatch';
 import { HappeningView } from '../fx/happeningView';
 import { OrbView } from '../fx/orbView';
+import { lowerLanding } from '../world/keepsakes/nan';
+import { specialDelivery } from '../world/keepsakes/stowaway';
 import { cartBells } from '../world/keepsakes/dell';
 import { kiteMothersFlock } from '../world/keepsakes/flock';
 import { pimWall } from '../world/keepsakes/pim';
@@ -148,7 +150,7 @@ export class Game {
     this.enemyViews = new EnemyViews(this.engine.scene, this.fx.fx);
     this.zone.bind({ player: this.player, combat: this.combat, rpg: this.rpg, fx: this.fx.fx });
     const bells = cartBells(this.zone, this.enemyViews);
-    this.onLate.push(bells.update);
+    this.onLate.push(bells.update, specialDelivery(this.zone), lowerLanding(this.zone));
     bus.on('playerSwingHit', ({ tag, origin, dir, range, arcDeg }) => {
       if (tag === 'fan' || tag === 'gust') {
         this.zone.windRoads.millstone.fan(origin, dir, range, arcDeg);

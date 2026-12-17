@@ -56,7 +56,7 @@ function arch(b:MeshBuilder){
   b.box(2.242,.136,.134,redwood,0,2.853,1.2);
   b.box(2.276,.04,.149,brass,0,2.898,1.2);
   names.forEach((text,j)=>{
-    b.push().translate(.672*(j-1),2.989,1.211);
+    b.push().translate(.672*(j-1),2.989,1.297);
     b.box(.655,.174,.063,brass);
     b.box(.627,.137,.072,{color:hues[j],finish:16});
     b.push().translate(0,0,.04);

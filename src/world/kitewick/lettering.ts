@@ -30,6 +30,7 @@ const alphabet: Record<string, string> = {
   X: '0960 0069',
   Y: '093569 3530',
   Z: '09690060',
+  '’': '2916',
   '0': '195968615010010819 1168',
   '1': '073930 1050',
   '2': '0719596867540060',
@@ -42,7 +43,7 @@ const alphabet: Record<string, string> = {
   '9': '605905145546685919080615',
 };
 
-const advance = (s: string) => s === 'I' ? 5 : s === ' ' ? 4 : 9;
+const advance = (s: string) => s === 'I' || s === '’' ? 5 : s === ' ' ? 4 : 9;
 
 /** Centered, facing +Z. Use flat brush strokes for small print and a
  * relief for a shop's main hanging sign. */

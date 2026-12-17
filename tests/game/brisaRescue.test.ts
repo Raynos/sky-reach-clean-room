@@ -708,9 +708,12 @@ describe('Route rewards', () => {
       const net = sites.pos('nan_landing_net')!;
       rpg.flagEvent('nan_nets_rehung');
       run(0.1);
-      player.resetRide(net.clone().add(new Vector3(0, 7, 0)), 0);
-      run(1.2);
-      expect(player.platform?.id).toBe('nan_net_platform');
+      // Check headroom at the shoreward lip as well as the hoist.
+      for (const x of [-3, 3, 0]) for (const z of [-1.68, 1.68, 0]) {
+        player.resetRide(net.clone().add(new Vector3(x, 7, z)), 0);
+        run(1.2);
+        expect(player.platform?.id, 'at ' + player.pos.toArray()).toBe('nan_net_platform');
+      }
       expect(director.prompt?.id).toBe('nan_net_hoist');
       input.interact = true;
       run(DT);

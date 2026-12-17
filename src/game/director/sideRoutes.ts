@@ -60,7 +60,7 @@ function installFishingLanding(zone: Zone): void {
   const exit = zone.pt('fisher_cove', 1, -17, 0.1);
   zone.h.world.addClearing('fisher_cove', exit.x, exit.z, 5);
   const { node, plat } = zone.mover('nan_net_platform', (kit) => {
-    catchNet(kit, v(0, 0, 0));
+    catchNet(kit, v(0, 0, 0), false);
     kit.walk.box(9, 0.3, 6, { color: 0 }, 0, -0.15, 0);
   });
   node.visible = false;

@@ -16,7 +16,27 @@ const prepare=()=>{
   const v=(x=0,y=0,z=0)=>p.pos.clone().set(x,y,z);
   const deck=z.kitewick.node,render=e.render;
   const shrine=s.get('mossback').anchor;
+  const framed=(centre,yaw)=>({localToWorld:pt=>pt.applyAxisAngle(v(0,1,0),yaw).add(centre)});
+  const cat=framed(z.pt('smugglers_hollow',-10.236,16.729,.183),2.312);
+  const cart=framed(z.pt('millstone',1.5,-1.5),.3);
+  const net=s.pos('nan_landing_net');
+  const fell=z.pt('goatfell',-4,-2,.011);
+  let goat;
   const cameras={
+    cat:[cat,[0,1.243,.265],[.359,1.562,1.543],38],
+    passenger:[cat,[0,1.087,.166],[-.711,1.638,2.354],43],
+    crate:[cat,[-.129,1.743,0],[1.324,2.17,5.22],54],
+    alley:[cat,[0,1,.06],[-4.46,3.173,7.442],54],
+    secret:[cat,[.115,2.1,0],[4.974,4.119,-5.451],57],
+    dell:[cart,[0,2.48,1.215],[.392,2.214,3.281],44],
+    cart:[cart,[0,1.711,1.1],[3.129,2.46,5.9],45],
+    dent:[cart,[-.671,2.328,1.21],[-.341,2.32,2.038],42],
+    goat:[fell,[0,.953,.45],[.949,.73,2.55],42],
+    ribbon:[fell,[0,.686,.751],[-.534,.454,1.832],35],
+    cove:[net,[0,4.433,3.362],[12.94,12.16,-18.64],50],
+    hoist:[net,[0,.74,0],[.056,11.718,-3.491],49],
+    low:[net,[0,-.174,0],[6.62,-2.625,-7.63],47],
+    below:[net,[0,.578,-.37],[1.009,3.196,-10.347],42],
     first:[z.pt('lanternwood',-15,-11,.8),[-1.751,1.545,1.12],[2.28,2.17,-4.778],48],
     road:[z.pt('lanternwood',-15,-11,.8),[-6,1.976,8.27],[2.64,1.473,-3.68],66],
     lamps:[z.pt('lanternwood',-15,-11,.8),[-12,3.368,15.141],[-.741,2.938,2.871],55],
@@ -78,9 +98,18 @@ const prepare=()=>{
     const [origin,to,from,fov]=cameras[name.startsWith('badge-')?'wick':name];
     const world=(offset)=>origin.isVector3?origin.clone().add(v(...offset)):origin.localToWorld(v(...offset));
     const start=world(to);
-    p.resetRide(start.clone().add(v(0,1,.5)),1);
-    for(let j=0;j<(name==='signal'||name==='call'?48:4);j++){
+    const catShot=origin===cat;
+    p.resetRide(catShot?world([0,1,2.21]):start.clone().add(v(0,1,.5)),1);
+    if(origin===fell){
+      if(!goat)goat=g.combat.spawnOne('goat',fell,3,{spawnId:'goatfell_goats'});
+      goat.pos.copy(fell);goat.yaw=0;goat.state='idle';goat.stateTime=1;
+    }
+    for(let j=0;j<(catShot?32:name==='signal'||name==='call'?48:4);j++){
       e.render=()=>{};try{g.frame(1/30);}finally{e.render=render;}
+    }
+    if(origin===fell){
+      goat.pos.copy(fell);goat.yaw=0;goat.state='idle';goat.stateTime=1;
+      g.enemyViews.update(0,world(from));
     }
     p.root.visible=false;
     const at=world(to),cam=e.camera;

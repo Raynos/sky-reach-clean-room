@@ -10,7 +10,7 @@ import { PI, TAU, SIDES, V, P, beam, brass, redwood, hemp, stay, bell } from './
 
 /** The rescue crew sling the same red-and-gold web as the lift lines.
  * Keep the crossing surface within a handspan of the platform top. */
-export function catchNet(k: Kit, recovery: Vector3): void {
+export function catchNet(k: Kit, recovery: Vector3, mark = true): void {
   const b = k.at(recovery.x, recovery.y, recovery.z).b;
   const w = 4.5, d = 3;
   for (const s of SIDES) {
@@ -36,6 +36,7 @@ export function catchNet(k: Kit, recovery: Vector3): void {
       b.box(0.186, 0.061, 0.175, { color: P.ivory }, x, -0.024, z);
     }
   }
+  if (!mark) return;
   b.ring(1.24, 0.093, 5, 18, brass, -2.4, 0.033, 0);
   b.ring(1.01, 0.054, 5, 18, { color: 0x83e9ea, kind: 4, emissive: 1.54 }, -2.4, 0.036, 0);
 }
