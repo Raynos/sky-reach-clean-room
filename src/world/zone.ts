@@ -284,6 +284,12 @@ export class Zone {
     if (u) u.active = on;
   }
 
+  /** Show a gathering wind before it can carry a rider. */
+  previewWind(id: string): void {
+    const wind = this.winds.get(id);
+    if (wind) wind.target = 1;
+  }
+
   shrine(isl: string, lx: number, lz: number, siteId: string, radius: number, yawOut: number, name: string): void {
     const k = this.put(isl, lx, lz, 0, 3.4);
     buildWindShrine(this, k, siteId, yawOut);
