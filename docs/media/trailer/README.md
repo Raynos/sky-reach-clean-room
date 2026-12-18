@@ -18,6 +18,32 @@ whole Reach, with no fade from black.
 | [sky-reach-30s-portrait.mp4](sky-reach-30s-portrait.mp4)   | 30 s   |
 | [sky-reach-15s.mp4](sky-reach-15s.mp4)                     | 15 s   |
 | [sky-reach-15s-portrait.mp4](sky-reach-15s-portrait.mp4)   | 15 s   |
+| [sky-reach-trailer-30s.mp4](sky-reach-trailer-30s.mp4) new | 30 s   |
+
+## The new 30 s cut (polished, landscape)
+
+![Poster, the new 30 s cut](sky-reach-trailer-30s-poster.jpg)
+
+[sky-reach-trailer-30s.mp4](sky-reach-trailer-30s.mp4) is the new cut:
+1920x1080 only, about 11 Mbps (43 MB), sound mastered to -14 LUFS with
+a sound-design layer (booms, a riser, whooshes, hits, a sting) under
+the game's own score. Sixteen shots, each a different place, mount,
+foe or set piece: the whole Reach, Kitewick, Old Mossback, the Cinder
+Gull, the Kite Run, a glowing bridge, an updraft, a dive past Mossback,
+a skiff, the fan's gust throwing goats off Goatfell, the Keelwarden,
+Kitewick casting off and alongside the Gull, Captain Harrow, Zephra
+and the Gale Road; then the game's own wordmark on a moving vista. The
+hero is always seen from the front or the side, never chased. The
+storyboard, the list it covers and the review against the trailer bar
+are in [TRAILER-30.md](TRAILER-30.md). The older cuts below stay until
+the new one is approved.
+
+Re-make it: shoot the `t30-*` shots in landscape, run `render.mjs
+trailer-30`, then `cut.mjs <frames> <out> trailer-30 --aspect l`, then
+`polish.mjs --video <cut> --score <frames>/trailer-trailer-30.wav
+--design tools/media/trailer/design-30.json --out
+docs/media/trailer/sky-reach-trailer-30s.mp4`, and check it with
+`review.mjs <mp4> --out <dir> --card 26.1`.
 
 ## The 30 s cut
 
