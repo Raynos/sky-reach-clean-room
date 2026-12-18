@@ -59,8 +59,8 @@ Covered: 18 of 21, 86%.
 
 ## Storyboard (B21)
 
-104 bpm, one beat 0.577 s; every cut lands on a whole beat. "Lens"
-says where the camera sits relative to the hero and where she faces.
+104 bpm, one beat 0.577 s; every cut lands on the frame nearest its
+whole beat (`grid`). "Lens" says where the camera sits relative to the hero and where she faces.
 
 Act one, the world (beats 0-14, 0-8.1 s), music `title`:
 
@@ -71,7 +71,7 @@ Act one, the world (beats 0-14, 0-8.1 s), music `title`:
    the wind rivers streaming by. Orbit. No hero. Kite flap.
 3. Beat 8, 4.6 s, `t30-mossback` (3). Old Mossback swims through with
    his island. Lateral dolly with him. No hero. Whale song.
-4. Beat 11, 6.4 s, `t30-crown-gull` (3). The Cinder Gull's deck from
+4. Beat 11, 6.3 s, `t30-crown-gull` (3). The Cinder Gull's deck from
    outboard, the figurehead. Push in from over the drop. No hero.
    Gull cry; the riser climbs into the hit.
 
@@ -120,16 +120,16 @@ No supers: the pictures carry it.
 
 ## The bar (B1-B30)
 
-Review: `review.mjs ... --card 26.1` says "machine checks pass": 30.00
-s, 42.9 MB, 11.2 Mbps, -13.7 LUFS, true peak -1.4 dBTP, no flat frames,
+Review: `review.mjs ... --card 25.96` says "machine checks pass": 30.00
+s, 43.1 MB, 11.2 Mbps, -13.7 LUFS, true peak -1.8 dBTP, no flat frames,
 no freezes, no silences. Read against the strips and the sheet after
 four rounds.
 
 | B   | Verdict | Why                                                    |
 |-----|---------|--------------------------------------------------------|
 | B1  | pass    | 1920x1080 30 fps yuv420p High, 30.00 s, faststart      |
-| B2  | pass    | 11.2 Mbps, 42.9 MB (own 45 MB cap in floors.json)      |
-| B3  | pass    | -13.7 LUFS, -1.4 dBTP, no drop-out                     |
+| B2  | pass    | 11.2 Mbps, 43.1 MB (own 45 MB cap in floors.json)      |
+| B3  | pass    | -13.7 LUFS, -1.8 dBTP, no drop-out                     |
 | B4  | pass    | opens on the whole Reach, bright, no fade or title     |
 | B5  | pass    | no flat frame; the card's white flash is gone          |
 | B6  | pass    | no freeze; shots 1.2-2.9 s, the card 4 s               |

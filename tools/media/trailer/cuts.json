@@ -349,7 +349,7 @@
         },
         {
           "card": true,
-          "beats": 6.82
+          "beats": 7
         }
       ],
       "music": [
@@ -490,7 +490,8 @@
           "sfx": "shrine_light",
           "gain": 0.7
         }
-      ]
+      ],
+      "grid": true
     }
   }
 }

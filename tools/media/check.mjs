@@ -316,7 +316,7 @@ if (probeOk) {
       if (len === undefined) fail('trailers', `${rel(f)}: ${p.secs.toFixed(2)} s, want one of ${(TR.lengths || []).join(', ')} s`);
       const size = p.w + 'x' + p.h;
       if (TR.sizes && !TR.sizes.includes(size)) fail('trailers', `${rel(f)}: ${size}, want one of ${TR.sizes.join(', ')}`);
-      const cap = (TR.caps || {})[basename(f)] ?? TR.maxMB;
+      const cap = TR.maxMBFor?.[basename(f)] ?? TR.maxMB;
       if (cap && mb > cap) fail('trailers', `${rel(f)}: ${mb.toFixed(1)} MB, over ${cap} MB`);
       const poster = f.replace(/\.[^.]+$/, '') + (TR.poster ?? '-poster') + '.jpg';
       if (!existsSync(poster)) fail('trailers', `${rel(f)}: no poster ${basename(poster)}`);

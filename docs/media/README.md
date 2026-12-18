@@ -211,7 +211,7 @@ Sizes: this folder is in git, so keep stills at their view's size
 whole folder near 130 MB. One exception: the polished 30 s trailer
 (`trailer/sky-reach-trailer-30s.mp4`) runs near 11 Mbps so its wind,
 particles and fast moves never block, and has its own 45 MB cap
-(`trailers.caps` in `tools/media/floors.json`). The V1 library was
+(`trailers.maxMBFor` in `tools/media/floors.json`). The V1 library was
 about 100 MB; V2's denser islands make the same q80 stills about half
 again as heavy (zone/ went from 13 to 20 MB), so the V2 library is
 128 MB. If it must shrink, the

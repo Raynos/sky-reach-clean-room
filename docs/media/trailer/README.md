@@ -43,7 +43,7 @@ trailer-30`, then `cut.mjs <frames> <out> trailer-30 --aspect l`, then
 `polish.mjs --video <cut> --score <frames>/trailer-trailer-30.wav
 --design tools/media/trailer/design-30.json --out
 docs/media/trailer/sky-reach-trailer-30s.mp4`, and check it with
-`review.mjs <mp4> --out <dir> --card 26.1`.
+`review.mjs <mp4> --out <dir> --card 25.96`.
 
 ## The 30 s cut
 
