@@ -8,7 +8,8 @@
 // silent). Writes <name>-<edit>s.mp4 (landscape 1920x1080) and
 // <name>-<edit>s-portrait.mp4 (1080x1920): H.264 High, yuv420p, 30 fps,
 // AAC 160k at -16 LUFS, faststart, capped near 3.5 Mbps to stay under about
-// 15 MB for 30 s. Then a poster JPEG per file (<file>-poster.jpg, at the
+// 15 MB for 30 s; an edit may set its own `crf`, `maxrate` and `bufsize`
+// (the trailer-30 cut is capped at 11 Mbps). Then a poster JPEG per file (<file>-poster.jpg, at the
 // edit's `poster` beat, default the middle of the card) and a contact sheet
 // (a frame every half second) in <frames dir>/_edit, outside the repo.
 import { readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync, statSync } from 'node:fs';
@@ -70,7 +71,7 @@ for (const eid of EDITS) {
     const sound = existsSync(wav);
     const cmd = ['-f', 'concat', '-safe', '0', '-i', lst, ...(sound ? ['-i', wav] : []),
       '-vf', `scale=${size}:flags=lanczos:in_range=pc:out_range=tv,fps=${FPS},format=yuv420p`, '-color_range', 'tv', '-t', dur.toFixed(3),
-      '-c:v', 'libx264', '-preset', 'slow', '-profile:v', 'high', '-crf', '20', '-maxrate', '3.5M', '-bufsize', '7M',
+      '-c:v', 'libx264', '-preset', 'slow', '-profile:v', 'high', '-crf', String(e.crf ?? 20), '-maxrate', e.maxrate ?? '3.5M', '-bufsize', e.bufsize ?? '7M',
       '-g', String(FPS), '-r', String(FPS), '-movflags', '+faststart'];
     // the game mixes for a phone speaker under play; a trailer stands alone, so it is brought to -16 LUFS
     if (sound) cmd.push('-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-af', `loudnorm=I=-16:TP=-1.5:LRA=11,afade=t=out:st=${(dur - 0.25).toFixed(3)}:d=0.25`);

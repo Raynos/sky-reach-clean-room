@@ -1,0 +1,50 @@
+{
+  "about": "The sound-design layer of the trailer-30 cut, for polish.mjs (seconds on the trailer's clock; a beat of 104 bpm is 0.577 s). A boom on the cover and on the act change into the spectacle (beat 35), a riser into the 8 s hit (beat 14), whooshes on the fast play cuts and the heroic ride, hits on the gust, the Keelwarden's step, Harrow's clash and Zephra's roar, and a sting under the card (beat 45).",
+  "booms": [
+    [
+      0,
+      0.9
+    ],
+    [
+      20.192,
+      1
+    ]
+  ],
+  "risers": [
+    [
+      8.077,
+      2.3
+    ]
+  ],
+  "whooshes": [
+    9.808,
+    10.962,
+    12.692,
+    14.423,
+    24.231
+  ],
+  "hits": [
+    [
+      8.077,
+      0.9
+    ],
+    [
+      16.673,
+      0.8
+    ],
+    [
+      17.308,
+      0.6
+    ],
+    [
+      22.385,
+      0.8
+    ],
+    [
+      23.077,
+      0.7
+    ]
+  ],
+  "sting": 25.962,
+  "duck": []
+}

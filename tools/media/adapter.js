@@ -122,6 +122,14 @@ window.MEDIA_ADAPTER = {
       if (A._fov) { g.engine.baseFov = A._fov; g.engine.applyFov(); }
       if (!A._shake) g.rig.trauma = 0;
     };
+    // foes' ground telegraphs (fx.telegraph) are warnings for a player, not
+    // part of a picture: the trailer turns them off (trailer.reset), the
+    // stills keep them
+    const fx = g.fx && g.fx.fx;
+    if (fx && fx.telegraph) {
+      const tel = fx.telegraph.bind(fx);
+      fx.telegraph = (...a) => (A._tells === false ? undefined : tel(...a));
+    }
     // Kitewick's overheard lines (src/world/kitewick/overheard.ts) float over
     // whoever speaks; in a still they read as a caption for the wrong thing
     const css = document.createElement('style');
@@ -342,13 +350,33 @@ window.MEDIA_ADAPTER = {
     reset() {
       const A = window.MEDIA_ADAPTER, g = A.g;
       if (g) { g.rig.cineTarget = 0; A._fov = null; A.stick(null); }
+      A._tells = false;
     },
-    card: { title: 'SKY REACH', sub: 'Bring the wind home', end: 'The wind is a road' },
+    card: {
+      title: 'SKY REACH', sub: 'Bring the wind home', end: 'The wind is a road', flash: false,
+      // the game's own lettering (src/hud/windMark.ts, the title screen's and the splash's):
+      // read from the built entry script, since the splash that showed it is gone by now
+      async html() {
+        try {
+          const page = await (await fetch('/')).text();
+          const src = (page.match(/<script[^>]+type="module"[^>]+src="([^"]+)"/) || [])[1];
+          const js = src ? await (await fetch(src)).text() : '';
+          const svg = (js.match(/<svg class="wind-name"[\s\S]*?<\/svg>/) || [])[0];
+          if (svg) return `<h1 class="tc-mark" aria-label="Sky Reach">${svg}</h1>`;
+        } catch (e) { /* fall back to type */ }
+        return '<div class="tc-title">SKY REACH</div>';
+      },
+      css: ' .tcard .tc-mark{margin:0;width:min(52vw,1000px);animation:tc-in .6s cubic-bezier(.2,1.3,.4,1) both}'
+        + ' .tcard .tc-mark svg{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 4px 4px #311d2a88) drop-shadow(0 14px 22px #351828b0)}'
+        + " .tcard .tc-sub{font:italic 500 clamp(18px,2.1vw,40px)/1.3 'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;letter-spacing:.02em;text-transform:none;color:#fff6dd;text-shadow:0 1px 3px #261020,0 2px 14px #301429}"
+        + ' .tcard .tc-end{font:600 clamp(11px,1vw,19px)/1.2 system-ui,sans-serif;letter-spacing:.5em;color:#ffe5b6;text-shadow:0 1px 3px #261020,0 0 14px #301429}'
+        + ' .tcard{gap:1.6vh;background:radial-gradient(ellipse 46% 38% at 50% 50%,#2a142e66,#2a142e00 100%)}',
+    },
     async cardScene(M, A) {
       A.clear();
       A.place(-110, 20, Math.PI / 2);
       const t0 = window.__media.frame;
-      M.cam({ pos: (f) => { const t = (f - t0) / 60; return [-160 + t * 1.2, 300 + t * 0.4, -40 + t * 0.8]; }, at: [40, 300, 40], fov: 50 });
+      M.cam({ pos: (f) => { const t = (f - t0) / 60; return [-160 + t * 1.6, 302 + t * 0.9, -40 + t * 1.4]; }, at: (f) => { const t = (f - t0) / 60; return [40, 296 - t * 0.6, 40]; }, fov: 50 });
       await M.secs(0.5);
     },
   },

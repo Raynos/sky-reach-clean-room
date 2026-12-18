@@ -254,6 +254,243 @@
           "gain": 0.7
         }
       ]
+    },
+    "trailer-30": {
+      "file": "sky-reach-trailer-30s",
+      "about": "The polished 30 s landscape cut: storyboard and bar table in docs/media/trailer/TRAILER-30.md. Landscape only; crf 16 capped at 11 Mbps, under 45 MB; the sound-design layer is tools/media/trailer/design-30.json, laid by polish.mjs.",
+      "aspects": [
+        "l"
+      ],
+      "crf": 16,
+      "maxrate": "11M",
+      "bufsize": "22M",
+      "poster": 0,
+      "beats": 52,
+      "shots": [
+        {
+          "shot": "t30-reach",
+          "in": 8,
+          "beats": 5
+        },
+        {
+          "shot": "t30-kitewick",
+          "in": 12,
+          "beats": 3
+        },
+        {
+          "shot": "t30-mossback",
+          "in": 38,
+          "beats": 3
+        },
+        {
+          "shot": "t30-crown-gull",
+          "in": 20,
+          "beats": 3
+        },
+        {
+          "shot": "t30-kite-run",
+          "in": 28,
+          "beats": 3
+        },
+        {
+          "shot": "t30-glow-bridge",
+          "in": 16,
+          "beats": 2
+        },
+        {
+          "shot": "t30-updraft",
+          "in": 38,
+          "beats": 3
+        },
+        {
+          "shot": "t30-dive",
+          "in": 0,
+          "beats": 3
+        },
+        {
+          "shot": "t30-skiff",
+          "in": 20,
+          "beats": 3
+        },
+        {
+          "shot": "t30-gust",
+          "in": 0,
+          "beats": 2
+        },
+        {
+          "shot": "t30-keelwarden",
+          "in": 2,
+          "beats": 2
+        },
+        {
+          "shot": "t30-castoff",
+          "in": 92,
+          "beats": 3
+        },
+        {
+          "shot": "t30-broadside",
+          "in": 10,
+          "beats": 3
+        },
+        {
+          "shot": "t30-vane",
+          "in": 0,
+          "beats": 2
+        },
+        {
+          "shot": "t30-zephra",
+          "in": 4,
+          "beats": 2
+        },
+        {
+          "shot": "t30-gale-road",
+          "in": 20,
+          "beats": 3
+        },
+        {
+          "card": true,
+          "beats": 6.82
+        }
+      ],
+      "music": [
+        {
+          "at": 0,
+          "state": "title"
+        },
+        {
+          "at": 14,
+          "state": "flight"
+        },
+        {
+          "at": 28,
+          "state": "combat"
+        },
+        {
+          "at": 35,
+          "state": "boss"
+        },
+        {
+          "at": 42,
+          "state": "victory"
+        }
+      ],
+      "cues": [
+        {
+          "at": 5,
+          "sfx": "kite_flap",
+          "gain": 0.7
+        },
+        {
+          "at": 8.5,
+          "sfx": "whale_song",
+          "gain": 0.8
+        },
+        {
+          "at": 11.3,
+          "sfx": "hawk_cry",
+          "gain": 0.6
+        },
+        {
+          "at": 14,
+          "sfx": "windriver_enter",
+          "gain": 0.9
+        },
+        {
+          "at": 17,
+          "sfx": "glow_enter",
+          "gain": 0.8
+        },
+        {
+          "at": 19,
+          "sfx": "updraft",
+          "gain": 0.8
+        },
+        {
+          "at": 22,
+          "sfx": "dive_start",
+          "gain": 0.8
+        },
+        {
+          "at": 22.7,
+          "sfx": "whale_answer",
+          "gain": 0.5
+        },
+        {
+          "at": 25,
+          "sfx": "board_boost",
+          "gain": 0.8
+        },
+        {
+          "at": 28,
+          "sfx": "fan_hit",
+          "gain": 0.8
+        },
+        {
+          "at": 28.9,
+          "sfx": "gust",
+          "gain": 0.9
+        },
+        {
+          "at": 29.2,
+          "sfx": "goat_bleat",
+          "gain": 0.6
+        },
+        {
+          "at": 30,
+          "sfx": "golem_step",
+          "gain": 0.8
+        },
+        {
+          "at": 32,
+          "sfx": "village_lift",
+          "gain": 0.9
+        },
+        {
+          "at": 32.8,
+          "sfx": "thread_taut",
+          "gain": 0.7
+        },
+        {
+          "at": 35,
+          "sfx": "ferry_horn",
+          "gain": 0.6
+        },
+        {
+          "at": 38,
+          "sfx": "pirate_shout",
+          "gain": 0.6
+        },
+        {
+          "at": 38.8,
+          "sfx": "hit_crit",
+          "gain": 0.8
+        },
+        {
+          "at": 40,
+          "sfx": "boss_roar",
+          "gain": 0.7
+        },
+        {
+          "at": 40.3,
+          "sfx": "captive_wind",
+          "gain": 0.8
+        },
+        {
+          "at": 42,
+          "sfx": "gale_burst",
+          "gain": 0.8
+        },
+        {
+          "at": 45,
+          "sfx": "sting:victory",
+          "gain": 1
+        },
+        {
+          "at": 45,
+          "sfx": "shrine_light",
+          "gain": 0.7
+        }
+      ]
     }
   }
 }
