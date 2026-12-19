@@ -47,12 +47,13 @@ caption says so and starts "Weak:".
 | [combat/](combat/README.md)     | Enemies, elites, bosses, weapons      |
 | [features/](features/README.md) | One showcase per system               |
 | [clips/](clips/README.md)       | Gameplay videos, 10 s or less         |
-| [trailer/](trailer/README.md)   | Two trailers, landscape and portrait  |
+| [trailer/](trailer/README.md)   | The 30 s trailer, with sound          |
 
 In all: 151 stills (zone 55, golden 20, HUD 20, combat 32, features
 24), each shot in portrait, landscape and desktop, so 453 takes; 20
 clips (22 files: two are shot in both portrait and landscape) with
-their posters, and 4 trailers; about 128 MB.
+their posters, and one trailer in three files (the master, a web copy
+and a silent loop); about 162 MB.
 
 ## What is not here yet
 
@@ -84,7 +85,7 @@ their posters, and 4 trailers; about 128 MB.
   code, which this lane does not touch.
 - The play-test bot (`tools/playtest`) runs on wall-clock timers and
   would race in stepped clips, so nothing here uses it.
-- Sound in the clips: clips are silent by spec. The trailers carry the
+- Sound in the clips: clips are silent by spec. The trailer carries the
   game's own score and effects, rendered offline.
 
 ## Weak
@@ -98,7 +99,8 @@ Shots whose captions start a "Weak:" line, by section:
   flintlock.
 - features: mossback-sings.
 - clips: the-keelwarden, starfall, kitewick-casts-off.
-- trailer: the edit and music are V1's, re-staged on V2's subjects.
+- trailer: it opens hazy, and two shots are small in frame
+  ([TRAILER-30.md](trailer/TRAILER-30.md), What is still weak).
 
 ## Single-view shots
 
@@ -118,16 +120,20 @@ adapter also switches the governor off and sets the quality tier
 from the page. The patches it makes (keep the hero alive, stop
 natural spawns, no camera shake, a held field of view, the
 neighbours' overheard lines hidden) are page-side, in
-`tools/media/adapter.js`, and none changes play. Kitewick is set
+`tools/media/adapter.js`, and none changes play. So is the trailer's
+look (less blur and wind, a solid board trail, no storm wall, light
+shafts or loose loot), which only its shots ask for. Kitewick is set
 aloft through its own journey save (`zone.kitewick.restore`) and cast
 off through its own launch (`launch` and `takeLine`).
 
 ## How it was shot
 
-This library shows V2, the full remake. Everything in it was shot on
-2026-12-17 from the production build of commit `1d674b3`, served
+This library shows V2, the full remake. The stills and clips were shot
+on 2026-12-17 from the production build of commit `1d674b3`, served
 locally; the game's code last changed at `d5d15e8`, and the commits
-after it touch only `NEXT.md`. It replaces the V1 library shot on
+after it touch only `NEXT.md`. The trailer was shot the same way on
+2026-12-18 from commit `7066b90`, with the shots of `539e9cd`. The
+library replaces the V1 library shot on
 2026-12-01 at `7dfbbcf`: every V1 shot was re-shot, the ones whose
 subject V2 moved or remade were re-aimed (Kitewick's market, its
 wharf, the kite raid, which now hunts the Anchorhold ferry, the
@@ -148,12 +154,13 @@ panel). Nothing was dropped.
   frames, takes a screenshot and thaws it, and ffmpeg assembles the
   frames at 30 fps (libx264, CRF 28, `+faststart`, no audio). CSS
   animations are paused with the game between frames.
-- **Trailers** are recorded the same way at 1920x1080 and 1080x1920
-  with the HUD off, cut on a 104 bpm grid, and scored offline from the
-  game's audio code (`tools/media/trailer/audio.ts`).
+- **The trailer** is recorded the same way at 1920x1080 with the HUD
+  off, cut on a 104 bpm grid, scored offline from the game's audio code
+  (`tools/media/trailer/audio.ts`), and mastered over a layer of booms,
+  risers and hits (`tools/media/trailer/design-30.json`).
 - Every shot starts from a fresh save with `?media&fresh&nogov` (the
   title card with `?media&nogov`), the governor off, the phone quality
-  tier (medium; trailers high), a seeded RNG and natural spawns off.
+  tier (medium; the trailer high), a seeded RNG and natural spawns off.
   Most stage the scene directly: the story is stepped to the right
   quest with the game's own dev hooks, the hero is given that stage's
   gear and teleported, enemies are spawned, the hero cannot die and
@@ -207,12 +214,10 @@ frame, a clipped hero, debug overlays, or a frame that does not show
 what its caption says.
 
 Sizes: this folder is in git, so keep stills at their view's size
-(JPEG q80), clips under about 3 MB each, trailers under 15 MB, and the
-whole folder near 130 MB. One exception: the polished 30 s trailer
-(`trailer/sky-reach-trailer-30s.mp4`) runs near 11 Mbps so its wind,
-particles and fast moves never block, and has its own 45 MB cap
-(`trailers.maxMBFor` in `tools/media/floors.json`). The V1 library was
-about 100 MB; V2's denser islands make the same q80 stills about half
-again as heavy (zone/ went from 13 to 20 MB), so the V2 library is
-128 MB. If it must shrink, the
+(JPEG q80), clips under about 3 MB each, and the whole folder under
+170 MB. The trailer runs at about 11 Mbps so its wind, particles and
+fast moves never block. `tools/media/floors.json` (`trailers.files`)
+caps the master at 45 MB, the web copy at 24 MB and the loop at 8 MB.
+V2's denser islands make the same q80 stills about half again as heavy
+as V1's (zone/ went from 13 to 20 MB). If the folder must shrink, the
 clips are the place: raise a clip's `crf` in `clips.js`.
