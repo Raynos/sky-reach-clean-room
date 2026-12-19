@@ -130,6 +130,81 @@ window.MEDIA_ADAPTER = {
       const tel = fx.telegraph.bind(fx);
       fx.telegraph = (...a) => (A._tells === false ? undefined : tel(...a));
     }
+    // the trailer's look (A._look, set per shot; null leaves the game's own):
+    //   blur   scales the speed blur and the dive tunnel (the dive's smear hides her)
+    //   hurt   0 drops the red hurt edge and the low-health pulse
+    //   wind   scales the wind ribbons (rivers and updrafts, renderOrder 1890)
+    //   glow   scales the glow bridges (renderOrder 1900)
+    //   beams  false hides the painted shafts of light (renderOrder 1870), hard
+    //          white bars against an open sky
+    //   loot   false leaves dropped marks undrawn (they float and glow like HUD)
+    //   storm  false hides the Crown's storm wall (renderOrder 1700-1702), a flat
+    //          grey slab from far off
+    //   trail  'solid' draws the board's trail unbroken (a light every few
+    //          centimetres, not one a frame, which at speed is a dotted line)
+    //          and keeps a third of the falling-air streaks
+    //   part   false keeps the scenery between the lens and the hero whole (the
+    //          game thins it to a dither)
+    //   near   false keeps props solid however close the lens is (the game
+    //          dithers out what stands between its own camera and her)
+    // Every value is put back after the frame is drawn, so the game's own
+    // fades go on as they would.
+    const gf = g.fx, trails = gf.playerTrails.bind(gf);
+    let last = null;
+    gf.playerTrails = (dt) => {
+      const p = g.player.pos, was = last;
+      last = { x: p.x, y: p.y, z: p.z };
+      if (!A._look || A._look.trail !== 'solid') return trails(dt);
+      const glow = gf.fx.parts.glow, emit = glow.emit;
+      const d = was ? [was.x - p.x, was.y - p.y, was.z - p.z] : [0, 0, 0], len = Math.hypot(...d);
+      const n = len > 3 ? 1 : Math.max(1, Math.ceil(len / 0.05));
+      glow.emit = (o) => {
+        if (o.stretch !== undefined) { if (Math.random() < 0.34) emit.call(glow, o); return; }
+        for (let k = 0; k < n; k++) emit.call(glow, { ...o, x: o.x + d[0] * k / n, y: o.y + d[1] * k / n, z: o.z + d[2] * k / n, size: o.size * 0.6, a: o.a * 0.22 });
+      };
+      try { trails(dt); } finally { glow.emit = emit; }
+    };
+    const loot = g.orbView.update.bind(g.orbView);
+    g.orbView.update = (dt) => { if (!A._look || A._look.loot !== false) loot(dt); };
+    const eng = g.engine, draw = eng.render.bind(eng);
+    let tagged = null;
+    const tag = () => {
+      tagged = { wind: [], glow: [], storm: [], beams: [], near: null, hero: null };
+      eng.scene.traverse((o) => {
+        if (!o.isMesh) return;
+        const u = o.material && o.material.uniforms;
+        if (u && u.uNearDist) { tagged.near = u.uNearDist; tagged.hero = u.uHero; }
+        if (o.renderOrder === 1890 && u && u.uOn) tagged.wind.push(o);
+        else if (o.renderOrder === 1900 && u && u.uOn) tagged.glow.push(o);
+        else if (o.renderOrder === 1870) tagged.beams.push(o);
+        else if (o.renderOrder >= 1700 && o.renderOrder <= 1702) tagged.storm.push(o);
+      });
+    };
+    eng.render = (...a) => {
+      const L = A._look;
+      if (!L) return draw(...a);
+      if (!tagged || L.retag) { tag(); L.retag = false; }
+      const p = eng.post, keep = [p.radialBlur, p.dive, p.damage, p.lowHp];
+      if (L.blur !== undefined) { p.radialBlur *= L.blur; p.dive *= L.blur; }
+      if (L.hurt === 0) { p.damage = 0; p.lowHp = 0; }
+      const on = [];
+      const scale = (list, k) => { if (k === undefined) return; for (const o of list) { const u = o.material.uniforms.uOn; on.push([u, u.value]); u.value *= k; } };
+      scale(tagged.wind, L.wind);
+      scale(tagged.glow, L.glow);
+      if (L.near === false && tagged.near) { on.push([tagged.near, tagged.near.value]); tagged.near.value = 0; }
+      // with the hero at the lens there is no line of sight to clear
+      const at = L.part === false && tagged.hero ? tagged.hero.value.clone() : null;
+      if (at) tagged.hero.value.copy(eng.camera.position);
+      const vis = [];
+      if (L.storm === false) for (const o of tagged.storm) { vis.push([o, o.visible]); o.visible = false; }
+      if (L.beams === false) for (const o of tagged.beams) { vis.push([o, o.visible]); o.visible = false; }
+      try { return draw(...a); } finally {
+        [p.radialBlur, p.dive, p.damage, p.lowHp] = keep;
+        if (at) tagged.hero.value.copy(at);
+        for (const [u, v] of on) u.value = v;
+        for (const [o, v] of vis) o.visible = v;
+      }
+    };
     // Kitewick's overheard lines (src/world/kitewick/overheard.ts) float over
     // whoever speaks; in a still they read as a caption for the wrong thing
     const css = document.createElement('style');
@@ -351,6 +426,7 @@ window.MEDIA_ADAPTER = {
       const A = window.MEDIA_ADAPTER, g = A.g;
       if (g) { g.rig.cineTarget = 0; A._fov = null; A.stick(null); }
       A._tells = false;
+      A._look = null;
     },
     card: {
       title: 'SKY REACH', sub: 'Bring the wind home', end: 'The wind is a road', flash: false,
@@ -373,6 +449,7 @@ window.MEDIA_ADAPTER = {
         + ' .tcard{gap:1.6vh;background:radial-gradient(ellipse 46% 38% at 50% 50%,#2a142e66,#2a142e00 100%)}',
     },
     async cardScene(M, A) {
+      A._look = { wind: 0.55, storm: false, beams: false };
       A.clear();
       A.place(-110, 20, Math.PI / 2);
       const t0 = window.__media.frame;

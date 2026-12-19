@@ -221,6 +221,20 @@
   /** the story at quest `id` step `step`, without the level-up's pillar and ring going off in the shot */
   const quest = (A, id, step = 0) => { A.progress(id, step); if (A.g.fx) A.g.fx.levelPhrase = undefined; };
   const strike = async (M, A, n, gap = 12) => { for (let i = 0; i < n; i++) { await A.tap('attack', M, 3); await M.frames(gap); } };
+  /** foes that take every blow and stay up, so no swing meets empty air */
+  const tough = (list) => { for (const m of list) if (m) m.hp = m.maxHp = 1e7; return list; };
+  /** attack taps at these simulated frames (60 a second) after the recording starts */
+  const cadence = async (M, A, taps, what = 'attack') => { let f = 0; for (const t of taps) { if (t > f) { await M.frames(t - f); f = t; } await A.tap(what, M, 2); f += 3; } };
+  /** a kite raider gliding in on his kite from `from` to land at `to` in secs */
+  const glide = (A, from, to, secs) => {
+    const m = A.g.combat.spawnOne('kite_raider', A.V(...to), 1, { engaged: true });
+    m.home.set(...to); m.aux.set(...from);
+    m.aux2.set((from[0] + to[0]) / 2, Math.max(from[1], to[1]) + 2, (from[2] + to[2]) / 2);
+    m.pos.set(...from);
+    m.kinematic = true; m.grounded = false; m.fx.kite = 1;
+    m.state = 'spawn'; m.attackId = 'glide'; m.stateTime = 0; m.stateDur = secs;
+    return m;
+  };
   T.t30 = { dolly, ride, face, steer, edge, way, river };
 
   T.shots.push(
@@ -240,7 +254,7 @@
       const c = () => k.node.position, n = 3.4 * 60;
       let f = 0, kk = 0;
       M.cam({
-        pos: () => { kk = ease(Math.min(1, f++ / n)); const b = lerp(0.3, 1.0, kk), r = lerp(112, 84, kk); return [c().x + Math.sin(b) * r, c().y + lerp(30, 16, kk), c().z + Math.cos(b) * r]; },
+        pos: () => { kk = ease(Math.min(1, f++ / n)); const b = lerp(0.3, 1.0, kk), r = lerp(88, 60, kk); return [c().x + Math.sin(b) * r, c().y + lerp(22, 11, kk), c().z + Math.cos(b) * r]; },
         at: () => [c().x, c().y + 6, c().z], fov: 50,
       });
       await M.secs(0.1);
@@ -253,56 +267,52 @@
       let f = 0, kk = 0;
       M.cam({
         pos: () => { kk = ease(Math.min(1, f++ / n)); const s = A.site('mossback'); return [s.x + lerp(84, 64, kk), s.y + lerp(12, 6, kk), s.z + lerp(70, 80, kk)]; },
-        at: () => { const s = A.site('mossback'); return [s.x - lerp(6, 0, kk), s.y - 6, s.z]; }, fov: 50,
+        at: () => { const s = A.site('mossback'); return [s.x - lerp(6, 0, kk), s.y - 12, s.z]; }, fov: 50,
       });
-      await M.secs(0.1);
-    } },
-    { name: 't30-underglow', trailer: true, dur: 3.0, async setup(M, A) {
-      quest(A, 'mq07'); A.clear();
-      A.place(-122, 64, 0, null, 150);
-      dolly(M, [-214, 24, -28], [-196, 44, -6], [-110, 140, 70], [-104, 160, 76], 3.2, 62);
       await M.secs(0.1);
     } },
     // ---------------------------------------------------------------- act 2, the play
     { name: 't30-kite-run', trailer: true, dur: 3.0, async setup(M, A) {
       quest(A, 'mq05'); A.clear();
-      river(A, 'kite_run', 0.32, 16);
-      ride(M, A, { b: [0.3, 0.75], r: [6.2, 5.2], h: [1.7, 2.1], look: 1.0, secs: 3.4, fov: 55, turn: 0.04 });
+      river(A, 'spine_run', 0.35, 16);
+      ride(M, A, { b: [0.35, 0.8], r: [5.4, 4.6], h: [0.9, 1.4], look: 1.0, secs: 3.4, fov: 55, turn: 0.04 });
       await M.secs(0.2);
     } },
-    { name: 't30-glow-bridge', trailer: true, dur: 2.8, async setup(M, A, T) {
+    { name: 't30-glow-bridge', trailer: true, dur: 2.8, look: { glow: 1.7 }, async setup(M, A, T) {
+      // the long bridge in the Heights, from the camp end: the lens leads from above, so the span reads as a road of light
       quest(A, 'mq05'); A.clear();
-      const yaw = ang(-93, 60, -91, 90);
-      A.board(-93, 252.5, 56, yaw, 12);
+      const L = way(A, 'glow:heights_dock-kite_camp').path, n = L.length - 1, p = L[n - 5], q = L[n - 8], yaw = ang(p.x, p.z, q.x, q.z);
+      A.board(p.x, p.y + 1, p.z, yaw, 14);
       A.stick({ x: 0, y: 1 });
       steer(T, A, yaw);
       await M.secs(0.3);
-      ride(M, A, { yaw, b: [1.75, 1.35], r: [11, 9], h: [-2.6, -1.4], look: 0.6, ahead: 2, secs: 3.2, fov: 50, smoothY: 0.2 });
+      ride(M, A, { yaw, b: [0.35, 0.75], r: [7, 6], h: [3.2, 2.4], look: 0.5, secs: 3.2, fov: 55, smoothY: 0.2 });
       await M.secs(0.1);
     }, async after(M, A) { A.stick(null); } },
-    { name: 't30-vent', trailer: true, dur: 2.6, async setup(M, A, T) {
+    { name: 't30-rope', trailer: true, dur: 2.8, async setup(M, A, T) {
+      // a sprint over a rope bridge, the lens backing away ahead of her
       quest(A, 'mq05'); A.clear();
-      const w = way(A, 'vent:kitewick-goatfell').from.pos, to = way(A, 'vent:kitewick-goatfell').to.pos;
-      const yaw = ang(w.x, w.z, to.x, to.z);
-      A.place(w.x - Math.sin(yaw) * 3, w.z - Math.cos(yaw) * 3, yaw, null, w.y + 6);
+      const w = way(A, 'rope:northgate-brackenfold'), a = w.from.pos, b = w.to.pos, yaw = ang(a.x, a.z, b.x, b.z), k = 0.3;
+      const x = lerp(a.x, b.x, k), z = lerp(a.z, b.z, k);
+      A.place(x, z, yaw, null, lerp(a.y, b.y, k) + 4);
       steer(T, A, yaw);
-      // the lens on the far side of the vent, low, looking back at her as she is thrown up past it
-      const P = A.g.player, cx = w.x + Math.sin(yaw) * 9 + Math.cos(yaw) * 3, cz = w.z + Math.cos(yaw) * 9 - Math.sin(yaw) * 3;
-      M.cam({ pos: () => [cx, w.y + 1.2 + Math.max(0, P.pos.y - w.y) * 0.35, cz], at: () => [P.pos.x, P.pos.y + 1, P.pos.z], fov: 55 });
-      A.stick({ x: 0, y: 1 });
-      await M.secs(0.35);
-    }, async action(M, A) { await M.secs(0.5); A.stick(null); } },
+      A.stick({ x: 0, y: 1 }); A.hold('sprint', true);
+      await M.secs(0.6);
+      ride(M, A, { yaw, b: [0.08, 0.2], r: [4.6, 3.8], h: [1.3, 1.5], look: 1.0, secs: 3.2, fov: 52, smoothY: 0.3 });
+      await M.secs(0.1);
+    }, async after(M, A) { A.stick(null); A.hold('sprint', false); } },
     { name: 't30-dive', trailer: true, dur: 3.2, async setup(M, A, T) {
       quest(A, 'mq05'); A.clear();
-      const yaw = 0.3, P = A.g.player;
-      A.place(-40, -175, yaw, 345);
+      const yaw = 1.2;
+      A.place(-60, -150, yaw, 345);
       // the stick forward stoops her into a steep dive along yaw; the dive's own lens widening
       // (rig.fovKick) is held off, so the held lens keeps her size
       T.pre = () => { A.g.rig.yaw = yaw; A.g.rig.fovKick = 0; };
       A.stick({ x: 0, y: 1 });
-      await M.secs(1.3);
-      ride(M, A, { yaw, b: [1.6, 1.15], r: [4.2, 3.6], h: [0.5, 0.8], look: 0.3, secs: 3.4, fov: 50 });
-    }, async action(M, A) { await M.secs(1.2); await A.tap('board', M, 3); }, async after(M, A) { A.stick(null); } },
+      await M.secs(1.0);
+      // below and ahead of her, looking back up at her face as she comes down
+      ride(M, A, { yaw, b: [0.7, 0.45], r: [3.6, 4.0], h: [-1.6, 0.6], look: 0.5, secs: 3.0, fov: 52 });
+    }, async action(M, A) { await M.secs(1.1); await A.tap('board', M, 3); }, async after(M, A) { A.stick(null); } },
     { name: 't30-crown-gull', trailer: true, dur: 3.2, async setup(M, A) {
       quest(A, 'mq09'); A.clear();
       const I = A.isle('storm_crown');
@@ -319,50 +329,70 @@
       });
       await M.secs(0.1);
     } },
-    { name: 't30-updraft', trailer: true, dur: 3.0, async setup(M, A) {
+    { name: 't30-updraft', trailer: true, dur: 3.0, async setup(M, A, T) {
+      // the great updraft throws her up past the isles: the lens leads, a little above, the Reach falling away below
       quest(A, 'mq07'); A.clear();
-      A.board(104, 150, 108, 0.8, 4);
+      const yaw = 1.2;
+      A.board(106, 205, 106, yaw, 2);
+      T.pre = () => { A.g.player.boardYaw = A.g.player.yaw = yaw; };
       await M.secs(0.6);
-      ride(M, A, { yaw: 0.8, b: [0.5, 1.2], r: [5.5, 4.5], h: [-2.4, -1.2], look: 1.6, secs: 3.4, fov: 58 });
+      ride(M, A, { yaw, b: [0.75, 0.35], r: [4.6, 3.8], h: [2.0, 0.9], look: 0.9, secs: 3.4, fov: 60 });
       await M.secs(0.1);
     } },
-    { name: 't30-gust', trailer: true, dur: 2.6, async setup(M, A, T, c) {
+    { name: 't30-gust', trailer: true, dur: 2.8, async setup(M, A, T, c) {
+      // Goatfell's rim from the side, the drop in frame: the gust throws three goats off it, tumbling
       quest(A, 'mq05'); A.god(true); A.clear();
-      const I = A.isle('goatfell'), b = 0.42, e = edge(A, I.x, I.z, b, 300);
-      const hx = e.x - Math.sin(b) * 5.5, hz = e.z - Math.cos(b) * 5.5;
+      const I = A.isle('goatfell'), b = 1.5, e = edge(A, I.x, I.z, b, 300), f = [Math.sin(b), Math.cos(b)], s = [Math.sin(b + Math.PI / 2), Math.cos(b + Math.PI / 2)];
+      const hx = e.x - f[0] * 5, hz = e.z - f[1] * 5;
       A.place(hx, hz, b, null, 300);
       await M.frames(4);
-      // high enough that the gust throws them rather than kills them
-      c.foes = [-0.6, 0, 0.6].map((o, i) => A.spawn(i === 1 ? 'goat_rare' : 'goat', hx + Math.sin(b + o) * 2.8, hz + Math.cos(b + o) * 2.8, { from: 300, level: 11 }));
+      c.b = b;
+      c.foes = tough([-0.5, 0, 0.5].map((o, i) => A.spawn(i === 1 ? 'goat_rare' : 'goat', hx + Math.sin(b + o) * 2.9, hz + Math.cos(b + o) * 2.9, { from: 300, level: 5 })));
       for (const m of c.foes) if (m) m.yaw = b + Math.PI;
-      // out over the drop beside the goats, looking back at her face: they are blown out past the lens
-      const P = A.g.player.pos, side = b + Math.PI / 2;
-      const ex = hx + Math.sin(b) * 7.5, ez = hz + Math.cos(b) * 7.5;
-      dolly(M, [ex + Math.sin(side) * 3.6, P.y + 1.0, ez + Math.cos(side) * 3.6], [ex + Math.sin(side) * 2.4, P.y + 1.5, ez + Math.cos(side) * 2.4], [hx, P.y + 1.2, hz], [hx + Math.sin(b), P.y + 1.0, hz + Math.cos(b)], 3, 46);
-      await A.tap('attack', M, 3);
-      await M.frames(6);
-      // after the gust she would turn inland, her back to the lens: hold her facing out over the drop
-      let n = 0;
-      T.pre = () => { if (++n > 12) A.g.player.yaw = b; };
-    }, async action(M, A) { await M.frames(3); await A.tap('skill', M, 3); } },
-    { name: 't30-xbow', trailer: true, dur: 2.4, async setup(M, A, T, c) {
+      const P = A.g.player, y = P.pos.y;
+      const at2 = (d, w, h) => [hx + f[0] * d + s[0] * w, y + h, hz + f[1] * d + s[1] * w];
+      dolly(M, at2(4.0, 6.2, 1.2), at2(5.8, 5.8, 1.5), at2(1.9, 0, 1.2), at2(4.4, 0, 1.9), 2.2, 54);
+      // a longer hang once they are thrown, so the tumble reads
+      T.pre = () => { P.yaw = b; if (c.thrown) for (const m of c.foes) if (m && m.state === 'airborne') m.vel.y += 0.2; };
+      await M.secs(0.5);
+    }, async action(M, A, T, c) {
+      await M.frames(8);
+      await A.tap('skill', M, 3);
+      await M.frames(14);
+      // the gust's own shove spreads them; give all three one clear arc out over the drop
+      c.foes.forEach((m, i) => { if (!m) return; const a = c.b + (i - 1) * 0.28; m.grounded = false; m.state = 'airborne'; m.stateTime = 0; m.kv.set(0, 0, 0); m.vel.set(Math.sin(a) * (3.0 + i * 0.9), 7.0 + i * 0.8, Math.cos(a) * (3.0 + i * 0.9)); m.leftGroundY = m.airPeakY = m.pos.y; });
+      c.thrown = true;
+    } },
+    { name: 't30-xbow', trailer: true, dur: 3.0, async setup(M, A, T, c) {
+      // down the bellows crossbow's sights from Goatfell's rim: pirates glide in on red kites, and the bolts knock them out of the air
       quest(A, 'mq05'); A.god(true); A.clear();
       const I = A.isle('goatfell'), b = -2.2, e = edge(A, I.x, I.z, b, 300);
-      const hx = e.x - Math.sin(b) * 14, hz = e.z - Math.cos(b) * 14;
+      const hx = e.x - Math.sin(b) * 6, hz = e.z - Math.cos(b) * 6;
       A.place(hx, hz, b, null, 300);
       await M.frames(4);
-      const m = A.spawn('goat', e.x - Math.sin(b) * 2, e.z - Math.cos(b) * 2, { from: 300, engaged: false });
-      if (m) m.yaw = b + Math.PI;
-      c.m = m;
-      M.cam({ yaw: b, pitch: -0.04, dist: 0 });
+      const g = A.g, P = g.player, y = P.pos.y;
+      const at2 = (d, w, h) => [hx + Math.sin(b) * d + Math.cos(b) * w, y + h, hz + Math.cos(b) * d - Math.sin(b) * w];
       await A.tap('swap', M);
-      await M.secs(0.5);
-      A.hold('aim', true);
-      await M.secs(0.3);
+      let i = 0, yaw = b, pitch = 0.12;
+      const aim = () => {
+        const m = (c.foes || [])[i];
+        if (m) { const dx = m.pos.x - P.pos.x, dy = m.pos.y + 1.0 - (P.pos.y + 1.6), dz = m.pos.z - P.pos.z; const ty = Math.atan2(dx, dz), tp = Math.atan2(dy, Math.hypot(dx, dz)); yaw += wrap(ty - yaw) * 0.16; pitch += (tp - pitch) * 0.16; }
+        g.rig.yaw = yaw; g.rig.pitch = pitch;
+      };
+      c.next = () => { i++; };
+      T.pre = aim;
+      await M.secs(0.4);
+      c.foes = [glide(A, at2(17, -5, 4), at2(5, -1, 1.5), 4.6), glide(A, at2(18, 5, 4), at2(5, 2, 1.5), 5.4), glide(A, at2(19, -2, 5.5), at2(5, -1, 1.5), 6.2)];
       A.hold('attack', true);
-      await M.secs(1.2);
-    }, async action(M, A) { await M.secs(0.3); A.hold('attack', false); await M.secs(1.5); A.hold('aim', false); } },
-    { name: 't30-skiff', trailer: true, dur: 2.6, async setup(M, A, T) {
+      await M.secs(1.3);
+    }, async action(M, A, T, c) {
+      await M.frames(16); A.hold('attack', false);
+      await M.frames(8); c.next(); A.hold('attack', true);
+      await M.frames(26); A.hold('attack', false);
+      await M.frames(8); c.next(); A.hold('attack', true);
+      await M.frames(26); A.hold('attack', false);
+    } },
+    { name: 't30-skiff', trailer: true, look: { part: false }, dur: 2.6, async setup(M, A, T, c) {
       quest(A, 'mq05'); A.clear();
       const it = A.g.sites.interactable('skiff_0');
       const q = it.anchor ? it.anchor.position : it.pos;
@@ -373,135 +403,96 @@
       const P = A.g.player, v = P.vehicle, yaw = ang(q.x, q.z, 30, 46);
       if (v) { v.yaw = yaw; v.speed = v.cruise * 1.3; }
       P.pos.y += 14;
-      steer(T, A, yaw);
+      c.yaw = yaw;
+      // a slow bank to starboard, so she is flying it, not sitting in it
+      let f = 0;
+      T.pre = () => { A.g.rig.yaw = yaw + Math.min(0.9, Math.max(0, f++ - 60) * 0.007); };
       A.stick({ x: 0, y: 1 });
       A.hold('sprint', true);
       await M.secs(1.2);
-      ride(M, A, { yaw, b: [1.35, 0.8], r: [9, 7.5], h: [0.5, 1.6], look: 0.8, ahead: 1, secs: 3, fov: 52 });
+      ride(M, A, { yaw, b: [1.55, 2.15], r: [8.4, 6.4], h: [0.9, 1.9], look: 0.8, ahead: 1, secs: 3, fov: 52 });
       await M.secs(0.1);
     }, async after(M, A) { A.stick(null); A.hold('sprint', false); } },
-    { name: 't30-ride-mossback', trailer: true, dur: 2.6, async setup(M, A) {
-      quest(A, 'mq07', 1); A.clear();
-      const q = A.site('mossback');
-      A.place(q.x, q.z, 0, null, q.y + 40);
-      await M.secs(1);
-      const P = A.g.player.pos, o = [P.x - q.x, P.y - q.y, P.z - q.z];
-      const hp = () => { const s = A.site('mossback'); return [s.x + o[0], s.y + o[1], s.z + o[2]]; };
-      // his heading, from his own motion
-      let last = { ...A.site('mossback') };
-      await M.frames(6);
-      const s1 = A.site('mossback'), hd = Math.atan2(s1.x - last.x, s1.z - last.z);
-      const n = 3 * 60;
-      let f = 0, kk = 0;
-      // off his flank and a little ahead, low, looking up at her on his back
-      M.cam({
-        pos: () => { kk = ease(Math.min(1, f++ / n)); const h = hp(), b = hd + lerp(1.0, 0.7, kk), r = lerp(15, 11, kk); return [h[0] + Math.sin(b) * r, h[1] + lerp(-1.5, 0, kk), h[2] + Math.cos(b) * r]; },
-        at: () => { const h = hp(); return [h[0], h[1] + 0.8, h[2]]; }, fov: 50,
-      });
-      face(A, (() => { const h = hp(); return [h[0] + Math.sin(hd + 0.85) * 13, h[1], h[2] + Math.cos(hd + 0.85) * 13]; })(), 0.4);
-      await M.secs(0.1);
-    } },
-    { name: 't30-raid', trailer: true, dur: 2.6, async setup(M, A) {
+    { name: 't30-raid', trailer: true, dur: 3.2, async setup(M, A, T, c) {
+      // the kite raid on the ferry: pirates drop in under red kites; she cuts the first two down as
+      // they land and the war fan's gust blows the rest off the deck
       quest(A, 'mq05'); A.god(true); A.clear();
       await M.until(() => A.site('ferry_deck').y > 0, 900);
-      const q = A.site('ferry_deck');
-      A.place(q.x, q.z, 0, q.y + 0.3);
+      const q = A.site('ferry_deck'), yaw = -Math.PI / 2, P = A.g.player;
+      A.place(q.x + 1, q.z, yaw, q.y + 0.3);
+      await M.secs(0.3);
       A.hideClutter();
-      A._allowAdd = true;
-      A.g.director.startHappening('kite_raid');
-      const near = () => A.g.combat.enemies.filter((m) => m.alive && /raider/.test(m.defId) && m.pos.distanceTo(A.g.player.pos) < 30);
-      await M.until(() => near().length >= 2, 1800);
-      A._allowAdd = false;
-      const p = A.g.player.pos, c = near();
-      const cx = c.reduce((s, m) => s + m.pos.x, 0) / Math.max(1, c.length), cz = c.reduce((s, m) => s + m.pos.z, 0) / Math.max(1, c.length);
-      const b = Math.atan2(cx - p.x, cz - p.z);
-      face(A, [cx, p.y, cz], 0);
-      dolly(M, [p.x - Math.sin(b + 0.5) * 9, p.y + 2, p.z - Math.cos(b + 0.5) * 9], [p.x - Math.sin(b + 0.2) * 7, p.y + 1.4, p.z - Math.cos(b + 0.2) * 7], [cx, p.y + 5, cz], [cx, p.y + 4, cz], 3, 58);
-      await M.secs(0.1);
-    } },
-    { name: 't30-keelwarden', trailer: true, dur: 2.6, async setup(M, A, T, c) {
-      quest(A, 'mq05'); A.god(true); A.clear();
-      const hx = 26, hz = 40, b = Math.PI / 4;
-      A.place(hx, hz, b, null, 150);
-      await M.frames(4);
-      const bx = hx + Math.sin(b) * 7.5, bz = hz + Math.cos(b) * 7.5;
-      const m = A.spawn('boss_keelwarden', bx, bz, { from: 150, level: 6 });
-      c.m = m;
-      if (m && !A.g.director.boss) A.g.director.boss = m;
-      // low off her side, a little to her front: her face left, the Keelwarden towering right
-      const P = A.g.player.pos, ax = hx + Math.sin(b) * 3.2, az = hz + Math.cos(b) * 3.2;
-      dolly(M, [hx + Math.sin(b + 1.45) * 8.5, P.y + 0.8, hz + Math.cos(b + 1.45) * 8.5], [hx + Math.sin(b + 1.25) * 7.5, P.y + 1.3, hz + Math.cos(b + 1.25) * 7.5], [ax, P.y + 3.4, az], [ax, P.y + 3.6, az], 3, 62);
-      await M.secs(0.3);
-    }, async action(M, A) { await strike(M, A, 3); await A.tap('skill', M, 3); } },
-    { name: 't30-castoff', trailer: true, dur: 9.0, async setup(M, A) {
-      quest(A, 'mq08', 2); A.clear();
-      const k = A.g.zone.kitewick;
-      // the hero off the town (on the Orchard isle), so the crew takes it up without a hand-off pause
-      A.place(-188, 3, 0, null, 270);
-      k.launch('handoff', 'high');
-      k.takeLine();
-      await M.until(() => k.state.phase === 'sailing', 1200);
-      const n = () => k.node.position;
-      const n0 = { ...n() };
-      let f = 0, kk = 0;
-      M.cam({
-        pos: () => { kk = ease(Math.min(1, f++ / (4.4 * 60))); return [n0.x + 74 - kk * 10, n0.y + 4 + kk * 8, n0.z + 82 - kk * 8]; },
-        at: () => [n().x, n().y + 8, n().z], fov: 55,
-      });
-      await M.secs(0.1);
-    } },
-    { name: 't30-broadside', trailer: true, dur: 3.0, async setup(M, A) {
-      quest(A, 'mq09'); A.clear();
-      const k = A.town('broadside', 'starboard');
-      await M.frames(2);
-      const s = A.site('kitewick_square');
-      A.place(s.x, s.z, 0, s.y + 0.3);
-      const t = k.node.position, g = A.site('gull_deck');
-      const mx = (t.x + g.x) / 2, my = (t.y + g.y) / 2, mz = (t.z + g.z) / 2, dx = g.x - t.x, dz = g.z - t.z, l = Math.hypot(dx, dz) || 1;
-      const nx = -dz / l, nz = dx / l;
-      dolly(M, [mx + nx * 70 - dx / l * 50, my + 4, mz + nz * 70 - dz / l * 50], [mx + nx * 95 - dx / l * 10, my + 22, mz + nz * 95 - dz / l * 10], [mx - dx / l * 10, my, mz - dz / l * 10], [mx, my + 2, mz], 3.4, 55);
-      await M.secs(0.1);
-    } },
-    { name: 't30-vane', trailer: true, dur: 2.6, async setup(M, A, T, c) {
+      const y = P.pos.y, hx = P.pos.x, hz = P.pos.z;
+      const at2 = (d, w, h) => [hx + Math.sin(yaw) * d + Math.cos(yaw) * w, y + h, hz + Math.cos(yaw) * d - Math.sin(yaw) * w];
+      c.foes = [glide(A, at2(11, -2, 8), at2(2.0, -0.2, 0.05), 1.55), glide(A, at2(14, 2.5, 9), at2(2.4, 0.6, 0.05), 2.1), glide(A, at2(17, -3, 10), at2(4.2, -0.6, 0.05), 2.5)];
+      // the deck is a moving ferry: the glides land where it will be, and the lens rides with her
+      const prev = { ...A.site('ferry_deck') };
+      T.pre = () => {
+        const s = A.site('ferry_deck'), dx = s.x - prev.x, dy = s.y - prev.y, dz = s.z - prev.z;
+        prev.x = s.x; prev.y = s.y; prev.z = s.z;
+        for (const m of c.foes) if (m.fx.kite) for (const v of [m.home, m.aux, m.aux2]) { v.x += dx; v.y += dy; v.z += dz; }
+        P.yaw = yaw; P.guardT = 6;
+      };
+      ride(M, A, { yaw, b: [1.0, 1.15], r: [5.0, 4.5], h: [0.9, 1.1], look: [2.3, 1.5], ahead: 1.5, secs: 2.6, fov: 58 });
+      await M.secs(0.75);
+    }, async action(M, A) { await cadence(M, A, [38, 73]); await M.frames(28); await A.tap('skill', M, 3); } },
+    { name: 't30-vane', trailer: true, dur: 3.0, async setup(M, A, T, c) {
+      // the duel on the chained Crown: the lens on the sun's side, off her front, Harrow's shoulder toward us
       quest(A, 'mq10'); A.god(true); A.clear();
       const hx = -8, hz = -22, b = 0.6;
       A.place(hx, hz, b, null, 490);
       await M.frames(4);
-      const bx = hx + Math.sin(b) * 4.5, bz = hz + Math.cos(b) * 4.5;
+      const bx = hx + Math.sin(b) * 2.15, bz = hz + Math.cos(b) * 2.15;
       const m = A.spawn('boss_vane', bx, bz, { from: 490, level: 12 });
-      c.m = m;
+      c.m = m; tough([m]);
       if (m && !A.g.director.boss) A.g.director.boss = m;
-      const P = A.g.player.pos, mx = hx + Math.sin(b) * 2.2, mz = hz + Math.cos(b) * 2.2;
-      // off her front quarter, Harrow across from her, the chained pylons behind
-      dolly(M, [mx + Math.sin(b - 1.3) * 5.4, P.y + 1.2, mz + Math.cos(b - 1.3) * 5.4], [mx + Math.sin(b - 1.5) * 4.6, P.y + 1.4, mz + Math.cos(b - 1.5) * 4.6], [mx, P.y + 1.5, mz], [mx, P.y + 1.6, mz], 3, 48);
-      await M.secs(0.3);
-    }, async action(M, A) { await strike(M, A, 2); await A.tap('skill', M, 3); await strike(M, A, 1); } },
-    { name: 't30-zephra', trailer: true, dur: 2.8, async setup(M, A, T, c) {
-      quest(A, 'mq10'); A.god(true); A.clear();
-      const hx = -8, hz = -22, b = 0.6;
-      A.place(hx, hz, b, null, 490);
-      await M.frames(4);
-      c.m = A.spawn('boss_zephra', hx + Math.sin(b) * 18, hz + Math.cos(b) * 18, { from: 490, level: 12 });
+      const P = A.g.player, y = P.pos.y, mx = hx + Math.sin(b) * 1.1, mz = hz + Math.cos(b) * 1.1;
+      dolly(M, [mx + Math.sin(b + 1.4) * 5.0, y + 1.0, mz + Math.cos(b + 1.4) * 5.0], [mx + Math.sin(b + 1.2) * 4.2, y + 1.2, mz + Math.cos(b + 1.2) * 4.2], [mx, y + 1.35, mz], [mx, y + 1.45, mz], 3.2, 48);
+      const ox = P.pos.x, oz = P.pos.z;
+      // she steps into each blow; he holds his ground, and rocks back on his heels when it lands
+      let rock = 0;
+      T.pre = () => {
+        const sw = P.swing ? Math.sin(Math.min(1, P.swingT) * Math.PI) * 0.55 : 0;
+        P.pos.x = ox + Math.sin(b) * sw; P.pos.z = oz + Math.cos(b) * sw; P.yaw = b; P.guardT = 6;
+        if (!m) return;
+        const hit = P.swing && P.swingHitDone;
+        if (hit && !c.was) { rock = 1; m.state = 'stagger'; m.stateTime = 0; m.stateDur = 0.5; }
+        c.was = hit;
+        rock *= 0.93;
+        if (m.state !== 'stagger' || m.stateTime > 0.45) { m.state = 'recover'; m.stateTime = 0; m.stateDur = 9; m.atk = null; }
+        m.pos.x = bx + Math.sin(b) * 0.5 * rock; m.pos.z = bz + Math.cos(b) * 0.5 * rock; m.yaw = b + Math.PI; m.kv.set(0, 0, 0); m.vel.set(0, 0, 0);
+      };
       await M.secs(0.6);
-      // low beside her, looking up past her to the chained gale
-      const P = A.g.player.pos, cb = b + 1.0;
-      const cam0 = [hx + Math.sin(cb) * 5.4, P.y + 0.6, hz + Math.cos(cb) * 5.4];
-      face(A, cam0, -0.75);
-      const z = c.m ? c.m.pos : { x: hx + Math.sin(b) * 18, y: P.y + 10, z: hz + Math.cos(b) * 18 };
-      T.note('zephra at ' + [z.x - hx, z.y - P.y, z.z - hz].map((v) => v.toFixed(1)).join(','));
-      const lx = hx + Math.sin(b) * 2.2, lz = hz + Math.cos(b) * 2.2;
-      dolly(M, cam0, [hx + Math.sin(cb + 0.12) * 4.9, P.y + 0.5, hz + Math.cos(cb + 0.12) * 4.9], [lx, P.y + 3.6, lz], [lx, P.y + 3.9, lz], 3.2, 74);
+    }, async action(M, A) { await cadence(M, A, [24, 59, 94]); } },
+    { name: 't30-ride-zephra', trailer: true, dur: 3.2, async setup(M, A, T, c) {
+      // the heroic shot: her board carves round the Crown's sky with Zephra coiling alongside
+      quest(A, 'mq10'); A.god(true); A.clear();
+      const P = A.g.player, I = A.isle('storm_crown'), cx = 0, cz = -10, y = I.y + 38, R = 40;
+      A.place(cx, cz, 0, null, I.y + 30);
+      await M.frames(4);
+      const z = c.m = A.spawn('boss_zephra', cx, cz, { from: I.y + 30, level: 12 });
+      let a = 2.2;
+      const at = () => [cx + Math.cos(a) * R, y, cz + Math.sin(a) * R];
+      A.board(...at(), Math.atan2(-Math.sin(a), Math.cos(a)), 16);
+      const step = () => {
+        a += 18 / R / 60;
+        const [x, , w] = at(), yaw = Math.atan2(-Math.sin(a), Math.cos(a));
+        P.pos.set(x, y, w); P.vel.set(Math.sin(yaw) * 18, 0, Math.cos(yaw) * 18); P.yaw = P.boardYaw = yaw; P.boardLean = 0.35;
+        if (z) { z.boss.c.set(cx, y - 9.2, cz); z.boss.r = R + 5 + 5; z.boss.angle = a - 0.13; z.state = 'idle'; z.stateTime = 0; z.stateDur = 99; }
+      };
+      T.pre = step;
+      await M.secs(0.6);
+      ride(M, A, { b: [0.15, -0.15], r: [5.0, 4.4], h: [0.3, 0.8], look: 1.5, secs: 3.4, fov: 58, turn: 1 });
+      T.note('zephra at ' + [z.pos.x - P.pos.x, z.pos.y - P.pos.y, z.pos.z - P.pos.z].map((v) => v.toFixed(1)).join(','));
       await M.secs(0.1);
     } },
-    { name: 't30-gale-road', trailer: true, dur: 3.0, async setup(M, A, T) {
-      quest(A, 'mq10'); A.clear();
-      river(A, 'gale_road', 0.45, 16);
-      const P = A.g.player;
-      steer(T, A, () => Math.atan2(P.vel.x, P.vel.z));
-      A.stick({ x: 0, y: 1 });
-      await M.secs(0.5);
-      ride(M, A, { b: [-0.9, -0.3], r: [6, 4.5], h: [0.2, 0.9], look: 1.1, secs: 3.4, fov: 55, turn: 0.04 });
-      await M.secs(0.1);
-    }, async after(M, A) { A.stick(null); } },
   );
+  // every t30 shot starts from the trailer's look (adapter A._look): the speed blur at 30%, no
+  // hurt tint, the wind ribbons thinned, the board's trail a ribbon, no storm wall, light shafts or loose loot; a shot's own `look` adds to it
+  for (const s of T.shots) {
+    if (!s.name.startsWith('t30-') || s.looked) continue;
+    const setup = s.setup;
+    s.setup = function (M, A, T, c) { A._look = { blur: 0.3, hurt: 0, wind: 0.55, trail: 'solid', near: false, storm: false, beams: false, loot: false, retag: true, ...(s.look || {}) }; return setup.call(this, M, A, T, c); };
+    s.looked = true;
+  }
 })();
