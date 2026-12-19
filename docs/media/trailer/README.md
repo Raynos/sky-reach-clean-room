@@ -22,8 +22,15 @@ itself, cut to its own score.
 Watch [the master](sky-reach-trailer-30s.mp4), [the web
 copy](sky-reach-trailer-30s-web.mp4) or [the
 loop](sky-reach-trailer-30s-loop.mp4). All are H.264 High at 30 fps. The
-loop is the first 25.9 s, the shots before the title card, so it crops
+loop is the first 25.93 s, the shots before the title card, so it crops
 cleanly on a tall screen.
+
+This master holds 899 frames, one short of 30 s, and its card starts a
+frame early, at 25.93 s. The loop was cut a frame shorter to match, so
+the card never flashes at its end. A remake has all 900, with the card
+at 25.97 s. It also draws the wind fainter behind the card, and no light
+shafts on the Crown in the wind-river shot: that look was set after
+those two takes were recorded.
 
 - What: 15 shots and a card in three acts: the world (the whole Reach,
   Kitewick under its kite sail, Old Mossback, the Cinder Gull), the play
@@ -41,3 +48,17 @@ cleanly on a tall screen.
   effects, rendered offline, over a layer of booms, risers and hits.
   Staging is the same as the stills: the story is stepped to the right
   quest, foes are spawned, the hero cannot die, lenses are held.
+
+## Remaking it
+
+One command, with `serve.mjs` running on a build ("Re-shooting it" in
+`../README.md`):
+
+```sh
+node tools/media/shoot.mjs trailer
+```
+
+It records the shots and the card, renders the score, cuts, masters and
+reviews, and replaces the four files here only when the review passes.
+After a change to the edit or the sound alone, `trailer/make.mjs --from
+<frames>` does the same from frames already recorded, in about a minute.

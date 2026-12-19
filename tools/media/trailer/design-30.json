@@ -1,5 +1,6 @@
 {
-  "about": "The sound-design layer of the trailer-30 cut, for polish.mjs (seconds on the trailer's clock; a beat of 104 bpm is 0.577 s). Booms on the cover and on the act change into the spectacle (beat 34); a wind swell out of the cover, a riser into the 8 s hit (beat 14) and one into the raid; whooshes on the moves; hits on every blow that lands; the score ducked under act one and the risers, so the play and the spectacle open up; a sting under the card (beat 45). levels: the ride over the finished mix, for levels.mjs (seconds, dB).",
+  "about": "The sound-design layer of the trailer-30 cut, for polish.mjs (seconds on the trailer's clock; a beat of 104 bpm is 0.577 s). Booms on the cover and on the act change into the spectacle (beat 34); a wind swell out of the cover, a riser into the 8 s hit (beat 14) and one into the raid; whooshes on the moves; hits on every blow that lands; the score ducked under act one and the risers, so the play and the spectacle open up; a sting under the card (beat 45). levels: the ride over the finished mix, for levels.mjs (seconds, dB). scoreTrim: the score sounds that many seconds after the cuts, so make.mjs starts it that much earlier.",
+  "scoreTrim": 0.045,
   "booms": [
     [
       0,
