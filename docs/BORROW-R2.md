@@ -1,53 +1,51 @@
 # Round 2: Sky Reach
 
-Scored 6.82 (evidence in `docs/REVIEW-R2.md`). Aim: 7.2.
-Weakest: polish 6.00, MMO 6.75, animation 6.88, UI 6.90.
-Keep flying, Kitewick, the painted evening, boss counters, the ending.
+Scored 6.82 (evidence in `docs/REVIEW-R2.md`). Aim: 7.2. Weakest:
+polish 6.00, MMO 6.75, animation 6.88, UI 6.90. Keep flying, Kitewick,
+the painted evening with its fixed sun, boss counters, the ending.
 
 ## Fix first (confirm each is still broken)
 
-1. Camera enters terrain, tents, bridges, Oda, Harrow. Check: full turns
-   along the route stay clear.
-2. Orchard bridge, Kitewick's ledge, Fisher's Cove cliff trap players.
-   Check: moving within 2 s.
-3. Accidental falls; first dock overshot; stair foot hidden. Check: five
-   straight first flights stop on the dock.
-4. First sliver unmarked. Check: one within 90 s, five within 6 minutes.
-5. Harrow's collars and health. Check: unaided touch win within three
-   tries, 4–6 minutes.
-6. Continue loses crossbow, hands, Reach calls. Check: all return.
-7. Continue may restore older saves. Check: ten full quits lose nothing.
-8. Jump closes the end card. Check: only its button.
-9. Oda's lecture loops in the finale; "Choose Take the line" is broken.
-   Check: first choice advances; line reads right.
-10. Expired Lantern Tide shows nothing. Check: loss shows a result.
+1. Orchard bridge wedges the board: free within 2 s.
+2. Ledge under Kitewick: street within 45 s on foot.
+3. Camera enters rock, tents, Harrow; hero enters Oda: never.
+4. First sliver unmarked: one in 90 s, five in 6 minutes.
+5. Harrow, Zephra's collars: unaided touch win, 4–6 minutes.
+6. First Kitewick landing overshoots: braking apron; ten of ten stop.
+7. Jump closes the ending card: only a deliberate press.
+8. Oda's lesson: two lines before flight; last choice in the finale.
+9. Continue loses hands and crossbow: both return.
+10. Reach calls empty: three by minute 5, kept after quitting.
+11. "Choose Take the line…": drop "Choose".
+12. Older saves after a full quit: five of five match.
+13. Record one honest run, level 1 to ending.
 
 ## Borrow
 
-1. **Finish what a fall shows you.** Dress twelve undersides and cliffs:
-   layered rock, five props each, a visible way back. Replace card
-   foliage, six-sided flowers and dotted fades. Done: eight views each,
-   no bare face; road within 45 s.
-2. **Blows that land.** Visible hit-stop, timed three-stroke finish,
-   last-moment dodge, body wind-ups before ground marks, one death per foe
-   family, three raider builds. Done: timed play does 1.8 times
-   mashing's damage.
-3. **The wind turns.** Twelve-minute round: Fair, High (squall, three
-   high perches), Slack (three wrecks in cleared mist). Bell warns;
-   Kitewick's wind board calls the next. After the ending: a tracked
-   list and three daily contracts. Done: all three seen in 14 minutes;
-   main quest never blocked.
-4. **Named fliers, working town.** Eight fliers with levels, routes and
-   true calls; six townsfolk on two-minute rounds; six repainted faces.
-   Done: ten minutes on the square shows four fliers, six rounds;
-   fifteen fresh minutes hold 23 sights.
-5. **One line at a time.** One chip, one message, clear middle, hints
-   once per save, one portrait menu button. Desktop: chat, buffs, 14 px
-   labels. Done: fifteen recorded minutes never stack.
+1. **Every ledge finished, every fall a way home.** Dress eight raw
+   spots: Kitewick's ledge, under-market, stair foot, Orchard underside,
+   low cliff, Rootvault walls, Fisher's Cove, Westgate cliffs. Rail
+   deadly path edges, leaving marked launch gaps. Replace card blossom,
+   six-sided flowers, dotted fades, cloned raiders. Done: full turns
+   show nothing bare; 60 random drops return within 60 s.
+2. **Three airs, one clock.** Twelve-minute round: Fair; High (rain,
+   three fast roads); Still (cloud sinks, four shelves). Bell and
+   minimap vane warn; a 12-entry almanac pays. Done: roads and shelves
+   open only in their air; 23 new sights in 15 minutes.
+3. **Blows that land.** Visible hit pause, sidestep counter, body
+   wind-ups before floor marks, staggers, falls that lie 1.2 s. Done:
+   timed counters do twice mashing's damage.
+4. **Other riders, working town.** Six named riders fly loops, do jobs
+   and make true calls you can mark; ten townsfolk work four-stop
+   rounds. Done: five minutes in the square show two riders, eight
+   people moving.
+5. **One quiet slot, full desk.** Phone: one next-step line, lent to
+   Lantern Tide; one notice; one menu tab; hints once. Desktop: chat,
+   buffs, 14 px text. Done: fifteen recorded minutes never stack.
 
 ## Not this round
 
-Marks sink, puzzles, loading card, real players, day/night, climbing.
+Marks sink, richer caches, loading card, moving sun.
 
 ## Projected
 
