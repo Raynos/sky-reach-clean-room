@@ -1,8 +1,8 @@
 # Round 2: Sky Reach
 
-Scored 6.82 (evidence in `docs/REVIEW-R2.md`). Aim: 7.2. Weakest:
+Scored 6.82 (`docs/REVIEW-R2.md`). Aim: 7.2. Weakest:
 polish 6.00, MMO 6.75, animation 6.88, UI 6.90. Keep flying, Kitewick,
-the painted evening with its fixed sun, boss counters, the ending.
+the painted evening, fixed sun, boss counters, the ending.
 
 ## Fix first (confirm each is still broken)
 
@@ -25,23 +25,24 @@ the painted evening with its fixed sun, boss counters, the ending.
 1. **Every ledge finished, every fall a way home.** Dress eight raw
    spots: Kitewick's ledge, under-market, stair foot, Orchard underside,
    low cliff, Rootvault walls, Fisher's Cove, Westgate cliffs. Rail
-   deadly path edges, leaving marked launch gaps. Replace card blossom,
+   deadly path edges, leaving launch gaps. Replace card blossom,
    six-sided flowers, dotted fades, cloned raiders. Done: full turns
-   show nothing bare; 60 random drops return within 60 s.
+   show nothing bare; 60 random drops return in 60 s.
 2. **Three airs, one clock.** Twelve-minute round: Fair; High (rain,
    three fast roads); Still (cloud sinks, four shelves). Bell and
    minimap vane warn; a 12-entry almanac pays. Done: roads and shelves
    open only in their air; 23 new sights in 15 minutes.
-3. **Blows that land.** Visible hit pause, sidestep counter, body
-   wind-ups before floor marks, staggers, falls that lie 1.2 s. Done:
-   timed counters do twice mashing's damage.
-4. **Other riders, working town.** Six named riders fly loops, do jobs
-   and make true calls you can mark; ten townsfolk work four-stop
-   rounds. Done: five minutes in the square show two riders, eight
-   people moving.
+3. **Blows that land.** Paper signs over attackers: fan, sidestep, flee;
+   cyan means now. Counter, then finish or gust. Hit pause, body
+   wind-ups first, staggers. Done: counters deal twice
+   mashing's damage.
+4. **Other riders, working town.** Six named riders fly loops, do jobs,
+   make true, markable calls; ten townsfolk work four-stop rounds.
+   Done: five minutes in the square show two riders, eight workers.
 5. **One quiet slot, full desk.** Phone: one next-step line, lent to
-   Lantern Tide; one notice; one menu tab; hints once. Desktop: chat,
-   buffs, 14 px text. Done: fifteen recorded minutes never stack.
+   Lantern Tide; one notice, even as jobs start; one menu tab; hints
+   once. Desktop: chat, buffs, 14 px text. Done: nothing stacks in
+   fifteen minutes.
 
 ## Not this round
 
